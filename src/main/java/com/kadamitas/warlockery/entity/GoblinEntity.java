@@ -75,6 +75,13 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
     public GoblinEntity(final EntityType<? extends AbstractVillager> type, final Level level) {
         super(type, level);
         this.xpReward = 3;
+        // Restored Villager-supertype capability. Vanilla `Villager` enables door opening in its
+        // own constructor; `AbstractVillager` does not, so the split silently took it away with no
+        // compile error. Door opening is ordinary physical navigation, not part of the Brain, POI,
+        // gossip, or schedule surface this family deliberately removed, and 1.4 goblinfolk had it.
+        if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation ground) {
+            ground.setCanOpenDoors(true);
+        }
     }
 
     @Override
