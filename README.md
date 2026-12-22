@@ -1,5 +1,7 @@
 # Warlockery
 
+<img src="docs/media/warlockery.png" alt="Warlockery" width="192" height="192">
+
 [Releases](https://github.com/Kadamitas/Warlockery/releases) | [Issue tracker](https://github.com/Kadamitas/Warlockery/issues) | [MIT license](LICENSE)
 
 Warlockery 1.5.6 is a standalone ritual magic mod by Kadamitas for Minecraft 26.3, Java 25, and Forge 66.0.2 or newer.
