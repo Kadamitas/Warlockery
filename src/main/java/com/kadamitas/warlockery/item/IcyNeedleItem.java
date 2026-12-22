@@ -55,13 +55,8 @@ public final class IcyNeedleItem extends Item {
         final boolean dreamEffects = player.hasEffect(MobEffects.DARKNESS)
             || player.hasEffect(MobEffects.NAUSEA)
             || player.hasEffect(MobEffects.BLINDNESS);
-        final DreamWakeRules.Diagnostic diagnostic = DreamWakeRules.diagnose(
-            player.isSleeping(),
-            HexState.isActive(player, HexKind.WAKING_NIGHTMARE),
-            dreamEffects,
-            !nightmares.isEmpty()
-        );
-        if (diagnostic == DreamWakeRules.Diagnostic.NOT_DREAMING) {
+        if (!player.isSleeping() && !HexState.isActive(player, HexKind.WAKING_NIGHTMARE)
+            && !dreamEffects && nightmares.isEmpty()) {
             player.sendOverlayMessage(Component.translatable("message.warlockery.icy_needle.not_dreaming"));
             return InteractionResult.FAIL;
         }

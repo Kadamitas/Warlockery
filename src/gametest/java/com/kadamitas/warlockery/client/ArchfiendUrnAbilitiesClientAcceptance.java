@@ -1,8 +1,16 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
+import com.kadamitas.warlockery.brew.BrewEffectSpec;
+import com.kadamitas.warlockery.brew.custom.CustomBrewDelivery;
+import com.kadamitas.warlockery.brew.custom.CustomBrewFormula;
+import com.kadamitas.warlockery.brew.custom.CustomBrewRuntime;
 import com.kadamitas.warlockery.item.ArchfiendsUrnState;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.magic.BranchDrawing;
+import com.kadamitas.warlockery.magic.MagicPath;
+import com.kadamitas.warlockery.magic.MagicPathState;
+import com.kadamitas.warlockery.magic.SymbolSpell;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -38,23 +46,19 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
-/** Native Archfiend's Urn storage, refusal, aimed casting and cooldown; the stored brews and their effects arise only from real input. */
+/** Urn storage and First Urn Seal casting through the rendered client. */
 public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClientGameTest {
-    /** Eye-to-aim-block distance is ~4.3 blocks, inside the 4.5-block survival block reach (proven in run 1). */
     private static final Vec3 START = new Vec3(-.5, 100, .5);
-    private static final BlockPos AIM = new BlockPos(3, 99, 0);
     private static final Vec3 TARGET = new Vec3(5.5, 100, .5);
     private static final Vec3 CONTROL = new Vec3(18.5, 100, .5);
     private static final String URN = "archfiends_urn";
-    private static final String STORED = "brew_slow_movement";
-    private static final List<String> EXTRA = List.of("brew_night_vision", "brew_fire_resistance", "brew_water_breathing");
-    private static final String OVERFLOW = "brew_jump";
-    private static final List<String> CASES = List.of("guide", "empty_refusal", "invalid_offhand_refusal", "store_brew",
-        "duplicate_refusal", "aimed_cast", "cooldown", "capacity_refusal");
+    private static final String SLOW = "slowness";
+    private static final List<String> FULL = List.of(SLOW, SLOW, "night_vision", "fire_resistance");
+    private static final List<String> CASES = List.of("guide", "empty_menu", "invalid_offhand_refusal", "store_brew",
+        "duplicate_store", "aimed_cast", "recast", "capacity_refusal");
     private final Map<String, Map<String, Object>> results = new LinkedHashMap<>();
     private final List<String> screenshots = new ArrayList<>();
     private final List<String> failures = new ArrayList<>();
@@ -65,7 +69,7 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("archfiend-urn-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -78,12 +82,12 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
                 try {
                     stage(context);
                     run(context, "guide", row -> readGuide(context, URN, row));
-                    run(context, "empty_refusal", row -> emptyRefusal(context, row));
+                    run(context, "empty_menu", row -> emptyMenu(context, row));
                     run(context, "invalid_offhand_refusal", row -> invalidOffhand(context, row));
                     run(context, "store_brew", row -> store(context, row));
-                    run(context, "duplicate_refusal", row -> duplicate(context, row));
+                    run(context, "duplicate_store", row -> duplicate(context, row));
                     run(context, "aimed_cast", row -> cast(context, row));
-                    run(context, "cooldown", row -> cooldown(context, row));
+                    run(context, "recast", row -> recast(context, row));
                     run(context, "capacity_refusal", row -> capacity(context, row));
                 } finally {
                     context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT);
@@ -113,7 +117,7 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
             try { screenshot(context, id + "-failure"); } catch (Throwable ignored) { }
             throw failure;
         } finally {
-            row.put("urn_state_after", serverValue(player -> ArchfiendsUrnState.read(player.getInventory().getItem(0)).brews()));
+            row.put("urn_state_after", serverValue(player -> stored(player)));
             write(false);
         }
     }
@@ -136,139 +140,134 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
         world.getConnection().waitForChunksRender(); world.getConnection().waitForClientboundPackets(); context.waitTicks(3);
         final Map<String, Object> fixture = new LinkedHashMap<>();
         fixture.put("world", "Fresh disposable Survival world, NORMAL difficulty, bedrock platform three blocks thick, no natural spawns or regeneration.");
-        fixture.put("staged", "Empty Archfiend's Urn supplied in hotbar slot 1 (acquisition from a player-killed Emberhorn Archfiend is NOT_RUN); finished brews supplied in the offhand; a NoAI cow 5 blocks east as the aimed target and an identical untreated NoAI cow 18 blocks east as the control.");
-        fixture.put("inputs", "All storage, refusal, casting and cooldown arise from real right-click use, real crouch (left shift) and real aim; the urn state, brew counts, cooldown and mob effects are only observed.");
-        fixture.put("not_run", List.of("Emberhorn Archfiend loot acquisition and Looting chances", "Hex of Hell on Earth rift", "world/terrain brews stored in the urn",
-            "casting at the 24-block range limit", "save/reload persistence of stored brews", "creative-mode storage without consumption", "multiplayer",
-            "crouch-use while the urn is on cooldown (vanilla skips the urn and throws the offhand brew; observed, not asserted)"));
+        fixture.put("staged", "Supplied basic and four-socket urns, custom splash brews, Mystic Branch, Light infusion and two stationary cows.");
+        fixture.put("inputs", "Native crouch-use loads the urn. Drawing and releasing the First Urn Seal launches its brew.");
         results.get("guide").put("fixture", fixture);
     }
 
-    private void emptyRefusal(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
-        supplyHands(context, item(URN), ItemStack.EMPTY);
-        check(serverValue(player -> ArchfiendsUrnState.read(player.getMainHandItem()).brews().isEmpty()), "Supplied urn starts empty");
-        lookSky(context); clearOverlay(context);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); context.waitTicks(3);
-        awaitOverlay(context, "✗ " + translated(context, "item.warlockery." + URN));
-        check(serverValue(player -> !player.getCooldowns().isOnCooldown(player.getMainHandItem())), "An empty urn refuses and starts no cooldown");
-        check(serverValue(player -> !living(player, target).hasEffect(MobEffects.SLOWNESS) && !living(player, control).hasEffect(MobEffects.SLOWNESS)),
-            "Refused empty cast affects no creature");
-        row.put("overlay", overlay(context)); row.put("actual", "Empty urn use showed the red refusal, no cooldown, no effects on target or control.");
-        screenshot(context, "urn-empty-refusal");
+    private static ItemStack bottle(final String effect) {
+        return CustomBrewRuntime.createOutput(new CustomBrewFormula(List.of(effect), List.of(effect),
+            CustomBrewDelivery.THROWABLE, List.of(new BrewEffectSpec("minecraft:" + effect, 1800, 1)),
+            List.of(), 8, 3, 1, 1, 1, 1, 0, 0x432154, 3.0F, 1.0F, false, false, false, false, 0));
+    }
+
+    private static List<String> stored(final ServerPlayer player) {
+        return ArchfiendsUrnState.read(player.getInventory().getItem(0)).stream()
+            .filter(stack -> !stack.isEmpty())
+            .map(stack -> CustomBrewRuntime.read(stack).orElseThrow().selectedEffects().getFirst()).toList();
+    }
+
+    private void emptyMenu(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
+        supplyHands(context, ArchfiendsUrnState.empty(1), ItemStack.EMPTY);
+        lookSky(context);
+        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.waitForScreen(net.minecraft.client.gui.screens.inventory.DispenserScreen.class);
+        check(serverValue(player -> stored(player).isEmpty() && !player.containerMenu.getSlot(1).hasItem()
+            && List.of(7, 5, 3).stream().noneMatch(i -> player.containerMenu.getSlot(i).mayPickup(player))),
+            "Only the top socket is available on a basic urn");
+        row.put("actual", "The basic urn opened with one empty socket.");
+        screenshot(context, "urn-empty-menu");
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.waitFor(client -> client.gui.screen() == null);
     }
 
     private void invalidOffhand(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
-        supplyHands(context, item(URN), new ItemStack(Items.COBBLESTONE, 3));
-        lookSky(context); clearOverlay(context);
-        crouchUse(context);
-        awaitOverlay(context, "✗ " + translated(context, "item.warlockery." + URN));
-        check(serverValue(player -> player.getOffhandItem().is(Items.COBBLESTONE) && player.getOffhandItem().getCount() == 3
-            && ArchfiendsUrnState.read(player.getMainHandItem()).brews().isEmpty()), "A non-brew offhand item is neither stored nor consumed and the urn stays empty");
-        row.put("overlay", overlay(context)); row.put("offhand_after", "minecraft:cobblestone*3");
-        row.put("actual", "Crouch-use with cobblestone in the offhand fell through to the empty-urn refusal; nothing stored or consumed.");
+        supplyHands(context, ArchfiendsUrnState.empty(1), new ItemStack(Items.COBBLESTONE, 3));
+        lookSky(context); clearOverlay(context); crouchUse(context);
+        awaitOverlay(context, "✗ " + translated(context, "block.minecraft.cobblestone"));
+        check(serverValue(player -> player.getOffhandItem().is(Items.COBBLESTONE)
+            && player.getOffhandItem().getCount() == 3 && stored(player).isEmpty()), "Rejected stone remains in hand");
+        row.put("overlay", overlay(context));
         screenshot(context, "urn-invalid-offhand-refusal");
     }
 
     private void store(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
-        supplyHands(context, item(URN), new ItemStack(item(STORED), 2));
-        lookSky(context); clearOverlay(context);
-        crouchUse(context);
-        await(context, player -> ArchfiendsUrnState.read(player.getMainHandItem()).brews().equals(List.of("slow_movement")), 20,
-            "Native crouch-use stores the offhand brew kind in the urn");
-        awaitOverlay(context, "✓ " + translated(context, "item.warlockery." + STORED));
-        check(serverValue(player -> player.getOffhandItem().is(item(STORED)) && player.getOffhandItem().getCount() == 1), "Storing consumes exactly one brew bottle");
-        check(serverValue(player -> player.getMainHandItem().getItem().isFoil(player.getMainHandItem())), "A charged urn shows the enchanted glint");
-        row.put("overlay", overlay(context)); row.put("offhand_before", STORED + "*2"); row.put("offhand_after", STORED + "*1");
-        row.put("actual", "Survival crouch-use stored Slow Movement, consumed one bottle, and the urn began to glint.");
+        supplyHands(context, ArchfiendsUrnState.empty(4), bottle(SLOW).copyWithCount(2));
+        lookSky(context); clearOverlay(context); crouchUse(context);
+        awaitOverlay(context, "✓ " + translated(context, "item.warlockery.custom_brew"));
+        check(serverValue(player -> stored(player).equals(List.of(SLOW)) && player.getOffhandItem().getCount() == 1
+            && ItemStack.isSameItemSameComponents(player.getOffhandItem(),
+                ArchfiendsUrnState.read(player.getMainHandItem()).getFirst())), "One complete bottle fills the first socket");
+        row.put("overlay", overlay(context));
         screenshot(context, "urn-stored-brew");
     }
 
     private void duplicate(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
-        lookSky(context); clearOverlay(context);
-        crouchUse(context);
-        awaitOverlay(context, "✗ " + translated(context, "item.warlockery." + STORED));
-        check(serverValue(player -> player.getOffhandItem().getCount() == 1
-            && ArchfiendsUrnState.read(player.getMainHandItem()).brews().equals(List.of("slow_movement"))), "A duplicate kind is refused without consuming the bottle");
-        row.put("overlay", overlay(context)); row.put("actual", "Second crouch-use with the same kind was refused; bottle count and stored list unchanged.");
-        screenshot(context, "urn-duplicate-refusal");
+        clearOverlay(context); crouchUse(context);
+        awaitOverlay(context, "✓ " + translated(context, "item.warlockery.custom_brew"));
+        check(serverValue(player -> player.getOffhandItem().isEmpty() && stored(player).equals(FULL.subList(0, 2))),
+            "The second matching bottle occupies its own socket");
+        row.put("overlay", overlay(context));
+        screenshot(context, "urn-duplicate-stored");
+    }
+
+    private void drawFirstSeal(final ClientGameTestContext context) {
+        look(context, TARGET.add(0, 0.7, 0));
+        context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        try {
+            await(context, ServerPlayer::isUsingItem, 10, "The Branch starts drawing");
+            for (char stroke : "RULLD".toCharArray()) {
+                context.runOnClient(client -> {
+                    final var actor = client.player;
+                    switch (stroke) {
+                        case 'R' -> actor.setYRot(actor.getYRot() + 9);
+                        case 'L' -> actor.setYRot(actor.getYRot() - 9);
+                        case 'U' -> actor.setXRot(actor.getXRot() - 9);
+                        case 'D' -> actor.setXRot(actor.getXRot() + 9);
+                    }
+                });
+                context.waitTicks(3);
+            }
+            await(context, player -> BranchDrawing.prepared(player).filter(sign -> sign.spell() == SymbolSpell.URN_FIRST)
+                .isPresent(), 10, "The First Urn Seal is ready");
+            look(context, TARGET.add(0, 0.7, 0));
+        } finally {
+            context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        }
     }
 
     private void cast(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
-        final float targetHealth = serverValue(player -> living(player, target).getHealth());
-        check(serverValue(player -> !living(player, target).hasEffect(MobEffects.SLOWNESS) && !living(player, control).hasEffect(MobEffects.SLOWNESS)),
-            "Neither cow carries Slowness before the native cast");
-        look(context, Vec3.atBottomCenterOf(AIM.above())); assertBlockPointer(context, AIM);
-        check(!context.computeOnClient(client -> client.player.isShiftKeyDown()), "Cast is attempted without crouching");
-        clearOverlay(context);
-        screenshot(context, "urn-before-aimed-cast");
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); context.waitTicks(2);
-        await(context, player -> living(player, target).hasEffect(MobEffects.SLOWNESS), 20, "Aimed native cast applies the stored brew to the creature near the aim point");
-        awaitOverlay(context, "✓ " + translated(context, "item.warlockery." + URN));
-        final Map<String, Object> effect = serverValue(player -> {
-            final var slowness = living(player, target).getEffect(MobEffects.SLOWNESS);
-            return Map.of("duration", slowness.getDuration(), "amplifier", slowness.getAmplifier(), "target_health", living(player, target).getHealth(),
-                "player_slowed", player.hasEffect(MobEffects.SLOWNESS), "player_distance_to_aim", player.position().distanceTo(Vec3.atBottomCenterOf(AIM.above())));
+        server(player -> {
+            MagicPathState.grantPermanent(player, MagicPath.LIGHT);
+            player.getInventory().setItem(1, new ItemStack(item("mysticbranch")));
+            player.inventoryMenu.broadcastChanges();
         });
-        check((int) effect.get("amplifier") == 1 && (int) effect.get("duration") >= 1_700, "Stored Slow Movement lands at its documented strength");
-        check(serverValue(player -> !living(player, control).hasEffect(MobEffects.SLOWNESS)), "Untreated control cow 13 blocks further away receives nothing");
-        check(serverValue(player -> living(player, target).getHealth() == targetHealth), "Effect brew harms nothing");
-        check(serverValue(player -> ArchfiendsUrnState.read(player.getMainHandItem()).brews().equals(List.of("slow_movement"))
-            && player.getOffhandItem().getCount() == 1), "Casting keeps the stored brew and consumes no bottle");
-        check(serverValue(player -> player.getCooldowns().isOnCooldown(player.getMainHandItem())
-            && player.getCooldowns().getCooldownPercent(player.getMainHandItem(), 0) > .85F), "A successful cast starts the three-second cooldown");
-        row.put("overlay", overlay(context)); row.put("target_effect", effect); row.put("control_slowed", false);
-        row.put("actual", "Non-crouch use at the floor beside the target cow slowed that cow only; the stored brew remained and the urn entered cooldown.");
-        look(context, serverValue(player -> living(player, target).getBoundingBox().getCenter()));
+        world.getConnection().waitForClientboundPackets();
+        context.getInput().pressKey(GLFW.GLFW_KEY_2); context.waitTicks(3);
+        final float health = serverValue(player -> living(player, target).getHealth());
+        drawFirstSeal(context);
+        await(context, player -> living(player, target).hasEffect(MobEffects.SLOWNESS), 30, "First seal hits the target cow");
+        check(serverValue(player -> living(player, target).getEffect(MobEffects.SLOWNESS).getAmplifier() == 1
+            && living(player, target).getHealth() == health && !living(player, control).hasEffect(MobEffects.SLOWNESS)
+            && stored(player).equals(FULL.subList(0, 2))), "Only the target is slowed and both stored bottles remain");
+        row.put("actual", "The First Urn Seal slowed the target cow with Slowness II.");
         screenshot(context, "urn-aimed-cast-target-slowed-control-clear");
     }
 
-    private void cooldown(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
+    private void recast(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
+        check(serverValue(player -> !player.getCooldowns().isOnCooldown(player.getInventory().getItem(0))),
+            "The seal leaves the urn ready");
+        drawFirstSeal(context);
         final int before = serverValue(player -> living(player, target).getEffect(MobEffects.SLOWNESS).getDuration());
-        look(context, Vec3.atBottomCenterOf(AIM.above())); assertBlockPointer(context, AIM); clearOverlay(context);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); context.waitTicks(4);
-        final int during = serverValue(player -> living(player, target).getEffect(MobEffects.SLOWNESS).getDuration());
-        check(during < before, "During cooldown a second use does not refresh the target's effect; before=" + before + " after=" + during);
-        check(overlay(context).isEmpty(), "During cooldown no new cast message appears; actual=" + overlay(context));
-        row.put("during_cooldown", Map.of("duration_before", before, "duration_after_attempt", during, "overlay", overlay(context)));
-        screenshot(context, "urn-cooldown-blocked");
-        await(context, player -> !player.getCooldowns().isOnCooldown(player.getMainHandItem()), 70, "Cooldown expires after about three seconds");
-        final int expired = serverValue(player -> living(player, target).getEffect(MobEffects.SLOWNESS).getDuration());
-        clearOverlay(context); assertBlockPointer(context, AIM);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); context.waitTicks(2);
-        await(context, player -> living(player, target).getEffect(MobEffects.SLOWNESS).getDuration() >= expired, 20, "After the cooldown a native use casts again and refreshes the effect");
-        awaitOverlay(context, "✓ " + translated(context, "item.warlockery." + URN));
-        check(serverValue(player -> !living(player, control).hasEffect(MobEffects.SLOWNESS)), "Control cow still untouched after the second cast");
-        row.put("after_cooldown", Map.of("duration_before_recast", expired, "duration_after_recast",
-            serverValue(player -> living(player, target).getEffect(MobEffects.SLOWNESS).getDuration()), "overlay", overlay(context)));
-        row.put("actual", "Use during cooldown produced no cast; after roughly 60 ticks the next use cast again.");
-        screenshot(context, "urn-cooldown-expired-recast");
+        await(context, player -> living(player, target).getEffect(MobEffects.SLOWNESS).getDuration() > before,
+            30, "A second seal refreshes the effect");
+        row.put("actual", "The same seal cast again without a cooldown.");
+        screenshot(context, "urn-recast");
     }
 
     private void capacity(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
-        // The preceding recast left the urn on cooldown. A cooled-down main-hand item is skipped by vanilla use
-        // handling, which then falls through to the offhand and throws the brew instead of storing it.
-        await(context, player -> !player.getCooldowns().isOnCooldown(player.getMainHandItem()), 70, "Cast cooldown has expired before further storage");
-        row.put("cooldown_note", "Storage waits for the cast cooldown: while the urn is on cooldown a crouch-use is skipped by vanilla and the offhand brew is thrown as a splash potion.");
-        final List<String> stored = new ArrayList<>(List.of("slow_movement"));
-        for (String id : EXTRA) {
-            supplyHands(context, null, new ItemStack(item(id), 1));
-            check(serverValue(player -> player.getOffhandItem().is(item(id)) && !player.getCooldowns().isOnCooldown(player.getMainHandItem())), "Offhand holds " + id + " and the urn is ready");
+        for (int i = 2; i < ArchfiendsUrnState.CAPACITY; i++) {
+            supplyHands(context, null, bottle(FULL.get(i)));
             lookSky(context); clearOverlay(context); crouchUse(context);
-            stored.add(id.substring("brew_".length()));
-            final List<String> expected = List.copyOf(stored);
-            await(context, player -> ArchfiendsUrnState.read(player.getMainHandItem()).brews().equals(expected), 20, "Native crouch-use stores " + id);
-            awaitOverlay(context, "✓ " + translated(context, "item.warlockery." + id));
-            check(serverValue(player -> player.getOffhandItem().isEmpty()), "Each stored bottle is consumed: " + id);
+            awaitOverlay(context, "✓ " + translated(context, "item.warlockery.custom_brew"));
+            check(serverValue(player -> player.getOffhandItem().isEmpty()), "One bottle fills each socket");
         }
-        check(stored.size() == ArchfiendsUrnState.CAPACITY, "Urn holds four distinct kinds");
-        supplyHands(context, null, new ItemStack(item(OVERFLOW), 1));
-        check(serverValue(player -> !player.getCooldowns().isOnCooldown(player.getMainHandItem())), "Urn is ready before the overflow attempt");
-        lookSky(context); clearOverlay(context); crouchUse(context);
-        awaitOverlay(context, "✗ " + translated(context, "item.warlockery." + OVERFLOW));
-        check(serverValue(player -> player.getOffhandItem().is(item(OVERFLOW)) && player.getOffhandItem().getCount() == 1
-            && ArchfiendsUrnState.read(player.getMainHandItem()).brews().equals(stored)), "A full urn refuses a fifth kind without consuming it");
-        row.put("stored_kinds", stored); row.put("overflow_overlay", overlay(context));
-        row.put("actual", "Three further kinds stored natively; the fifth kind was refused and its bottle kept.");
+        supplyHands(context, null, bottle("jump_boost"));
+        clearOverlay(context); crouchUse(context);
+        awaitOverlay(context, "✗ " + translated(context, "item.warlockery.custom_brew"));
+        check(serverValue(player -> stored(player).equals(FULL) && player.getOffhandItem().getCount() == 1),
+            "A full urn leaves the fifth bottle in hand");
+        row.put("overflow_overlay", overlay(context));
         screenshot(context, "urn-full-refusal");
     }
 
@@ -284,9 +283,9 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
     }
     private static Item item(final String id) { return ModItems.ALL.get(id).get(); }
     /** Supplies the main hand (slot 0; null keeps the current urn) and offhand, then selects slot 0 through a real key press. */
-    private void supplyHands(final ClientGameTestContext context, final Item main, final ItemStack offhand) {
+    private void supplyHands(final ClientGameTestContext context, final ItemStack main, final ItemStack offhand) {
         server(player -> {
-            if (main != null) { player.getInventory().clearContent(); player.getInventory().setItem(0, new ItemStack(main)); }
+            if (main != null) { player.getInventory().clearContent(); player.getInventory().setItem(0, main.copy()); }
             player.setItemSlot(EquipmentSlot.OFFHAND, offhand.copy());
             player.getInventory().setSelectedSlot(0); player.inventoryMenu.broadcastChanges();
         });
@@ -306,14 +305,6 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
             client.player.setYRot((float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90));
             client.player.setXRot((float) -Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)))); });
         context.waitTicks(2);
-    }
-    private static void assertBlockPointer(final ClientGameTestContext context, final BlockPos expected) {
-        final String actual = context.computeOnClient(client -> client.hitResult instanceof BlockHitResult hit
-            ? "block " + hit.getBlockPos() + " type=" + hit.getType() + " at " + hit.getLocation() + " eye=" + client.player.getEyePosition()
-                + " distance=" + client.player.getEyePosition().distanceTo(hit.getLocation())
-            : String.valueOf(client.hitResult) + " eye=" + client.player.getEyePosition());
-        check(context.computeOnClient(client -> client.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(expected)),
-            "Native pointer targets intended block " + expected + "; actual hit=" + actual);
     }
     private void await(final ClientGameTestContext context, final Predicate<ServerPlayer> predicate, final int ticks, final String message) {
         for (int remaining = ticks; remaining > 0 && !serverValue(predicate::test); remaining--) context.waitTicks(1);
@@ -345,8 +336,9 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
             } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
         });
         check(!body.isBlank() && pages > 0, "Urn guide contains actual instructions");
-        check(body.contains("crouch-use") && body.contains("24 blocks") && body.contains("three-second cooldown") && body.contains("four distinct"),
-            "Guide promises crouch storage, 24-block aimed casting, a three-second cooldown and four kinds");
+        final String guide = body.toLowerCase(java.util.Locale.ROOT);
+        check(guide.contains("seal") && guide.contains("four"),
+            "The guide explains the four sockets and their seals");
         for (int page = 0; page < pages; page++) {
             if (page > 0) ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.next").getString());
             final int expected = page;
@@ -372,9 +364,9 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
         report.put("all_selected_scenarios_passed", complete && failures.isEmpty() && results.values().stream().allMatch(row -> "PASSED".equals(row.get("status"))));
         report.put("all_item_contracts_complete", false);
         report.put("item", "warlockery:" + URN);
-        report.put("execution", "Native rendered Fabric client; the Archfiend's Urn is supplied and every storage, refusal, cast and cooldown outcome arises from real mouse, crouch and aim input and is only observed.");
+        report.put("execution", "Native Fabric client input for urn storage and Mystic Branch casting.");
         report.put("scenarios", results); report.put("screenshots", screenshots); report.put("failures", failures);
-        report.put("remaining", "Loot acquisition, Hell on Earth rift, terrain brews, range limit, persistence, creative storage and multiplayer are NOT_RUN.");
+        report.put("remaining", "Loot, rift summoning, terrain brews, persistence, creative storage and multiplayer are NOT_RUN.");
         final Path temp = evidence.resolve("archfiend-urn-abilities.json.tmp");
         Files.writeString(temp, new GsonBuilder().setPrettyPrinting().create().toJson(report));
         Files.move(temp, evidence.resolve("archfiend-urn-abilities.json"), StandardCopyOption.REPLACE_EXISTING);

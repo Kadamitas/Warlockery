@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +23,7 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
     private Path evidence;
 
     @Override public void runTest(ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence"))
+        evidence = ClientEvidence.root()
             .resolve("all-books").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -57,7 +57,7 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
                             context.getInput().pressKey(GLFW.GLFW_KEY_2);
                             context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                             int expectedUnlocked = unlocked + 1;
-                            world.getServer().waitFor(server -> com.kadamitas.warlockery.item.ManualProgress.unlockedSectionCount(
+                            world.getServer().waitFor(server -> com.kadamitas.warlockery.item.manual.ManualProgress.unlockedSectionCount(
                                 book, world.getConnection().getServerPlayer().getInventory().getItem(0)) == expectedUnlocked);
                             ManualClientAcceptance.check(world.getServer().computeOnServer(server ->
                                 world.getConnection().getServerPlayer().getInventory().getItem(1).isEmpty()), "Using a torn page must consume it and unlock one section");

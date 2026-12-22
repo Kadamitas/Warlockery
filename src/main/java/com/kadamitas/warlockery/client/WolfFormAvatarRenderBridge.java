@@ -58,7 +58,9 @@ public final class WolfFormAvatarRenderBridge {
         final PoseStack poseStack,
         final SubmitNodeCollector submitNodeCollector,
         final int packedLight,
-        final HumanoidArm arm
+        final HumanoidArm arm,
+        final float swingProgress,
+        final float equipProgress
     ) {
         final Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || wolfRenderer == null || werewolfRenderer == null) {
@@ -67,11 +69,15 @@ public final class WolfFormAvatarRenderBridge {
         final WerewolfShape shape = PlayerWolfVisualState.shape(minecraft.player.getUUID());
         return switch (shape) {
             case WOLF -> {
-                wolfRenderer.submitFirstPersonArm(poseStack, submitNodeCollector, packedLight, arm);
+                wolfRenderer.submitFirstPersonArm(
+                    minecraft.player, poseStack, submitNodeCollector, packedLight, arm, swingProgress, equipProgress
+                );
                 yield true;
             }
             case WOLFMAN -> {
-                werewolfRenderer.submitFirstPersonArm(poseStack, submitNodeCollector, packedLight, arm);
+                werewolfRenderer.submitFirstPersonArm(
+                    minecraft.player, poseStack, submitNodeCollector, packedLight, arm, swingProgress, equipProgress
+                );
                 yield true;
             }
             case HUMAN -> false;

@@ -1,5 +1,8 @@
 package com.kadamitas.warlockery.block;
 
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverBlock;
+import com.kadamitas.warlockery.block.fetish.FetishBlock;
+import com.kadamitas.warlockery.block.trap.BearTrapBlock;
 import com.kadamitas.warlockery.registry.FactoryCatalog;
 import java.util.Map;
 import java.util.Set;
@@ -60,7 +63,14 @@ public final class UtilityDeviceBlockFactory {
         return FIXED_FACTORIES.factoryFor(id)
             .map(factory -> factory.create(properties))
             .or(() -> UtilityDeviceProfile.find(id)
-                .<Block>map(profile -> new InteractiveUtilityBlock(properties, profile)))
+                .<Block>map(profile -> switch (profile) {
+                    case MIRROR -> new MirrorBlock(properties, id.equals("mirrorwall"));
+                    case LEECH_CHEST -> new FacingUtilityBlock(properties, profile);
+                    case COFFIN -> new CoffinBlock(properties);
+                    case TRENT_EFFIGY -> new TrentEffigyBlock(properties);
+                    case WOLF_ALTAR, BLOOD_CRUCIBLE -> new FacingUtilityBlock.Relic(properties, profile);
+                    default -> new InteractiveUtilityBlock(properties, profile);
+                }))
             .or(() -> StatueProfile.find(id)
                 .map(profile -> new StatueBlock(properties.noOcclusion().sound(SoundType.STONE), profile)))
             .orElseThrow(() -> new IllegalArgumentException("Unsupported utility device block: " + id));

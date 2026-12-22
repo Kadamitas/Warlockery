@@ -1,10 +1,10 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
+import com.kadamitas.warlockery.dream.SpiritManifestationState;
 import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
 import com.kadamitas.warlockery.dream.SpiritWorldState;
-import com.kadamitas.warlockery.dream.SpiritManifestationState;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
@@ -40,7 +40,7 @@ public final class SpiritTravelClientAcceptance implements FabricClientGameTest 
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("spirit-travel").resolve(UUID.randomUUID().toString());
         report.put("passed", false);
         report.put("manifestation_permission_scope", "Timed permission is staged solely as the portal ability prerequisite. Native ritual granting to a bound sleeper is covered independently by RitualWalkthroughAcceptance; these are combined behavior checks, not end-to-end multiplayer acquisition.");

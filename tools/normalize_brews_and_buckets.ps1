@@ -7,10 +7,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $itemRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../src/main/resources/assets/warlockery/textures/item'))
 $assetRoot = Split-Path -Parent (Split-Path -Parent $itemRoot)
-$itemModelRoot = Join-Path $assetRoot 'models/item'
 $itemDefinitionRoot = Join-Path $assetRoot 'items'
 $recolor = Join-Path $SkillRoot 'scripts/recolor_pixel_icon.ps1'
-$brewTemplate = Join-Path $itemRoot 'brew_splash_bottle.png'
 
 function Color([string]$hex) {
     return [System.Drawing.ColorTranslator]::FromHtml($hex)
@@ -44,13 +42,11 @@ $brews = [ordered]@{
     ingredient_brew_congealed_spirit = '#8de0e2'
     ingredient_brew_depths = '#339da6'
     ingredient_brew_erosion = '#cf8a3d'
-    ingredient_brew_flowing_spirit = '#35b8cf'
     ingredient_brew_frogs_tongue = '#75c933'
     ingredient_brew_grave = '#756f91'
     ingredient_brew_grotesque = '#9f7342'
     ingredient_brew_hexed_leaping = '#c8dd42'
     ingredient_brew_hitchcock = '#25212e'
-    ingredient_brew_hollow_tears = '#bcecf1'
     ingredient_brew_ice = '#70bce8'
     ingredient_brew_infection = '#8c971f'
     ingredient_brew_ink = '#2e4d77'
@@ -76,33 +72,19 @@ $brews = [ordered]@{
     ingredient_brew_wasting = '#9a9b3c'
     ingredient_brew_web = '#d9e5eb'
 }
-$fluidArtworkOnly = @('ingredient_brew_flowing_spirit', 'ingredient_brew_hollow_tears')
 
 foreach ($brew in $brews.GetEnumerator()) {
-    & $recolor `
-        -SourcePath $brewTemplate `
-        -TargetPath (Join-Path $itemRoot ($brew.Key + '.png')) `
-        -Palette (Palette $brew.Value) `
-        -PreserveLowSaturation `
-        -SaturationThreshold 0.12
-
-    if ($brew.Key -notin $fluidArtworkOnly) {
-        Write-Json (Join-Path $itemModelRoot ($brew.Key + '.json')) ([ordered]@{
-            parent = 'minecraft:item/generated'
-            textures = [ordered]@{ layer0 = 'warlockery:item/brew_splash_bottle' }
-        })
-        $rgb = [Convert]::ToInt32($brew.Value.Substring(1), 16)
-        Write-Json (Join-Path $itemDefinitionRoot ($brew.Key + '.json')) ([ordered]@{
-            model = [ordered]@{
-                type = 'minecraft:model'
-                model = "warlockery:item/$($brew.Key)"
-                tints = @([ordered]@{
-                    type = 'minecraft:constant'
-                    value = $rgb
-                })
-            }
-        })
-    }
+    $rgb = [Convert]::ToInt32($brew.Value.Substring(1), 16)
+    Write-Json (Join-Path $itemDefinitionRoot ($brew.Key + '.json')) ([ordered]@{
+        model = [ordered]@{
+            type = 'minecraft:model'
+            model = 'warlockery:item/brew_splash'
+            tints = @([ordered]@{
+                type = 'minecraft:constant'
+                value = $rgb
+            })
+        }
+    })
 }
 
 $clientJar = Get-ChildItem (Join-Path $PSScriptRoot '../.gradle/mavenizer/repo/net/minecraft/client-extra') -Recurse -Filter '*.jar' |

@@ -2,13 +2,12 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.entity.CorpseEntity;
-import com.kadamitas.warlockery.entity.CorpseRules;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.entity.undead.CorpseEntity;
+import com.kadamitas.warlockery.entity.undead.CorpseRules;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.magic.InfernalPower;
 import com.kadamitas.warlockery.magic.MagicConstructData;
 import com.kadamitas.warlockery.magic.MagicPath;
-import com.kadamitas.warlockery.magic.MagicPathProfile;
 import com.kadamitas.warlockery.magic.MagicPathRules.ActionKind;
 import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModEntities;
@@ -109,7 +108,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("focus-follow-up").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -590,7 +589,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
     private void paid(final ClientGameTestContext context, final ActionKind kind, final Runnable input, final Predicate<ServerPlayer> outcome, final String assertion) {
         final MagicPath path = value(player -> MagicPathState.selected(player).orElseThrow());
         final int before = value(player -> MagicPathState.reserve(player, path));
-        final int cost = MagicPathProfile.forPath(path).cost(kind);
+        final int cost = path.cost(kind);
         input.run();
         await(context, player -> MagicPathState.reserve(player, path) == before - cost && outcome.test(player), 80, assertion);
         @SuppressWarnings("unchecked") final List<Object> uses = (List<Object>) row().computeIfAbsent("native_uses", ignored -> new ArrayList<>());

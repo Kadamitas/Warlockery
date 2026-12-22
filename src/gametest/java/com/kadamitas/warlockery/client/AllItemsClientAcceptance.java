@@ -2,14 +2,14 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.brew.BrewItem;
-import com.kadamitas.warlockery.item.BiomeNoteState;
 import com.kadamitas.warlockery.item.BatBallItem;
+import com.kadamitas.warlockery.item.BiomeNoteState;
 import com.kadamitas.warlockery.item.DollItem;
-import com.kadamitas.warlockery.registry.ModFluids;
-import com.kadamitas.warlockery.item.ManualItem;
 import com.kadamitas.warlockery.item.SympatheticBinding;
 import com.kadamitas.warlockery.item.WaystoneState;
+import com.kadamitas.warlockery.item.manual.ManualItem;
 import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.registry.ModFluids;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -84,7 +84,7 @@ public final class AllItemsClientAcceptance implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("all-items").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -242,7 +242,7 @@ public final class AllItemsClientAcceptance implements FabricClientGameTest {
     }
 
     private void readItemGuide(final ClientGameTestContext context, final String section, final Map<String, Object> row) throws Exception {
-        final var found = com.kadamitas.warlockery.item.ManualProfile.profiles().stream()
+        final var found = com.kadamitas.warlockery.item.manual.ManualProfile.profiles().stream()
             .filter(profile -> profile.sections().contains(section)).findFirst();
         if (found.isEmpty()) return;
         final var book = found.orElseThrow();
@@ -441,11 +441,11 @@ public final class AllItemsClientAcceptance implements FabricClientGameTest {
                 check(mob.isNoGravity(), "The observed spectral body must retain its flying frame");
                 check(mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FLYING_SPEED) != null,
                     "The native flying control requires a registered flying-speed attribute");
-                final String phase = entity instanceof com.kadamitas.warlockery.entity.SpiritEntity spirit
+                final String phase = entity instanceof com.kadamitas.warlockery.entity.spirit.SpiritEntity spirit
                     ? spirit.presentationPhase().name()
-                    : entity instanceof com.kadamitas.warlockery.entity.LostSoulEntity soul
+                    : entity instanceof com.kadamitas.warlockery.entity.spirit.LostSoulEntity soul
                         ? soul.presentationPhase().name()
-                        : ((com.kadamitas.warlockery.entity.PoltergeistEntity) entity).presentationPhase().name();
+                        : ((com.kadamitas.warlockery.entity.spirit.PoltergeistEntity) entity).presentationPhase().name();
                 return Map.of("position", entity.position(), "phase", phase,
                     "levitation", player.hasEffect(MobEffects.LEVITATION), "player_y", player.getY());
             });
@@ -995,7 +995,7 @@ public final class AllItemsClientAcceptance implements FabricClientGameTest {
         final UUID summoned = serverValue(player -> player.level().getEntities((Entity) null, AREA, entity -> entity.getType() == type).getFirst().getUUID());
         check(serverValue(player -> {
             final Entity entity = player.level().getEntity(summoned);
-            return entity != null && (seed ? com.kadamitas.warlockery.entity.CreatureBehaviorState.isOwnedBy(entity, player.getUUID())
+            return entity != null && (seed ? com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.isOwnedBy(entity, player.getUUID())
                 : com.kadamitas.warlockery.data.WarlockeryEntityData.get(entity).getStringOr("WarlockerySummoningOwner", "").equals(player.getUUID().toString()));
         }), "Summoned creature must be bound to the invoking player");
         check(serverValue(player -> toggle ? player.getMainHandItem().getCount() == 1 : player.getMainHandItem().isEmpty()),

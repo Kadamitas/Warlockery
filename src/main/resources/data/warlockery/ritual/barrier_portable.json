@@ -8,15 +8,14 @@
   "amplifier": 4,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyph_veil": 8
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:circletalisman",
+        "ingredient": "minecraft:obsidian",
         "count": 1,
-        "consume": false
+        "consume": true
       },
       {
         "ingredient": "warlockery:ingredient_attuned_stone_charged",
@@ -30,5 +29,6 @@
     "thundering": false,
     "dimension": "",
     "minimum_players": 1
-  }
+  },
+  "count": 4
 }

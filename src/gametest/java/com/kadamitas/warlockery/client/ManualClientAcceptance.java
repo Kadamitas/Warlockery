@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
@@ -27,7 +27,7 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
         final long started = System.currentTimeMillis();
-        final Path evidence = Path.of(System.getProperty("warlockery.clientEvidence"))
+        final Path evidence = ClientEvidence.root()
             .resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -57,7 +57,7 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
                 context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                 context.waitForScreen(ManualScreen.class);
                 checks.add("Actual survival item use opens the circle manual.");
-                checkFirstChalkChapter(context, evidence);
+                checkStartAndChalkChapters(context, evidence);
                 for (int scale : new int[] {2, 3}) {
                     context.runOnClient(client -> { client.options.guiScale().set(scale); client.resizeGui(); });
                     if (scale == 3) checkChalkScrolling(context, evidence);
@@ -147,21 +147,23 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
         }
     }
 
-    private void checkFirstChalkChapter(final ClientGameTestContext context, final Path evidence) throws Exception {
+    private void checkStartAndChalkChapters(final ClientGameTestContext context, final Path evidence) throws Exception {
         final List<String> recipes = List.of("crafting_chalkritual", "crafting_chalkheart_from_gypsum",
             "crafting_chalkinfernal", "crafting_chalk_veil");
-        String firstTitle = context.computeOnClient(client -> {
-            var first = ((ManualProfile) field(client.gui.screen(), "manual")).chapters().getFirst();
-            check(first.sections().containsAll(recipes), "The first Circle Magic chapter contains all four chalk recipes");
-            return Component.translatable(first.titleKey()).getString();
+        String chalkTitle = context.computeOnClient(client -> {
+            var manual = (ManualProfile) field(client.gui.screen(), "manual");
+            check(manual.sections().getFirst().equals("preamble") && selected(client.gui.screen()).equals("preamble"),
+                "Circle Magic starts on the first project");
+            var chalk = manual.chapterFor("chalk");
+            check(chalk.sections().containsAll(recipes), "The Chalk chapter contains all four chalk recipes");
+            return Component.translatable(chalk.titleKey()).getString();
         });
-        check(firstTitle.equals("Chalk"), "Chalk is the first Circle Magic chapter");
         check(context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex")),
             "A newly opened Circle Magic manual starts at its contents");
-        screenshot(context, evidence, "circle-contents-chalk-first");
-        clickButton(context, firstTitle);
+        screenshot(context, evidence, "circle-contents-start-here");
+        clickNavigationButton(context, chalkTitle);
         assertNavigationLabelsFit(context);
-        screenshot(context, evidence, "first-chapter-all-four-chalk-recipes");
+        screenshot(context, evidence, "chalk-chapter-all-four-chalk-recipes");
         for (String section : recipes) {
             String title = context.computeOnClient(client -> Component.translatable(
                 ((ManualProfile) field(client.gui.screen(), "manual")).translatedSectionTitleKey(section)).getString());
@@ -169,9 +171,9 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
             context.waitFor(client -> selected(client.gui.screen()).equals(section));
             assertArticle(context, "Produces");
             assertNavigationLabelsFit(context);
-            screenshot(context, evidence, "first-chapter-" + section);
+            screenshot(context, evidence, "chalk-chapter-" + section);
         }
-        checks.add("Fresh Circle Magic contents opens Chalk first, and native chapter buttons open all four chalk crafting recipes.");
+        checks.add("Fresh Circle Magic opens Start Here, and native chapter buttons open all four chalk crafting recipes.");
     }
 
     private static void assertNavigationLabelsFit(final ClientGameTestContext context) {
@@ -194,7 +196,7 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
         final String selectedBefore = context.computeOnClient(client -> selected(client.gui.screen()));
         final String lastTitle = context.computeOnClient(client -> {
             ManualProfile manual = (ManualProfile) field(client.gui.screen(), "manual");
-            return Component.translatable(manual.translatedSectionTitleKey(manual.chapters().getFirst().sections().getLast())).getString();
+            return Component.translatable(manual.translatedSectionTitleKey(manual.chapterFor("chalk").sections().getLast())).getString();
         });
         int advances = 0;
         while (!buttonVisible(context, lastTitle) && advances < 30) {

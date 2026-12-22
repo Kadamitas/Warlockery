@@ -1,6 +1,7 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
+import com.kadamitas.warlockery.data.WarlockeryEntityData;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -20,19 +21,71 @@ public final class NecromanticFocusItem extends Item {
     }
 
     @Override
+    public InteractionResult use(final net.minecraft.world.level.Level level, final Player player, final InteractionHand hand) {
+        final var start = player.getEyePosition();
+        final var end = player.pick(15.0, 1.0F, false).getLocation();
+        final var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1.0);
+        LivingEntity found = null;
+        double nearest = start.distanceToSqr(end);
+        for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, bounds,
+            entity -> entity != player && entity.isPickable() && entity.isAlive())) {
+            final var intercept = mob.getBoundingBox().inflate(mob.getPickRadius()).clip(start, end);
+            if (intercept.isPresent() && start.distanceToSqr(intercept.get()) < nearest) {
+                nearest = start.distanceToSqr(intercept.get());
+                found = mob;
+            }
+        }
+        return found == null ? InteractionResult.PASS : interactLivingEntity(player.getItemInHand(hand), player, found, hand);
+    }
+
+    @Override
     public InteractionResult interactLivingEntity(
         final ItemStack stack,
         final Player player,
         final LivingEntity target,
         final InteractionHand hand
     ) {
-        final boolean commandable = target.typeHolder().is(WarlockeryTags.EntityTypes.NECROMANTIC_COMMANDABLES);
-        final boolean boundElsewhere = CreatureBehaviorState.owner(target)
-            .filter(owner -> !owner.equals(player.getUUID()))
-            .isPresent();
-        final UtilityDecision decision = NecromancyRules.command(commandable, boundElsewhere);
-        if (!decision.success()) {
-            show(player, decision);
+        if (player.isSecondaryUseActive()) {
+            if (player.level().isClientSide()) {
+                return InteractionResult.SUCCESS;
+            }
+            final long now = InfusedBrewItem.serverTicks();
+            final var data = WarlockeryEntityData.get(player);
+            if (!InfusedBrewItem.grave(player) || !(target instanceof Mob mob)
+                || !target.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                || CreatureBehaviorState.isOwnedBy(target, player.getUUID())
+                || now - data.getLongOr("WarlockeryLastGraveUseAt", 0L) <= 200
+                || player.level().getGameTime() - data.getLongOr("WarlockeryLastGraveUse", -201L) <= 200) {
+                return InteractionResult.FAIL;
+            }
+            if (!CreatureBehaviorState.bind(target, player.getUUID())) {
+                return InteractionResult.FAIL;
+            }
+            mob.setTarget(null);
+            mob.setPersistenceRequired();
+            mob.addTag("warlockery_raised");
+            data.remove("WarlockeryLastGraveUse");
+            data.putLong("WarlockeryLastGraveUseAt", now);
+            return InteractionResult.SUCCESS;
+        }
+        final var commanded = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(50, 15, 50),
+            mob -> mob != target && mob.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                && CreatureBehaviorState.isOwnedBy(mob, player.getUUID()));
+        if (!commanded.isEmpty()) {
+            if (!player.level().isClientSide()) {
+                commanded.forEach(mob -> mob.setTarget(target));
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (InfusedBrewItem.grave(player)) {
+            return InteractionResult.PASS;
+        }
+        if (!target.typeHolder().is(WarlockeryTags.EntityTypes.NECROMANTIC_COMMANDABLES)) {
+            show(player, UtilityDecision.failure("invalid_target"));
+            return InteractionResult.FAIL;
+        }
+        if (CreatureBehaviorState.owner(target).filter(owner -> !owner.equals(player.getUUID())).isPresent()) {
+            show(player, UtilityDecision.failure("bound_elsewhere"));
             return InteractionResult.FAIL;
         }
         if (!player.level().isClientSide()) {
@@ -43,7 +96,7 @@ public final class NecromanticFocusItem extends Item {
                 mob.setPersistenceRequired();
             }
             stack.hurtAndBreak(1, player, hand);
-            show(player, decision);
+            show(player, UtilityDecision.success("commanded"));
         }
         return InteractionResult.SUCCESS;
     }

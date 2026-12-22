@@ -1,16 +1,21 @@
 package com.kadamitas.warlockery.entity;
 
+import com.kadamitas.warlockery.entity.behavior.AmbientActivityRuntime;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehavior;
+import com.kadamitas.warlockery.entity.behavior.TacticalCombatRuntime;
+import com.kadamitas.warlockery.registry.ModSounds;
+import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
-import java.util.Set;
 import net.minecraft.world.level.Level;
 
 public class SpiritMob extends Vex implements ArcaneCreature {
@@ -20,7 +25,7 @@ public class SpiritMob extends Vex implements ArcaneCreature {
     public SpiritMob(final EntityType<? extends Vex> type, final Level level, final CreatureKind kind) {
         super(type, level);
         this.kind = kind;
-        this.behavior = CreatureBehaviorFactory.create(kind);
+        this.behavior = CreatureBehavior.forKind(kind);
         // F22 removed UMBRAL_SIGIL: the dedicated UmbralSigilEntity owns its own goals, and the
         // only thing a nearest-player target goal could still do for a kind that no longer routes
         // through this class is contest the runtime's movement authority if it ever came back.
@@ -33,6 +38,21 @@ public class SpiritMob extends Vex implements ArcaneCreature {
     @Override
     public CreatureKind creatureKind() {
         return this.kind;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.voice(creatureKind()).ambient().get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(final DamageSource source) {
+        return ModSounds.voice(creatureKind()).hurt().get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.voice(creatureKind()).death().get();
     }
 
     @Override

@@ -3,18 +3,17 @@
   "description": "ritual.warlockery.part_earth.description",
   "action": "broken_earth",
   "power": 0,
-  "radius": 6,
+  "radius": 60,
   "duration": 1200,
   "amplifier": 0,
   "casting_time": 220,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 16
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_brew_erosion",
+        "ingredient": "#warlockery:brew_reagents/erosion_brews",
         "count": 1,
         "consume": true
       }

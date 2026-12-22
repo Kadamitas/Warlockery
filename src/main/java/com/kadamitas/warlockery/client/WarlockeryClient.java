@@ -1,8 +1,8 @@
 package com.kadamitas.warlockery.client;
 
-import com.kadamitas.warlockery.block.FetishBlock;
+import com.kadamitas.warlockery.block.fetish.FetishBlock;
 import com.kadamitas.warlockery.entity.CreatureVisualProfile;
-import com.kadamitas.warlockery.item.ManualScreenBridge;
+import com.kadamitas.warlockery.item.manual.ManualScreenBridge;
 import com.kadamitas.warlockery.network.ModNetwork;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
 import com.kadamitas.warlockery.registry.ModBlocks;
@@ -38,7 +38,16 @@ public final class WarlockeryClient implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.WOLF_TRAP.get(), WolfTrapOverlayRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.ALTAR.get(), AltarOverlayRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.CIRCLE_HEART.get(), CircleHeartRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.DOLL_SHELF.get(), DollShelfRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.RELIC.get(), RelicRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.REFILLING_CHEST.get(), RefillingChestRenderer::new);
         EntityRenderers.register(ModEntities.BROOM.get(), BroomEntityRenderer::new);
+        EntityRenderers.register(ModEntities.VILLAGE_GUARD.get(), VillageGuardRenderer::new);
+        EntityRenderers.register(ModEntities.MIRROR_FOLLOWER.get(), MirrorFollowerRenderer::new);
+        EntityRenderers.register(ModEntities.VILLAGE_GUARD_ARROW.get(), net.minecraft.client.renderer.entity.TippableArrowRenderer::new);
+        EntityRenderers.register(ModEntities.HUNT_SPEAR.get(), HuntSpearRenderer::new);
+        EntityRenderers.register(ModEntities.POLTERGEIST_DEBRIS.get(), PoltergeistDebrisRenderer::new);
+        EntityRenderers.register(ModEntities.BRANCH_BOLT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         TexturedCreatureRenderers.registerNami(ModEntities.NAMI.get());
         final CreatureVisualProfile glassVisual = CreatureVisualProfile.forKind(
             ModEntities.kindFor("glass_doppelganger")
@@ -54,6 +63,11 @@ public final class WarlockeryClient implements ClientModInitializer {
             List.of((BlockTintSource) state -> state.getValue(FetishBlock.ROBE).getTextureDiffuseColor()),
             ModBlocks.ALL.get("scarecrow").get()
         );
+        BlockColorRegistry.register(java.util.List.of((BlockTintSource) state -> 0xFFFF0033),
+            ModBlocks.ALL.get("abyssal_portal").get());
+        for (String id : com.kadamitas.warlockery.block.glyph.ConnectedGlyphBlock.IDS) {
+            BlockColorRegistry.register(java.util.List.of((BlockTintSource) state -> ChalkPalette.color(id)), ModBlocks.ALL.get(id).get());
+        }
         ModFluids.families().forEach(WarlockeryClient::registerFluidRenderer);
         ClientTickEvents.START_CLIENT_TICK.register(PreyDriveControls::tick);
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {

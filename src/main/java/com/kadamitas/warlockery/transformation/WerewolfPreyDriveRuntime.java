@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.transformation;
 
 import com.kadamitas.warlockery.entity.ArcaneCreature;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.world.VillageAssaultRuntime;
 import java.util.Comparator;
 import java.util.Map;
@@ -62,7 +62,7 @@ public final class WerewolfPreyDriveRuntime {
                 releaseEpisode(player);
                 return;
             }
-            if (player.distanceToSqr(target) <= 4.0 && player.hasLineOfSight(target)) {
+            if (player.distanceToSqr(target) <= 4.0) {
                 target.hurtServer(player.level(), target.damageSources().playerAttack(player), 4.0F);
                 if (!target.isAlive()) {
                     releaseEpisode(player);
@@ -94,9 +94,11 @@ public final class WerewolfPreyDriveRuntime {
             LivingEntity.class,
             player.getBoundingBox().inflate(WerewolfPreyDriveRules.RANGE),
             candidate -> coarseValid(player, candidate)
-        ).stream().filter(player::hasLineOfSight)
+        ).stream()
             .sorted(Comparator.comparingDouble((LivingEntity candidate) -> player.distanceToSqr(candidate))
-                .thenComparing(Entity::getUUID)).limit(64).findFirst().orElse(null);
+                .thenComparing(Entity::getUUID))
+            .filter(player::hasLineOfSight)
+            .findFirst().orElse(null);
         if (target == null) {
             return false;
         }

@@ -2,25 +2,54 @@
   "title": "ritual.warlockery.natures_power.title",
   "description": "ritual.warlockery.natures_power.description",
   "action": "natures_power",
-  "power": 2400,
-  "radius": 12,
-  "duration": 1200,
+  "power": 0,
+  "radius": 14,
+  "duration": 3000,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyph_veil": 16
+    "circleglyphritual": 28
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#warlockery:world_souls",
+        "ingredient": "warlockery:ingredient_brew_sprouting",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "#c:fertilizers",
-        "count": 12,
+        "ingredient": "warlockery:rowan_sapling",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:alder_sapling",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:hawthorn_sapling",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:oak_sapling",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:spruce_sapling",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:birch_sapling",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
         "consume": true
       }
     ],

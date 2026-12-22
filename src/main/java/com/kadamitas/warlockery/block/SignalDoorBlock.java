@@ -69,7 +69,7 @@ public final class SignalDoorBlock extends DoorBlock {
     }
 
     public static int emittedSignal(final boolean open) {
-        return DoorSignalRules.signalForOpen(open);
+        return open ? 15 : 0;
     }
 
     @Override

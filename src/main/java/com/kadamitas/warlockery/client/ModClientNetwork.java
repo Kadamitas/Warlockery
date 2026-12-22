@@ -48,6 +48,10 @@ public final class ModClientNetwork {
             })
         );
         ClientPlayNetworking.registerGlobalReceiver(
+            ModNetwork.BrewTintPayload.TYPE,
+            (payload, context) -> context.client().execute(() -> BrewTintState.update(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
             ModNetwork.PlayerWolfVisualPayload.TYPE,
             (payload, context) -> context.client().execute(() -> PlayerWolfVisualState.update(payload))
         );

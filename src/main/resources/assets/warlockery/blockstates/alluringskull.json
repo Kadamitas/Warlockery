@@ -1,11 +1,17 @@
 {
-  "variants": {
-    "active=false": {
-      "model": "warlockery:block/alluringskull"
+  "multipart": [
+    {
+      "apply": {
+        "model": "warlockery:block/alluringskull"
+      }
     },
-    "active=true": {
-      "model": "warlockery:block/alluringskull",
-      "y": 180
+    {
+      "when": {
+        "active": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/alluringskull_soul"
+      }
     }
-  }
+  ]
 }

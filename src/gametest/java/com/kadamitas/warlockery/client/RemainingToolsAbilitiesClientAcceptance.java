@@ -1,7 +1,12 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.item.AbyssalBanishment;
+import com.kadamitas.warlockery.item.BiomeNoteState;
+import com.kadamitas.warlockery.item.InfernalPactEffects;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
+import com.kadamitas.warlockery.item.replication.ReplicationSelection;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,14 +29,19 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,20 +49,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.entity.Entity;
-
-import com.kadamitas.warlockery.item.AbyssalBanishment;
-import com.kadamitas.warlockery.item.BiomeNoteState;
-import com.kadamitas.warlockery.item.InfernalPactEffects;
-import com.kadamitas.warlockery.item.ReplicationSelection;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.phys.EntityHitResult;
 public final class RemainingToolsAbilitiesClientAcceptance implements FabricClientGameTest {
     private static final List<String> DEVICES = List.of("biomenote", "replication_staff", "replication_charge",
         "universal_antidote", "ingredient_purified_milk", "ingredient_warm_blood", "ingredient_infernal_animus",
@@ -67,7 +66,7 @@ public final class RemainingToolsAbilitiesClientAcceptance implements FabricClie
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("remaining-tools-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -190,31 +189,40 @@ public final class RemainingToolsAbilitiesClientAcceptance implements FabricClie
         row.put("not_run", List.of("rewriting at different biome", "persistence"));
     }
     private void staff(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
-        final BlockPos one = new BlockPos(-1, 100, 0), two = new BlockPos(0, 100, 0), destination = new BlockPos(-1, 100, -1);
+        final BlockPos one = new BlockPos(-1, 100, 0), two = one.east(), destination = new BlockPos(1, 100, -2);
+        final BlockPos first = one.offset(-1, -1, -1), last = two.offset(1, 1, 1);
         server(player -> {
             player.level().setBlockAndUpdate(one, Blocks.GOLD_BLOCK.defaultBlockState());
             player.level().setBlockAndUpdate(two, Blocks.DIAMOND_BLOCK.defaultBlockState());
+            player.level().setBlockAndUpdate(last, Blocks.STONE.defaultBlockState());
         });
         supply(context, 0, item("replication_staff"));
-        use(context, Vec3.atCenterOf(one), one);
-        await(context, player -> ReplicationSelection.read(player.getMainHandItem()).filter(value -> value.first().equals(one)
+        use(context, new Vec3(first.getX() + .5, 99.999, first.getZ() + .5), first);
+        await(context, player -> ReplicationSelection.read(player.getMainHandItem()).filter(value -> value.first().equals(first)
             && value.second().isEmpty()).isPresent(), 20, "First native click records exact first corner only");
         check(serverValue(player -> player.level().getBlockState(destination).isAir() && player.getMainHandItem().getDamageValue() == 0),
             "Incomplete selection produces nothing and uses no durability");
-        use(context, Vec3.atCenterOf(two), two);
-        await(context, player -> ReplicationSelection.read(player.getMainHandItem()).filter(value -> value.second().filter(two::equals).isPresent()
-            && value.volume() == 2).isPresent(), 20, "Second native click completes two-block selection");
+        use(context, Vec3.atCenterOf(last), last);
+        await(context, player -> {
+            final var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+            return data != null && data.copyTag().getCompoundOrEmpty("WarlockeryReplicationTemplate")
+                .getIntArray("Cells").filter(cells -> cells.length == 2).isPresent();
+        }, 20, "Second native click stores only the two enclosed blocks");
         use(context, new Vec3(destination.getX() + .5, 99.999, destination.getZ() + .5), destination.below());
-        await(context, player -> player.level().getBlockState(destination).is(Blocks.GOLD_BLOCK)
-            && player.level().getBlockState(destination.east()).is(Blocks.DIAMOND_BLOCK), 30, "Native third click copies both exact block states at clicked-face destination");
+        await(context, player -> player.level().getBlockState(destination.south()).is(Blocks.GOLD_BLOCK)
+            && player.level().getBlockState(destination).is(Blocks.DIAMOND_BLOCK), 30, "The first copy turns both cells a quarter turn above the clicked block");
         check(serverValue(player -> player.getMainHandItem().getDamageValue() == 1 && player.level().getBlockState(one).is(Blocks.GOLD_BLOCK)
             && player.level().getBlockState(two).is(Blocks.DIAMOND_BLOCK)), "Copy preserves originals and costs exactly one durability");
         context.getInput().holdKey(GLFW.GLFW_KEY_LEFT_SHIFT); context.waitTicks(3);
-        try { use(context, Vec3.atCenterOf(destination), destination); }
+        try { useAir(context); }
         finally { context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT); }
-        await(context, player -> ReplicationSelection.read(player.getMainHandItem()).isEmpty(), 20, "Native crouch click clears selection");
-        row.put("checked", List.of("first/second native corner selection", "exact two-block copy", "one durability", "originals preserved", "native crouch clear"));
-        row.put("not_run", List.of("block-entity copy exclusion (native inventory block interaction precedence)", "512-volume limit", "cross-dimension selection rejection"));
+        await(context, player -> {
+            final var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+            return ReplicationSelection.read(player.getMainHandItem()).isEmpty()
+                && (data == null || !data.copyTag().contains("WarlockeryReplicationTemplate"));
+        }, 20, "Native crouch-use in air clears the saved template");
+        row.put("checked", List.of("first and second markers", "two-block interior copy with rotation", "one durability", "originals preserved", "crouch-use in air clears the template"));
+        row.put("not_run", List.of("block-entity copy exclusion", "512-volume limit", "cross-dimension capture rejection"));
         screenshot(context, "replication-staff-native-copy");
     }
     private void charge(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {

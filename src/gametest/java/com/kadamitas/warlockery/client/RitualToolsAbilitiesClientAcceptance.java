@@ -2,9 +2,9 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.item.BatBallItem;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.SympatheticBinding;
 import com.kadamitas.warlockery.item.WaystoneState;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModFluids;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
@@ -57,7 +57,7 @@ public final class RitualToolsAbilitiesClientAcceptance implements FabricClientG
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("ritual-tools-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

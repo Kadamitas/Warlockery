@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_wither",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "wither"
+  "source_brew": "wither",
+  "altar_power": 200
 }

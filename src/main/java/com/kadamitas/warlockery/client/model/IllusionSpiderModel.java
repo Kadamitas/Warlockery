@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.client.model;
 
-import com.kadamitas.warlockery.entity.IllusionSpiderEntity;
-import com.kadamitas.warlockery.entity.MimicryRules.Phase;
+import com.kadamitas.warlockery.entity.illusion.MimicEntity;
+import com.kadamitas.warlockery.entity.illusion.MimicryRules.Phase;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -13,319 +13,135 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
 public final class IllusionSpiderModel extends EntityModel<IllusionSpiderModel.State> {
-    public static final int TEXTURE_WIDTH = 64;
+    public static final int TEXTURE_WIDTH = 384;
     public static final int TEXTURE_HEIGHT = 64;
 
-    private final ModelPart shieldCephalothorax;
-    private final ModelPart armoredBrow;
-    private final ModelPart leftMandible;
-    private final ModelPart rightMandible;
-    private final ModelPart sensoryCluster;
-    private final ModelPart splitWedgeAbdomen;
-    private final ModelPart leftAbdomenWedge;
-    private final ModelPart rightAbdomenWedge;
-    private final ModelPart frontLeftLeg;
-    private final ModelPart middleFrontLeftLeg;
-    private final ModelPart middleRearLeftLeg;
-    private final ModelPart rearLeftLeg;
-    private final ModelPart frontRightLeg;
-    private final ModelPart middleFrontRightLeg;
-    private final ModelPart middleRearRightLeg;
-    private final ModelPart rearRightLeg;
-    private final ModelPart frontLeftLegLower;
-    private final ModelPart middleFrontLeftLegLower;
-    private final ModelPart middleRearLeftLegLower;
-    private final ModelPart rearLeftLegLower;
-    private final ModelPart frontRightLegLower;
-    private final ModelPart middleFrontRightLegLower;
-    private final ModelPart middleRearRightLegLower;
-    private final ModelPart rearRightLegLower;
-    private final ModelPart leftSnareStrand;
-    private final ModelPart rightSnareStrand;
+    private static final PoseBlend SNARE = new PoseBlend(4.0F);
+    private static final String[] LEG_NAMES = {"front", "middle_front", "middle_rear", "rear"};
+    private final ModelPart head;
+    private final ModelPart abdomen;
+    private final ModelPart leftFang;
+    private final ModelPart rightFang;
+    private final ModelPart leftThread;
+    private final ModelPart rightThread;
+    private final Leg[] legs = new Leg[8];
 
     public IllusionSpiderModel(final ModelPart root) {
         super(root);
-        shieldCephalothorax = root.getChild("shield_cephalothorax");
-        armoredBrow = shieldCephalothorax.getChild("armored_brow");
-        leftMandible = shieldCephalothorax.getChild("left_mandible");
-        rightMandible = shieldCephalothorax.getChild("right_mandible");
-        sensoryCluster = shieldCephalothorax.getChild("sensory_cluster");
-        splitWedgeAbdomen = root.getChild("split_wedge_abdomen");
-        leftAbdomenWedge = splitWedgeAbdomen.getChild("left_abdomen_wedge");
-        rightAbdomenWedge = splitWedgeAbdomen.getChild("right_abdomen_wedge");
-        frontLeftLeg = root.getChild("front_left_leg");
-        middleFrontLeftLeg = root.getChild("middle_front_left_leg");
-        middleRearLeftLeg = root.getChild("middle_rear_left_leg");
-        rearLeftLeg = root.getChild("rear_left_leg");
-        frontRightLeg = root.getChild("front_right_leg");
-        middleFrontRightLeg = root.getChild("middle_front_right_leg");
-        middleRearRightLeg = root.getChild("middle_rear_right_leg");
-        rearRightLeg = root.getChild("rear_right_leg");
-        frontLeftLegLower = frontLeftLeg.getChild("front_left_leg_lower");
-        middleFrontLeftLegLower = middleFrontLeftLeg.getChild("middle_front_left_leg_lower");
-        middleRearLeftLegLower = middleRearLeftLeg.getChild("middle_rear_left_leg_lower");
-        rearLeftLegLower = rearLeftLeg.getChild("rear_left_leg_lower");
-        frontRightLegLower = frontRightLeg.getChild("front_right_leg_lower");
-        middleFrontRightLegLower = middleFrontRightLeg.getChild("middle_front_right_leg_lower");
-        middleRearRightLegLower = middleRearRightLeg.getChild("middle_rear_right_leg_lower");
-        rearRightLegLower = rearRightLeg.getChild("rear_right_leg_lower");
-        leftSnareStrand = root.getChild("left_snare_strand");
-        rightSnareStrand = root.getChild("right_snare_strand");
+        head = root.getChild("shield_cephalothorax");
+        abdomen = root.getChild("split_wedge_abdomen");
+        leftFang = head.getChild("left_mandible");
+        rightFang = head.getChild("right_mandible");
+        leftThread = head.getChild("left_snare_strand");
+        rightThread = head.getChild("right_snare_strand");
+        for (int i = 0; i < legs.length; i++) {
+            final ModelPart hip = root.getChild(LEG_NAMES[i / 2] + (i % 2 == 0 ? "_left_leg" : "_right_leg"));
+            final ModelPart upper = hip.getChild("upper");
+            final ModelPart lower = upper.getChild("lower");
+            legs[i] = new Leg(hip, upper, lower, lower.getChild("hook"));
+        }
     }
 
     public static LayerDefinition createBodyLayer() {
         final MeshDefinition mesh = new MeshDefinition();
         final PartDefinition root = mesh.getRoot();
-        final PartDefinition shield = root.addOrReplaceChild(
+        final PartDefinition head = root.addOrReplaceChild(
             "shield_cephalothorax",
-            CubeListBuilder.create().texOffs(0, 0).addBox(-5.0F, -2.0F, -4.0F, 10.0F, 4.0F, 8.0F),
-            PartPose.offsetAndRotation(0.0F, 7.2F, -3.0F, 0.04F, 0.0F, 0.0F)
+            CubeListBuilder.create().texOffs(0, 0).addBox(-5, -2, -4, 10, 4, 8)
+                .texOffs(64, 0).addBox(-3, -3.2F, -3.25F, 6, 3, 5)
+                .texOffs(192, 0).addBox(-5, -2.6F, -4.35F, 10, 2, 3)
+                .texOffs(64, 32).addBox(-3, -1, -4.22F, 6, 2, 1),
+            PartPose.offset(0, 14.45F, -4.85F)
         );
-        shield.addOrReplaceChild(
-            "armored_brow",
-            CubeListBuilder.create().texOffs(36, 0).addBox(-5.0F, -1.0F, -1.5F, 10.0F, 2.0F, 3.0F),
-            PartPose.offsetAndRotation(0.0F, -1.4F, -3.6F, -0.12F, 0.0F, 0.0F)
-        );
-        shield.addOrReplaceChild(
-            "left_mandible",
-            CubeListBuilder.create().texOffs(0, 13).addBox(-1.0F, -1.0F, -2.0F, 2.0F, 2.0F, 4.0F),
-            PartPose.offsetAndRotation(2.7F, 1.5F, -4.2F, 0.18F, -0.28F, 0.08F)
-        );
-        shield.addOrReplaceChild(
-            "right_mandible",
-            CubeListBuilder.create().texOffs(0, 13).addBox(-1.0F, -1.0F, -2.0F, 2.0F, 2.0F, 4.0F),
-            PartPose.offsetAndRotation(-2.7F, 1.5F, -4.2F, 0.18F, 0.28F, -0.08F)
-        );
-        shield.addOrReplaceChild(
-            "sensory_cluster",
-            CubeListBuilder.create().texOffs(14, 13).addBox(-3.0F, -0.5F, -0.5F, 6.0F, 1.0F, 1.0F),
-            PartPose.offsetAndRotation(-0.35F, 0.1F, -4.15F, 0.0F, 0.0F, -0.08F)
-        );
-
         final PartDefinition abdomen = root.addOrReplaceChild(
             "split_wedge_abdomen",
-            CubeListBuilder.create().texOffs(0, 16).addBox(-3.0F, -1.5F, -2.5F, 6.0F, 3.0F, 5.0F),
-            PartPose.offset(0.0F, 7.2F, 3.0F)
+            CubeListBuilder.create().texOffs(256, 32).addBox(-3, -1, -3, 6, 3, 5)
+                .texOffs(0, 0).addBox(-2.5F, -4, 0, 5, 4, 8)
+                .texOffs(64, 16).addBox(-5, -4.5F, 0.35F, 10, 4, 8)
+                .texOffs(192, 0).addBox(-3, -5.9F, 2, 6, 3, 5)
+                .texOffs(320, 32).addBox(-1, -6.14F, 3.4F, 2, 1, 2)
+                .texOffs(128, 0).addBox(-3, -1.15F, -4.6F, 6, 3, 5),
+            PartPose.offsetAndRotation(0, 15, 2, 0.21F, 0, 0)
         );
-        abdomen.addOrReplaceChild(
-            "left_abdomen_wedge",
-            CubeListBuilder.create().texOffs(24, 16).addBox(0.0F, -2.0F, -4.0F, 5.0F, 4.0F, 8.0F),
-            PartPose.offsetAndRotation(0.35F, -0.1F, 2.2F, 0.0F, -0.11F, -0.08F)
-        );
-        abdomen.addOrReplaceChild(
-            "right_abdomen_wedge",
-            CubeListBuilder.create().texOffs(24, 16).addBox(-5.0F, -2.0F, -4.0F, 5.0F, 4.0F, 8.0F),
-            PartPose.offsetAndRotation(-0.35F, 0.1F, 2.2F, 0.0F, 0.11F, 0.08F)
-        );
-
-        final PartDefinition frontLeft = root.addOrReplaceChild(
-            "front_left_leg",
-            CubeListBuilder.create().texOffs(0, 30).addBox(0.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(4.15F, 9.95F, -5.2F, 0.0F, 0.72F, 0.85F)
-        );
-        final PartDefinition frontLeftLower = frontLeft.addOrReplaceChild(
-            "front_left_leg_lower",
-            CubeListBuilder.create().texOffs(20, 30).addBox(0.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(6.7F, 0.7F, 0.0F, 0.0F, 0.24F, 0.60F)
-        );
-        frontLeftLower.addOrReplaceChild(
-            "front_left_leg_hook",
-            CubeListBuilder.create().texOffs(40, 30).addBox(0.0F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F),
-            PartPose.offsetAndRotation(6.7F, 0.7F, 0.0F, 0.0F, 0.0F, -1.45F)
-        );
-
-        final PartDefinition middleFrontLeft = root.addOrReplaceChild(
-            "middle_front_left_leg",
-            CubeListBuilder.create().texOffs(0, 30).addBox(0.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(4.35F, 6.35F, -2.2F, 0.0F, 0.25F, 0.85F)
-        );
-        final PartDefinition middleFrontLeftLower = middleFrontLeft.addOrReplaceChild(
-            "middle_front_left_leg_lower",
-            CubeListBuilder.create().texOffs(20, 30).addBox(0.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(6.7F, 0.7F, 0.0F, 0.0F, 0.16F, 0.60F)
-        );
-        middleFrontLeftLower.addOrReplaceChild(
-            "middle_front_left_leg_hook",
-            CubeListBuilder.create().texOffs(40, 30).addBox(0.0F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F),
-            PartPose.offsetAndRotation(6.7F, 0.7F, 0.0F, 0.0F, 0.0F, -1.45F)
-        );
-
-        final PartDefinition middleRearLeft = root.addOrReplaceChild(
-            "middle_rear_left_leg",
-            CubeListBuilder.create().texOffs(0, 30).addBox(0.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(4.35F, 6.27F, 0.9F, 0.0F, -0.23F, 0.85F)
-        );
-        final PartDefinition middleRearLeftLower = middleRearLeft.addOrReplaceChild(
-            "middle_rear_left_leg_lower",
-            CubeListBuilder.create().texOffs(20, 30).addBox(0.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(6.7F, 0.7F, 0.0F, 0.0F, -0.16F, 0.60F)
-        );
-        middleRearLeftLower.addOrReplaceChild(
-            "middle_rear_left_leg_hook",
-            CubeListBuilder.create().texOffs(40, 30).addBox(0.0F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F),
-            PartPose.offsetAndRotation(6.7F, 0.7F, 0.0F, 0.0F, 0.0F, -1.45F)
-        );
-
-        final PartDefinition rearLeft = root.addOrReplaceChild(
-            "rear_left_leg",
-            CubeListBuilder.create().texOffs(0, 30).addBox(0.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(3.6F, 9.6F, 4.0F, 0.0F, -0.7F, 0.85F)
-        );
-        final PartDefinition rearLeftLower = rearLeft.addOrReplaceChild(
-            "rear_left_leg_lower",
-            CubeListBuilder.create().texOffs(20, 30).addBox(0.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(6.7F, 0.7F, 0.0F, 0.0F, -0.24F, 0.60F)
-        );
-        rearLeftLower.addOrReplaceChild(
-            "rear_left_leg_hook",
-            CubeListBuilder.create().texOffs(40, 30).addBox(0.0F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F),
-            PartPose.offsetAndRotation(6.7F, 0.7F, 0.0F, 0.0F, 0.0F, -1.45F)
-        );
-
-        final PartDefinition frontRight = root.addOrReplaceChild(
-            "front_right_leg",
-            CubeListBuilder.create().texOffs(0, 30).addBox(-7.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(-4.15F, 9.95F, -5.2F, 0.0F, -0.72F, -0.85F)
-        );
-        final PartDefinition frontRightLower = frontRight.addOrReplaceChild(
-            "front_right_leg_lower",
-            CubeListBuilder.create().texOffs(20, 30).addBox(-7.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(-6.7F, 0.7F, 0.0F, 0.0F, -0.24F, -0.60F)
-        );
-        frontRightLower.addOrReplaceChild(
-            "front_right_leg_hook",
-            CubeListBuilder.create().texOffs(40, 30).addBox(-2.0F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F),
-            PartPose.offsetAndRotation(-6.7F, 0.7F, 0.0F, 0.0F, 0.0F, 1.45F)
-        );
-
-        final PartDefinition middleFrontRight = root.addOrReplaceChild(
-            "middle_front_right_leg",
-            CubeListBuilder.create().texOffs(0, 30).addBox(-7.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(-4.35F, 6.35F, -2.2F, 0.0F, -0.25F, -0.85F)
-        );
-        final PartDefinition middleFrontRightLower = middleFrontRight.addOrReplaceChild(
-            "middle_front_right_leg_lower",
-            CubeListBuilder.create().texOffs(20, 30).addBox(-7.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(-6.7F, 0.7F, 0.0F, 0.0F, -0.16F, -0.60F)
-        );
-        middleFrontRightLower.addOrReplaceChild(
-            "middle_front_right_leg_hook",
-            CubeListBuilder.create().texOffs(40, 30).addBox(-2.0F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F),
-            PartPose.offsetAndRotation(-6.7F, 0.7F, 0.0F, 0.0F, 0.0F, 1.45F)
-        );
-
-        final PartDefinition middleRearRight = root.addOrReplaceChild(
-            "middle_rear_right_leg",
-            CubeListBuilder.create().texOffs(0, 30).addBox(-7.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(-4.35F, 6.27F, 0.9F, 0.0F, 0.23F, -0.85F)
-        );
-        final PartDefinition middleRearRightLower = middleRearRight.addOrReplaceChild(
-            "middle_rear_right_leg_lower",
-            CubeListBuilder.create().texOffs(20, 30).addBox(-7.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(-6.7F, 0.7F, 0.0F, 0.0F, 0.16F, -0.60F)
-        );
-        middleRearRightLower.addOrReplaceChild(
-            "middle_rear_right_leg_hook",
-            CubeListBuilder.create().texOffs(40, 30).addBox(-2.0F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F),
-            PartPose.offsetAndRotation(-6.7F, 0.7F, 0.0F, 0.0F, 0.0F, 1.45F)
-        );
-
-        final PartDefinition rearRight = root.addOrReplaceChild(
-            "rear_right_leg",
-            CubeListBuilder.create().texOffs(0, 30).addBox(-7.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(-3.6F, 9.6F, 4.0F, 0.0F, 0.7F, -0.85F)
-        );
-        final PartDefinition rearRightLower = rearRight.addOrReplaceChild(
-            "rear_right_leg_lower",
-            CubeListBuilder.create().texOffs(20, 30).addBox(-7.0F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F),
-            PartPose.offsetAndRotation(-6.7F, 0.7F, 0.0F, 0.0F, 0.24F, -0.60F)
-        );
-        rearRightLower.addOrReplaceChild(
-            "rear_right_leg_hook",
-            CubeListBuilder.create().texOffs(40, 30).addBox(-2.0F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F),
-            PartPose.offsetAndRotation(-6.7F, 0.7F, 0.0F, 0.0F, 0.0F, 1.45F)
-        );
-
-        root.addOrReplaceChild(
-            "left_snare_strand",
-            CubeListBuilder.create().texOffs(0, 40).addBox(-7.0F, -0.5F, -0.5F, 14.0F, 1.0F, 1.0F),
-            PartPose.offsetAndRotation(0.0F, 19.2F, -2.0F, 0.0F, 0.0F, 0.5F)
-        );
-        root.addOrReplaceChild(
-            "right_snare_strand",
-            CubeListBuilder.create().texOffs(0, 40).addBox(-7.0F, -0.5F, -0.5F, 14.0F, 1.0F, 1.0F),
-            PartPose.offsetAndRotation(0.0F, 19.2F, -2.0F, 0.0F, 0.0F, -0.5F)
-        );
+        for (int side : new int[]{-1, 1}) {
+            final String prefix = side > 0 ? "left_" : "right_";
+            head.addOrReplaceChild(prefix + "eyes",
+                CubeListBuilder.create().texOffs(0, 32).addBox(-1, -1, -0.5F, 2, 2, 1)
+                    .texOffs(320, 0).addBox(side * 1.7F - 0.5F, -1.35F, -0.4F, 1, 1, 1),
+                PartPose.offset(side * 1.45F, 0.15F, -4.25F));
+            head.addOrReplaceChild(prefix + "mandible",
+                CubeListBuilder.create().texOffs(192, 0).addBox(-1, -1, -3, 2, 2, 4)
+                    .texOffs(192, 32).addBox(-0.5F, 0.7F, -2.9F, 1, 2, 1),
+                PartPose.offsetAndRotation(side * 2.45F, 1.55F, -3.45F, 0.24F, side * 0.24F, 0));
+            head.addOrReplaceChild(prefix + "snare_strand",
+                CubeListBuilder.create().texOffs(320, 0).addBox(0, -0.5F, -0.5F, 14, 1, 1),
+                PartPose.offsetAndRotation(side * 1.65F, 2.4F, -5.4F, 0, side > 0 ? 0.95F : Mth.PI - 0.95F, 0.33F));
+            abdomen.addOrReplaceChild(prefix + "abdomen_wedge",
+                CubeListBuilder.create().texOffs(0, 0).mirror(side < 0)
+                    .addBox(side > 0 ? 0 : -5, -2, -1, 5, 4, 8)
+                    .texOffs(256, 0).addBox(side * 2.8F - 1, -2.28F, 1, 2, 1, 4),
+                PartPose.offsetAndRotation(side * 0.1F, 0, 0, 0, side * 0.08F, side * 0.12F));
+            for (int i = 0; i < LEG_NAMES.length; i++) {
+                addLeg(root, i, side);
+            }
+        }
         return LayerDefinition.create(mesh, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+    }
+
+    // Yaw at the hip keeps the bend of each knee in its own vertical plane.
+    private static void addLeg(final PartDefinition root, final int index, final int side) {
+        final float yaw = (1.47F - index) * 0.57F;
+        final PartDefinition hip = root.addOrReplaceChild(LEG_NAMES[index] + (side > 0 ? "_left_leg" : "_right_leg"),
+            CubeListBuilder.create(), PartPose.offsetAndRotation(side * 2.95F, 14.9F, -3.85F + 2.95F * index,
+                0, side > 0 ? yaw : Mth.PI - yaw, 0));
+        final PartDefinition upper = hip.addOrReplaceChild("upper",
+            CubeListBuilder.create().texOffs(64, 0).addBox(0, -1, -1, 7, 2, 2),
+            PartPose.rotation(0, 0, -0.28F));
+        final PartDefinition lower = upper.addOrReplaceChild("lower",
+            CubeListBuilder.create().texOffs(0, 0).addBox(-0.4F, -1, -0.96F, 7, 2, 2),
+            PartPose.offsetAndRotation(6.7F, 0, 0, 0, 0, 1.43F));
+        lower.addOrReplaceChild("hook",
+            CubeListBuilder.create().texOffs(128, 0).addBox(-1, -0.5F, -1.04F, 2, 5, 2)
+                .texOffs(320, 0).addBox(-0.75F, 4.4F, -0.5F, 1, 1, 1),
+            PartPose.offsetAndRotation(6.1F, 0, 0, 0, 0, -1.03F));
     }
 
     @Override
     public void setupAnim(final State state) {
         super.setupAnim(state);
-        shieldCephalothorax.yRot += state.yRot * Mth.DEG_TO_RAD * 0.45F;
-        shieldCephalothorax.xRot += state.xRot * Mth.DEG_TO_RAD * 0.35F;
-        final float pace = state.walkAnimationPos * 0.9F;
-        final float stride = Math.min(state.walkAnimationSpeed, 1.0F);
-        frontLeftLeg.zRot += Mth.cos(pace) * stride * 0.28F;
-        middleRearLeftLeg.zRot += Mth.cos(pace) * stride * 0.28F;
-        middleFrontRightLeg.zRot -= Mth.cos(pace) * stride * 0.28F;
-        rearRightLeg.zRot -= Mth.cos(pace) * stride * 0.28F;
-        frontRightLeg.zRot -= Mth.cos(pace + Mth.PI) * stride * 0.28F;
-        middleRearRightLeg.zRot -= Mth.cos(pace + Mth.PI) * stride * 0.28F;
-        middleFrontLeftLeg.zRot += Mth.cos(pace + Mth.PI) * stride * 0.28F;
-        rearLeftLeg.zRot += Mth.cos(pace + Mth.PI) * stride * 0.28F;
-        splitWedgeAbdomen.y += Mth.sin(state.ageInTicks * 0.09F) * 0.08F;
-        leftAbdomenWedge.yRot += Mth.sin(state.ageInTicks * 0.07F) * 0.025F;
-        rightAbdomenWedge.yRot -= Mth.sin(state.ageInTicks * 0.07F) * 0.025F;
-        sensoryCluster.z -= Mth.sin(state.ageInTicks * 0.16F) * 0.05F;
-
-        final boolean snaring = state.phase == Phase.RESOLVE
-            || state.phase == Phase.SNARE
-            || state.phase == Phase.BREAK;
-        leftSnareStrand.visible = snaring;
-        rightSnareStrand.visible = snaring;
-        leftSnareStrand.skipDraw = !snaring;
-        rightSnareStrand.skipDraw = !snaring;
-        final float snareScale = snaring ? 1.0F : 0.0F;
-        leftSnareStrand.xScale = snareScale;
-        leftSnareStrand.yScale = snareScale;
-        leftSnareStrand.zScale = snareScale;
-        rightSnareStrand.xScale = snareScale;
-        rightSnareStrand.yScale = snareScale;
-        rightSnareStrand.zScale = snareScale;
-        if (snaring) {
-            frontLeftLeg.yRot -= 0.46F;
-            middleFrontLeftLeg.yRot -= 0.32F;
-            middleRearLeftLeg.yRot += 0.31F;
-            rearLeftLeg.yRot += 0.45F;
-            frontRightLeg.yRot += 0.46F;
-            middleFrontRightLeg.yRot += 0.32F;
-            middleRearRightLeg.yRot -= 0.31F;
-            rearRightLeg.yRot -= 0.45F;
-            frontLeftLegLower.yRot -= 0.18F;
-            middleFrontLeftLegLower.yRot -= 0.14F;
-            middleRearLeftLegLower.yRot += 0.14F;
-            rearLeftLegLower.yRot += 0.18F;
-            frontRightLegLower.yRot += 0.18F;
-            middleFrontRightLegLower.yRot += 0.14F;
-            middleRearRightLegLower.yRot -= 0.14F;
-            rearRightLegLower.yRot -= 0.18F;
-            armoredBrow.xRot -= 0.12F;
-            leftMandible.yRot += 0.35F;
-            rightMandible.yRot -= 0.35F;
-            splitWedgeAbdomen.y += 0.55F;
+        final float snare = state.snare;
+        final float pulse = Mth.sin(state.ageInTicks * 0.11F);
+        head.yRot = Mth.clamp(state.yRot * Mth.DEG_TO_RAD * 0.32F, -0.36F, 0.36F);
+        head.xRot = Mth.clamp(state.xRot * Mth.DEG_TO_RAD * 0.28F, -0.22F, 0.22F) - snare * 0.11F;
+        final float bite = 0.06F * Mth.sin(state.ageInTicks * 0.22F) - 0.42F * snare;
+        leftFang.yRot += bite;
+        rightFang.yRot -= bite;
+        abdomen.xRot += pulse * 0.035F - snare * 0.13F;
+        for (int i = 0; i < legs.length; i++) {
+            final int row = i / 2;
+            final int side = i % 2 == 0 ? 1 : -1;
+            final float phase = state.walkAnimationPos * 0.88F + row * 2.83F + (side < 0 ? Mth.PI : 0);
+            final float speed = Math.min(state.walkAnimationSpeed, 1.0F) * (1.0F - snare * 0.7F);
+            final float lift = Math.max(0, Mth.sin(phase)) * speed;
+            final Leg leg = legs[i];
+            leg.hip.yRot += side * (Mth.cos(phase) * 0.20F * speed + (1.5F - row) * snare * 0.15F);
+            leg.upper.zRot -= lift * 0.32F;
+            leg.lower.zRot += lift * 0.48F;
+            leg.hook.zRot -= lift * 0.35F;
         }
+        leftThread.visible = rightThread.visible = snare > 0.01F;
+        leftThread.xScale = rightThread.xScale = Math.max(0.01F, snare);
     }
 
-    public static void extractRenderState(
-        final IllusionSpiderEntity entity,
-        final State state,
-        final float partialTicks
-    ) {
-        state.phase = entity.presentationPhase();
+    public static void extractRenderState(final MimicEntity entity, final State state, final float partialTicks) {
+        final Phase phase = entity.presentationPhase();
+        state.snare = SNARE.sample(entity, partialTicks,
+            phase == Phase.RESOLVE || phase == Phase.SNARE || phase == Phase.BREAK);
     }
+
+    private record Leg(ModelPart hip, ModelPart upper, ModelPart lower, ModelPart hook) {}
 
     public static final class State extends LivingEntityRenderState {
-        public Phase phase = Phase.HIDDEN;
+        public float snare;
     }
 }

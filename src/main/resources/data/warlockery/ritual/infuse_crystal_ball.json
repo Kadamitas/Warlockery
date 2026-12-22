@@ -8,8 +8,7 @@
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyph_veil": 12
+    "circleglyphritual": 28
   },
   "requirements": {
     "ingredients": [
@@ -19,7 +18,7 @@
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_hint_of_rebirth",
+        "ingredient": "minecraft:gold_ingot",
         "count": 1,
         "consume": true
       },

@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_freeze",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "freeze"
+  "source_brew": "freeze",
+  "altar_power": 200
 }

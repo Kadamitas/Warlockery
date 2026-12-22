@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/plantmine"
+                     "layer0":  "warlockery:item/plant_mine"
                  }
 }

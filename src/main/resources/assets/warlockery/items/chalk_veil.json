@@ -1,6 +1,6 @@
 {
-    "model":  {
-                  "type":  "minecraft:model",
-                  "model":  "warlockery:item/chalk_veil"
-              }
+  "model": {
+    "type": "minecraft:model",
+    "model": "warlockery:item/chalk_veil"
+  }
 }

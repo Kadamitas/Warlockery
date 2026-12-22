@@ -30,7 +30,7 @@ public final class CraftingCatalogAcceptance implements FabricClientGameTest {
     private Path evidence;
 
     @Override public void runTest(ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence")).resolve("crafting").resolve(UUID.randomUUID().toString());
+        evidence = ClientEvidence.root().resolve("crafting").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
             context.getInput().resizeWindow(1280, 800);

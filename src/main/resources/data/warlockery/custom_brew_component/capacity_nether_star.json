@@ -1,5 +1,8 @@
 {
   "ingredient": "#warlockery:custom_brew/capacity/nether_star",
   "role": "capacity",
-  "value": 4
+  "value": 4,
+  "threshold": 10,
+  "unlimited_boosts": true,
+  "altar_power": 150
 }

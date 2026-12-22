@@ -2,9 +2,8 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.item.HandOfDeathItem;
-import com.kadamitas.warlockery.item.ManualProfile;
-import com.kadamitas.warlockery.item.PatronArmorRules;
-import com.kadamitas.warlockery.item.StonebrokerQuiverRules;
+import com.kadamitas.warlockery.item.EquipmentSetEffects;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -88,7 +87,7 @@ public final class EquipmentAbilitiesClientAcceptance implements FabricClientGam
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("equipment-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -364,7 +363,7 @@ public final class EquipmentAbilitiesClientAcceptance implements FabricClientGam
             rise = Math.max(rise, serverValue(player -> living(player, target).getY()) - 100.0);
             context.waitTicks(1);
         }
-        check(Math.abs(enhanced - PatronArmorRules.GIRDLE_UNARMED_DAMAGE) < 0.01F && enhanced > ordinary,
+        check(Math.abs(enhanced - EquipmentSetEffects.GIRDLE_UNARMED_DAMAGE) < 0.01F && enhanced > ordinary,
             "Girdle punch must deal the source-defined four damage, above the control");
         check(rise > 0.25, "Girdle strike must visibly lift its victim");
         row.put("ordinary_punch_damage", ordinary);
@@ -396,7 +395,7 @@ public final class EquipmentAbilitiesClientAcceptance implements FabricClientGam
             && living(player, target).hasEffect(MobEffects.WEAKNESS), 70,
             "Native arrowless quiver shot must strike and weaken the cow");
         check(serverValue(player -> living(player, target).getEffect(MobEffects.WEAKNESS).getAmplifier()
-            == StonebrokerQuiverRules.WEAKNESS_AMPLIFIER), "Quiver impact must apply Weakness I");
+            == EquipmentSetEffects.QUIVER_WEAKNESS_AMPLIFIER), "Quiver impact must apply Weakness I");
         row.put("actual_target_damage", 100 - serverValue(player -> living(player, target).getHealth()));
         row.put("bow_durability", serverValue(player -> player.getMainHandItem().getDamageValue()));
         check(serverValue(player -> player.getMainHandItem().getDamageValue() > 0), "Real shot must spend bow durability");

@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/diviner_lava"
+                     "layer0":  "warlockery:item/lava_diviner"
                  }
 }

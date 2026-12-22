@@ -4,9 +4,7 @@ import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.block.WarlockeryCropBlock;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.ModVillagers;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -39,21 +37,40 @@ public final class WarlockVillagerFarming {
 
     public static void tick(final Villager villager) {
         if (!(villager.level() instanceof ServerLevel level)
-            || !villager.getVillagerData().profession().is(ModVillagers.WARLOCK_KEY)
             || villager.tickCount % 40 != 0
+            || !villager.getVillagerData().profession().is(ModVillagers.WARLOCK_KEY)
             || villager.isBaby()
             || villager.isTrading()
             || !level.getGameRules().get(GameRules.MOB_GRIEFING)) {
             return;
         }
         supplyStarterSeeds(villager, level);
-        final Optional<BlockPos> crop = nearby(level, villager, position -> isMatureWarlockeryCrop(level, position));
-        if (crop.isPresent()) {
-            tend(villager, crop.orElseThrow());
-            return;
+        final BlockPos origin = villager.blockPosition();
+        BlockPos harvest = null;
+        BlockPos planting = null;
+        double harvestDistance = Double.POSITIVE_INFINITY;
+        double plantingDistance = Double.POSITIVE_INFINITY;
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-5, -2, -5), origin.offset(5, 2, 5))) {
+            final BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof WarlockeryCropBlock crop && crop.isMaxAge(state)) {
+                final double distance = villager.distanceToSqr(Vec3.atCenterOf(pos));
+                if (distance < harvestDistance) {
+                    harvest = pos.immutable();
+                    harvestDistance = distance;
+                }
+            } else if (harvest == null && state.isAir()) {
+                final double distance = villager.distanceToSqr(Vec3.atCenterOf(pos));
+                if (distance < plantingDistance && level.getBlockState(pos.below()).is(Blocks.FARMLAND)) {
+                    planting = pos.immutable();
+                    plantingDistance = distance;
+                }
+            }
         }
-        nearby(level, villager, position -> isOpenFarmland(level, position))
-            .ifPresent(position -> plant(villager, position));
+        if (harvest != null) {
+            tend(villager, harvest);
+        } else if (planting != null) {
+            plant(villager, planting);
+        }
     }
 
     private static void supplyStarterSeeds(final Villager villager, final ServerLevel level) {
@@ -63,29 +80,6 @@ public final class WarlockVillagerFarming {
         final String seed = SEEDS.get(level.getRandom().nextInt(SEEDS.size()));
         villager.getInventory().addItem(new ItemStack(ModItems.ALL.get(seed).get(), 4));
         WarlockeryEntityData.get(villager).putBoolean(STARTER_SEEDS, true);
-    }
-
-    private static Optional<BlockPos> nearby(
-        final ServerLevel level,
-        final Villager villager,
-        final java.util.function.Predicate<BlockPos> predicate
-    ) {
-        return BlockPos.betweenClosedStream(
-                villager.blockPosition().offset(-5, -2, -5),
-                villager.blockPosition().offset(5, 2, 5)
-            )
-            .filter(predicate)
-            .map(BlockPos::immutable)
-            .min(Comparator.comparingDouble(position -> villager.distanceToSqr(Vec3.atCenterOf(position))));
-    }
-
-    private static boolean isMatureWarlockeryCrop(final ServerLevel level, final BlockPos position) {
-        final BlockState state = level.getBlockState(position);
-        return state.getBlock() instanceof WarlockeryCropBlock crop && crop.isMaxAge(state);
-    }
-
-    private static boolean isOpenFarmland(final ServerLevel level, final BlockPos position) {
-        return level.getBlockState(position).isAir() && level.getBlockState(position.below()).is(Blocks.FARMLAND);
     }
 
     private static void tend(final Villager villager, final BlockPos position) {

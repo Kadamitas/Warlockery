@@ -1,0 +1,6 @@
+{
+  "parent": "warlockery:block/cauldron",
+  "textures": {
+    "rune": "warlockery:block/cauldron_rune_lit"
+  }
+}

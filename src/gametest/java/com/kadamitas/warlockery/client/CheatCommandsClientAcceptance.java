@@ -61,10 +61,10 @@ public final class CheatCommandsClientAcceptance implements FabricClientGameTest
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("cheat-commands").resolve(UUID.randomUUID().toString());
         report.put("passed", false);
-        report.put("scope", "Rendered native chat commands. Gamemaster permission, flat ground, altar blocks, occupied beds, residents and time are prerequisites. No command dispatcher, ritual action, assault begin, wave spawn or successful outcome is called directly. Ordinary/moderator denial is covered separately by WarlockeryTestCommandsTest; this helper does not claim native denied-player coverage or complete assault combat.");
+        report.put("scope", "Rendered native chat commands. Gamemaster permission, flat ground, altar blocks, occupied beds, residents and time are prerequisites. No command dispatcher, ritual action, assault begin, wave spawn or successful outcome is called directly. This check covers successful commands. Permission denials and full assault combat are outside its scope.");
         try {
             Files.createDirectories(evidence);
             context.getInput().resizeWindow(1280, 800);

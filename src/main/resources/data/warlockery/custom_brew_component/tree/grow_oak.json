@@ -1,0 +1,7 @@
+{
+  "ingredient": "minecraft:oak_sapling",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "grow_oak",
+  "altar_power": 200
+}

@@ -17,6 +17,24 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 public final class MarriageData extends SavedData {
+    static final List<String> DEMON_NAMES = List.of(
+        "Agrat",
+        "Eisheth",
+        "Abyzou",
+        "Gremory",
+        "Vepar",
+        "Astarte",
+        "Lamia",
+        "Empusa",
+        "Onoskelis",
+        "Akhkhazu",
+        "Batibat",
+        "Hannya",
+        "Al Basti",
+        "Rusalka",
+        "Mahishi"
+    );
+
     private static final Codec<MarriageData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Bond.CODEC.listOf().optionalFieldOf("bonds", List.of()).forGetter(data -> List.copyOf(data.bonds.values()))
     ).apply(instance, MarriageData::new));
@@ -70,7 +88,7 @@ public final class MarriageData extends SavedData {
             .filter(Bond::isNami)
             .map(Bond::spouseName)
             .collect(Collectors.toUnmodifiableSet());
-        final Optional<String> name = DemonSpouseNames.firstAvailable(claimed);
+        final Optional<String> name = firstAvailable(claimed);
         if (name.isEmpty()) {
             return MarriageResult.NO_DEMON_NAMES;
         }
@@ -84,7 +102,7 @@ public final class MarriageData extends SavedData {
             .filter(Bond::isNami)
             .map(Bond::spouseName)
             .collect(Collectors.toUnmodifiableSet());
-        return DemonSpouseNames.firstAvailable(claimed).isPresent();
+        return firstAvailable(claimed).isPresent();
     }
 
     public Optional<UUID> ownerForNami(final UUID namiId) {
@@ -145,5 +163,9 @@ public final class MarriageData extends SavedData {
         public boolean isNami() {
             return "nami".equals(partnerType) || "naamah".equals(partnerType);
         }
+    }
+
+    private static Optional<String> firstAvailable(final Set<String> claimed) {
+        return DEMON_NAMES.stream().filter(name -> !claimed.contains(name)).findFirst();
     }
 }

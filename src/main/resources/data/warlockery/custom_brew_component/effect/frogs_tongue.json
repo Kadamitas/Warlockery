@@ -1,6 +1,7 @@
 {
   "ingredient": "warlockery:brew_frogs_tongue",
   "role": "effect",
-  "capacity_cost": 4,
-  "source_brew": "frogs_tongue"
+  "capacity_cost": 2,
+  "source_brew": "frogs_tongue",
+  "altar_power": 150
 }

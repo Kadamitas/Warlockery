@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -58,7 +59,7 @@ public final class WarlockeryWorldGeneration {
         addSpawn(forests, "ent", 2, 1, 1);
         addSpawn(forests, "goblin", 3, 1, 3);
         addSpawn(forests, "hobgoblin", 5, 1, 3);
-        addSpawn(BiomeSelectors.foundInTheNether(), "hellhound", 4, 1, 3);
+        addSpawn(BiomeSelectors.tag(BiomeTags.IS_OCEAN), "hellhound", 4, 1, 3);
         addSpawn(BiomeSelectors.tag(WarlockeryTags.Biomes.SPIRIT_HABITATS), "spirit", 2, 1, 3);
     }
 

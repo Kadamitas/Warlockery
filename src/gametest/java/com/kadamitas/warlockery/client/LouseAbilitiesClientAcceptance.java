@@ -1,8 +1,8 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.ParasyticLouseItem;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,7 +50,7 @@ public final class LouseAbilitiesClientAcceptance implements FabricClientGameTes
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("louse-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

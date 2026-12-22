@@ -34,7 +34,7 @@ public final class GuardDollAbilitiesClientAcceptance implements FabricClientGam
     private boolean completed;
 
     @Override public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("guard-doll-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

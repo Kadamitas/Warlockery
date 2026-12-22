@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.brew.BrewMarkerState;
 import com.kadamitas.warlockery.transformation.SupernaturalForm;
 import com.kadamitas.warlockery.transformation.SupernaturalProgression;
 import com.kadamitas.warlockery.transformation.SupernaturalState;
@@ -25,7 +26,8 @@ public final class MoonCharmItem extends Item {
     @Override
     public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
         final int lycanthropy = SupernaturalProgression.level(player, SupernaturalProgression.Path.WEREWOLF);
-        if (SupernaturalState.getForm(player) != SupernaturalForm.WEREWOLF || lycanthropy < 2) {
+        if (SupernaturalState.getForm(player) != SupernaturalForm.WEREWOLF || lycanthropy < 2
+            || BrewMarkerState.preventsWolfShift(player, lycanthropy)) {
             if (!level.isClientSide()) {
                 player.sendOverlayMessage(Component.translatable("message.warlockery.moon_charm.locked")
                     .withStyle(ChatFormatting.RED));
@@ -45,7 +47,10 @@ public final class MoonCharmItem extends Item {
 
     @Override
     public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity user) {
-        if (user instanceof Player player && !level.isClientSide()) {
+        if (user instanceof Player player && !level.isClientSide()
+            && !BrewMarkerState.preventsWolfShift(
+                player, SupernaturalProgression.level(player, SupernaturalProgression.Path.WEREWOLF)
+            )) {
             final WerewolfShape current = SupernaturalProgression.werewolfShape(player);
             final WerewolfShape requested = player.isShiftKeyDown() ? WerewolfShape.WOLFMAN : WerewolfShape.WOLF;
             final WerewolfShape next = current == requested ? WerewolfShape.HUMAN : requested;

@@ -1,6 +1,9 @@
 package com.kadamitas.warlockery.item;
 
 import com.kadamitas.warlockery.Warlockery;
+import com.kadamitas.warlockery.transformation.SupernaturalForm;
+import com.kadamitas.warlockery.transformation.SupernaturalProgression;
+import com.kadamitas.warlockery.transformation.SupernaturalState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -30,6 +33,8 @@ public final class CaneSwordItem extends Item {
     public static final double DRAWN_ATTACK_DAMAGE = 7.0;
     public static final int DURABILITY = ToolMaterial.IRON.durability();
     private static final String DRAWN = "CaneSwordDrawn";
+    private static final String STORED_BLOOD = "cane_blood";
+    private static final SupernaturalProgression.Path VAMPIRE = SupernaturalProgression.Path.VAMPIRE;
     private static final Identifier CANE_SPEED_ID = Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "cane_sword_speed");
     private static final ItemAttributeModifiers CANE_ATTRIBUTES = ItemAttributeModifiers.builder()
         .add(
@@ -59,12 +64,28 @@ public final class CaneSwordItem extends Item {
         return properties.sword(ToolMaterial.IRON, 3.0F, -2.4F).attributes(CANE_ATTRIBUTES);
     }
 
+    // One reserve per vampire, shared by all canes and separate from immediately usable blood.
+    public static void storeBlood(final Player player, final int amount) {
+        final long saved = SupernaturalProgression.value(player, VAMPIRE, STORED_BLOOD);
+        SupernaturalProgression.setValue(player, VAMPIRE, STORED_BLOOD, Math.clamp(saved + amount, 0, 250));
+    }
+
     @Override
     public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
-        if (!player.isShiftKeyDown()) {
+        if (player.isShiftKeyDown()) return toggleHeld(level, player, hand);
+        if (isDrawn(player.getItemInHand(hand)) || SupernaturalState.getForm(player) != SupernaturalForm.VAMPIRE) {
             return InteractionResult.PASS;
         }
-        return toggleHeld(level, player, hand);
+        final int saved = Math.clamp(SupernaturalProgression.value(player, VAMPIRE, STORED_BLOOD), 0, 250);
+        if (saved == 0 || SupernaturalState.getReserve(player) >= SupernaturalState.getMaximumReserve(player)) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide()) {
+            SupernaturalProgression.setValue(player, VAMPIRE, STORED_BLOOD, 0);
+            SupernaturalProgression.addResource(player, VAMPIRE, saved);
+            level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_DRINK.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override

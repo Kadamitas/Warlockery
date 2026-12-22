@@ -2,10 +2,11 @@ package com.kadamitas.warlockery.fabric;
 
 import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.block.BoundStatueData;
-import com.kadamitas.warlockery.block.DreamWeaverRuntime;
 import com.kadamitas.warlockery.block.StatueWardData;
 import com.kadamitas.warlockery.block.VoidBrambleOwnershipData;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverRuntime;
 import com.kadamitas.warlockery.brew.BrewPersistentRuntime;
+import com.kadamitas.warlockery.entity.EntityPresence;
 import com.kadamitas.warlockery.brew.custom.CustomBrewDefinitionManager;
 import com.kadamitas.warlockery.brew.custom.CustomBrewRuntime;
 import com.kadamitas.warlockery.brew.custom.CustomBrewTriggerData;
@@ -14,7 +15,8 @@ import com.kadamitas.warlockery.dream.SpiritManifestationState;
 import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
 import com.kadamitas.warlockery.dream.SpiritWorldState;
 import com.kadamitas.warlockery.entity.CreatureCombat;
-import com.kadamitas.warlockery.entity.EntRuntime;
+import com.kadamitas.warlockery.entity.guard.VillageGuardEntity;
+import com.kadamitas.warlockery.entity.plant.EntRuntime;
 import com.kadamitas.warlockery.fabric.event.BlockBreakContext;
 import com.kadamitas.warlockery.fabric.event.BreakSpeedContext;
 import com.kadamitas.warlockery.fabric.event.LivingDamageContext;
@@ -22,20 +24,24 @@ import com.kadamitas.warlockery.fabric.event.LivingDropsContext;
 import com.kadamitas.warlockery.fabric.event.PlayerCloneContext;
 import com.kadamitas.warlockery.fabric.event.ProjectileImpactContext;
 import com.kadamitas.warlockery.fabric.event.ProjectileSelectionContext;
+import com.kadamitas.warlockery.item.divination.FortuneEncounters;
+import com.kadamitas.warlockery.item.divination.Fortunes;
 import com.kadamitas.warlockery.item.DollItem;
 import com.kadamitas.warlockery.item.EquipmentSetEffects;
 import com.kadamitas.warlockery.item.FancifulCharmRuntime;
 import com.kadamitas.warlockery.item.FlyingBroomItem;
 import com.kadamitas.warlockery.item.InfernalPactEffects;
-import com.kadamitas.warlockery.item.ParasyticLouseItem;
+import com.kadamitas.warlockery.item.HandOfDeathItem;
+import com.kadamitas.warlockery.item.HomewardSlippersItem;
 import com.kadamitas.warlockery.item.ResourceInteractionEvents;
-import com.kadamitas.warlockery.item.SeerCovenRuntime;
+import com.kadamitas.warlockery.item.divination.SeerCovenRuntime;
 import com.kadamitas.warlockery.magic.ImpContractRuntime;
+import com.kadamitas.warlockery.magic.BranchDrawing;
 import com.kadamitas.warlockery.magic.MagicPathRuntime;
 import com.kadamitas.warlockery.magic.MagicPathState;
-import com.kadamitas.warlockery.magic.SymbolMagicRuntime;
+import com.kadamitas.warlockery.magic.BranchDomination;
+import com.kadamitas.warlockery.magic.BranchSouls;
 import com.kadamitas.warlockery.ritual.HellRiftData;
-import com.kadamitas.warlockery.ritual.marriage.MarriageRuntime;
 import com.kadamitas.warlockery.ritual.PriorIncarnationRuntime;
 import com.kadamitas.warlockery.ritual.RitualEclipseData;
 import com.kadamitas.warlockery.ritual.RitualManager;
@@ -43,14 +49,15 @@ import com.kadamitas.warlockery.ritual.RitualSessionData;
 import com.kadamitas.warlockery.ritual.RitualWardData;
 import com.kadamitas.warlockery.ritual.hex.HexRuntime;
 import com.kadamitas.warlockery.ritual.hex.HexState;
+import com.kadamitas.warlockery.ritual.marriage.MarriageRuntime;
+import com.kadamitas.warlockery.transformation.PlayerWolfVisualSync;
 import com.kadamitas.warlockery.transformation.SupernaturalProgressionRuntime;
 import com.kadamitas.warlockery.transformation.SupernaturalState;
 import com.kadamitas.warlockery.transformation.WerewolfPreyDriveRuntime;
-import com.kadamitas.warlockery.transformation.PlayerWolfVisualSync;
+import com.kadamitas.warlockery.world.CreatureWorldIntegration;
 import com.kadamitas.warlockery.world.VillageAssaultRuntime;
 import com.kadamitas.warlockery.world.VillageGuardRuntime;
 import com.kadamitas.warlockery.world.WarlockVillagerFarming;
-import com.kadamitas.warlockery.world.CreatureWorldIntegration;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -65,10 +72,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -87,9 +96,20 @@ public final class WarlockeryFabricEvents {
         }
         initialized = true;
         PlayerWolfVisualSync.registerEvents();
+        EntityPresence.registerEvents();
         WarlockeryFabricItemEvents.initialize();
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, target, hit) ->
+            hand == net.minecraft.world.InteractionHand.MAIN_HAND && HandOfDeathItem.attack(player, target)
+                ? net.minecraft.world.InteractionResult.SUCCESS : net.minecraft.world.InteractionResult.PASS);
+        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) ->
+            HomewardSlippersItem.chant(sender, message.signedContent()));
+        WarlockeryFabricLoot.initialize();
         registerReloadListeners();
         ServerTickEvents.END_LEVEL_TICK.register(WarlockeryFabricEvents::tickLevel);
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+            BrewPersistentRuntime.snapshotBeforeDeath(entity);
+            return true;
+        });
         ServerLivingEntityEvents.AFTER_DEATH.register(WarlockeryFabricEvents::afterDeath);
         ServerPlayerEvents.COPY_FROM.register(WarlockeryFabricEvents::copyPlayerData);
         ServerPlayerEvents.JOIN.register(FlyingBroomItem::handleLogin);
@@ -119,13 +139,22 @@ public final class WarlockeryFabricEvents {
             if (VillageAssaultRuntime.handleVillagerInteraction(serverPlayer, target)) {
                 return InteractionResult.FAIL;
             }
+            if ((target instanceof VillageGuardEntity || target instanceof Villager)
+                && hand == InteractionHand.OFF_HAND && heldItem.isEmpty()) {
+                return InteractionResult.PASS;
+            }
             if (SupernaturalProgressionRuntime.handleInteract(serverPlayer, target, heldItem)
                 || VillageGuardRuntime.handleInteract(serverPlayer, target, heldItem)) {
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
         });
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, level, hand) -> {
+            com.kadamitas.warlockery.brew.BrewRitualDelivery.onItemUse(player, player.getItemInHand(hand));
+            return InteractionResult.PASS;
+        });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            com.kadamitas.warlockery.brew.BrewRitualDelivery.onItemUse(player, player.getItemInHand(hand));
             if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
                 CustomBrewTriggerData.handleBlockUse(serverLevel, hit.getBlockPos(), serverPlayer);
             }
@@ -147,6 +176,7 @@ public final class WarlockeryFabricEvents {
     private static void tickLevel(final ServerLevel level) {
         SpiritWorldRuntime.tickLevel(level);
         MagicPathRuntime.tickLevel(level);
+        BranchSouls.tick(level);
         BrewPersistentRuntime.tickLevel(level);
         RitualSessionData.get(level).tick(level);
         RitualWardData.get(level).tick(level);
@@ -161,6 +191,8 @@ public final class WarlockeryFabricEvents {
         if (!(living.level() instanceof ServerLevel)) {
             return;
         }
+        BranchDomination.tick((ServerLevel) living.level(), living);
+        FortuneEncounters.tick((ServerLevel) living.level(), living);
         BrewPersistentRuntime.tick(living);
         HexRuntime.tick(living);
         if (living instanceof net.minecraft.world.entity.npc.villager.Villager villager) {
@@ -173,16 +205,19 @@ public final class WarlockeryFabricEvents {
             EquipmentSetEffects.tick(player);
             InfernalPactEffects.tick(player);
             MarriageRuntime.tick(player);
+            ImpContractRuntime.tick(player);
+            Fortunes.tick(player);
         }
     }
 
     private static void afterDeath(final LivingEntity entity, final DamageSource source) {
         SpiritWorldRuntime.releaseBodyEquipment(entity);
+        SpiritWorldRuntime.nightmareKilled(entity, source);
         if (entity instanceof ServerPlayer player) {
             WerewolfPreyDriveRuntime.release(player);
         }
         FlyingBroomItem.handleDeath(entity);
-        BrewPersistentRuntime.handleDeath(entity);
+        BrewPersistentRuntime.handleDeath(entity, source);
         MagicPathRuntime.handleDeath(entity, source);
         SupernaturalProgressionRuntime.handleDeath(entity, source);
         VillageAssaultRuntime.handleDeath(entity, source);
@@ -202,6 +237,7 @@ public final class WarlockeryFabricEvents {
         MagicPathState.copyAfterClone(context);
         SupernaturalProgressionRuntime.copyAfterClone(context);
         HexState.copyAfterClone(context);
+        Fortunes.copyAfterClone(original, player);
         BrewPersistentRuntime.handleClone(context);
     }
 
@@ -216,7 +252,6 @@ public final class WarlockeryFabricEvents {
             return true;
         }
         final BlockBreakContext context = new BlockBreakContext(serverLevel, serverPlayer, position, state);
-        ImpContractRuntime.handleBlockBreak(context);
         if (!context.isCanceled()) {
             SupernaturalProgressionRuntime.handleBlockBreak(context);
             EntRuntime.handleLogBreak(context);
@@ -230,9 +265,13 @@ public final class WarlockeryFabricEvents {
         final DamageSource source,
         final float amount
     ) {
-        final LivingDamageContext context = new LivingDamageContext(entity, source, amount);
+        final LivingDamageContext context = new LivingDamageContext(entity, source,
+            BranchDrawing.guardedDamage(entity, source, amount));
         SupernaturalProgressionRuntime.handleHurt(context);
         BrewPersistentRuntime.handleDamage(context);
+        if (context.isCanceled()) {
+            return context;
+        }
         SpiritWorldRuntime.handleDamage(context);
         MagicPathRuntime.handleDamage(context);
         SupernaturalState.handleDamage(context);
@@ -242,7 +281,6 @@ public final class WarlockeryFabricEvents {
         CreatureCombat.handleDamage(context);
         EquipmentSetEffects.handleDamage(context);
         FancifulCharmRuntime.handleDamage(context);
-        ParasyticLouseItem.handleDamage(context);
         RitualWardData.handleDamage(context);
         DollItem.handleDamage(context);
         return context;
@@ -262,9 +300,7 @@ public final class WarlockeryFabricEvents {
 
     public static boolean dispatchProjectileImpact(final Projectile projectile, final HitResult hitResult) {
         final ProjectileImpactContext context = new ProjectileImpactContext(projectile, hitResult);
-        BrewPersistentRuntime.handleProjectileImpact(context);
         ResourceInteractionEvents.handleProjectileImpact(context);
-        SymbolMagicRuntime.handleProjectileImpact(context);
         return context.shouldSkipEntity();
     }
 

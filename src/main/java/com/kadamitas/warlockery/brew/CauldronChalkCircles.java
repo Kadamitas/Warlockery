@@ -1,7 +1,6 @@
 package com.kadamitas.warlockery.brew;
 
-import com.kadamitas.warlockery.block.ConnectedGlyphBlock;
-import com.kadamitas.warlockery.brew.custom.CustomBrewFormula;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphBlock;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.util.EnumLookup;
 import com.kadamitas.warlockery.util.StringIdentified;
@@ -67,39 +66,6 @@ public final class CauldronChalkCircles {
 
     public static List<Offset> offsets(final Size size) {
         return size == Size.SMALL ? SMALL_OFFSETS : MEDIUM_OFFSETS;
-    }
-
-    public static CustomBrewFormula influence(final CustomBrewFormula formula, final State circles) {
-        final int amplifierBonus = circles.infernalWeight() / 2;
-        final List<BrewEffectSpec> effects = formula.effects().stream()
-            .map(effect -> new BrewEffectSpec(
-                effect.effect(),
-                effect.duration(),
-                Math.clamp(effect.amplifier() + amplifierBonus, 0, 255)
-            ))
-            .toList();
-        return new CustomBrewFormula(
-            formula.components(),
-            formula.selectedEffects(),
-            formula.delivery(),
-            effects,
-            formula.behaviors(),
-            formula.capacity(),
-            formula.capacityCost(),
-            formula.powerLevel(),
-            formula.durationMultiplier(),
-            formula.extent(),
-            formula.lingering(),
-            formula.altarPower(),
-            formula.color(),
-            Math.clamp(formula.radius(), 0.5F, 12.0F),
-            Math.clamp(formula.potency() * circles.potencyMultiplier(), 0.1F, 8.0F),
-            formula.hideParticles(),
-            formula.skipBlocks(),
-            formula.skipEntities(),
-            formula.uncappedDamage(),
-            formula.quaff()
-        );
     }
 
     private static Ring diagnose(
@@ -208,6 +174,16 @@ public final class CauldronChalkCircles {
 
         public int infernalWeight() {
             return weight(small, 1, RingKind.INFERNAL) + weight(medium, 2, RingKind.INFERNAL);
+        }
+
+        /** This factor applies only to casts from the pot. Bottled effects keep their own strength. */
+        public double ritualPowerMultiplier() {
+            double multiplier = 1.4;
+            if (small.kind() == RingKind.RITUAL) multiplier -= 0.2;
+            if (medium.kind() == RingKind.RITUAL) multiplier -= 0.2;
+            if (small.kind() == RingKind.INFERNAL) multiplier -= 0.37;
+            if (medium.kind() == RingKind.INFERNAL) multiplier -= 0.37;
+            return multiplier;
         }
 
         public float potencyMultiplier() {

@@ -1,6 +1,6 @@
 # Warlockery Ritual Progression Reference
 
-This chart maps the 108 rituals shipped in `src/main/resources/data/warlockery/ritual/` to the items,
+This chart maps the 109 rituals shipped in `src/main/resources/data/warlockery/ritual/` to the items,
 creatures and features that gate them. It is built from the ritual JSON, the runtime classes in
 `src/main/java/com/kadamitas/warlockery/ritual/`, the crafting and machine data in
 `src/main/resources/data/warlockery/recipe/` and `warlockery_machine/`, and the item tags in
@@ -11,7 +11,7 @@ creatures and features that gate them. It is built from the ritual JSON, the run
 A Warlockery ritual is a place in the world, not a recipe in a GUI. Five things have to line up.
 
 **The heart.** `RitualManager.isCircleCenter` requires the block at the centre to be `warlockery:circle`.
-That block is placed by Golden Chalk (`ModItems.java:198`); crouching while placing puts down a
+That block is placed by Golden Chalk (`ModItems.java`); crouching while placing puts down a
 `circleglyphgolden` ring mark instead. Golden Chalk is therefore the single hard gate on the whole system,
 and it comes from Gypsum plus red dye (`recipe/chalkheart_from_gypsum.json`), with Gypsum distilled from
 Foul Fume, Quicklime and a Clay Jar (`warlockery_machine/distill_vitriol.json`).
@@ -19,29 +19,29 @@ Foul Fume, Quicklime and a Clay Jar (`warlockery_machine/distill_vitriol.json`).
 **The rings.** Each ritual declares a map of glyph block ids to counts. `ChalkCircleLayout` does not use
 those counts as literal mark counts. It sorts the declared glyphs by id, picks a distinct ring size for
 each from `SMALL`, `MEDIUM`, `LARGE`, and the required number of marks comes from the ring geometry in
-`ChalkCircleLayout.Size.createOffsets` with radii 3, 5 and 7 from `ChalkCircleRules`. The real mark counts
+`ChalkCircleLayout.Size.createOffsets` with radii 3, 5 and 7 from `ChalkCircleLayout.Size`. The real mark counts
 are **16 for the small ring, 28 for the medium ring and 40 for the large ring**. The declared JSON number
 only steers `preferredSize`: 8 or fewer prefers small, 9 to 12 prefers medium, more prefers large. A ritual
 may use at most three rings; a fourth throws at load. All ring sizes in the table below are computed with
 that algorithm, not copied from the JSON.
 
-Three chalk colours draw ring marks: Ritual Chalk (`circleglyphritual`), Infernal Chalk
-(`circleglyphinfernal`) and Veil Chalk (`circleglyph_veil`). Infernal and Veil chalk are both upgrades of
-Ritual Chalk (`recipe/chalkinfernal.json`, `recipe/chalk_veil.json`), so chalk is a genuine tier: every
-infernal or veil rite implies you already have the ritual-chalk rite behind it.
+You can draw rings with Ritual Chalk (`circleglyphritual`), blue Underdepth Chalk
+(`circleglyphinfernal`) and Veil Chalk (`circleglyph_veil`). To make either
+Underdepth Chalk or Veil Chalk, start with Ritual Chalk. The recipes are
+`recipe/chalkinfernal.json` and `recipe/chalk_veil.json`.
 
 **The altar.** `power` in the JSON is altar power consumed on activation. `RitualManager.findBestAltar`
-picks the highest-power valid altar multiblock nearby, and `consumeAltarPower` spends the amount. A ritual
+picks the highest-power valid altar multiblock nearby, and `escrowAltarPower` spends the amount. A ritual
 with `power: 0` needs no altar at all; those are the portable rites that instead keep a Circle Talisman on
 the ground. Altar power ranges from 500 (`bind_waystone`) to 8000 (`rain_of_toads`).
 
 **The offerings.** Ingredients are loose item entities within 6 blocks of the centre
-(`RitualManager.nearbyItems`), not pedestal slots. Some are consumed, some are only read and left alone
+(`RitualTargets.nearbyItems`), not pedestal slots. Some are consumed, some are only read and left alone
 (marked with `*` in the table): a Circle Talisman, a Sympathetic Vial carrying an imprint, a bound
 Waystone. Three rituals also demand living sacrifices through `requirements.entities`: `bind_death`,
 `blood_audience` and `hell_on_earth`.
 
-**The conditions.** `RitualManager.matchesStructureAndWorld` checks night or day, full moon, rain, thunder,
+**The conditions.** `RitualManager.inspect` checks night or day, full moon, rain, thunder,
 dimension, and a minimum participant count. Recruited Circle Mages count toward that participant number
 alongside players (`manual.warlockery.circles.chalk` in `en_us.json`). Ritual inhibitor blocks nearby veto
 the rite, and nothing works inside the spirit world. On top of that, `actionEnvironmentRequirement` adds
@@ -81,7 +81,7 @@ graph TD
         wChalkR["Ritual Chalk"]:::witem
         vBlaze["Blaze powder"]:::vanilla
         vEnder["Ender pearl"]:::vanilla
-        wChalkI["Infernal Chalk"]:::witem
+        wChalkI["Underdepth Chalk"]:::witem
         wChalkV["Veil Chalk"]:::witem
         wGypsum["Gypsum (distillery)"]:::witem
         wChalkG["Golden Chalk"]:::witem
@@ -159,7 +159,7 @@ graph TD
     wChalkI --> rSummonImp
 
     mFamiliar["Spectral Familiar / Familiar Cat"]:::mob
-    mImp["Imp"]:::mob
+    mImp["Nymph"]:::mob
     wSpectralStone["Spectral Stone"]:::witem
     wNecroStone["Necromantic Stone"]:::witem
     fInfusion["Infusion paths on the Arcane Focus"]:::feature
@@ -174,7 +174,7 @@ graph TD
         wVial["Sympathetic Vial"]:::witem
         fImprint["Bound imprint drives every hex, cure and transposition"]:::feature
         rHex["hex_misfortune / _sinking / _insanity / _overheating / _nightmare / _heat_metal"]:::ritual
-        rCure["cure_misfortune / _sinking / _insanity / _overheating / _nightmare"]:::ritual
+        rCure["cure_misfortune / _sinking / _insanity / _overheating / _nightmare / _heat_metal"]:::ritual
         rCorrupt["corrupt_doll"]:::ritual
         rTeleEnt["teleport_entity"]:::ritual
         rPrior["prior_incarnation"]:::ritual
@@ -210,7 +210,7 @@ graph TD
     mSpirits --> rBindFetish
     wChalkI --> rSummonDemon
     rSummonDemon --> mDemon
-    mDemon["Demon"]:::mob
+    mDemon["Reef Demon"]:::mob
     mDemon --> wDemonheart
     wDemonheart["Demon Heart"]:::witem
     rInfuseMirror --> wMirror
@@ -244,7 +244,7 @@ graph TD
 
     mDeath["Death"]:::mob
     mNaamah["Naamah"]:::mob
-    mThorned["Thorned Pursuer"]:::mob
+    mThorned["The Wild Hunt"]:::mob
     mEcho["Echo Shade"]:::mob
     fHellRift["Hell rift: timed undead spawner, drains 200 power per second"]:::feature
     fVampire["Vampire initiation"]:::feature
@@ -264,8 +264,8 @@ graph TD
 Sources for the overview: `recipe/chalkritual.json`, `recipe/chalkinfernal.json`, `recipe/chalk_veil.json`,
 `recipe/chalkheart_from_gypsum.json`, `recipe/altar.json`, `recipe/arcane_focus.json`,
 `warlockery_machine/distill_vitriol.json`, `warlockery_machine/oven_fume_breath_of_the_goddess.json`,
-`registry/ModItems.java:198`, `ritual/RitualManager.java` (`isCircleCenter`, `consumeAltarPower`,
-`nearbyItems`, `matchesStructureAndWorld`), `ritual/ChalkCircleLayout.java`, `ritual/HellRiftRules.java`,
+`registry/ModItems.java`, `ritual/RitualManager.java` (`isCircleCenter`, `escrowAltarPower`),
+`ritual/RitualTargets.java` (`nearbyItems`), `ritual/ChalkCircleLayout.java`, `ritual/HellRiftData.java`,
 and the ritual JSON named in each node.
 
 ## Branch 1: chalk tiers and circle infrastructure
@@ -280,7 +280,7 @@ graph TD
     clay["Clay ball"]:::vanilla --> chalkR["Ritual Chalk"]:::witem
     redstone["#c:dusts/redstone"]:::vanilla --> chalkR
     fert["#c:fertilizers"]:::vanilla --> chalkR
-    chalkR --> chalkI["Infernal Chalk"]:::witem
+    chalkR --> chalkI["Underdepth Chalk"]:::witem
     chalkR --> chalkV["Veil Chalk"]:::witem
     gypsum["Gypsum"]:::witem --> chalkG["Golden Chalk"]:::witem
     chalkG --> heart["Circle heart block"]:::witem
@@ -369,7 +369,7 @@ graph TD
     spectre --> fetish["bind_fetish / bind_trent / bind_witch_ladder (2200)"]:::ritual
     banshee --> fetish
     polt --> fetish
-    fetish --> guard["Scarecrow, Trent Effigy or Witch Ladder gains a protective mode"]:::feature
+    fetish --> guard["Scarecrow, Trent Effigy or Hex Ladder gains a protective mode"]:::feature
 
     banshee --> bindDeath["bind_death (6000, full moon night)<br/>sacrifices 5 + 5 + 5"]:::ritual
     polt --> bindDeath
@@ -387,10 +387,10 @@ Sources: `ritual/summon_familiar.json`, `summon_cat_familiar.json`, `bind_famili
 `tags/item/creature_interactions/coven_offerings.json`, `tags/item/congealed_spirits.json`,
 `tags/item/disturbed_fibers.json`, `tags/item/spectral_stone_bases.json`,
 `loot_table/entities/spectre.json`, `banshee.json`, `spirit.json`,
-`ritual/BindingRules.java`, `ritual/ManifestationRules.java`,
+`ritual/RitualBindingRuntime.java`, `ritual/ManifestationRuntime.java`,
 `ritual/RitualManager.java` (`BIND_ENTITY`, `BIND_FETISH`, `CALL_FAMILIAR` conditions).
 
-## Branch 3: demons, infernal chalk and hell rifts
+## Branch 3: demons, Underdepth Chalk and hell rifts
 
 ```mermaid
 graph TD
@@ -400,16 +400,16 @@ graph TD
     classDef mob fill:#f3a8a8,stroke:#8c1d1d,color:#111
     classDef feature fill:#a8e0b4,stroke:#1d7a3c,color:#111
 
-    chalkI["Infernal Chalk"]:::witem --> infernalRing["Infernal ring available"]:::feature
+    chalkI["Underdepth Chalk"]:::witem --> infernalRing["Underdepth ring available"]:::feature
     blood["Infernal Blood (distillery)"]:::witem --> sImp["summon_imp (1900, night)"]:::ritual
     amethyst["#c:gems/amethyst"]:::vanilla --> sImp
-    sImp --> imp["Imp"]:::mob
+    sImp --> imp["Nymph"]:::mob
 
     evil["Refined Evil (distillery)"]:::witem --> sDemon["summon_demon (2800, night)"]:::ritual
     blood --> sDemon
     blazeRod["#c:rods/blaze"]:::vanilla --> sDemon
     infernalRing --> sDemon
-    sDemon --> demon["Demon"]:::mob
+    sDemon --> demon["Reef Demon"]:::mob
     demon --> heart["Demon Heart"]:::witem
     heart --> animus["Infernal Animus (craft): command bound demons"]:::feature
 
@@ -442,7 +442,7 @@ graph TD
 
     heart2["Demon Heart"]:::witem --> thorn["summon_thorned_pursuer (4800, full moon night)<br/>needs 4 bloodied wicker bundles"]:::ritual
     stone["Attuned Stone"]:::witem --> thorn
-    thorn --> pursuer["Thorned Pursuer"]:::mob
+    thorn --> pursuer["The Wild Hunt"]:::mob
 
     necro["Necromantic Stone"]:::witem --> blood2["blood_audience (5000, full moon night)<br/>Nami must be present, not consumed"]:::ritual
     luck["#warlockery:luck_essences"]:::witem --> blood2
@@ -457,7 +457,7 @@ Sources: `ritual/summon_imp.json`, `summon_demon.json`, `infusion_hell.json`, `b
 `warlockery_machine/distill_infernal_blood.json`, `distill_refined_evil.json`,
 `kettle_redstone_soup.json`, `recipe/ingredient_infernal_animus.json`, `recipe/mirror_block.json`,
 `loot_table/entities/demon.json`, `tags/item/luck_essences.json`,
-`ritual/HellRiftRules.java`, `ritual/HuntsmanSummoningStructure.java`, `ritual/RitualWardRules.java`.
+`ritual/HellRiftData.java`, `ritual/HuntsmanSummoningStructure.java`, `ritual/RitualWardData.java`.
 
 ## Branch 4: weather, biome and terrain
 
@@ -509,8 +509,8 @@ Sources: `ritual/storm.json`, `storm_large.json`, `storm_portable.json`, `eclips
 `raise_earth_small.json`, `raise_earth_large.json`, `part_earth.json`, `ice_shell.json`,
 `transpose_ore.json`, `fertility.json`, `fertility_portable.json`, `forestation.json`,
 `natures_power.json`, `infusion_earth.json`, `blight.json`, `drain_growth.json`, `cook_food.json`,
-`ritual/BiomeShiftPlan.java`, `ritual/RitualTerrainPlan.java`, `ritual/RitualEclipseData.java`,
-`ritual/RitualManager.java` (`REQUIRED_VOLCANIC_SOURCES`, `CLIMATE_EMPOWERMENT_PARTICIPANTS`,
+`ritual/BiomeShiftPlan.java`, `ritual/RitualTerrainRuntime.java` (`REQUIRED_VOLCANIC_SOURCES`), `ritual/RitualEclipseData.java`,
+`ritual/RitualManager.java` (`CLIMATE_EMPOWERMENT_PARTICIPANTS`,
 `climateShiftPlan`), `warlockery_machine/kettle_ingredient_brew_sprouting.json`,
 `custom_brew_component/effect/erosion.json`.
 
@@ -536,7 +536,7 @@ graph TD
     cotton["#warlockery:disturbed_fibers"]:::witem --> hexes
 
     hexes --> persistent["Persistent hex state on the target"]:::feature
-    imprint --> cures["cure_misfortune / cure_sinking / cure_insanity<br/>cure_overheating / cure_nightmare"]:::ritual
+    imprint --> cures["cure_misfortune / cure_sinking / cure_insanity<br/>cure_overheating / cure_nightmare / cure_heat_metal"]:::ritual
     purity["Odour of Purity"]:::witem --> cures
     dream["Charm of Disrupted Dreams"]:::witem --> cures
     frozen["Frozen Heart"]:::witem --> cures
@@ -545,7 +545,7 @@ graph TD
 
     imprint --> heat["hex_heat_metal (2800)"]:::ritual
     silver["Silver Dust"]:::witem --> heat
-    heat --> heatOut["See gaps: falls through to Bad Omen today"]:::feature
+    heat --> heatOut["Persistent Heat Metal hex"]:::feature
 
     imprint --> blind["blindness (1000)"]:::ritual
     blind --> blindOut["Vanilla Blindness, no paired cure"]:::feature
@@ -573,12 +573,12 @@ graph TD
 Sources: `ritual/hex_misfortune.json`, `hex_sinking.json`, `hex_insanity.json`, `hex_overheating.json`,
 `hex_nightmare.json`, `hex_heat_metal.json`, `blindness.json`, `corrupt_doll.json`, `hex_wolf.json`,
 `cure_misfortune.json`, `cure_sinking.json`, `cure_insanity.json`, `cure_overheating.json`,
-`cure_nightmare.json`, `cure_wolf.json`, `cure_vampire.json`, `anguish_of_the_dead.json`,
+`cure_nightmare.json`, `cure_heat_metal.json`, `cure_wolf.json`, `cure_vampire.json`, `anguish_of_the_dead.json`,
 `graveyard_mist.json`, `fortification_of_the_corpse.json`, `deathly_veil.json`, `rain_of_toads.json`,
 `recipe/sympathetic_vial.json`, `tags/item/sympathetic_containers.json`,
 `tags/item/lycanthropy_catalysts.json`, `tags/item/wolfsbane_reagents.json`,
-`ritual/HexbreakingRules.java`, `ritual/HexBehaviors.java`, `ritual/hex/HexKind.java`,
-`ritual/hex/HeatMetalRules.java`, `ritual/RitualManager.java` (`applyHex`, `targetLiving`, `cleanse`).
+`ritual/RitualTargets.java`, `ritual/HexBehavior.java`, `ritual/hex/HexKind.java`,
+`ritual/hex/HexRuntime.java`, `ritual/RitualManager.java` (`applyHex`, `cleanse`).
 
 ## Branch 6: utility, travel, infusion and bonds
 
@@ -667,7 +667,7 @@ Sources: `ritual/bind_waystone.json`, `bind_waystone_player.json`, `teleport_way
 `ritual/PriorIncarnationData.java`, `ritual/marriage/MarriageData.java`,
 `ritual/marriage/MarriageRuntime.java`, `ritual/RitualWardType.java`.
 
-## All 108 rituals
+## All 109 rituals
 
 Chalk rings are the values `ChalkCircleLayout` computes, with the real mark count in brackets.
 Inputs use `w:` for `warlockery:`, `mc:` for `minecraft:`, `#` for a tag, and `*` for an item that is
@@ -683,19 +683,19 @@ checked but not consumed. Altar power of `none` means the ritual declares `power
 | `barrier_portable` | Portable Rite of Protection | veil small(16) + ritual medium(28) | none (talisman/free) | w:circletalisman*; w:ingredient_attuned_stone_charged | - | protection ward |
 | `bind_circle` | Rite of Binding: Circle Talisman | ritual small(16) | 1000 | w:circletalisman*; #c:dusts/redstone | - | stores circle in w:circletalisman |
 | `bind_circle_portable` | Portable Rite of Binding: Circle | ritual small(16) | none (talisman/free) | w:circletalisman*; w:ingredient_attuned_stone_charged; #c:dusts/glowstone | - | stores circle in w:circletalisman |
-| `bind_death` | Rite of Binding: Death | veil small(16) + infernal medium(28) + ritual large(40) | 6000 | w:ingredient_bone_needle; w:ingredient_focused_will x2 <br> sacrifice: #w:death_binding/banshees x5; #w:death_binding/poltergeists x5; #w:death_binding/spectres x5 | night, full moon | summons w:death |
+| `bind_death` | Rite of Binding: Death | veil small(16) + underdepth medium(28) + ritual large(40) | 6000 | w:ingredient_bone_needle; w:ingredient_focused_will x2 <br> sacrifice: #w:death_binding/banshees x5; #w:death_binding/poltergeists x5; #w:death_binding/spectres x5 | night, full moon | summons w:death |
 | `bind_familiar` | Rite of Binding: Familiar | veil small(16) + ritual medium(28) | 1500 | w:ingredient_bone_needle; w:ingredient_focused_will | - | binds familiar |
-| `bind_fetish` | Rite of Binding: Fetish | infernal small(16) + ritual medium(28) | 2200 | w:scarecrow; w:ingredient_spectral_dust x3 | - | binds w:scarecrow |
+| `bind_fetish` | Rite of Binding: Fetish | underdepth small(16) + ritual medium(28) | 2200 | w:scarecrow; w:ingredient_spectral_dust x3 | - | binds w:scarecrow |
 | `bind_spectral` | Rite of Binding: Spectral Creatures | veil small(16) + ritual medium(28) | 2000 | w:spectralstone*; w:ingredient_spectral_dust x3 | - | binds spectral |
 | `bind_statue_player` | Rite of Binding: Statue | veil small(16) + ritual medium(28) | 1800 | w:sympathetic_vial*; w:statueofworship | - | binds w:statueofworship |
-| `bind_trent` | Rite of Binding: Trent Effigy | infernal small(16) + ritual medium(28) | 2200 | w:trent; w:ingredient_spectral_dust x3 | - | binds w:trent |
+| `bind_trent` | Rite of Binding: Trent Effigy | underdepth small(16) + ritual medium(28) | 2200 | w:trent; w:ingredient_spectral_dust x3 | - | binds w:trent |
 | `bind_waystone` | Rite of Binding: Waystone | ritual small(16) | 500 | w:ingredient_waystone*; w:ingredient_ender_dew; #c:dusts/glowstone | - | binds a waystone to this spot |
-| `bind_waystone_player` | Rite of Binding: Blooded Waystone | infernal small(16) + ritual medium(28) | 1600 | w:sympathetic_vial*; w:ingredient_waystone; w:ingredient_warm_blood | - | binds w:ingredient_waystone_creature_bound |
+| `bind_waystone_player` | Rite of Binding: Blooded Waystone | underdepth small(16) + ritual medium(28) | 1600 | w:sympathetic_vial*; w:ingredient_waystone; w:ingredient_warm_blood | - | binds w:ingredient_waystone_creature_bound |
 | `bind_waystone_portable` | Portable Rite of Binding: Waystone | ritual small(16) | none (talisman/free) | w:circletalisman*; w:ingredient_waystone*; w:ingredient_ender_dew | - | binds a waystone to this spot |
-| `bind_witch_ladder` | Rite of Binding: Witch's Ladder | infernal small(16) + ritual medium(28) | 2200 | w:hex_ladder; w:ingredient_spectral_dust x3 | - | binds w:hex_ladder |
-| `blight` | Hex of Blight | infernal small(16) + ritual medium(28) | 900 | w:ingredient_reek_of_misfortune; mc:poisonous_potato x2 | - | blight |
-| `blindness` | Hex of Blindness | infernal small(16) + ritual medium(28) | 1000 | w:ingredient_condensed_fear; #c:dyes/black x2 | - | applies the blindness hex |
-| `blood_audience` | Blood Audience | veil small(16) + ritual medium(28) + infernal large(40) | 5000 | w:ingredient_necro_stone; #w:luck_essences; mc:wither_rose; mc:ghast_tear <br> sacrifice: w:nami x1* | night, full moon | transform nami |
+| `bind_witch_ladder` | Rite of Binding: Hex Ladder | underdepth small(16) + ritual medium(28) | 2200 | w:hex_ladder; w:ingredient_spectral_dust x3 | - | binds w:hex_ladder |
+| `blight` | Hex of Blight | underdepth small(16) + ritual medium(28) | 900 | w:ingredient_reek_of_misfortune; mc:poisonous_potato x2 | - | blight |
+| `blindness` | Hex of Blindness | underdepth small(16) + ritual medium(28) | 1000 | w:ingredient_condensed_fear; #c:dyes/black x2 | - | applies the blindness hex |
+| `blood_audience` | Blood Audience | veil small(16) + ritual medium(28) + underdepth large(40) | 5000 | w:ingredient_necro_stone; #w:luck_essences; mc:wither_rose; mc:ghast_tear <br> sacrifice: w:nami x1* | night, full moon | transform nami |
 | `call_beasts` | Rite of Beastial Call | ritual large(40) | 6000 | mc:milk_bucket; mc:hay_block; mc:apple; mc:beef; #mc:fishes; mc:red_mushroom | 4 participants | call beasts |
 | `call_familiar` | Rite of Calling: Familiar | veil small(16) + ritual medium(28) | 1200 | w:ingredient_focused_will | - | call familiar |
 | `charge_attuned_stone` | Rite of Charging | ritual medium(28) | 2000 | w:ingredient_attuned_stone; w:ingredient_ash_wood; w:ingredient_quicklime; #c:dusts/glowstone; #c:dusts/redstone | - | produces w:ingredient_attuned_stone_charged |
@@ -703,7 +703,8 @@ checked but not consumed. Altar power of `none` means the ritual declares `power
 | `cook_food` | Rite of Broiling | ritual medium(28) | 600 | #mc:coals | - | cook |
 | `copy_waystone` | Rite of Binding: Copy Waystone | ritual medium(28) | 750 | w:ingredient_waystone_bound*; w:ingredient_waystone*; #c:dusts/redstone x2 | - | copies a bound waystone |
 | `copy_waystone_portable` | Portable Rite of Binding: Copy Waystone | ritual small(16) | none (talisman/free) | w:circletalisman*; w:ingredient_waystone_bound*; w:ingredient_waystone* | - | copies a bound waystone |
-| `corrupt_doll` | Hex of the Corrupted Doll | infernal medium(28) + ritual large(40) | 7000 | w:sympathetic_vial*; w:doll; w:ingredient_refined_evil | - | applies the corrupt_doll hex |
+| `corrupt_doll` | Hex of the Corrupted Doll | underdepth medium(28) + ritual large(40) | 7000 | w:sympathetic_vial*; w:doll; w:ingredient_refined_evil | - | applies the corrupt_doll hex |
+| `cure_heat_metal` | Rite of Hexbreaking: Heat Metal | veil medium(28) + ritual large(40) | 3000 | w:sympathetic_vial* and w:ingredient_frozen_heart | - | clears the Heat Metal hex |
 | `cure_insanity` | Rite of Hexbreaking: Insanity | veil small(16) + ritual medium(28) | 2100 | w:sympathetic_vial*; w:ingredient_odour_of_purity | - | clears the insanity hex |
 | `cure_misfortune` | Rite of Hexbreaking: Misfortune | veil small(16) + ritual medium(28) | 1900 | w:sympathetic_vial*; w:ingredient_odour_of_purity | - | clears the misfortune hex |
 | `cure_nightmare` | Rite of Hexbreaking: Nightmare | veil medium(28) + ritual large(40) | 2800 | w:sympathetic_vial*; w:ingredient_charm_disrupted_dreams | - | clears the nightmare hex |
@@ -712,45 +713,45 @@ checked but not consumed. Altar power of `none` means the ritual declares `power
 | `cure_vampire` | Rite of Hexbreaking: Vampirism | veil medium(28) + ritual large(40) | 3600 | w:sympathetic_vial*; w:garlic x4; w:ingredient_purified_milk | - | remove vampirism |
 | `cure_wolf` | Rite of Hexbreaking: Lycanthropy | veil medium(28) + ritual large(40) | 3400 | w:sympathetic_vial*; w:ingredient_wolfsbane x4; w:ingredient_purified_milk | - | remove werewolf |
 | `deathly_veil` | Deathly Veil | veil small(16) + ritual medium(28) | 1100 | w:ingredient_spectral_dust; #c:dyes/black | night | applies mc:invisibility |
-| `divorce` | Rite of Severance | infernal small(16) + golden medium(28) | 1800 | w:wedding_ring*; mc:shears*; w:ingredient_foul_fume | - | divorce |
-| `drain_growth` | Drain Growth | infernal small(16) + ritual medium(28) | 900 | w:ingredient_mellifluous_hunger; #c:crops/wheat x2 | - | drain growth |
-| `eclipse` | Rite of Total Eclipse | infernal medium(28) + ritual large(40) | 3200 | #w:ghost_light_reagents; mc:clock | day | eclipse |
-| `eclipse_portable` | Portable Rite of Total Eclipse | infernal small(16) + ritual medium(28) | none (talisman/free) | w:circletalisman*; #w:ghost_light_reagents; mc:clock | day | eclipse |
+| `divorce` | Rite of Severance | underdepth small(16) + golden medium(28) | 1800 | w:wedding_ring*; mc:shears*; w:ingredient_foul_fume | - | divorce |
+| `drain_growth` | Drain Growth | underdepth small(16) + ritual medium(28) | 900 | w:ingredient_mellifluous_hunger; #c:crops/wheat x2 | - | drain growth |
+| `eclipse` | Rite of Total Eclipse | underdepth medium(28) + ritual large(40) | 3200 | #w:ghost_light_reagents; mc:clock | day | eclipse |
+| `eclipse_portable` | Portable Rite of Total Eclipse | underdepth small(16) + ritual medium(28) | none (talisman/free) | w:circletalisman*; #w:ghost_light_reagents; mc:clock | day | eclipse |
 | `fertility` | Rite of Fertility | veil small(16) + ritual medium(28) | 2000 | w:ingredient_breath_of_the_goddess; #c:fertilizers x8 | - | fertility |
 | `fertility_portable` | Portable Rite of Fertility | veil small(16) + ritual medium(28) | none (talisman/free) | w:circletalisman*; w:ingredient_breath_of_the_goddess; #c:fertilizers x8 | - | fertility |
 | `forestation` | Rite of the Forest | veil medium(28) + ritual large(40) | 2600 | w:ingredient_bramble_colossus_seed; #mc:saplings x4; #c:fertilizers x8 | - | forestation |
-| `fortification_of_the_corpse` | Fortification of the Corpse | infernal small(16) + ritual medium(28) | 1500 | w:ingredient_necro_stone*; #c:bones x4 | night | fortify undead |
-| `glyph_to_infernal` | Rite of Glyphic Transformation: Infernal | ritual small(16) | 1000 | w:chalkinfernal | - | rewrites outer ring to w:circleglyphinfernal |
+| `fortification_of_the_corpse` | Fortification of the Corpse | underdepth small(16) + ritual medium(28) | 1500 | w:ingredient_necro_stone*; #c:bones x4 | night | fortify undead |
+| `glyph_to_infernal` | Rite of Glyphic Transformation: Underdepth | ritual small(16) | 1000 | w:chalkinfernal | - | rewrites outer ring to w:circleglyphinfernal |
 | `glyph_to_ritual` | Rite of Glyphic Transformation: Ritual | ritual small(16) | 800 | w:chalkritual | - | rewrites outer ring to w:circleglyphritual |
 | `glyph_to_the_veil` | Rite of Glyphic Transformation: the Veil | ritual small(16) | 900 | w:chalk_veil | - | rewrites outer ring to w:circleglyph_veil |
 | `graveyard_mist` | Graveyard Mist | veil small(16) + ritual medium(28) | 1700 | w:ingredient_graveyard_dust x3; w:ingredient_subdued_spirit | night | graveyard mist |
-| `hell_on_earth` | Hex of Hell on Earth | ritual small(16) + infernal medium(28) + veil large(40) | 5000 | w:ingredient_redstone_soup; w:demonheart; w:ingredient_waystone; mc:nether_star <br> sacrifice: mc:villager x1 | night, overworld | hell on earth |
-| `hex_heat_metal` | Heat Metal Hex | infernal medium(28) + ritual large(40) | 2800 | w:sympathetic_vial*; w:ingredient_silverdust; mc:blaze_powder x3 | - | applies the heat_metal hex |
-| `hex_insanity` | Hex of Insanity | infernal small(16) + ritual medium(28) | 1900 | w:sympathetic_vial*; w:ingredient_condensed_fear | thunder | applies the insanity hex |
-| `hex_misfortune` | Hex of Misfortune | infernal small(16) + ritual medium(28) | 1600 | w:sympathetic_vial*; w:ingredient_reek_of_misfortune | thunder | applies the misfortune hex |
-| `hex_nightmare` | Hex of Waking Nightmare | infernal medium(28) + ritual large(40) | 2600 | w:sympathetic_vial*; #w:disturbed_fibers; w:ingredient_condensed_fear | thunder | applies the nightmare hex |
-| `hex_overheating` | Hex of Overheating | infernal medium(28) + ritual large(40) | 2200 | w:sympathetic_vial*; w:ingredient_foul_fume; mc:blaze_powder x2 | thunder | applies the overheating hex |
-| `hex_sinking` | Hex of Sinking | infernal small(16) + ritual medium(28) | 1900 | w:sympathetic_vial*; w:ingredient_graveyard_dust x2 | thunder | applies the sinking hex |
-| `hex_wolf` | Hex of the Wolf | infernal medium(28) + ritual large(40) | 4200 | #w:sympathetic_containers*; #w:lycanthropy_catalysts; #w:wolfsbane_reagents x2 | night, full moon, 7 participants | transform werewolf |
+| `hell_on_earth` | Hex of Hell on Earth | ritual small(16) + underdepth medium(28) + veil large(40) | 5000 | w:ingredient_redstone_soup; w:demonheart; w:ingredient_waystone; mc:nether_star <br> sacrifice: mc:villager x1 | night, overworld | hell on earth |
+| `hex_heat_metal` | Heat Metal Hex | underdepth medium(28) + ritual large(40) | 2800 | w:sympathetic_vial*; w:ingredient_silverdust; mc:blaze_powder x3 | - | applies the heat_metal hex |
+| `hex_insanity` | Hex of Insanity | underdepth small(16) + ritual medium(28) | 1900 | w:sympathetic_vial*; w:ingredient_condensed_fear | thunder | applies the insanity hex |
+| `hex_misfortune` | Hex of Misfortune | underdepth small(16) + ritual medium(28) | 1600 | w:sympathetic_vial*; w:ingredient_reek_of_misfortune | thunder | applies the misfortune hex |
+| `hex_nightmare` | Hex of Waking Nightmare | underdepth medium(28) + ritual large(40) | 2600 | w:sympathetic_vial*; #w:disturbed_fibers; w:ingredient_condensed_fear | thunder | applies the nightmare hex |
+| `hex_overheating` | Hex of Overheating | underdepth medium(28) + ritual large(40) | 2200 | w:sympathetic_vial*; w:ingredient_foul_fume; mc:blaze_powder x2 | thunder | applies the overheating hex |
+| `hex_sinking` | Hex of Sinking | underdepth small(16) + ritual medium(28) | 1900 | w:sympathetic_vial*; w:ingredient_graveyard_dust x2 | thunder | applies the sinking hex |
+| `hex_wolf` | Hex of the Wolf | underdepth medium(28) + ritual large(40) | 4200 | #w:sympathetic_containers*; #w:lycanthropy_catalysts; #w:wolfsbane_reagents x2 | night, full moon, 7 participants | transform werewolf |
 | `ice_shell` | Rite of Icy Expansion | veil medium(28) + ritual large(40) | 2200 | w:ingredient_frozen_heart; mc:packed_ice x8 | 3 participants | ice sphere |
-| `imprisonment` | Rite of Imprisonment | infernal small(16) + ritual medium(28) | 1000 | w:ingredient_refined_evil | - | imprisonment ward |
-| `infuse_brew_grave` | Rite of Infusion: Brew of the Grave | infernal small(16) + ritual medium(28) | 1800 | #w:congealed_spirits; w:ingredient_graveyard_dust | night | produces w:ingredient_brew_grave |
+| `imprisonment` | Rite of Imprisonment | underdepth small(16) + ritual medium(28) | 1000 | w:ingredient_refined_evil | - | imprisonment ward |
+| `infuse_brew_grave` | Rite of Infusion: Brew of the Grave | underdepth small(16) + ritual medium(28) | 1800 | #w:congealed_spirits; w:ingredient_graveyard_dust | night | produces w:ingredient_brew_grave |
 | `infuse_brew_soaring` | Rite of Infusion: Brew of Soaring | veil small(16) + ritual medium(28) | 1800 | mc:phantom_membrane; #w:flying_ointments | - | produces w:ingredient_brew_soaring |
 | `infuse_broom` | Rite of Infusion: Enchanted Broom | veil small(16) + ritual medium(28) | 1800 | w:ingredient_broom; #w:flying_ointments | - | produces w:ingredient_broom_enchanted |
 | `infuse_crystal_ball` | Rite of Infusion: Crystal Ball | veil small(16) + ritual medium(28) | 2000 | w:ingredient_quartz_sphere; w:ingredient_hint_of_rebirth; #w:happenstance_oils | night | produces w:crystalball |
-| `infuse_mirror` | Rite of Infusion: Mirror | infernal medium(28) + ritual large(40) | 3200 | w:mirrorblock; w:ingredient_infernal_blood; #c:gems/diamond | night | produces w:mirror |
+| `infuse_mirror` | Rite of Infusion: Mirror | underdepth medium(28) + ritual large(40) | 3200 | w:mirrorblock; w:ingredient_infernal_blood; #c:gems/diamond | night | produces w:mirror |
 | `infuse_mystic_branch` | Rite of Infusion: Mystic Branch | veil medium(28) + ritual large(40) | 2200 | w:ingredient_heartwood_splinter; #w:mystic_unguents | night | produces w:mysticbranch |
 | `infuse_seer_stone` | Rite of Infusion: Seer Stone | veil medium(28) + ritual large(40) | 2300 | w:ingredient_quartz_sphere; w:ingredient_attuned_stone_charged; w:ingredient_focused_will; #w:happenstance_oils | night | produces w:ingredient_seer_stone |
 | `infusion_earth` | Rite of Infusion: Earth | ritual medium(28) | 1800 | #w:world_souls; #c:stones x4 | - | grants the overworld infusion path |
 | `infusion_ender` | Rite of Infusion: the Veil | veil small(16) + ritual medium(28) | 2100 | #w:veil_spirits; #c:ender_pearls x2 | - | grants the otherwhere infusion path |
-| `infusion_hell` | Rite of Infusion: Infernal | infernal small(16) + ritual medium(28) | 2100 | w:ingredient_infernal_blood; mc:blaze_powder x2; w:ingredient_infernal_animus | - | grants the infernal infusion path |
+| `infusion_hell` | Rite of Infusion: Infernal | underdepth small(16) + ritual medium(28) | 2100 | w:ingredient_infernal_blood; mc:blaze_powder x2; w:ingredient_infernal_animus | - | grants the infernal infusion path |
 | `infusion_light` | Rite of Infusion: Light | veil small(16) + ritual medium(28) | 1800 | #w:ghost_light_reagents; #c:dusts/glowstone x2 | - | grants the light infusion path |
 | `infusion_sky` | Rite of Infusion: Sky | veil medium(28) + ritual large(40) | 2400 | w:ingredient_owlets_wing; #c:feathers x4 | night | grants the sky infusion path |
 | `manifestation` | Rite of Manifestation | veil medium(28) + ritual large(40) | 2400 | w:ingredient_subdued_spirit; w:ingredient_spectral_dust x2 | night | manifest |
 | `marriage` | Rite of Handfasting | golden large(40) | 4200 | w:wedding_ring x2*; w:ingredient_golden_thread; mc:wither_rose; mc:honey_bottle | - | marriage |
 | `natures_power` | Rite of Nature's Power | veil medium(28) + ritual large(40) | 2400 | #w:world_souls; #c:fertilizers x12 | - | natures power |
 | `necrostone` | Rite of Necromancy: Necromantic Stone | ritual small(16) | 1000 | w:ingredient_attuned_stone; #c:bones; mc:rotten_flesh; w:ingredient_ash_wood; mc:iron_sword; w:ingredient_spectral_dust | night | produces w:ingredient_necro_stone |
-| `part_earth` | Rite of Broken Earth | infernal medium(28) + ritual large(40) | none (talisman/free) | w:ingredient_brew_erosion | - | broken earth |
+| `part_earth` | Rite of Broken Earth | underdepth medium(28) + ritual large(40) | none (talisman/free) | w:ingredient_brew_erosion | - | broken earth |
 | `prior_incarnation` | Rite of Prior Incarnation | veil medium(28) + ritual large(40) | 2800 | w:sympathetic_vial*; w:ingredient_hint_of_rebirth; mc:experience_bottle x4 | - | prior incarnation |
 | `rain_of_toads` | Hex of Raining Toads | veil small(16) + ritual medium(28) | 8000 | w:ingredient_toe_of_frog x2; #c:slime_balls x2; w:ingredient_seer_stone* | 2 participants | rains mc:frog |
 | `raise_earth` | Rite of Moving Earth | ritual medium(28) | 1100 | w:ingredient_brew_sprouting; mc:cactus | - | raises a column of mc:stone |
@@ -765,44 +766,33 @@ checked but not consumed. Altar power of `none` means the ritual declares `power
 | `summon_banshee` | Rite of Summoning: Banshee | ritual medium(28) + veil large(40) | 2200 | w:ingredient_subdued_spirit x2; #w:disturbed_fibers | night | summons w:banshee |
 | `summon_cat_familiar` | Rite of Calling: Cat Familiar | veil small(16) + ritual medium(28) | 1500 | #c:foods/raw_fish x2; w:ingredient_focused_will | night | summons w:familiar_cat |
 | `summon_circle_mage` | Rite of Calling: Circle Mage | veil small(16) + ritual medium(28) | 1800 | #w:creature_interactions/coven_offerings; w:ingredient_focused_will | - | summons w:circle_mage |
-| `summon_demon` | Rite of Summoning: Demon | infernal medium(28) + ritual large(40) | 2800 | w:ingredient_refined_evil; w:ingredient_infernal_blood; #c:rods/blaze x2 | night | summons w:demon |
+| `summon_demon` | Rite of Summoning: Reef Demon | underdepth medium(28) + ritual large(40) | 2800 | w:ingredient_refined_evil; w:ingredient_infernal_blood; #c:rods/blaze x2 | night | summons w:demon |
 | `summon_familiar` | Rite of Summoning: Familiar | veil small(16) + ritual medium(28) | 1800 | #c:foods/raw_fish; w:ingredient_focused_will | night | summons w:spectral_familiar |
-| `summon_forgewarden` | Rite of Challenge: Forgewarden | infernal medium(28) + ritual large(40) | 3600 | #c:ingots/goblinite x4; #w:creature_interactions/heart_offerings | - | summons w:forgewarden |
-| `summon_imp` | Rite of Summoning: Imp | infernal small(16) + ritual medium(28) | 1900 | w:ingredient_infernal_blood; #c:gems/amethyst x2 | night | summons w:imp |
+| `summon_forgewarden` | Rite of Challenge: Anvilbeak | underdepth medium(28) + ritual large(40) | 3600 | #c:ingots/goblinite x4; #w:creature_interactions/heart_offerings | - | summons w:forgewarden |
+| `summon_imp` | Rite of Summoning: Nymph | underdepth small(16) + ritual medium(28) | 1900 | w:ingredient_infernal_blood; #c:gems/amethyst x2 | night | summons w:imp |
 | `summon_lost_soul` | Rite of Calling: Lost Soul | veil small(16) + ritual medium(28) | 1700 | #w:congealed_spirits; #w:creature_interactions/spirit_binders | night | summons w:lost_soul |
 | `summon_parasytic_louse` | Rite of Infestation: Parasytic Louse | veil small(16) + ritual medium(28) | 1400 | mc:fermented_spider_eye x2; mc:potion; w:ingredient_focused_will | - | summons w:parasytic_louse |
 | `summon_poltergeist` | Rite of Summoning: Poltergeist | veil small(16) + ritual medium(28) | 1900 | w:ingredient_spectral_dust x2; #c:chests/wooden | night | summons w:poltergeist |
-| `summon_reflection` | Rite of Summoning: Echo Shade | infernal medium(28) + ritual large(40) | 3000 | w:mirror; w:ingredient_refined_evil | night | summons w:echo_shade |
+| `summon_reflection` | Rite of Summoning: Echo Shade | underdepth medium(28) + ritual large(40) | 3000 | w:mirror; w:ingredient_refined_evil | night | summons w:echo_shade |
 | `summon_spectre` | Rite of Summoning: Spectre | veil small(16) + ritual medium(28) | 1900 | w:ingredient_spectral_dust x2; w:ingredient_waystone | night | summons w:spectre |
-| `summon_stonebroker` | Rite of Challenge: Stonebroker | veil small(16) + ritual large(40) | 3200 | #c:ingots/goblinite x2; #w:creature_interactions/heart_offerings | - | summons w:stonebroker |
+| `summon_stonebroker` | Rite of Challenge: Quillshot | veil small(16) + ritual large(40) | 3200 | #c:ingots/goblinite x2; #w:creature_interactions/heart_offerings | - | summons w:stonebroker |
 | `summon_storm_simian` | Rite of Mutation: Storm Simian | veil medium(28) + ritual large(40) | 2600 | #w:creature_interactions/companion_binders; w:ingredient_waystone_bound; #c:feathers x4 | thunder | summons w:storm_simian |
-| `summon_thorned_pursuer` | Rite of the Bloodied Effigy | infernal small(16) + veil medium(28) + ritual large(40) | 4800 | w:demonheart; w:ingredient_attuned_stone | night, full moon | summons w:thorned_pursuer |
+| `summon_thorned_pursuer` | Rite of the Bloodied Effigy | underdepth small(16) + veil medium(28) + ritual large(40) | 4800 | w:demonheart; w:ingredient_attuned_stone | night, full moon | summons w:thorned_pursuer |
 | `summon_witch` | Rite of Summoning: Witch | veil small(16) + ritual medium(28) | 1300 | w:ingredient_mandrake_root; mc:glass_bottle | - | summons mc:witch |
-| `summon_wither` | Rite of Summoning: Wither | infernal medium(28) + ritual large(40) | 6000 | mc:wither_skeleton_skull x3; mc:soul_sand x4; w:ingredient_necro_stone | - | summons mc:wither |
+| `summon_wither` | Rite of Summoning: Wither | underdepth medium(28) + ritual large(40) | 6000 | mc:wither_skeleton_skull x3; mc:soul_sand x4; w:ingredient_necro_stone | - | summons mc:wither |
 | `teleport_entity` | Rite of Transposition: Creature | veil small(16) + ritual medium(28) | 1800 | w:sympathetic_vial*; #c:ender_pearls x2 | - | teleport entity |
 | `teleport_waystone` | Rite of Transposition: Waystone | veil small(16) + ritual medium(28) | 1000 | w:ingredient_waystone_bound*; #c:ender_pearls | - | teleport waystone |
 | `transpose_ore` | Rite of Transposition: Ore | ritual medium(28) | 1400 | #c:raw_materials/iron; w:ingredient_ender_dew | - | transpose ore |
-| `volcano` | Rite of Earth's Wrath | infernal medium(28) + ritual large(40) | 3000 | #c:buckets/lava; mc:magma_block x4; w:ingredient_reek_of_misfortune | - | earths wrath |
-## Gaps and oddities
+| `volcano` | Rite of Earth's Wrath | underdepth medium(28) + ritual large(40) | 3000 | #c:buckets/lava; mc:magma_block x4; w:ingredient_reek_of_misfortune | - | earths wrath |
+## Implementation notes
 
-Everything below was found by reading the shipped data and runtime. Each entry names the files a
-modernization pass would need to touch.
+Use these notes alongside the current ritual data when changing a recipe or its behavior.
 
-### 1. The Heat Metal hex is unreachable from its ritual
+### 1. Heat Metal and its cure
 
-`src/main/resources/data/warlockery/ritual/hex_heat_metal.json` uses `"action": "hex"` with
-`"target": "heat_metal"`. `RitualManager.applyHex` resolves the target through
-`HexBehaviors.forTarget`, and `HexBehaviors.FACTORIES` has no `heat_metal` entry, so it falls to
-`DEFAULT`, which is a plain Bad Omen status effect. Meanwhile `HexKind.HEAT_METAL`,
-`ritual/hex/HeatMetalRules.java`, `HexRuntime.tickHeatMetal`, the special-case in `HexState.java:64`,
-the `magic/metal_equipment` and `magic/heat_metal_exempt` tags, and the Hex Guard Doll interaction all
-exist and are described in `FEATURES.md`. The only production caller of `HexRuntime.apply` is
-`brew/BrewRuntime.java:1631`, and that path only passes `INSANITY` and `WAKING_NIGHTMARE`. So
-`HexKind.HEAT_METAL` is exercised only by `ritual/WarlockeryGameTests.java:877`. This is the largest
-functional gap in the ritual data.
-
-Files: `ritual/HexBehaviors.java`, `ritual/hex/HexKind.java`, `ritual/hex/HeatMetalRules.java`,
-`data/warlockery/ritual/hex_heat_metal.json`.
+`HexBehavior` maps the `heat_metal` target to the persistent Heat Metal hex. Its cure uses a
+sympathetic vial and a Frozen Heart. The server scenarios in `HexMetalRitualGameTests` check
+application and removal on a living target.
 
 ### 2. Declared glyph counts never match the marks a player must place
 
@@ -813,13 +803,13 @@ achievable mark count. The numbers are effectively size hints wearing the costum
 anyone reading the JSON to author a datapack will get it wrong.
 
 Files: `ritual/ChalkCircleLayout.java` (`preferredSize`, `Size.createOffsets`, `Ring.requiredCount`),
-all 108 files in `data/warlockery/ritual/`.
+all 109 files in `data/warlockery/ritual/`.
 
 ### 3. Ring assignment depends on the alphabetical spelling of glyph ids
 
 When two rings declare equal counts, `ChalkCircleLayout.rings` breaks the tie with
 `Assignment.signature`, and the glyphs were sorted by `Map.Entry.comparingByKey`. Because
-`circleglyph_veil` sorts before `circleglyphinfernal` before `circleglyphritual`, the veil or infernal
+`circleglyph_veil` sorts before `circleglyphinfernal` before `circleglyphritual`, the Veil or Underdepth
 ring is always the inner one in the 60-plus rituals that declare equal counts. Renaming a glyph block
 would silently redraw every circle in the mod. If inner-versus-outer placement is meant to be
 deliberate, it should be declared, not derived from string ordering.
@@ -848,11 +838,11 @@ Files: `data/warlockery/ritual/storm.json`, `storm_large.json`, `storm_portable.
 `part_earth.json` declares `"power": 0` but does not require a Circle Talisman, unlike every other
 zero-power rite (`banish_demon_portable`, `barrier_portable`, `bind_circle_portable`,
 `bind_waystone_portable`, `copy_waystone_portable`, `eclipse_portable`, `fertility_portable`,
-`storm_portable`). Since `RitualManager.consumeAltarPower` short-circuits on zero, `part_earth` needs
+`storm_portable`). Since `RitualManager.escrowAltarPower` short-circuits on zero, `part_earth` needs
 no altar at all yet demands two large-tier rings. Either the power was dropped by accident or the rite
 is intended as free terrain destruction; the data does not say which. Marked unverified.
 
-Files: `data/warlockery/ritual/part_earth.json`, `ritual/RitualManager.java` (`consumeAltarPower`).
+Files: `data/warlockery/ritual/part_earth.json`, `ritual/RitualManager.java` (`escrowAltarPower`).
 
 ### 7. `Integer.MAX_VALUE` is doing the work of a "permanent" flag
 
@@ -874,16 +864,11 @@ Files: `ritual/RitualDefinition.java`, `data/warlockery/ritual/bind_death.json`,
 `summon_parasytic_louse.json`, `summon_poltergeist.json`, `summon_spectre.json`,
 `summon_stonebroker.json`, `summon_storm_simian.json`, `summon_thorned_pursuer.json`.
 
-### 9. `validate` does not check the target of every target-bearing action
+### 9. Target validation
 
-`RitualManager.validate` only validates `definition.target()` for `SUMMON_ENTITY`, `SUMMON_HUNTSMAN`,
-`SUMMON_ITEM`, `RAISE_COLUMN` and `GLYPH_TRANSFORM`. `rain_of_toads.json` carries
-`"target": "minecraft:frog"` under `"action": "toad_rain"`, and the hex and cleanse rituals carry hex
-ids as targets, none of which are checked. A typo in a hex target loads cleanly and then silently
-degrades to the Bad Omen default described in item 1.
-
-Files: `ritual/RitualManager.java` (`validate`), `data/warlockery/ritual/rain_of_toads.json`, all
-`hex_*.json` and `cure_*.json`.
+`RitualManager.targetProblem` checks registry targets by action. The Toad Rain target must be a
+registered entity type. Hex and cleanse targets must resolve through `HexBehavior`.
+An unknown target fails validation during reload.
 
 ### 10. `visible` is declared but never used by any ritual
 
@@ -907,7 +892,7 @@ Files: `tags/item/creature_interactions/heart_offerings.json`, `registry/Content
 
 `hex_nightmare.json` requires `#warlockery:disturbed_fibers`, which resolves to
 `warlockery:ingredient_disturbed_cotton`. That item has no recipe and no loot table; it drops only from
-`DisturbedCottonBlock.playerDestroy` when `DisturbedCottonHarvestRules.qualifies` passes, which needs
+`DisturbedCottonBlock.playerDestroy` when `DisturbedCottonBlock.qualifies` passes. The harvest requires
 darkness outside plus either an active Waking Nightmare hex on the harvester or the vanilla Darkness
 effect, plus a nightmare-tagged mob within 24 blocks. The only ritual source of the Waking Nightmare hex
 is `hex_nightmare` itself, so in practice the entry point is the Darkness effect, which `eclipse`
@@ -917,17 +902,10 @@ Files: `block/DisturbedCottonBlock.java`, `tags/item/disturbed_fibers.json`,
 `data/warlockery/ritual/hex_nightmare.json`, `summon_banshee.json`, `eclipse.json`,
 `loot_table/blocks/somniancotton.json`.
 
-### 13. Hexes without cures, and a hex-cure naming split
+### 13. Persistent hexes and other effects
 
-`HexKind` has six values. Five have a paired `cure_*` ritual. `HEAT_METAL` has none, which matches
-`FEATURES.md` saying only a Hex Guard Doll breaks it, but it means the `cleanse` action's
-`HexBehaviors.isActive` check can never be satisfied for it. Separately, `blindness.json` and
-`corrupt_doll.json` are `hex`-action rituals whose targets are not `HexKind` values at all; they resolve
-to a `StatusHex` and `CorruptDollHex` respectively and have no cure ritual. The word "hex" therefore
-covers three different mechanisms with no marker in the data to tell them apart.
-
-Files: `ritual/hex/HexKind.java`, `ritual/HexBehaviors.java`, `data/warlockery/ritual/blindness.json`,
-`corrupt_doll.json`, `hex_heat_metal.json`.
+Each of the six `HexKind` values has a matching cleanse ritual. The blindness and corrupt doll
+rituals use the hex action but apply a status effect and a doll effect respectively.
 
 ### 14. Portable variants quietly change the circle a player must draw
 
@@ -948,13 +926,10 @@ reads like a leftover.
 
 Files: `data/warlockery/ritual/drain_growth.json`.
 
-### 16. `HexBehaviors` carries a `wolf` factory no ritual reaches
+### 16. Lycanthropy
 
-`HexBehaviors.FACTORIES` maps `"wolf"` to a `TransformationHex(SupernaturalForm.WEREWOLF)`. No ritual
-uses `"action": "hex"` with `"target": "wolf"`; `hex_wolf.json` uses the dedicated
-`"action": "transform_werewolf"` instead. The factory entry looks like a superseded implementation.
-
-Files: `ritual/HexBehaviors.java`, `data/warlockery/ritual/hex_wolf.json`.
+`hex_wolf.json` uses the dedicated `transform_werewolf` action. Check transformation logic when
+changing this ritual. The ordinary hex registry handles a different set of effects.
 
 ### 17. Participant requirements are steep and undiscoverable from the data alone
 

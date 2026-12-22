@@ -2,8 +2,15 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.block.*;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.block.BloodPoppyBlock;
+import com.kadamitas.warlockery.block.GrassperBlock;
+import com.kadamitas.warlockery.block.MagicalPlantBlockFactory;
+import com.kadamitas.warlockery.block.trap.CritterSnareBlock;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.*;
+import com.kadamitas.warlockery.registry.ContentCatalog;
+import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -38,7 +45,7 @@ public final class PlantGrowthClientAcceptance implements FabricClientGameTest {
     private String active;
 
     @Override public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("plant-growth").resolve(UUID.randomUUID().toString());
         final List<String> census = new ArrayList<>(ContentCatalog.CROPS.stream().sorted().toList());
         census.addAll(TREES); census.addAll(MagicalPlantBlockFactory.supportedIds().stream().sorted().toList()); census.addAll(EXTRA); census.addAll(List.of("ingredient_verdant_catalyst", "ingredient_verdant_catalyst_prime"));
@@ -255,7 +262,7 @@ public final class PlantGrowthClientAcceptance implements FabricClientGameTest {
                 await(context,player -> {
                     final var contact=com.kadamitas.warlockery.data.WarlockeryEntityData.get(player);
                     return contact.getLongOr("WarlockeryBloodPoppyPosition",Long.MIN_VALUE)==PLANT.asLong()
-                        && BloodPoppyRules.sampleIsFresh(player.level().getGameTime(),contact.getLongOr("WarlockeryBloodPoppyTime",-1L));
+                        && BloodPoppyBlock.sampleIsFresh(player.level().getGameTime(),contact.getLongOr("WarlockeryBloodPoppyTime",-1L));
                 },40,"Ordinary walking actually records fresh contact with this Blood Poppy");
                 row().put("observed_contact_position",value(player -> player.position().toString()));
             }

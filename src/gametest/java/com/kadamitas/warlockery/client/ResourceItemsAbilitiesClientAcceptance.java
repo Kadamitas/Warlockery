@@ -2,12 +2,20 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.block.LeechChestMemory;
+import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
 import com.kadamitas.warlockery.block.entity.DollShelfBlockEntity;
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
 import com.kadamitas.warlockery.crafting.MachineProfiles;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.item.*;
+import com.kadamitas.warlockery.item.AttunedStoneItem;
 import com.kadamitas.warlockery.item.DollItem;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.DollKind;
+import com.kadamitas.warlockery.item.MirrorState;
+import com.kadamitas.warlockery.item.UtilityItemFactory;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.VillageSpiritItem;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
@@ -32,42 +40,37 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
-import net.minecraft.world.item.component.BundleContents;
-import net.minecraft.world.level.Level;
-import com.kadamitas.warlockery.item.MirrorState;
-
-import com.kadamitas.warlockery.item.*;
-import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 public final class ResourceItemsAbilitiesClientAcceptance implements FabricClientGameTest {
     private static final List<String> DEVICES = List.of("ingredient_attuned_stone", "ingredient_attuned_stone_charged",
         "ingredient_bone_needle", "ingredient_creeper_heart", "ingredient_graveyard_dust", "ingredient_artichoke",
@@ -82,7 +85,7 @@ public final class ResourceItemsAbilitiesClientAcceptance implements FabricClien
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("resource-items-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -94,7 +97,7 @@ public final class ResourceItemsAbilitiesClientAcceptance implements FabricClien
             final Set<String> requested = configured.isBlank() ? Set.copyOf(DEVICES) : Arrays.stream(configured.split(","))
                 .map(String::strip).map(id -> id.replaceFirst("^warlockery:", "")).collect(Collectors.toSet());
             check(!requested.isEmpty() && DEVICES.containsAll(requested), "Requested resource IDs must have an implemented native scenario");
-            for (String id : DEVICES) check(ModItems.ALL.containsKey(id) && ResourceUtilityItemFactory.supports(id), "Registered resource factory ID exists: " + id);
+            for (String id : DEVICES) check(ModItems.ALL.containsKey(id) && UtilityItemFactory.supports(id), "Registered resource factory ID exists: " + id);
             for (String id : DEVICES) {
                 final Map<String, Object> row = new LinkedHashMap<>();
                 row.put("status", requested.contains(id) ? "NOT_RUN" : "NOT_SELECTED");

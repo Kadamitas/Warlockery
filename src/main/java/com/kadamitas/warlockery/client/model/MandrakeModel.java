@@ -15,18 +15,22 @@ import net.minecraft.world.entity.HumanoidArm;
 
 public final class MandrakeModel extends EntityModel<MandrakeModel.State>
     implements ArmedModel<MandrakeModel.State> {
-    public static final int TEXTURE_WIDTH = 128;
+    public static final int TEXTURE_WIDTH = 192;
     public static final int TEXTURE_HEIGHT = 64;
+
+    // Horizontal offsets in the two material rows of the atlas.
+    private static final int ROOT = 0, ROOT_SHADE = 32, BARK = 64;
+    private static final int CHEEK = 96, NOSE = 128, SOCKET = 160;
+    private static final int MOUTH = 0, EYE = 32, STEM = 64;
+    private static final int LEAF = 96, VEIN = 128, TIP = 160;
+
 
     private final ModelPart head;
     private final ModelPart recessedMouth;
     private final ModelPart body;
     private final ModelPart crown;
-    private final ModelPart leafNorth;
-    private final ModelPart leafSouth;
-    private final ModelPart leafWest;
-    private final ModelPart leafEast;
-    private final ModelPart leafHigh;
+    private final ModelPart leftLeaf;
+    private final ModelPart rightLeaf;
     private final ModelPart rightArm;
     private final ModelPart rightArmDistal;
     private final ModelPart leftArm;
@@ -38,18 +42,15 @@ public final class MandrakeModel extends EntityModel<MandrakeModel.State>
 
     public MandrakeModel(final ModelPart root) {
         super(root);
-        head = root.getChild("head");
-        recessedMouth = head.getChild("recessed_mouth");
         body = root.getChild("body");
-        crown = root.getChild("crown");
-        leafNorth = crown.getChild("mandrake_leaf_north");
-        leafSouth = crown.getChild("mandrake_leaf_south");
-        leafWest = crown.getChild("mandrake_leaf_west");
-        leafEast = crown.getChild("mandrake_leaf_east");
-        leafHigh = crown.getChild("mandrake_leaf_high");
-        rightArm = root.getChild("right_arm");
+        head = body.getChild("head");
+        recessedMouth = head.getChild("recessed_mouth");
+        crown = head.getChild("crown");
+        leftLeaf = crown.getChild("left_leaf");
+        rightLeaf = crown.getChild("right_leaf");
+        rightArm = body.getChild("right_arm");
         rightArmDistal = rightArm.getChild("right_arm_distal");
-        leftArm = root.getChild("left_arm");
+        leftArm = body.getChild("left_arm");
         leftArmDistal = leftArm.getChild("left_arm_distal");
         rightHindLeg = root.getChild("right_hind_leg");
         rightRootDistal = rightHindLeg.getChild("right_root_distal");
@@ -60,145 +61,160 @@ public final class MandrakeModel extends EntityModel<MandrakeModel.State>
     public static LayerDefinition createBodyLayer() {
         final MeshDefinition mesh = new MeshDefinition();
         final PartDefinition root = mesh.getRoot();
-        final PartDefinition head = root.addOrReplaceChild(
+        final PartDefinition body = root.addOrReplaceChild(
+            "body",
+            CubeListBuilder.create()
+                .texOffs(ROOT, 0).addBox(-4.0F, -4.0F, -2.5F, 8.0F, 7.0F, 5.0F)
+                .texOffs(ROOT_SHADE, 0).addBox(-2.0F, 2.5F, -2.0F, 4.0F, 2.0F, 4.0F),
+            PartPose.offset(0.0F, 15.0F, 0.0F)
+        );
+        final PartDefinition head = body.addOrReplaceChild(
             "head",
-            CubeListBuilder.create().texOffs(0, 0).addBox(-3.0F, -4.0F, -3.0F, 6.0F, 4.0F, 6.0F),
-            PartPose.offset(0.0F, 11.0F, 0.0F)
+            CubeListBuilder.create()
+                .texOffs(BARK, 0).addBox(-3.0F, -4.0F, -3.0F, 6.0F, 4.0F, 6.0F)
+                .texOffs(BARK, 0).addBox(-3.0F, -0.5F, -2.9F, 6.0F, 2.0F, 5.0F)
+                .texOffs(NOSE, 0).addBox(-0.5F, -2.5F, -3.28F, 1.0F, 2.0F, 1.0F),
+            PartPose.offset(0.0F, -3.5F, -0.75F)
         );
         head.addOrReplaceChild(
             "recessed_mouth",
             CubeListBuilder.create()
-                .texOffs(0, 12).addBox(-2.0F, -1.0F, -0.5F, 4.0F, 3.0F, 1.0F)
-                .texOffs(0, 12).addBox(-2.0F, 1.5F, -0.55F, 4.0F, 3.0F, 1.0F),
-            PartPose.offset(0.0F, -1.5F, -2.85F)
+                .texOffs(MOUTH, 32).addBox(-1.5F, 0.0F, -0.5F, 3.0F, 2.0F, 1.0F)
+                .texOffs(MOUTH, 32).addBox(-0.5F, 2.0F, -0.48F, 1.0F, 1.0F, 1.0F),
+            PartPose.offset(0.0F, -1.1F, -3.0F)
         );
-        root.addOrReplaceChild(
-            "body",
-            CubeListBuilder.create()
-                .texOffs(24, 0).addBox(-4.0F, -1.0F, -2.5F, 8.0F, 9.0F, 5.0F)
-                .texOffs(50, 0).addBox(-4.75F, 1.0F, -2.0F, 2.0F, 6.0F, 4.0F)
-                .texOffs(50, 0).addBox(2.75F, 1.0F, -2.0F, 2.0F, 6.0F, 4.0F),
-            PartPose.offsetAndRotation(0.0F, 11.0F, 0.2F, 0.04F, 0.0F, 0.0F)
-        );
-
-        final PartDefinition crown = root.addOrReplaceChild(
+        final PartDefinition crown = head.addOrReplaceChild(
             "crown",
-            CubeListBuilder.create().texOffs(68, 0).addBox(-2.0F, -1.0F, -2.0F, 4.0F, 3.0F, 4.0F),
-            PartPose.offset(0.0F, 7.0F, 0.0F)
+            CubeListBuilder.create().texOffs(STEM, 32).addBox(-2.0F, -1.0F, -2.0F, 4.0F, 2.0F, 4.0F),
+            PartPose.offset(0.0F, -4.0F, 0.0F)
         );
-        addLeafPlane(crown, "mandrake_leaf_north", 0.0F, -0.15F, -1.0F, -0.62F, 0.0F, 0.0F);
-        addLeafPlane(crown, "mandrake_leaf_south", 0.0F, 0.0F, 1.0F, 0.55F, 3.14F, 0.0F);
-        addLeafPlane(crown, "mandrake_leaf_west", -1.0F, 0.0F, 0.0F, 0.0F, -1.35F, -0.72F);
-        addLeafPlane(crown, "mandrake_leaf_east", 1.0F, 0.2F, 0.0F, 0.0F, 1.25F, 0.58F);
-        addLeafPlane(crown, "mandrake_leaf_high", 0.0F, -0.4F, 0.0F, 0.0F, 0.35F, 0.18F);
-        addLeafPlane(crown, "mandrake_leaf_low_west", -1.2F, 0.5F, 0.6F, -0.18F, -0.8F, -1.0F);
-        addLeafPlane(crown, "mandrake_leaf_low_east", 1.2F, 0.4F, -0.5F, 0.16F, 0.85F, 0.94F);
-        addLeafPlane(crown, "mandrake_leaf_rear", 0.0F, 0.3F, 1.2F, 0.72F, 3.14F, -0.12F);
-
-        addArm(root, "right_arm", "right_arm_distal", -4.2F, 13.0F, 0.58F, false);
-        addArm(root, "left_arm", "left_arm_distal", 4.2F, 13.5F, -0.62F, true);
-        addRoot(root, "right_hind_leg", "right_root_distal", -2.6F, 15.85F, 0.24F, false);
-        addRoot(root, "left_hind_leg", "left_root_distal", 2.6F, 15.85F, -0.28F, true);
+        addLeaf(crown, "left_leaf", 1.0F, 0.0F, -0.16F, -0.24F, 0.78F);
+        addLeaf(crown, "right_leaf", -1.0F, 0.0F, -0.08F, 0.18F, -0.93F);
+        addLeaf(crown, "top_leaf", 0.0F, -0.3F, 0.22F, 0.3F, 0.14F);
+        addLeaf(crown, "rear_leaf", 0.0F, 1.0F, -0.82F, 0.0F, -0.26F);
+        addLeaf(crown, "front_leaf", 0.0F, -1.0F, 0.68F, -0.12F, -0.3F);
+        addSide(root, body, head, "left", 1);
+        addSide(root, body, head, "right", -1);
         return LayerDefinition.create(mesh, TEXTURE_WIDTH, TEXTURE_HEIGHT);
     }
 
-    private static void addLeafPlane(
-        final PartDefinition crown,
-        final String name,
-        final float x,
-        final float y,
-        final float z,
-        final float xRot,
-        final float yRot,
-        final float zRot
+    private static void addLeaf(
+        final PartDefinition crown, final String name, final float x, final float z,
+        final float xRot, final float yRot, final float zRot
     ) {
         crown.addOrReplaceChild(
             name,
-            CubeListBuilder.create().texOffs(84, 0).addBox(-1.5F, -8.0F, -0.5F, 3.0F, 8.0F, 1.0F),
-            PartPose.offsetAndRotation(x, y, z, xRot, yRot, zRot)
+            CubeListBuilder.create()
+                .texOffs(STEM, 32).addBox(-0.5F, -2.0F, -0.5F, 1.0F, 3.0F, 1.0F)
+                .texOffs(LEAF, 32).addBox(-1.5F, -6.0F, -0.5F, 3.0F, 4.0F, 1.0F)
+                .texOffs(TIP, 32).addBox(-0.5F, -7.0F, -0.5F, 1.0F, 1.0F, 1.0F)
+                .texOffs(VEIN, 32).addBox(-0.5F, -5.0F, -0.7F, 1.0F, 3.0F, 1.0F),
+            PartPose.offsetAndRotation(x, 0.0F, z, xRot, yRot, zRot)
         );
     }
 
-    private static void addArm(
-        final PartDefinition root,
-        final String proximalName,
-        final String distalName,
-        final float x,
-        final float y,
-        final float zRot,
-        final boolean mirror
+    private static void addSide(
+        final PartDefinition root, final PartDefinition body, final PartDefinition head, final String side, final int sign
     ) {
-        final PartDefinition proximal = root.addOrReplaceChild(
-            proximalName,
-            CubeListBuilder.create().texOffs(96, 0).mirror(mirror)
-                .addBox(mirror ? 0.0F : -2.0F, 0.0F, -1.0F, 2.0F, 5.0F, 2.0F),
-            PartPose.offsetAndRotation(x, y, 0.0F, 0.0F, 0.0F, zRot)
+        final boolean mirror = sign < 0;
+        head.addOrReplaceChild(
+            side + "_cheek",
+            CubeListBuilder.create().texOffs(CHEEK, 0).mirror(mirror).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F),
+            PartPose.offsetAndRotation(sign * 3.0F, -1.0F, -2.0F, -0.06F, 0.0F, sign * 0.16F)
         );
-        proximal.addOrReplaceChild(
-            distalName,
-            CubeListBuilder.create().texOffs(104, 0).mirror(mirror)
-                .addBox(mirror ? 0.0F : -1.5F, 0.0F, -0.75F, 1.5F, 4.0F, 1.5F),
-            PartPose.offsetAndRotation(mirror ? 1.5F : -1.5F, 4.0F, 0.0F, 0.0F, 0.0F, zRot * 0.45F)
+        head.addOrReplaceChild(
+            side + "_eye",
+            CubeListBuilder.create()
+                .texOffs(SOCKET, 0).addBox(-1.5F, -1.0F, -0.5F, 3.0F, 2.0F, 1.0F)
+                .texOffs(EYE, 32).addBox(-0.5F, -0.5F, -0.68F, 1.0F, 1.0F, 1.0F),
+            PartPose.offsetAndRotation(sign * 2.0F, -2.25F, -3.15F, 0.0F, 0.0F, -sign * 0.21F)
         );
-    }
-
-    private static void addRoot(
-        final PartDefinition root,
-        final String proximalName,
-        final String distalName,
-        final float x,
-        final float y,
-        final float zRot,
-        final boolean mirror
-    ) {
-        final PartDefinition proximal = root.addOrReplaceChild(
-            proximalName,
-            CubeListBuilder.create().texOffs(112, 0).mirror(mirror)
+        final PartDefinition arm = body.addOrReplaceChild(
+            side + "_arm",
+            CubeListBuilder.create().texOffs(ROOT, 0).mirror(mirror)
+                .addBox(-1.0F, -0.5F, -1.0F, 2.0F, 5.0F, 2.0F),
+            PartPose.offsetAndRotation(sign * 3.9F, -2.0F, 0.0F, -0.2F, 0.0F, sign * -0.73F)
+        );
+        arm.addOrReplaceChild(
+            side + "_arm_distal",
+            CubeListBuilder.create().mirror(mirror)
+                .texOffs(ROOT_SHADE, 0).addBox(-0.75F, 0.0F, -0.75F, 1.5F, 3.0F, 1.5F)
+                .texOffs(ROOT_SHADE, 0).addBox(-0.5F, 3.0F, -0.6F, 1.0F, 1.0F, 1.0F)
+                .texOffs(ROOT_SHADE, 0).addBox(-0.5F, 2.0F, -1.65F, 1.0F, 1.0F, 1.0F),
+            PartPose.offsetAndRotation(0.0F, 4.0F, 0.0F, -0.55F, 0.0F, sign * 0.44F)
+        );
+        final PartDefinition leg = root.addOrReplaceChild(
+            side + "_hind_leg",
+            CubeListBuilder.create().texOffs(ROOT, 0).mirror(mirror)
                 .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 3.0F, 3.0F),
-            PartPose.offsetAndRotation(x, y, 0.0F, 0.12F, 0.0F, zRot)
+            PartPose.offsetAndRotation(sign * 2.15F, 17.5F, 0.0F, -0.18F, 0.0F, sign * -0.22F)
         );
-        final PartDefinition distal = proximal.addOrReplaceChild(
-            distalName,
-            CubeListBuilder.create().texOffs(112, 10).mirror(mirror)
-                .addBox(-1.25F, 0.0F, -2.0F, 2.5F, 3.0F, 4.0F),
-            PartPose.offsetAndRotation(mirror ? 0.35F : -0.35F, 2.5F, -0.2F, 0.35F, 0.0F, -zRot * 0.5F)
-        );
-        distal.addOrReplaceChild(
-            proximalName + "_inner_toe",
-            CubeListBuilder.create().texOffs(104, 0).mirror(mirror)
-                .addBox(-0.75F, 0.0F, -0.75F, 1.5F, 4.0F, 1.5F),
-            PartPose.offsetAndRotation(mirror ? -0.8F : 0.8F, 2.0F, -1.0F, -1.18F, mirror ? -0.34F : 0.34F, 0.0F)
-        );
-        distal.addOrReplaceChild(
-            proximalName + "_outer_toe",
-            CubeListBuilder.create().texOffs(104, 0).mirror(mirror)
-                .addBox(-0.75F, 0.0F, -0.75F, 1.5F, 4.0F, 1.5F),
-            PartPose.offsetAndRotation(mirror ? 0.8F : -0.8F, 2.0F, -1.0F, -1.18F, mirror ? 0.34F : -0.34F, 0.0F)
+        leg.addOrReplaceChild(
+            side + "_root_distal",
+            CubeListBuilder.create().mirror(mirror)
+                .texOffs(ROOT_SHADE, 0).addBox(-1.0F, -0.25F, -1.0F, 2.0F, 4.0F, 2.0F)
+                .texOffs(ROOT_SHADE, 0).addBox(-1.0F, 2.75F, -3.0F, 1.0F, 1.0F, 2.0F)
+                .texOffs(ROOT_SHADE, 0).addBox(0.0F, 2.75F, -2.25F, 1.0F, 1.0F, 2.0F),
+            PartPose.offsetAndRotation(0.0F, 2.85F, 0.0F, 0.18F, sign * -0.22F, sign * 0.22F)
         );
     }
 
     @Override
     public void setupAnim(final State state) {
         super.setupAnim(state);
-        head.yRot += state.yRot * Mth.DEG_TO_RAD;
-        head.xRot += state.xRot * Mth.DEG_TO_RAD;
-        final float pace = state.walkAnimationPos * 0.6662F;
-        final float stride = Math.min(state.walkAnimationSpeed, 1.0F) * 1.35F;
-        final float rightSwing = Mth.cos(pace) * stride;
-        final float leftSwing = Mth.cos(pace + Mth.PI) * stride;
-        rightArm.xRot += leftSwing;
-        leftArm.xRot += rightSwing;
-        rightHindLeg.xRot += rightSwing;
-        leftHindLeg.xRot += leftSwing;
-        body.zRot += Mth.sin(state.ageInTicks * 0.05F) * 0.025F;
-        crown.zRot -= body.zRot * 0.75F;
+        final float pace = state.walkAnimationPos * 0.85F;
+        final float stride = Math.min(state.walkAnimationSpeed, 1.0F);
+        final float swing = Mth.cos(pace) * stride;
+        final float lift = Mth.sin(pace) * stride;
+        final float rustle = Mth.sin(state.ageInTicks * 0.18F);
+        head.yRot += Mth.clamp(state.yRot * Mth.DEG_TO_RAD, -1.1F, 1.1F);
+        head.xRot += Mth.clamp(state.xRot * Mth.DEG_TO_RAD, -0.55F, 0.5F) - 0.09F * stride;
+        recessedMouth.yScale = 0.74F + rustle * 0.1F + 0.23F * stride;
+        body.zRot += 0.04F * rustle + 0.09F * swing;
+        body.y += 0.25F * swing * swing;
+        crown.zRot -= body.zRot * 0.84F;
+        leftLeaf.zRot += 0.15F * rustle + 0.19F * lift;
+        rightLeaf.zRot -= 0.15F * rustle - 0.19F * lift;
+        rightArm.xRot -= swing * 0.73F;
+        leftArm.xRot += swing * 0.73F;
+        rightArmDistal.zRot -= 0.19F * rustle + 0.25F * lift;
+        leftArmDistal.zRot += 0.19F * rustle - 0.25F * lift;
+        rightHindLeg.xRot += swing * 0.87F;
+        leftHindLeg.xRot -= swing * 0.87F;
+        rightRootDistal.xRot += 0.18F * Math.max(0.0F, lift) - 0.79F * swing;
+        leftRootDistal.xRot += 0.18F * Math.max(0.0F, -lift) + 0.79F * swing;
+        // Pull the arms in on the breath, then throw the crown back on the cry.
+        final float breath = state.windup;
+        final float cry = state.wail;
+        final float tremor = cry * Mth.sin(state.ageInTicks * 1.65F);
+        final float spread = 1.03F * cry - 0.56F * breath;
+        body.y += 0.98F * breath - 0.48F * cry;
+        head.xRot += 0.24F * breath - 0.42F * cry;
+        recessedMouth.yScale += 0.62F * cry - 0.32F * breath + 0.06F * tremor;
+        recessedMouth.xScale += 0.31F * cry - 0.22F * breath;
+        leftArm.zRot -= spread;
+        rightArm.zRot += spread;
+        leftArm.xRot -= 0.88F * breath;
+        rightArm.xRot -= 0.88F * breath;
+        leftArmDistal.zRot -= 0.38F * cry;
+        rightArmDistal.zRot += 0.38F * cry;
+        leftLeaf.zRot += 0.26F * cry - 0.22F * breath + 0.12F * tremor;
+        rightLeaf.zRot -= 0.26F * cry - 0.22F * breath + 0.12F * tremor;
+        final float rest = Mth.cos(0.18F);
+        rightHindLeg.y += 2.85F * (rest - Mth.cos(rightHindLeg.xRot)) - Math.max(0.0F, lift) * 1.25F;
+        leftHindLeg.y += 2.85F * (rest - Mth.cos(leftHindLeg.xRot)) + Math.min(0.0F, lift) * 1.25F;
     }
 
     @Override
     public void translateToHand(final State state, final HumanoidArm arm, final PoseStack poseStack) {
+        body.translateAndRotate(poseStack);
         (arm == HumanoidArm.LEFT ? leftArm : rightArm).translateAndRotate(poseStack);
+        (arm == HumanoidArm.LEFT ? leftArmDistal : rightArmDistal).translateAndRotate(poseStack);
+        poseStack.translate(0.0F, 0.1875F, 0.0F);
     }
 
     public static final class State extends ArmedEntityRenderState {
+        public float windup;
+        public float wail;
     }
 }

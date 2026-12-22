@@ -2,30 +2,31 @@ package com.kadamitas.warlockery.brew;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.kadamitas.warlockery.brew.BrewWorldData.ExpiredCellAction;
 import org.junit.jupiter.api.Test;
 
 final class BrewWorldDataTest {
     @Test
     void unloadedCellsRemainPendingUntilTheirChunkReturns() {
         assertEquals(
-            BrewWorldRestorationRules.ExpiredCellAction.RETAIN,
-            BrewWorldRestorationRules.decide(false, false)
+            ExpiredCellAction.RETAIN,
+            ExpiredCellAction.decide(false, false)
         );
     }
 
     @Test
     void unchangedTemporaryCellsRestore() {
         assertEquals(
-            BrewWorldRestorationRules.ExpiredCellAction.RESTORE,
-            BrewWorldRestorationRules.decide(true, true)
+            ExpiredCellAction.RESTORE,
+            ExpiredCellAction.decide(true, true)
         );
     }
 
     @Test
     void playerEditedCellsAreNeverOverwritten() {
         assertEquals(
-            BrewWorldRestorationRules.ExpiredCellAction.DROP,
-            BrewWorldRestorationRules.decide(true, false)
+            ExpiredCellAction.DROP,
+            ExpiredCellAction.decide(true, false)
         );
     }
 }

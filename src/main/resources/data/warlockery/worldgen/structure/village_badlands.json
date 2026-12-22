@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:jigsaw",
+  "biomes": "#warlockery:has_structure/village_badlands",
+  "step": "surface_structures",
+  "start_height": {
+    "absolute": 0
+  },
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "start_pool": "warlockery:village/badlands/plazas",
+  "size": 6,
+  "max_distance_from_center": 80,
+  "use_expansion_hack": true,
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {},
+  "pool_aliases": [
+    {
+      "type": "minecraft:direct",
+      "alias": "minecraft:village/desert/houses",
+      "target": "warlockery:village/badlands/houses"
+    }
+  ]
+}

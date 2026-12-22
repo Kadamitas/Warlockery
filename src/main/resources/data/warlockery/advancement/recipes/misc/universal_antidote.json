@@ -22,7 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "warlockery:ingredient_brew_infection"
+            "items": "#warlockery:brew_reagents/infection_brews"
           }
         ]
       }
@@ -32,7 +32,7 @@
       "conditions": {
         "items": [
           {
-            "items": "warlockery:ingredient_brew_wasting"
+            "items": "#warlockery:brew_reagents/wasting_brews"
           }
         ]
       }

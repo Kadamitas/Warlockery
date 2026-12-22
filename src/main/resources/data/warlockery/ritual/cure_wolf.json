@@ -2,14 +2,13 @@
   "title": "ritual.warlockery.cure_wolf.title",
   "description": "ritual.warlockery.cure_wolf.description",
   "action": "remove_werewolf",
-  "power": 3400,
-  "radius": 6,
+  "power": 10000,
+  "radius": 8,
   "duration": 1200,
   "amplifier": 0,
   "casting_time": 240,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyph_veil": 16
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
@@ -19,21 +18,37 @@
         "consume": false
       },
       {
-        "ingredient": "warlockery:ingredient_wolfsbane",
-        "count": 4,
+        "ingredient": "warlockery:ingredient_breath_of_the_goddess",
+        "count": 1,
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_purified_milk",
+        "ingredient": "warlockery:silversword",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_wolfsbane",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:diamond",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_love",
         "count": 1,
         "consume": true
       }
     ],
     "day_only": false,
-    "full_moon": false,
+    "full_moon": true,
     "raining": false,
     "thundering": false,
     "dimension": "",
-    "minimum_players": 1
-  }
+    "minimum_players": 7
+  },
+  "night_only": true
 }

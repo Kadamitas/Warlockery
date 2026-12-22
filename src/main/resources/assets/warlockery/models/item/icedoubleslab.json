@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/icedoubleslab"
+                     "layer0":  "warlockery:item/ice_double_slab"
                  }
 }

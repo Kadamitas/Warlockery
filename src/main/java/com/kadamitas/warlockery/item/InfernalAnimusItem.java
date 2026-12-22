@@ -1,6 +1,7 @@
 package com.kadamitas.warlockery.item;
 
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
+import com.kadamitas.warlockery.entity.infernal.HellhoundEntity;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -23,7 +24,8 @@ public final class InfernalAnimusItem extends Item {
         final LivingEntity target,
         final InteractionHand hand
     ) {
-        if (!target.typeHolder().is(WarlockeryTags.EntityTypes.DEMONS)) {
+        if (!target.typeHolder().is(WarlockeryTags.EntityTypes.DEMONS)
+            || target instanceof HellhoundEntity hound && hound.isTameSeawolf()) {
             return InteractionResult.PASS;
         }
         if (target.typeHolder().is(
@@ -32,7 +34,7 @@ public final class InfernalAnimusItem extends Item {
             return InteractionResult.PASS;
         }
         final java.util.Optional<java.util.UUID> directOwner =
-            com.kadamitas.warlockery.entity.CreatureBehaviorState.owner(target);
+            com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.owner(target);
         if (directOwner.isPresent() && !directOwner.orElseThrow().equals(player.getUUID())) {
             if (!player.level().isClientSide()) {
                 player.sendSystemMessage(Component.translatable(

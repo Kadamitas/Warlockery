@@ -1,0 +1,39 @@
+{
+  "title": "ritual.warlockery.volcano_cobblestone.title",
+  "description": "ritual.warlockery.volcano_cobblestone.description",
+  "action": "earths_wrath",
+  "power": 2000,
+  "radius": 8,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 240,
+  "glyphs": {
+    "circleglyphinfernal": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:cobblestone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:magma_cream",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:golden_sword",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "relocatable": true
+}

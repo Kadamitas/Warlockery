@@ -3,7 +3,7 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.item.CaneSwordItem;
 import com.kadamitas.warlockery.item.EquipmentSetEffects;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -75,7 +75,7 @@ public final class CaneSwordAndProjectilesClientAcceptance implements FabricClie
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("cane-sword-and-projectiles").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

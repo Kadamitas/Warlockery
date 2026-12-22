@@ -271,7 +271,10 @@
       "role": "fuel",
       "registry": "item",
       "ids": [
-        "brew_combustion"
+        "brew_combustion",
+        "brew_combustion_2",
+        "brew_combustion_3",
+        "brew_combustion_4"
       ]
     },
     {
@@ -293,11 +296,15 @@
         "warlockery:ingredient_book_biomes",
         "warlockery:ingredient_book_burning",
         "warlockery:ingredient_book_circle_magic",
+        "warlockery:ingredient_book_creatures",
         "warlockery:ingredient_book_distilling",
+        "warlockery:ingredient_book_getting_started",
         "warlockery:ingredient_book_herbology",
         "warlockery:ingredient_book_infusions",
         "warlockery:ingredient_book_oven",
-        "warlockery:ingredient_book_wands"
+        "warlockery:ingredient_book_villages",
+        "warlockery:ingredient_book_wands",
+        "warlockery:ingredient_book_worlds"
       ]
     },
     {
@@ -310,11 +317,15 @@
         "warlockery:ingredient_book_biomes",
         "warlockery:ingredient_book_burning",
         "warlockery:ingredient_book_circle_magic",
+        "warlockery:ingredient_book_creatures",
         "warlockery:ingredient_book_distilling",
+        "warlockery:ingredient_book_getting_started",
         "warlockery:ingredient_book_herbology",
         "warlockery:ingredient_book_infusions",
         "warlockery:ingredient_book_oven",
-        "warlockery:ingredient_book_wands"
+        "warlockery:ingredient_book_villages",
+        "warlockery:ingredient_book_wands",
+        "warlockery:ingredient_book_worlds"
       ]
     },
     {
@@ -541,8 +552,7 @@
       "registry": "entity_type",
       "tag": "warlockery:arthana_dog_sources",
       "contains": [
-        "minecraft:wolf",
-        "warlockery:hellhound"
+        "minecraft:wolf"
       ]
     },
     {

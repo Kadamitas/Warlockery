@@ -1,5 +1,7 @@
 {
   "ingredient": "#warlockery:custom_brew/power/glowstone",
   "role": "power",
-  "value": 1
+  "value": 1,
+  "threshold": 1,
+  "altar_power": 50
 }

@@ -3,19 +3,16 @@
   "inputs": [
     {
       "ingredient": "#warlockery:hawthorn_logs"
-    },
-    {
-      "ingredient": "warlockery:ingredient_clay_jar"
     }
   ],
   "outputs": [
     {
-      "item": "warlockery:ingredient_ash_wood"
+      "item": "minecraft:charcoal"
     },
     {
-      "item": "warlockery:ingredient_odour_of_purity"
+      "item": "warlockery:ingredient_foul_fume"
     }
   ],
-  "processing_time": 200,
+  "processing_time": 180,
   "requires_fuel": true
 }

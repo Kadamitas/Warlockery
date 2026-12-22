@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "warlockery:block/critter_snare_magma_cube",
+    "art0": "warlockery:block/critter_snare_magma_cube"
+  },
+  "elements": [
+    {"from":[4.6,1.41,4.6],"to":[11.4,7.96,11.4],"faces":{"up":{"texture":"#art0","uv":[0,7,6,10]},"down":{"texture":"#art0","uv":[9,0,15,6]},"north":{"texture":"#art0","uv":[0,0,6,6]},"south":{"texture":"#art0","uv":[0,0,6,6]},"east":{"texture":"#art0","uv":[9,0,15,6]},"west":{"texture":"#art0","uv":[9,0,15,6]}}}
+  ]
+}

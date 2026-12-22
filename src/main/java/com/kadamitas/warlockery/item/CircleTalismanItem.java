@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -10,6 +11,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
@@ -33,8 +36,9 @@ public final class CircleTalismanItem extends Item {
         if (!(context.getLevel() instanceof ServerLevel level)) {
             return InteractionResult.SUCCESS;
         }
-        final BlockPos center = context.getClickedPos().relative(context.getClickedFace());
-        final CircleTalismanState.RestoreResult result = state.orElseThrow().restore(level, center);
+        final BlockPos clicked = context.getClickedPos();
+        final BlockPos center = level.getBlockState(clicked).is(ModBlocks.ALL.get("circle").get()) ? clicked : clicked.above();
+        final CircleTalismanState.RestoreResult result = state.orElseThrow().restore(level, center, context.getPlayer());
         if (!result.success()) {
             if (context.getPlayer() != null) {
                 context.getPlayer().sendOverlayMessage(
@@ -57,6 +61,11 @@ public final class CircleTalismanItem extends Item {
     }
 
     public static boolean captureFromRitual(final ServerLevel level, final BlockPos center) {
+        return captureFromRitual(level, center, null);
+    }
+
+    public static boolean captureFromRitual(final ServerLevel level, final BlockPos center,
+                                             final @Nullable Player caster) {
         final Optional<CircleTalismanState> state = CircleTalismanState.capture(level, center);
         if (state.isEmpty()) {
             return false;
@@ -70,7 +79,7 @@ public final class CircleTalismanItem extends Item {
             )
             .stream()
             .findFirst();
-        if (talisman.isEmpty()) {
+        if (talisman.isEmpty() || !state.orElseThrow().removeCaptured(level, center, caster)) {
             return false;
         }
         final ItemStack stack = talisman.orElseThrow().getItem();
@@ -79,7 +88,7 @@ public final class CircleTalismanItem extends Item {
             Component.translatable("tooltip.warlockery.circle_talisman.bound", state.orElseThrow().glyphs().size())
         )));
         talisman.orElseThrow().setItem(stack);
-        state.orElseThrow().removeCaptured(level, center);
+        talisman.orElseThrow().setPos(center.getX(), center.getY() + 0.05, center.getZ());
         return true;
     }
 

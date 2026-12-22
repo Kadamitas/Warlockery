@@ -22,7 +22,7 @@ public final class ArcaneFocusEntityInteraction {
             return InteractionResult.FAIL;
         }
         // Client success sends the normal interaction packet and prevents vanilla fallback.
-        if (!(player instanceof ServerPlayer)) {
+        if (!(player instanceof ServerPlayer) && !ArcaneFocusItem.isMysticBranch(stack)) {
             return InteractionResult.SUCCESS;
         }
         final var result = focus.interactLivingEntity(stack, player, living, hand);

@@ -2,7 +2,6 @@ package com.kadamitas.warlockery.item;
 
 import com.kadamitas.warlockery.mutation.AdvancedMutationResolver;
 import com.kadamitas.warlockery.mutation.AdvancedMutationTags;
-import com.kadamitas.warlockery.mutation.MutatingSprigRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
@@ -50,19 +49,12 @@ public final class MutatingSprigItem extends Item implements BlockBreakBehavior 
         final BlockState state = player.level().getBlockState(pos);
         final boolean immersed = player.level().getFluidState(pos.above())
             .is(AdvancedMutationTags.Fluids.MUTATION_WATER);
-        final MutatingSprigRules.Transformation transformation = MutatingSprigRules.transformation(
-            state.is(AdvancedMutationTags.Blocks.SPRIG_DIRT),
-            state.is(AdvancedMutationTags.Blocks.SPRIG_MYCELIUM),
-            state.is(AdvancedMutationTags.Blocks.SPRIG_CLAY),
-            immersed
-        );
-        final Block replacement = switch (transformation) {
-            case DIRT -> Blocks.DIRT;
-            case MYCELIUM -> Blocks.MYCELIUM;
-            case CLAY -> Blocks.CLAY;
-            case NONE -> null;
-        };
-        if (replacement == null) {
+        final Block replacement;
+        if (state.is(AdvancedMutationTags.Blocks.SPRIG_DIRT)) {
+            replacement = immersed ? Blocks.CLAY : Blocks.MYCELIUM;
+        } else if (state.is(immersed ? AdvancedMutationTags.Blocks.SPRIG_CLAY : AdvancedMutationTags.Blocks.SPRIG_MYCELIUM)) {
+            replacement = Blocks.DIRT;
+        } else {
             return false;
         }
         if (!player.level().isClientSide()) {

@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_werewolf_lock",
   "role": "effect",
   "capacity_cost": 1,
-  "source_brew": "werewolf_lock"
+  "source_brew": "werewolf_lock",
+  "altar_power": 0
 }

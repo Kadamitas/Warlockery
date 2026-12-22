@@ -8,8 +8,8 @@
   "duration": 1800,
   "casting_time": 80,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyph_veil": 8
+    "circleglyph_veil": 16,
+    "circleglyphritual": 28
   },
   "requirements": {
     "ingredients": [

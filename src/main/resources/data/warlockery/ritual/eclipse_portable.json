@@ -4,27 +4,26 @@
   "action": "eclipse",
   "power": 0,
   "radius": 6,
-  "duration": 2400,
+  "duration": 0,
   "amplifier": 0,
   "casting_time": 260,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyphinfernal": 8
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:circletalisman",
-        "count": 1,
-        "consume": false
-      },
-      {
-        "ingredient": "#warlockery:ghost_light_reagents",
+        "ingredient": "minecraft:iron_axe",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:clock",
+        "ingredient": "warlockery:ingredient_quicklime",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
         "count": 1,
         "consume": true
       }

@@ -1,8 +1,6 @@
 package com.kadamitas.warlockery.crafting;
 
 import com.kadamitas.warlockery.brew.CauldronChalkCircles;
-import com.kadamitas.warlockery.entity.CreatureBehaviorRules;
-import com.kadamitas.warlockery.entity.CreatureBehaviorTags;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -14,13 +12,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
 public final class ArchfiendBrewingRisk {
     private static final int BASE_RANGE = 12;
-    private static final int MAX_EXTENDERS = 2;
 
     private ArchfiendBrewingRisk() {
     }
@@ -33,10 +29,10 @@ public final class ArchfiendBrewingRisk {
         final int nearbyExtenders,
         final CauldronChalkCircles.State circles
     ) {
-        final int extenders = Math.clamp(nearbyExtenders, 0, MAX_EXTENDERS);
+        final int extenders = Math.clamp(nearbyExtenders, 0, AltarPowerNetwork.MAX_EXTENDERS);
         return new RiskProfile(
             extenders,
-            CreatureBehaviorRules.altarSearchRange(BASE_RANGE, extenders),
+            AltarPowerNetwork.altarSearchRange(BASE_RANGE, extenders),
             Math.clamp(extenders * 0.125F + circles.riskDelta(), 0.0F, 0.75F)
         );
     }
@@ -57,7 +53,7 @@ public final class ArchfiendBrewingRisk {
         final BlockPos cauldron,
         final CauldronChalkCircles.State circles
     ) {
-        final RiskProfile profile = profile(nearbyExtenders(level, cauldron), circles);
+        final RiskProfile profile = profile(AltarPowerNetwork.nearbyExtenders(level, cauldron), circles);
         if (!shouldBackfire(profile, level.getRandom().nextFloat())) {
             return false;
         }
@@ -88,15 +84,6 @@ public final class ArchfiendBrewingRisk {
         );
         level.playSound(null, cauldron, SoundEvents.EVOKER_CAST_SPELL, SoundSource.BLOCKS, 1.0F, 0.65F);
         return true;
-    }
-
-    private static int nearbyExtenders(final ServerLevel level, final BlockPos cauldron) {
-        return (int) level.getEntitiesOfClass(
-            Mob.class,
-            new AABB(cauldron).inflate(32.0),
-            creature -> creature.isAlive()
-                && creature.typeHolder().is(CreatureBehaviorTags.EntityTypes.CAULDRON_RANGE_EXTENDERS)
-        ).stream().limit(MAX_EXTENDERS).count();
     }
 
     private static List<Holder<MobEffect>> backfires() {

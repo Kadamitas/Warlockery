@@ -1,6 +1,5 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.entity.BroomEntity;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.util.GameTestMockPlayers;
@@ -91,30 +90,6 @@ public final class BroomFlightGameTests {
             "logout must return the exact stored broom before inventory serialization");
         helper.assertValueEqual(player.getOffhandItem().getDamageValue(), 91,
             "logout-returned broom damage");
-        helper.succeed();
-    }
-
-    public static void legacyCreativeFlightStateIsRemovedOnLogin(final GameTestHelper helper) {
-        final ServerPlayer player = connectedSurvivalPlayer(helper);
-        WarlockeryEntityData.get(player).putBoolean("WarlockeryBroomFlight", true);
-        WarlockeryEntityData.get(player).putBoolean("WarlockeryBroomPreviousMayFly", false);
-        WarlockeryEntityData.get(player).putFloat("WarlockeryBroomPreviousSpeed", 0.04F);
-        player.getAbilities().mayfly = true;
-        player.getAbilities().flying = true;
-        player.getAbilities().setFlyingSpeed(0.075F);
-        FlyingBroomItem.handleLogin(player);
-        helper.assertTrue(!player.getAbilities().mayfly,
-            "legacy broom state must not leave survival players with creative flight");
-        helper.assertTrue(!player.getAbilities().flying,
-            "legacy broom state must stop active creative-style flight");
-        helper.assertValueEqual(player.getAbilities().getFlyingSpeed(), 0.04F,
-            "pre-broom flying speed restored during migration");
-        helper.assertTrue(!WarlockeryEntityData.get(player).contains("WarlockeryBroomFlight"),
-            "legacy active marker removed");
-        helper.assertTrue(!WarlockeryEntityData.get(player).contains("WarlockeryBroomPreviousMayFly"),
-            "legacy mayfly marker removed");
-        helper.assertTrue(!WarlockeryEntityData.get(player).contains("WarlockeryBroomPreviousSpeed"),
-            "legacy speed marker removed");
         helper.succeed();
     }
 

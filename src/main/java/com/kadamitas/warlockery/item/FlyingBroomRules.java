@@ -4,8 +4,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class FlyingBroomRules {
-    public static final double THRUST = 0.19D;
-    public static final double MAX_SPEED = 1.65D;
+    public static final double THRUST = 0.1D;
+    public static final double MAX_SPEED = 0.9D;
     public static final double NORMAL_TORQUE = 0.08D;
     public static final double SOARING_TORQUE = 0.22D;
     public static final double GLIDE_DESCENT = -0.065D;
@@ -14,7 +14,6 @@ public final class FlyingBroomRules {
     private static final double GLIDE_DRAG = 0.995D;
     private static final double STRAFE_SCALE = 0.72D;
     private static final double REVERSE_SCALE = 0.5D;
-    private static final double LAUNCH_BOOST = 0.85D;
     private static final double MAX_CONTROL_PITCH = 75.0D;
     private static final double COLLISION_EPSILON = 1.0E-6D;
 
@@ -27,6 +26,16 @@ public final class FlyingBroomRules {
         final boolean gliding,
         final boolean soaring
     ) {
+        return decide(hasRider, holdingBroom, gliding, soaring, false);
+    }
+
+    public static FlightDecision decide(
+        final boolean hasRider,
+        final boolean holdingBroom,
+        final boolean gliding,
+        final boolean soaring,
+        final boolean owl
+    ) {
         if (!hasRider || !holdingBroom) {
             return new FlightDecision(false, false, NORMAL_TORQUE, 0.0D, MAX_SPEED);
         }
@@ -34,8 +43,8 @@ public final class FlyingBroomRules {
             true,
             gliding,
             soaring ? SOARING_TORQUE : NORMAL_TORQUE,
-            gliding ? 0.0D : THRUST,
-            MAX_SPEED
+            gliding ? 0.0D : THRUST + (owl ? 0.2D : 0.0D) + (soaring ? 0.1D : 0.0D),
+            MAX_SPEED + (owl ? 0.3D : 0.0D) + (soaring ? 0.3D : 0.0D)
         );
     }
 
@@ -84,13 +93,12 @@ public final class FlyingBroomRules {
         final double currentSpeed = current.length();
         final double throttle = Math.min(1.0D, requested.length());
         final double reverse = input.forward() < 0.0D ? REVERSE_SCALE : 1.0D;
-        final double launch = 1.0D + LAUNCH_BOOST * (1.0D - Math.min(currentSpeed / decision.maxSpeed(), 1.0D));
         final Vec3 redirected = current.lengthSqr() < 1.0E-8D
             ? current
             : current.lerp(direction.scale(currentSpeed), decision.torque());
         return clampLength(
             redirected.scale(POWERED_DRAG)
-                .add(direction.scale(decision.thrust() * throttle * reverse * launch)),
+                .add(direction.scale(decision.thrust() * throttle * reverse)),
             decision.maxSpeed()
         );
     }

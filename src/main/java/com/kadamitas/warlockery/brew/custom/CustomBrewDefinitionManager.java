@@ -1,6 +1,9 @@
 package com.kadamitas.warlockery.brew.custom;
 
 import com.kadamitas.warlockery.Warlockery;
+import com.kadamitas.warlockery.brew.BrewRitual;
+import com.kadamitas.warlockery.item.BiomeNoteItem;
+import com.kadamitas.warlockery.item.BiomeNoteState;
 import com.kadamitas.warlockery.util.FluidContents;
 import com.kadamitas.warlockery.util.ItemIngredient;
 import java.util.ArrayList;
@@ -85,17 +88,12 @@ public final class CustomBrewDefinitionManager extends SimpleJsonResourceReloadL
         final ArrayList<CustomBrewComposer.Ingredient> ingredients = new ArrayList<>();
         String invalid = "";
         for (ItemStack stack : orderedStacks) {
-            final Optional<ResolvedDefinition> match = match(stack);
-            if (match.isEmpty()) {
+            final var ingredient = ingredient(stack);
+            if (ingredient.isEmpty()) {
                 invalid = itemId(stack);
                 break;
             }
-            final ResolvedDefinition definition = match.orElseThrow();
-            ingredients.add(new CustomBrewComposer.Ingredient(
-                definition.id().toString(),
-                definition.definition(),
-                color(stack)
-            ));
+            ingredients.add(ingredient.orElseThrow());
         }
 
         final boolean hasEffect = ingredients.stream()
@@ -133,7 +131,31 @@ public final class CustomBrewDefinitionManager extends SimpleJsonResourceReloadL
     }
 
     public boolean acceptsInput(final ItemStack stack) {
-        return !stack.isEmpty() && match(stack).isPresent();
+        return !stack.isEmpty() && (match(stack).isPresent() || BrewRitual.isRitualItem(stack));
+    }
+
+    /** Called after the ritual handler separates the terminal item from its brew. */
+    public CustomBrewCauldronState composeRitual(
+        final List<ItemStack> components, final CustomBrewComposer.Conditions conditions
+    ) {
+        final List<CustomBrewComposer.Ingredient> ingredients = new ArrayList<>();
+        for (ItemStack stack : components) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            final var ingredient = ingredient(stack);
+            if (ingredient.isEmpty()) {
+                return CustomBrewComposer.invalidInput(ingredients, itemId(stack), conditions);
+            }
+            ingredients.add(ingredient.orElseThrow());
+        }
+        return CustomBrewComposer.compose(ingredients, conditions, true);
+    }
+
+    Optional<CustomBrewComposer.Ingredient> ingredient(final ItemStack stack) {
+        return match(stack).map(entry -> new CustomBrewComposer.Ingredient(
+            entry.id().toString(), entry.definition(), color(stack), BiomeNoteState.read(stack)
+        ));
     }
 
     public long revision() {
@@ -141,6 +163,9 @@ public final class CustomBrewDefinitionManager extends SimpleJsonResourceReloadL
     }
 
     private Optional<ResolvedDefinition> match(final ItemStack stack) {
+        if (stack.getItem() instanceof BiomeNoteItem && BiomeNoteState.read(stack).isEmpty()) {
+            return Optional.empty();
+        }
         return resolved.stream().filter(entry -> entry.ingredient().matches(stack)).findFirst();
     }
 

@@ -1,9 +1,10 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.block.ConnectedGlyphBlock;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphBlock;
+import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.registry.ModBlocks;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,6 +28,33 @@ public final class SpiritLocatorRuntime {
     private static final TagKey<Structure> VILLAGES = structureTag("spirit_locator/villages");
     private static final TagKey<Structure> NETHER_FORTRESSES = structureTag("spirit_locator/nether_fortresses");
 
+    private static final int ATTUNEMENT_TICKS = 60;
+    private static final int SEARCH_RADIUS_CHUNKS = 128;
+    private static final int SEARCH_RADIUS_BLOCKS = SEARCH_RADIUS_CHUNKS * 16;
+    private static final double MESSAGE_RANGE = 32.0D;
+
+    private static final List<BlockPos> RING_OFFSETS = List.of(
+        new BlockPos(-1, 0, -1),
+        new BlockPos(0, 0, -1),
+        new BlockPos(1, 0, -1),
+        new BlockPos(-1, 0, 0),
+        new BlockPos(1, 0, 0),
+        new BlockPos(-1, 0, 1),
+        new BlockPos(0, 0, 1),
+        new BlockPos(1, 0, 1)
+    );
+
+    private static final List<String> DIRECTION_KEYS = List.of(
+        "east",
+        "southeast",
+        "south",
+        "southwest",
+        "west",
+        "northwest",
+        "north",
+        "northeast"
+    );
+
     private SpiritLocatorRuntime() {
     }
 
@@ -45,7 +73,7 @@ public final class SpiritLocatorRuntime {
         }
         final long gameTime = level.getGameTime();
         if (!data.contains(ATTUNED_AT)) {
-            data.putLong(ATTUNED_AT, gameTime + SpiritLocatorRules.ATTUNEMENT_TICKS);
+            data.putLong(ATTUNED_AT, gameTime + ATTUNEMENT_TICKS);
             return;
         }
         if (gameTime < data.getLongOr(ATTUNED_AT, Long.MAX_VALUE)) {
@@ -67,7 +95,7 @@ public final class SpiritLocatorRuntime {
         if (level.getBlockState(center).getBlock() instanceof ConnectedGlyphBlock) {
             return false;
         }
-        return SpiritLocatorRules.ringOffsets().stream()
+        return RING_OFFSETS.stream()
             .map(center::offset)
             .allMatch(position -> level.getBlockState(position).is(ModBlocks.ALL.get("circleglyphritual").get()));
     }
@@ -83,25 +111,25 @@ public final class SpiritLocatorRuntime {
         final BlockPos position = level.findNearestMapStructure(
             locatorTarget.structures(),
             center,
-            SpiritLocatorRules.SEARCH_RADIUS_CHUNKS,
+            SEARCH_RADIUS_CHUNKS,
             false
         );
         if (position == null) {
             notifyPlayer(level, entity, Component.translatable(
                 "message.warlockery.spirit_locator.not_found." + locatorTarget.messageSuffix(),
-                SpiritLocatorRules.SEARCH_RADIUS_BLOCKS
+                SEARCH_RADIUS_BLOCKS
             ));
             dissipate(level, center);
             return;
         }
-        final String direction = SpiritLocatorRules.directionKey(
+        final String direction = directionKey(
             position.getX() - center.getX(),
             position.getZ() - center.getZ()
         );
         notifyPlayer(level, entity, Component.translatable(
             "message.warlockery.spirit_locator.found." + locatorTarget.messageSuffix(),
             Component.translatable("message.warlockery.spirit_locator.direction." + direction),
-            SpiritLocatorRules.horizontalDistance(center, position)
+            horizontalDistance(center, position)
         ));
         pointToward(level, center, position);
     }
@@ -121,13 +149,13 @@ public final class SpiritLocatorRuntime {
     private static void notifyPlayer(final ServerLevel level, final ItemEntity entity, final Component message) {
         final Entity owner = entity.getOwner();
         final ServerPlayer recipient = owner instanceof ServerPlayer player
-            && player.distanceToSqr(entity) <= SpiritLocatorRules.MESSAGE_RANGE * SpiritLocatorRules.MESSAGE_RANGE
+            && player.distanceToSqr(entity) <= MESSAGE_RANGE * MESSAGE_RANGE
             ? player
             : level.getNearestPlayer(
                 entity.getX(),
                 entity.getY(),
                 entity.getZ(),
-                SpiritLocatorRules.MESSAGE_RANGE,
+                MESSAGE_RANGE,
                 candidate -> candidate instanceof ServerPlayer
             ) instanceof ServerPlayer nearby ? nearby : null;
         if (recipient != null) {
@@ -169,6 +197,20 @@ public final class SpiritLocatorRuntime {
             0.7D,
             0.01D
         );
+    }
+
+    private static String directionKey(final double deltaX, final double deltaZ) {
+        if (Math.abs(deltaX) < 0.5D && Math.abs(deltaZ) < 0.5D) {
+            return "here";
+        }
+        final double eighthTurns = Math.atan2(deltaZ, deltaX) / (Math.PI / 4.0D);
+        return DIRECTION_KEYS.get(Math.floorMod((int) Math.round(eighthTurns), DIRECTION_KEYS.size()));
+    }
+
+    private static int horizontalDistance(final BlockPos origin, final BlockPos target) {
+        final long deltaX = (long) target.getX() - origin.getX();
+        final long deltaZ = (long) target.getZ() - origin.getZ();
+        return (int) Math.round(Math.hypot(deltaX, deltaZ));
     }
 
     private static TagKey<Structure> structureTag(final String path) {

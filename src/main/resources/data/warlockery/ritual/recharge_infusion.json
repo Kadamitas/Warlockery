@@ -8,12 +8,12 @@
   "amplifier": 1,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 12
+    "circleglyphritual": 44
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#c:potions/bottle",
+        "ingredient": "minecraft:potion",
         "count": 1,
         "consume": true
       }

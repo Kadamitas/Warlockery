@@ -69,7 +69,7 @@ try {
     }
     Set-AtlasRectangle -Atlas $vampireMasculine -X 96 -Y 40 -Width 28 -Height 24 -Color (Get-OccultColor '#061925')
     Set-AtlasRectangle -Atlas $vampireMasculine -X 98 -Y 42 -Width 24 -Height 2 -Color (Get-OccultColor '#687E83')
-    # Vampire atlases are owned by generate_readable_vampires.ps1.
+    # The dedicated vampire atlases are maintained separately.
 }
 finally {
     $vampireMasculine.Dispose()
@@ -102,7 +102,7 @@ try {
     Set-AtlasRectangle -Atlas $vampireFeminine -X 86 -Y 60 -Width 38 -Height 38 -Color (Get-OccultColor '#092E3B')
     Set-AtlasRectangle -Atlas $vampireFeminine -X 90 -Y 64 -Width 30 -Height 3 -Color (Get-OccultColor '#C96B5B')
     Set-AtlasRectangle -Atlas $vampireFeminine -X 90 -Y 70 -Width 30 -Height 2 -Color (Get-OccultColor '#E6DCC4')
-    # Vampire atlases are owned by generate_readable_vampires.ps1.
+    # The dedicated vampire atlases are maintained separately.
 }
 finally {
     $vampireFeminine.Dispose()
@@ -202,10 +202,10 @@ try {
     for ($x = 2; $x -lt 62; $x += 7) {
         Set-AtlasPixel -Atlas $lycanVillager -X $x -Y (($x * 3) % 18) -Color (Get-OccultColor '#948A7A')
     }
-    # lycan_villager atlas is owned by tools/creature_models/generate_lycan_villager_fur.py; not written here
+    # The dedicated Lycan Villager atlas is maintained separately.
 }
 finally {
     $lycanVillager.Dispose()
 }
 
-Write-Output 'Generated the occult-humanoid atlases (hedge_crone, blood_thrall, corpse, werewolf_hunter, lycan_villager); circle_mage is owned by generate_circle_mage_skin.py.'
+Write-Output 'Generated the occult-humanoid atlases (hedge_crone, blood_thrall, corpse, werewolf_hunter); circle_mage is owned by generate_circle_mage_skin.py.'

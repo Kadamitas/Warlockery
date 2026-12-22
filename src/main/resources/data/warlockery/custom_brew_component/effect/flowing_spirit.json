@@ -1,0 +1,6 @@
+{
+  "ingredient": "warlockery:brew_flowing_spirit",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "flowing_spirit"
+}

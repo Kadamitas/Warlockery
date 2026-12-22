@@ -3,9 +3,9 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.item.DollItem;
 import com.kadamitas.warlockery.item.HandOfDeathItem;
-import com.kadamitas.warlockery.item.HedgeCroneHatRules;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.EquipmentSetEffects;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModEntities;
@@ -115,7 +115,7 @@ public final class EquipmentSecondaryAbilitiesClientAcceptance implements Fabric
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("equipment-secondary-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -366,7 +366,7 @@ public final class EquipmentSecondaryAbilitiesClientAcceptance implements Fabric
             attempt.put("health_lost", result.lost()); attempt.put("reserve_before", reserveBefore);
             attempt.put("reserve_after", reserveAfter); attempt.put("moved", moved);
             attempts.add(attempt);
-            if (reserveAfter == reserveBefore - HedgeCroneHatRules.RESERVE_COST) evasion = attempt;
+            if (reserveAfter == reserveBefore - EquipmentSetEffects.HEDGE_CRONE_RESERVE_COST) evasion = attempt;
             else check(reserveAfter == reserveBefore && result.lost() > 0, "A non-evading drink must land without spending reserve");
         }
         row().put("attempts", attempts);

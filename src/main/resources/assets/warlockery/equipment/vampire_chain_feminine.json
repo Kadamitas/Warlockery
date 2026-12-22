@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [{"texture": "warlockery:vampire_chain_feminine"}],
+    "humanoid_baby": [{"texture": "warlockery:vampire_chain_feminine"}]
+  }
+}

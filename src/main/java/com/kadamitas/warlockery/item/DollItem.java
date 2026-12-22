@@ -1,8 +1,9 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.network.ModNetwork;
-import com.kadamitas.warlockery.block.FetishRuntime;
 import com.kadamitas.warlockery.block.entity.DollShelfBlockEntity;
+import com.kadamitas.warlockery.block.fetish.FetishRuntime;
+import com.kadamitas.warlockery.fabric.event.LivingDamageContext;
+import com.kadamitas.warlockery.network.ModNetwork;
 import com.kadamitas.warlockery.registry.ModSounds;
 import java.util.List;
 import java.util.Optional;
@@ -19,9 +20,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +31,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.Level;
-import com.kadamitas.warlockery.fabric.event.LivingDamageContext;
 import org.jspecify.annotations.Nullable;
 
 public final class DollItem extends Item {
@@ -45,6 +45,17 @@ public final class DollItem extends Item {
     public DollItem(final Properties properties, final DollKind kind) {
         super(properties);
         this.kind = kind;
+    }
+
+    public static boolean supports(final String id) {
+        return DollKind.find(id).isPresent();
+    }
+
+    public static DollItem create(final Item.Properties properties, final String id) {
+        final DollKind kind = DollKind.find(id).orElseThrow(() -> new IllegalArgumentException("Unknown doll: " + id));
+        final int durability = kind.durability();
+        properties.stacksTo(1);
+        return new DollItem(durability > 0 ? properties.durability(durability) : properties, kind);
     }
 
     public DollKind kind() {
@@ -80,14 +91,13 @@ public final class DollItem extends Item {
     @Override
     public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
         final ItemStack stack = player.getItemInHand(hand);
-        final DollAbility ability = kind.definition().ability();
-        if (DollRules.canApplyToSelf(ability)) {
+        if (kind.canApplyToSelf()) {
             if (!level.isClientSide()) {
                 if (!bind(stack, player, player)) return InteractionResult.FAIL;
             }
             return InteractionResult.SUCCESS;
         }
-        if (!(ability instanceof DollAbility.ActiveHex)) {
+        if (kind != DollKind.HEXING) {
             return InteractionResult.PASS;
         }
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
@@ -147,18 +157,18 @@ public final class DollItem extends Item {
         final ServerPlayer player
     ) {
         if (!(doll.getItem() instanceof DollItem item)
-            || !(item.kind.definition().ability() instanceof DollAbility.Mending mending)
+            || !item.kind.isMending()
             || !isBoundTo(doll, player)
             || !DollWorldBoundary.allows(doll, player, player)
             || EquipmentSetEffects.suppressesProtectionDolls(player)) {
             return false;
         }
-        final Optional<ItemStack> target = repairTarget(player, mending.target());
+        final Optional<ItemStack> target = repairTarget(player, item.kind);
         if (target.isEmpty()) {
             return false;
         }
         final int serverTick = level.getServer().getTickCount();
-        if (!DollMendingSchedule.forServer(level.getServer()).claim(player.getUUID(), mending.target(), serverTick)) {
+        if (!DollMendingSchedule.forServer(level.getServer()).claim(player.getUUID(), item.kind, serverTick)) {
             return false;
         }
         repairUsingDollCharge(player, doll, target.orElseThrow(), item.kind);
@@ -197,7 +207,7 @@ public final class DollItem extends Item {
         final ItemStack stack = guard.orElseThrow();
         final DollKind kind = ((DollItem) stack.getItem()).kind;
         player.setHealth(DollRules.restoredHealth(player.getMaxHealth()));
-        lethalBehavior(kind).recover(player, source);
+        kind.recover(player, source);
         activate(player, stack, kind);
         return true;
     }
@@ -226,73 +236,65 @@ public final class DollItem extends Item {
         }
         final List<ItemStack> guards = boundDolls(player)
             .filter(stack -> stack.getItem() instanceof DollItem item
-                && item.kind.definition().ability() instanceof DollAbility.HexGuard)
+                && item.kind == DollKind.HEX_GUARD)
             .limit(requiredGuards)
             .toList();
-        if (!HexGuardRules.hasRequiredGuards(guards.size(), requiredGuards)) {
+        if (!DollRules.hasRequiredGuards(guards.size(), requiredGuards)) {
             return false;
         }
         guards.forEach(stack -> wear(stack, (ServerLevel) player.level(), player, 1));
         signalActivation(player, DollKind.HEX_GUARD);
-        final HexGuardRules.Resolution resolution = HexGuardRules.resolve(
-            true,
-            attacker != null,
-            attacker == target
-        );
-        if (resolution.retaliates()) {
+        if (attacker != null && attacker != target) {
             retaliate(player, attacker);
         }
         return true;
     }
 
-    public static CorruptionResult corruptProtectiveDolls(final ServerPlayer player) {
-        return corruptProtectiveDolls(player, DollCorruptionRules.LEGACY_MAX_TARGETS);
+    /** Rituals can spend several charges on the same guard, even if it breaks before the final charge. */
+    public static boolean blockRitual(
+        final LivingEntity target, final @Nullable LivingEntity caster, final int charges
+    ) {
+        if (!(target instanceof ServerPlayer player) || EquipmentSetEffects.suppressesProtectionDolls(player)) {
+            return false;
+        }
+        for (int charge = 0; charge < charges; charge++) {
+            final var guard = findBoundDoll(player, item -> item.kind == DollKind.HEX_GUARD);
+            if (guard.isEmpty()) return false;
+            spendGuardCharge(player, guard.orElseThrow());
+        }
+        signalActivation(player, DollKind.HEX_GUARD);
+        if (caster != null) retaliate(player, caster);
+        return true;
     }
 
-    public static CorruptionResult corruptProtectiveDolls(
-        final ServerPlayer player,
-        final int maximumTargets
-    ) {
-        if (maximumTargets < 0) {
-            throw new IllegalArgumentException("Maximum corruption targets must be nonnegative");
-        }
-        final Optional<ItemStack> dollGuard = EquipmentSetEffects.suppressesProtectionDolls(player)
-            ? Optional.empty()
-            : findBoundDoll(
-                player,
-                item -> item.kind.definition().ability() instanceof DollAbility.DollGuard
-            );
-        final List<ItemStack> protectionDolls = boundDolls(player)
-            .filter(stack -> stack.getItem() instanceof DollItem item && item.isCorruptibleProtection())
-            .limit(maximumTargets)
-            .toList();
-        final DollCorruptionRules.CorruptionPlan plan = DollCorruptionRules.plan(
-            dollGuard.isPresent(),
-            protectionDolls.size(),
-            maximumTargets
-        );
-        if (plan.intercepted()) {
-            final ItemStack guard = dollGuard.orElseThrow();
-            wear(guard, (ServerLevel) player.level(), player, 1);
+    private static void spendGuardCharge(final ServerPlayer player, final ItemStack guard) {
+        wear(guard, (ServerLevel) player.level(), player, Math.max(1, Math.round(guard.getMaxDamage() * 0.35F)));
+    }
+
+    public static void corruptProtectiveDolls(final ServerPlayer player) {
+        corruptProtectiveDolls(player, null);
+    }
+
+    public static boolean corruptProtectiveDolls(final ServerPlayer player, final @Nullable LivingEntity caster) {
+        if (EquipmentSetEffects.suppressesProtectionDolls(player)) return true;
+        final var guard = findBoundDoll(player, item -> item.kind == DollKind.DOLL_GUARD);
+        if (guard.isPresent()) {
+            spendGuardCharge(player, guard.orElseThrow());
             signalActivation(player, DollKind.DOLL_GUARD);
+            if (caster != null) retaliate(player, caster);
             player.sendSystemMessage(Component.translatable("message.warlockery.doll.corruption_blocked"));
-            return new CorruptionResult(CorruptionOutcome.INTERCEPTED, 0);
+            return false;
         }
-        protectionDolls.stream().limit(plan.dollsToDamage()).forEach(stack -> wear(
-            stack,
-            (ServerLevel) player.level(),
-            player,
-            DollCorruptionRules.destructionWear(stack.isDamageableItem(), stack.getMaxDamage())
-        ));
-        if (plan.dollsToDamage() == 0) {
-            player.sendSystemMessage(Component.translatable("message.warlockery.doll.nothing_to_corrupt"));
-            return new CorruptionResult(CorruptionOutcome.NO_TARGETS, 0);
-        }
-        player.sendSystemMessage(Component.translatable(
-            "message.warlockery.doll.protections_corrupted",
-            plan.dollsToDamage()
-        ));
-        return new CorruptionResult(CorruptionOutcome.DAMAGED, plan.dollsToDamage());
+        final List<ItemStack> dolls = boundDolls(player)
+            .filter(stack -> stack.getItem() instanceof DollItem item && item.kind == DollKind.HEX_GUARD)
+            .limit(DollRules.MAX_CORRUPTION_TARGETS)
+            .toList();
+        dolls.forEach(stack -> wear(stack, (ServerLevel) player.level(), player,
+            DollRules.destructionWear(stack.isDamageableItem(), stack.getMaxDamage())));
+        player.sendSystemMessage(dolls.isEmpty()
+            ? Component.translatable("message.warlockery.doll.nothing_to_corrupt")
+            : Component.translatable("message.warlockery.doll.protections_corrupted", dolls.size()));
+        return true;
     }
 
     public static boolean isBound(final ItemStack stack) {
@@ -311,17 +313,8 @@ public final class DollItem extends Item {
     }
 
     private static Optional<ItemStack> findLethalGuard(final ServerPlayer player, final DamageSource source) {
-        return findBoundDoll(player, item -> item.kind != DollKind.DEATH_GUARD && item.protectsAgainst(source))
+        return findBoundDoll(player, item -> item.kind != DollKind.DEATH_GUARD && item.kind.protectsAgainst(source))
             .or(() -> findBoundDoll(player, item -> item.kind == DollKind.DEATH_GUARD));
-    }
-
-    private boolean protectsAgainst(final DamageSource source) {
-        return kind.definition().ability() instanceof DollAbility.LethalProtection protection
-            && protection.behavior().protectsAgainst(source);
-    }
-
-    private static LethalDollBehavior lethalBehavior(final DollKind kind) {
-        return ((DollAbility.LethalProtection) kind.definition().ability()).behavior();
     }
 
     private static Optional<ItemStack> findBoundDoll(
@@ -345,16 +338,11 @@ public final class DollItem extends Item {
             .filter(stack -> isBoundTo(stack, player) && DollWorldBoundary.allows(stack, player, player));
     }
 
-    private boolean isCorruptibleProtection() {
-        return kind.definition().ability() instanceof DollAbility.LethalProtection
-            || kind.definition().ability() instanceof DollAbility.HexGuard;
-    }
-
     private static void transferLinkedDamage(final ServerPlayer player, final LivingDamageContext event) {
         final var inventory = player.getInventory();
         IntStream.range(0, inventory.getContainerSize()).mapToObj(inventory::getItem)
             .filter(stack -> stack.getItem() instanceof DollItem item
-                && item.kind.definition().ability() instanceof DollAbility.DamageLink)
+                && item.kind == DollKind.BLOOD_LINK)
             .filter(stack -> {
                 final ServerPlayer target = boundPlayer(stack, player);
                 return target != null && target != player;
@@ -364,18 +352,15 @@ public final class DollItem extends Item {
                 return;
             }
             final boolean guarded = EquipmentSetEffects.tryBlockHex(target) || tryBlockHex(target, player);
-            final VampiricDollRules.TransferPlan plan = VampiricDollRules.plan(
-                event.getAmount(),
-                true,
-                guarded
-            );
-            if (plan.victimDamage() <= 0.0F) {
+            final float incoming = event.getAmount();
+            final float transferred = incoming * 0.5F;
+            if (guarded || transferred <= 0.0F) {
                 return;
             }
-            event.setAmount(plan.protectedDamage());
+            event.setAmount(incoming - transferred);
             TRANSFERRING_DAMAGE.set(true);
             try {
-                target.hurtServer((ServerLevel) target.level(), target.damageSources().magic(), plan.victimDamage());
+                target.hurtServer((ServerLevel) target.level(), target.damageSources().magic(), transferred);
             } finally {
                 TRANSFERRING_DAMAGE.set(false);
             }
@@ -391,17 +376,18 @@ public final class DollItem extends Item {
 
     private static Optional<ItemStack> repairTarget(
         final ServerPlayer player,
-        final DollAbility.RepairTarget target
+        final DollKind kind
     ) {
-        return switch (target) {
-            case HELD -> Stream.of(player.getMainHandItem(), player.getOffhandItem())
+        return switch (kind) {
+            case TOOL_MENDING -> Stream.of(player.getMainHandItem(), player.getOffhandItem())
                 .filter(stack -> !(stack.getItem() instanceof DollItem))
                 .filter(DollItem::needsRepair)
                 .findFirst();
-            case WORN -> ARMOR_SLOTS.stream()
+            case ARMOR_MENDING -> ARMOR_SLOTS.stream()
                 .map(player::getItemBySlot)
                 .filter(DollItem::needsRepair)
                 .findFirst();
+            default -> Optional.empty();
         };
     }
 
@@ -474,7 +460,7 @@ public final class DollItem extends Item {
             Component.translatable("tooltip.warlockery.doll.bound", targetName),
             Component.translatable(kind.descriptionKey())
         ));
-        if (kind.definition().ability() instanceof DollAbility.ActiveHex) {
+        if (kind == DollKind.HEXING) {
             lines.add(Component.translatable("tooltip.warlockery.doll.hex_mode", modeName(hexAction(stack))));
         }
         stack.set(DataComponents.LORE, new ItemLore(lines));
@@ -503,27 +489,5 @@ public final class DollItem extends Item {
 
     private static String boundName(final ItemStack stack) {
         return SympatheticBinding.read(stack).map(SympatheticBinding::targetName).orElse("?");
-    }
-
-    public enum CorruptionOutcome {
-        INTERCEPTED,
-        DAMAGED,
-        NO_TARGETS
-    }
-
-    public record CorruptionResult(CorruptionOutcome outcome, int affectedDolls) {
-        public CorruptionUiSignal uiSignal() {
-            return switch (outcome) {
-                case INTERCEPTED -> CorruptionUiSignal.DOLL_GUARD_ACTIVATION;
-                case DAMAGED -> CorruptionUiSignal.INVENTORY_CHANGE;
-                case NO_TARGETS -> CorruptionUiSignal.NONE;
-            };
-        }
-    }
-
-    public enum CorruptionUiSignal {
-        DOLL_GUARD_ACTIVATION,
-        INVENTORY_CHANGE,
-        NONE
     }
 }

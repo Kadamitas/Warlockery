@@ -2,9 +2,9 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
-import com.kadamitas.warlockery.item.ManualProfile;
-import com.kadamitas.warlockery.magic.ImpContractRules;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
+import com.kadamitas.warlockery.magic.ImpContractRuntime;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -60,7 +60,7 @@ public final class DemonicSpellAbilitiesClientAcceptance implements FabricClient
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("demonic-spell-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -70,7 +70,7 @@ public final class DemonicSpellAbilitiesClientAcceptance implements FabricClient
             });
             context.getInput().resizeWindow(1280, 800);
             context.runOnClient(client -> { client.options.guiScale().set(2); client.resizeGui(); });
-            for (var spell : ImpContractRules.Spell.values()) {
+            for (var spell : ImpContractRuntime.Spell.values()) {
                 final Map<String, Object> row = new LinkedHashMap<>();
                 row.put("item", spell.itemId());
                 row.put("status", "NOT_RUN");
@@ -79,7 +79,7 @@ public final class DemonicSpellAbilitiesClientAcceptance implements FabricClient
                     "full thirty-minute expiry", "save/reload persistence", "summoned mob combat and loot"));
                 results.put(spell.itemId(), row);
             }
-            for (var spell : ImpContractRules.Spell.values()) {
+            for (var spell : ImpContractRuntime.Spell.values()) {
                 final Map<String, Object> row = results.get(spell.itemId());
                 row.put("status", "RUNNING"); write(false);
                 try (var created = context.worldBuilder().create()) {
@@ -89,12 +89,12 @@ public final class DemonicSpellAbilitiesClientAcceptance implements FabricClient
                         readBook(context, "ingredient_contract", row);
                         readBook(context, spell.itemId(), row);
                         prepareSubjects(context);
-                        if (spell == ImpContractRules.Spell.MELTING_TOUCH) {
+                        if (spell == ImpContractRuntime.Spell.MELTING_TOUCH) {
                             mine(context, "minecraft:raw_iron", row, "ordinary_ore");
                         } else {
                             selectCreature(context);
                         }
-                        if (spell == ImpContractRules.Spell.EVAPORATION) {
+                        if (spell == ImpContractRuntime.Spell.EVAPORATION) {
                             server(player -> {
                                 player.level().setBlockAndUpdate(WATER, Blocks.WATER.defaultBlockState());
                                 player.level().setBlockAndUpdate(CONTROL_WATER, Blocks.WATER.defaultBlockState());
@@ -166,7 +166,7 @@ public final class DemonicSpellAbilitiesClientAcceptance implements FabricClient
         context.waitTicks(20);
     }
 
-    private void bindAndImpress(final ClientGameTestContext context, final ImpContractRules.Spell spell,
+    private void bindAndImpress(final ClientGameTestContext context, final ImpContractRuntime.Spell spell,
         final Map<String, Object> row) throws Exception {
         supply(context, modItem("ingredient_contract"));
         server(player -> player.experienceLevel = 24);
@@ -208,9 +208,9 @@ public final class DemonicSpellAbilitiesClientAcceptance implements FabricClient
             "One native gift is consumed for exactly one favor");
     }
 
-    private void castAndObserve(final ClientGameTestContext context, final ImpContractRules.Spell spell,
+    private void castAndObserve(final ClientGameTestContext context, final ImpContractRuntime.Spell spell,
         final Map<String, Object> row) throws Exception {
-        check(serverValue(player -> spell == ImpContractRules.Spell.MELTING_TOUCH
+        check(serverValue(player -> spell == ImpContractRuntime.Spell.MELTING_TOUCH
             ? player.getLastHurtMob() == null && player.getLastHurtByMob() == null : player.getLastHurtMob() == observation.target),
             "Contract's actual combat history selects the intended creature, or self with no history");
         supply(context, modItem(spell.itemId()));
@@ -264,15 +264,15 @@ public final class DemonicSpellAbilitiesClientAcceptance implements FabricClient
                 mine(context, "minecraft:iron_ingot", row, "smelted_ore");
             }
             case LIVING_FLAME, TORMENT -> {
-                final String entityId = spell == ImpContractRules.Spell.LIVING_FLAME ? "minecraft:blaze" : "warlockery:abyssal_regent";
+                final String entityId = spell == ImpContractRuntime.Spell.LIVING_FLAME ? "minecraft:blaze" : "warlockery:abyssal_regent";
                 await(context, player -> observation.summons.size() == 1, 40, "Native contract creates exactly one named summon");
                 final Map<String, Object> summon = serverValue(player -> Map.copyOf(observation.summons.getFirst()));
                 check(entityId.equals(summon.get("type")), "Correct summoned creature identity");
-                final Vec3 expected = spell == ImpContractRules.Spell.LIVING_FLAME ? target.add(2, 0, 2) : caster.add(3, 0, 3);
+                final Vec3 expected = spell == ImpContractRuntime.Spell.LIVING_FLAME ? target.add(2, 0, 2) : caster.add(3, 0, 3);
                 check(expected.distanceTo(new Vec3((double) summon.get("x"), (double) summon.get("y"), (double) summon.get("z"))) < .05,
                     "Summon appears at its documented creature-relative or caster-relative position");
                 check("".equals(summon.get("owner")), "Summoned creature remains unbound");
-                if (spell == ImpContractRules.Spell.LIVING_FLAME) check(serverValue(player -> observation.target.getUUID().toString()).equals(summon.get("target")),
+                if (spell == ImpContractRuntime.Spell.LIVING_FLAME) check(serverValue(player -> observation.target.getUUID().toString()).equals(summon.get("target")),
                     "Blaze is actually ordered to attack the selected creature at spawn");
                 final UUID summoned = UUID.fromString((String) summon.get("uuid"));
                 context.waitFor(client -> {
@@ -395,7 +395,7 @@ public final class DemonicSpellAbilitiesClientAcceptance implements FabricClient
 
     private void write(final boolean complete) throws Exception {
         final Map<String, Object> report = new LinkedHashMap<>(); report.put("completed", complete);
-        report.put("all_selected_primary_behaviors_passed", complete && failures.isEmpty() && results.size() == ImpContractRules.Spell.values().length);
+        report.put("all_selected_primary_behaviors_passed", complete && failures.isEmpty() && results.size() == ImpContractRuntime.Spell.values().length);
         report.put("all_item_contracts_complete", false); report.put("items", results); report.put("screenshots", screenshots); report.put("failures", failures);
         final Path temp = evidence.resolve("demonic-spell-abilities.json.tmp");
         Files.writeString(temp, new GsonBuilder().setPrettyPrinting().create().toJson(report));

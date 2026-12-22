@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_contract_blaze"
+                     "layer0":  "warlockery:item/contract_living_flame"
                  }
 }

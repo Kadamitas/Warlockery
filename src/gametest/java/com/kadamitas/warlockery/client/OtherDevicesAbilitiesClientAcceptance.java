@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,7 +53,7 @@ public final class OtherDevicesAbilitiesClientAcceptance implements FabricClient
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("other-devices-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -166,11 +166,11 @@ public final class OtherDevicesAbilitiesClientAcceptance implements FabricClient
     private void bearTrap(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
         place(context, item("beartrap"), DEVICE, "beartrap", false);
         use(context, new Vec3(DEVICE.getX() + .5, DEVICE.getY() + .15, DEVICE.getZ() + .5), DEVICE);
-        check(serverValue(player -> player.level().getBlockState(DEVICE).getValue(com.kadamitas.warlockery.block.BearTrapBlock.TRAP_STATE)
-            == com.kadamitas.warlockery.block.BearTrapState.ARMED), "Empty-hand native use arms the Bear Trap");
+        check(serverValue(player -> player.level().getBlockState(DEVICE).getValue(com.kadamitas.warlockery.block.trap.BearTrapBlock.TRAP_STATE)
+            == com.kadamitas.warlockery.block.trap.BearTrapState.ARMED), "Empty-hand native use arms the Bear Trap");
         server(player -> { player.setHealth(20); player.removeAllEffects(); player.teleportTo(0.5, 100, -2.5); });
-        walkInto(context, player -> player.level().getBlockState(DEVICE).getValue(com.kadamitas.warlockery.block.BearTrapBlock.TRAP_STATE)
-            == com.kadamitas.warlockery.block.BearTrapState.SPRUNG, 80, "Walking into the armed trap must spring it");
+        walkInto(context, player -> player.level().getBlockState(DEVICE).getValue(com.kadamitas.warlockery.block.trap.BearTrapBlock.TRAP_STATE)
+            == com.kadamitas.warlockery.block.trap.BearTrapState.SPRUNG, 80, "Walking into the armed trap must spring it");
         check(serverValue(player -> player.getHealth() == 14 && player.hasEffect(MobEffects.SLOWNESS)
             && player.getEffect(MobEffects.SLOWNESS).getAmplifier() == 5), "Bear Trap deals6 damage and applies Slowness VI");
         row.put("verified", "Native placement, empty-hand arming and ordinary forward movement sprung the trap, dealt 6 damage and applied Slowness VI.");
@@ -182,8 +182,8 @@ public final class OtherDevicesAbilitiesClientAcceptance implements FabricClient
         place(context, item("plantmine"), DEVICE, "plantmine", false);
         supply(context, 0, item("brew_webs"));
         use(context, Vec3.atCenterOf(DEVICE), DEVICE);
-        check(serverValue(player -> player.level().getBlockState(DEVICE).getValue(com.kadamitas.warlockery.block.PlantMineBlock.PAYLOAD)
-            == com.kadamitas.warlockery.block.PlantMinePayload.WEBS && player.getMainHandItem().isEmpty()),
+        check(serverValue(player -> player.level().getBlockState(DEVICE).getValue(com.kadamitas.warlockery.block.trap.PlantMineBlock.PAYLOAD)
+            == com.kadamitas.warlockery.block.trap.PlantMinePayload.WEBS && player.getMainHandItem().isEmpty()),
             "Native Brew of Webs use arms the Plant Mine and consumes one payload");
         server(player -> { player.removeAllEffects(); player.teleportTo(0.5, 100, -2.5); });
         walkInto(context, player -> player.level().getBlockState(DEVICE).isAir(), 80, "Walking over the armed Plant Mine must consume it");
@@ -261,11 +261,11 @@ public final class OtherDevicesAbilitiesClientAcceptance implements FabricClient
     private void dreamWeaver(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
         place(context, item("dreamcatcher"), DEVICE, "dreamcatcher", false);
         final var before = serverValue(player -> player.level().getBlockState(DEVICE)
-            .getValue(com.kadamitas.warlockery.block.DreamWeaverBlock.MODE));
+            .getValue(com.kadamitas.warlockery.block.dreamweaver.DreamWeaverBlock.MODE));
         supply(context, 0, item("arcane_focus"));
         use(context, Vec3.atCenterOf(DEVICE), DEVICE);
         check(serverValue(player -> player.level().getBlockState(DEVICE)
-            .getValue(com.kadamitas.warlockery.block.DreamWeaverBlock.MODE) == before.next()),
+            .getValue(com.kadamitas.warlockery.block.dreamweaver.DreamWeaverBlock.MODE) == before.next()),
             "Native Arcane Focus use advances the Dream Weaver to its next real mode");
         row.put("verified", "Native placement and Arcane Focus use advanced the actual Dream Weaver mode from " + before + " to " + before.next() + ".");
         row.put("untested", "Every mode's sleep/nightmare probability effect, full cycle, wrong-focus response.");
@@ -404,9 +404,9 @@ public final class OtherDevicesAbilitiesClientAcceptance implements FabricClient
         report.put("execution", "Native rendered Fabric development-classpath client; staged prerequisites, real mouse/key placement and interaction, normal server processing/hazard ticks. No outcome or progress injection.");
         report.put("class_sha256", Map.of("test", classHash(OtherDevicesAbilitiesClientAcceptance.class),
             "alluring_skull", classHash(com.kadamitas.warlockery.block.AlluringSkullBlock.class),
-            "bear_trap", classHash(com.kadamitas.warlockery.block.BearTrapBlock.class),
-            "plant_mine", classHash(com.kadamitas.warlockery.block.PlantMineBlock.class),
-            "dream_weaver", classHash(com.kadamitas.warlockery.block.DreamWeaverBlock.class),
+            "bear_trap", classHash(com.kadamitas.warlockery.block.trap.BearTrapBlock.class),
+            "plant_mine", classHash(com.kadamitas.warlockery.block.trap.PlantMineBlock.class),
+            "dream_weaver", classHash(com.kadamitas.warlockery.block.dreamweaver.DreamWeaverBlock.class),
             "sun_collector", classHash(com.kadamitas.warlockery.block.SunCollectorBlock.class),
             "utility_devices", classHash(com.kadamitas.warlockery.block.UtilityDeviceBlockFactory.class)));
         report.put("devices", results); report.put("failures", failures); report.put("screenshots", screenshots);

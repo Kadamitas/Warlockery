@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_odour_of_purity"
+                     "layer0":  "warlockery:item/odour_of_purity"
                  }
 }

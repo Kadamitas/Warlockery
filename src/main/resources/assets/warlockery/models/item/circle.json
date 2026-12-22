@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/circle"
+                     "layer0":  "warlockery:item/heart_glyph"
                  }
 }

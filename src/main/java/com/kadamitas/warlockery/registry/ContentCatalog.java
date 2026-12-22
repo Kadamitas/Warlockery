@@ -55,7 +55,9 @@ public final class ContentCatalog {
     public static final List<String> INGREDIENTS = words("""
         annointingPaste appleWormy artichoke ashWood attunedStone attunedStoneCharged batBall batWool belladonna
         berriesRowan foolSkull boltAntiMagic boltHoly boltSilver boltSplitting boltStake boneNeedle bookBiomes
-        bookBurning bookCircleMagic bookDistilling bookHerbology bookInfusions bookOven bookWands breathOfTheGoddess
+        bookBurning bookCircleMagic bookCreatures bookDistilling bookGettingStarted bookHerbology
+        bookInfusions bookOven bookVillages bookWands bookWorlds
+        breathOfTheGoddess
         brewBats brewCongealedSpirit brewHexedLeaping brewDepths brewErosion brewFrogsTongue brewGrave brewGrotesque
         brewHitchcock brewIce brewInfection brewInk brewLove brewRaising brewRevealing brewSleep brewSoaring
         brewSolidDirt brewSolidErosion brewSolidSand brewSolidSandstone brewSolidStone brewSoulAnguish brewSoulFear

@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/force"
+                     "layer0":  "warlockery:item/solid"
                  }
 }

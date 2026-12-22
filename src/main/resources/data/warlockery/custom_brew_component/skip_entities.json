@@ -1,5 +1,6 @@
 {
   "ingredient": "#warlockery:custom_brew/modifier/skip_entities",
   "role": "modifier",
-  "modifier": "skip_entities"
+  "modifier": "skip_entities",
+  "altar_power": 50
 }

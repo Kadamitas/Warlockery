@@ -1,6 +1,53 @@
 {
-    "parent":  "minecraft:block/crop",
-    "textures":  {
-                     "crop":  "warlockery:block/artichoke_stage_2"
-                 }
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#plant",
+    "plant": "warlockery:block/artichoke_stage_2"
+  },
+  "elements": [
+    {
+      "from": [3.7813, -0.72, 8], "to": [13.0625, 5, 8],
+      "rotation": {"origin": [8, -0.72, 8], "axis": "y", "angle": 45},
+      "faces": {
+        "south": {"texture": "#plant", "uv": [1.5, 5.5, 7, 8]},
+        "north": {"texture": "#plant", "uv": [7, 5.5, 1.5, 8]}
+      }
+    },
+    {
+      "from": [8, -0.72, 3.125], "to": [8, 4.45, 12.0625],
+      "rotation": {"origin": [8, -0.72, 8], "axis": "y", "angle": 45},
+      "faces": {
+        "east": {"texture": "#plant", "uv": [14.5, 5.5, 9, 8]},
+        "west": {"texture": "#plant", "uv": [9, 5.5, 14.5, 8]}
+      }
+    },
+    {
+      "from": [7.61, -1, 7.61], "to": [8.39, 2.65, 8.39],
+      "faces": {
+        "south": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "north": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "east": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "west": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "up": {"texture": "#plant", "uv": [4.5, 8, 5.5, 9]},
+        "down": {"texture": "#plant", "uv": [4.5, 8, 5.5, 9]}
+      }
+    },
+    {
+      "from": [6.445, 0.48, 8], "to": [9.555, 0.48, 12.32],
+      "rotation": {"origin": [8, 0.48, 8], "axis": "x", "angle": -22.5},
+      "faces": {
+        "up": {"texture": "#plant", "uv": [0, 8, 4, 12]},
+        "down": {"texture": "#plant", "uv": [0, 12, 4, 8]}
+      }
+    },
+    {
+      "from": [6.445, 0.48, 3.68], "to": [9.555, 0.48, 8],
+      "rotation": {"origin": [8, 0.48, 8], "axis": "x", "angle": 22.5},
+      "faces": {
+        "up": {"texture": "#plant", "uv": [0, 12, 4, 8]},
+        "down": {"texture": "#plant", "uv": [0, 8, 4, 12]}
+      }
+    }
+  ]
 }

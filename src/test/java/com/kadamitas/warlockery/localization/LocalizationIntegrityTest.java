@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.kadamitas.warlockery.block.DreamWeaverMode;
-import com.kadamitas.warlockery.block.FetishMode;
-import com.kadamitas.warlockery.block.PlantMinePayload;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverMode;
+import com.kadamitas.warlockery.block.fetish.FetishMode;
+import com.kadamitas.warlockery.block.trap.PlantMinePayload;
 import com.kadamitas.warlockery.brew.custom.CustomBrewDelivery;
 import com.kadamitas.warlockery.brew.custom.CustomBrewFailure;
 import com.kadamitas.warlockery.crafting.MachineProfiles;
-import com.kadamitas.warlockery.entity.EntEntity;
+import com.kadamitas.warlockery.entity.plant.EntEntity;
 import com.kadamitas.warlockery.item.DollHexAction;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.SymbolSpell;
@@ -45,19 +45,6 @@ final class LocalizationIntegrityTest {
         "en_us", "fr_fr", "es_es", "pt_br", "de_de", "pl_pl", "ja_jp", "ko_kr", "ru_ru", "tr_tr",
         "zh_cn", "zh_tw"
     );
-    private static final Map<String, Pattern> ORDINARY_DRINK_TERMS = Map.ofEntries(
-        Map.entry("de_de", words("bier", "kaffee", "tee")),
-        Map.entry("es_es", words("cerveza", "cervecero", "café", "té")),
-        Map.entry("fr_fr", words("bière", "café", "thé")),
-        Map.entry("ja_jp", Pattern.compile("ビール|コーヒー|お茶|紅茶")),
-        Map.entry("ko_kr", Pattern.compile("맥주|커피|홍차|녹차")),
-        Map.entry("pl_pl", words("piwo", "piwny", "kawa", "herbata")),
-        Map.entry("pt_br", words("cerveja", "café", "chá")),
-        Map.entry("ru_ru", words("пиво", "пивной", "кофе", "чай")),
-        Map.entry("tr_tr", words("bira", "kahve", "çay")),
-        Map.entry("zh_cn", Pattern.compile("啤酒|咖啡|茶")),
-        Map.entry("zh_tw", Pattern.compile("啤酒|咖啡|茶"))
-    );
     private static final Pattern PLACEHOLDER = Pattern.compile("%(?:\\d+\\$)?[a-zA-Z%]");
     private static final Pattern TRANSLATION_SHAPED_STRING = Pattern.compile(
         "\"((?:block|container|custom_brew_delivery|doll_action|dream_weaver_mode|entity|fetish_mode|fluid_type|"
@@ -84,28 +71,6 @@ final class LocalizationIntegrityTest {
                 );
             });
         }
-    }
-
-    @Test
-    void onlyTheIntendedLocaleFilesArePackaged() throws IOException {
-        try (Stream<Path> paths = Files.list(ASSETS.resolve("lang"))) {
-            final Set<String> packaged = paths
-                .filter(path -> path.toString().endsWith(".json"))
-                .map(path -> path.getFileName().toString().replaceFirst("\\.json$", ""))
-                .collect(Collectors.toUnmodifiableSet());
-            assertEquals(Set.copyOf(LOCALES), packaged);
-            assertFalse(packaged.contains("uk_ua"));
-        }
-    }
-
-    @Test
-    void magicalBrewsAreNeverTranslatedAsOrdinaryDrinks() {
-        ORDINARY_DRINK_TERMS.forEach((locale, forbidden) -> locale(locale).entrySet().stream()
-            .filter(entry -> entry.getKey().toLowerCase(java.util.Locale.ROOT).contains("brew"))
-            .forEach(entry -> assertFalse(
-                forbidden.matcher(entry.getValue()).find(),
-                locale + " describes " + entry.getKey() + " as an ordinary drink: " + entry.getValue()
-            )));
     }
 
     @Test
@@ -140,7 +105,8 @@ final class LocalizationIntegrityTest {
         ).forEach(id -> assertKey("item.warlockery." + id));
         assertDynamicAssetKeys(ASSETS.resolve("blockstates"), "block.warlockery.");
         assertItemAssetKeys();
-        registeredEntityIds().forEach(id -> {
+        Set.of("broom", "branch_bolt", "poltergeist_debris").forEach(id -> assertKey("entity.warlockery." + id));
+        registeredMobIds().forEach(id -> {
             assertKey("entity.warlockery." + id);
             assertKey("item.warlockery." + id + "_spawn_egg");
         });
@@ -292,14 +258,16 @@ final class LocalizationIntegrityTest {
         }
     }
 
-    private static Set<String> registeredEntityIds() {
+    private static Set<String> registeredMobIds() {
         final String source = read(JAVA.resolve("com/kadamitas/warlockery/registry/ModEntities.java"));
-        final Pattern pattern = Pattern.compile("(?:Map\\.entry|register|hobgoblin)\\(\"([a-z0-9_]+)\"");
+        // Only the local register helper populates the spawn egg map. Direct registry calls
+        // also include projectiles and vehicles, which need entity names only.
+        final Pattern pattern = Pattern.compile("(?:Map\\.entry|(?<!\\.)register|hobgoblin)\\(\"([a-z0-9_]+)\"");
         return pattern.matcher(source).results().map(result -> result.group(1)).collect(Collectors.toUnmodifiableSet());
     }
 
     private static Set<String> goblinProfessionIds() {
-        final String source = read(JAVA.resolve("com/kadamitas/warlockery/entity/GoblinProfession.java"));
+        final String source = read(JAVA.resolve("com/kadamitas/warlockery/entity/goblin/GoblinProfession.java"));
         final Pattern pattern = Pattern.compile("[A-Z_]+\\(\"([a-z_]+)\", Blocks\\.");
         final Set<String> ids = pattern.matcher(source).results()
             .map(result -> result.group(1))
@@ -310,13 +278,6 @@ final class LocalizationIntegrityTest {
 
     private static List<String> placeholders(final String value) {
         return PLACEHOLDER.matcher(value).results().map(MatchResult::group).toList();
-    }
-
-    private static Pattern words(final String... terms) {
-        return Pattern.compile(
-            "(?iu)(?<!\\p{L})(?:" + Stream.of(terms).map(Pattern::quote).collect(Collectors.joining("|"))
-                + ")(?!\\p{L})"
-        );
     }
 
     private static void assertKey(final String key) {

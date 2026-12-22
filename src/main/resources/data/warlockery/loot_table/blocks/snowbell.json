@@ -18,7 +18,9 @@
                   "block": "warlockery:snowbell",
                   "condition": "minecraft:block_state_property",
                   "properties": {
-                    "age": "7"
+                    "age": {
+                      "min": "4"
+                    }
                   }
                 }
               ],
@@ -39,7 +41,9 @@
           "block": "warlockery:snowbell",
           "condition": "minecraft:block_state_property",
           "properties": {
-            "age": "7"
+            "age": {
+              "min": "4"
+            }
           }
         }
       ],
@@ -48,12 +52,11 @@
           "type": "minecraft:item",
           "functions": [
             {
-              "enchantment": "minecraft:fortune",
-              "formula": "minecraft:binomial_with_bonus_count",
-              "function": "minecraft:apply_bonus",
-              "parameters": {
-                "extra": 3,
-                "probability": 0.5714286
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:binomial",
+                "n": 3,
+                "p": 0.53333336
               }
             }
           ],
@@ -68,7 +71,9 @@
           "block": "warlockery:snowbell",
           "condition": "minecraft:block_state_property",
           "properties": {
-            "age": "7"
+            "age": {
+              "min": "4"
+            }
           }
         }
       ],
@@ -77,14 +82,8 @@
           "type": "minecraft:item",
           "conditions": [
             {
-              "chances": [
-                0.2,
-                0.25,
-                0.33333334,
-                0.5
-              ],
-              "condition": "minecraft:table_bonus",
-              "enchantment": "minecraft:fortune"
+              "condition": "minecraft:random_chance",
+              "chance": 0.2
             }
           ],
           "name": "warlockery:ingredient_icy_needle"

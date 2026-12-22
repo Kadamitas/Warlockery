@@ -48,7 +48,7 @@ public final class SpiritLandscapeClientAcceptance implements FabricClientGameTe
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("spirit-landscape").resolve(UUID.randomUUID().toString());
         report.put("seed", SEED);
         report.put("chunks", chunks);

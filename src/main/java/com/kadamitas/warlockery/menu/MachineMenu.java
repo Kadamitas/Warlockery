@@ -103,9 +103,26 @@ public final class MachineMenu extends AbstractContainerMenu {
         }
         final ItemStack stack = slot.getItem();
         final ItemStack copy = stack.copy();
-        final boolean moved = slotIndex < MACHINE_SLOTS
-            ? moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)
-            : moveItemStackTo(stack, 0, MACHINE_SLOTS, false);
+        final boolean moved;
+        if (slotIndex < MACHINE_SLOTS) {
+            moved = moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true);
+        } else if ("alchemical_oven".equals(kind) && machine instanceof MagicMachineBlockEntity oven) {
+            final var profile = oven.machineProfile();
+            final int jar = profile.dedicatedInputSlot();
+            final int fuel = profile.fuelSlot();
+            // moveItemStackTo merges existing stacks before checking mayPlace. Bound the search to the
+            // intended slot family even when an automation pipe left a fuel item in an input.
+            if (oven.canPlaceFromMenu(0, stack)) moved = moveItemStackTo(stack, 0, jar, false);
+            else if (oven.canPlaceFromMenu(fuel, stack)) moved = moveItemStackTo(stack, fuel, fuel + 1, false);
+            else if (oven.canPlaceFromMenu(jar, stack)) moved = moveItemStackTo(stack, jar, jar + 1, false);
+            else {
+                final int hotbar = slots.size() - 9;
+                moved = slotIndex < hotbar ? moveItemStackTo(stack, hotbar, slots.size(), false)
+                    : moveItemStackTo(stack, MACHINE_SLOTS, hotbar, false);
+            }
+        } else {
+            moved = moveItemStackTo(stack, 0, MACHINE_SLOTS, false);
+        }
         if (!moved) {
             return ItemStack.EMPTY;
         }
@@ -113,6 +130,9 @@ public final class MachineMenu extends AbstractContainerMenu {
             slot.setByPlayer(ItemStack.EMPTY);
         } else {
             slot.setChanged();
+        }
+        if (machine instanceof MagicMachineBlockEntity oven && "alchemical_oven".equals(kind)) {
+            oven.awardOvenExperience(player, slotIndex, copy.getCount() - stack.getCount());
         }
         return copy;
     }
@@ -150,8 +170,17 @@ public final class MachineMenu extends AbstractContainerMenu {
         }
 
         @Override
+        public void onTake(final Player player, final ItemStack stack) {
+            super.onTake(player, stack);
+            if (container instanceof MagicMachineBlockEntity machine) {
+                machine.awardOvenExperience(player, getContainerSlot(), stack.getCount());
+            }
+        }
+
+        @Override
         public boolean mayPlace(final ItemStack stack) {
-            return container.canPlaceItem(getContainerSlot(), stack);
+            return container instanceof MagicMachineBlockEntity machine
+                ? machine.canPlaceFromMenu(getContainerSlot(), stack) : container.canPlaceItem(getContainerSlot(), stack);
         }
     }
 

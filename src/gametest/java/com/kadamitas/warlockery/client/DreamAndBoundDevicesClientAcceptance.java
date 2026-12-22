@@ -1,18 +1,18 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.block.DreamWeaverBlock;
-import com.kadamitas.warlockery.block.DreamWeaverMode;
-import com.kadamitas.warlockery.block.FetishBindingState;
-import com.kadamitas.warlockery.block.FetishBlock;
-import com.kadamitas.warlockery.block.FetishMode;
 import com.kadamitas.warlockery.block.StatueBlock;
 import com.kadamitas.warlockery.block.StatueWardData;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverBlock;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverMode;
 import com.kadamitas.warlockery.block.entity.WolfTrapBlockEntity;
+import com.kadamitas.warlockery.block.fetish.FetishBindingState;
+import com.kadamitas.warlockery.block.fetish.FetishBlock;
+import com.kadamitas.warlockery.block.fetish.FetishMode;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.dream.SpiritManifestationState;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.transformation.SupernaturalForm;
 import com.kadamitas.warlockery.transformation.SupernaturalProgression;
@@ -93,7 +93,7 @@ public final class DreamAndBoundDevicesClientAcceptance implements FabricClientG
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("dream-and-bound-devices").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -237,7 +237,7 @@ public final class DreamAndBoundDevicesClientAcceptance implements FabricClientG
         check(serverValue(player -> player.level().getBlockState(NEAR_WEAVER).getValue(DreamWeaverBlock.MODE) == mode), "Near weave carries mode " + mode);
         emptyHand(context); use(context, Vec3.atCenterOf(NEAR_WEAVER), NEAR_WEAVER);
         inspectEmptyHand(context, row, id, translated(context, "message.warlockery.dream_weaver.ready", Component.translatable("dream_weaver_mode.warlockery." + mode.getSerializedName())),
-            "device_dream_weaver: \"An empty hand reports the selected mode\"; DreamWeaverBlock.useItemOn (src/main/java/com/kadamitas/warlockery/block/DreamWeaverBlock.java:48-56) answers an empty stack with wrong_focus and returns FAIL before useWithoutItem can run");
+            "An empty hand should show the selected weave.");
         final Map<String, Object> success = sleep(context, "success", mode);
         row.put("success_sleep", success);
         check(protectedCase ? (Boolean) success.get("protected_message_seen") : (Boolean) success.get("wake_message_seen"),
@@ -310,7 +310,7 @@ public final class DreamAndBoundDevicesClientAcceptance implements FabricClientG
         }), "Native placement of the bound item yields an enabled, bound " + mode + " fetish");
         emptyHand(context); use(context, Vec3.atCenterOf(DEVICE), DEVICE);
         inspectEmptyHand(context, row, id, translated(context, "message.warlockery.fetish.ready", Component.translatable("fetish_mode.warlockery." + mode.getSerializedName())),
-            "fetish_scarecrow: \"use an empty hand to read its state\"; FetishBlock.useItemOn (src/main/java/com/kadamitas/warlockery/block/FetishBlock.java:90-107) answers an empty stack with wrong_focus and returns FAIL before useWithoutItem can run");
+            "An empty hand should show the bound device state.");
         row.put("placement_status", "PASSED");
         switch (mode) {
             case DISORIENTATION -> disorientation(context, row);
@@ -399,7 +399,7 @@ public final class DreamAndBoundDevicesClientAcceptance implements FabricClientG
             "A monster within ten blocks raises the alarm and the real redstone signal lights the adjacent lamp");
         emptyHand(context); use(context, Vec3.atCenterOf(DEVICE), DEVICE);
         inspectEmptyHand(context, row, "scarecrow_shrieking", translated(context, "message.warlockery.fetish.alarm", Component.translatable("fetish_mode.warlockery.shrieking")),
-            "fetish_scarecrow empty-hand state reading; FetishBlock.useItemOn (FetishBlock.java:90-107) answers an empty stack with wrong_focus before useWithoutItem can report the alarm");
+            "An empty hand should report the active alarm.");
         screenshot(context, "scarecrow_shrieking-alarm-lamp");
         server(player -> player.level().getEntity(zombie).discard());
         await(context, player -> !player.level().getBlockState(DEVICE).getValue(FetishBlock.ALARM) && !player.level().getBlockState(lamp).getValue(RedstoneLampBlock.LIT), 60,

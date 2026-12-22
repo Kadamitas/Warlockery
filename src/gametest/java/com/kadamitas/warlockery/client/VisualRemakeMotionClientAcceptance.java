@@ -1,15 +1,15 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
-import com.kadamitas.warlockery.entity.DeathEntity;
-import com.kadamitas.warlockery.entity.DeathRules;
-import com.kadamitas.warlockery.entity.NaamahCourtRules;
-import com.kadamitas.warlockery.entity.NaamahEntity;
-import com.kadamitas.warlockery.entity.SpiritEntity;
-import com.kadamitas.warlockery.entity.SpiritRules;
-import com.kadamitas.warlockery.entity.WerewolfHunterEntity;
-import com.kadamitas.warlockery.entity.WerewolfHunterRules;
+import com.kadamitas.warlockery.entity.undead.DeathEntity;
+import com.kadamitas.warlockery.entity.undead.DeathRules;
+import com.kadamitas.warlockery.entity.court.NaamahCourtRules;
+import com.kadamitas.warlockery.entity.court.NaamahEntity;
+import com.kadamitas.warlockery.entity.spirit.SpiritEntity;
+import com.kadamitas.warlockery.entity.spirit.SpiritRules;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterEntity;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterRules;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -42,9 +42,9 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -68,7 +68,7 @@ public final class VisualRemakeMotionClientAcceptance implements FabricClientGam
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("visual-remake-motion").resolve(UUID.randomUUID().toString());
         final String configured = System.getProperty("warlockery.visualRemakeMotionIds", "");
         final List<String> selected = configured.isBlank() ? IDS : Arrays.stream(configured.split(","))

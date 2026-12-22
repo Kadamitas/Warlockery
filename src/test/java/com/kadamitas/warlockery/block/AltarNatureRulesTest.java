@@ -6,11 +6,12 @@ import org.junit.jupiter.api.Test;
 
 final class AltarNatureRulesTest {
     @Test
-    void repeatedNaturalSourcesHaveDiminishingReturns() {
-        assertEquals(4, AltarNatureRules.contribution(4, 0));
-        assertEquals(4, AltarNatureRules.contribution(4, 15));
-        assertEquals(1, AltarNatureRules.contribution(4, 16));
-        assertEquals(0, AltarNatureRules.contribution(4, 64));
-        assertEquals(0, AltarNatureRules.contribution(0, 0));
+    void naturalSourceUsesFullValueUntilItsOwnLimit() {
+        final var sapling = new AltarNatureRules.Source(4, 20);
+        assertEquals(0, sapling.contribution(0));
+        assertEquals(64, sapling.contribution(16));
+        assertEquals(80, sapling.contribution(20));
+        assertEquals(80, sapling.contribution(64));
+        assertEquals(0, new AltarNatureRules.Source(0, 20).contribution(1));
     }
 }

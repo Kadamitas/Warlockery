@@ -1,6 +1,6 @@
 package com.kadamitas.warlockery.client.model;
 
-import com.kadamitas.warlockery.entity.CircleMageEntity;
+import com.kadamitas.warlockery.entity.coven.CircleMageEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
@@ -26,8 +26,12 @@ public final class CircleMageModel extends EntityModel<CircleMageModel.State>
     public static final int TEXTURE_WIDTH = 128;
     public static final int TEXTURE_HEIGHT = 64;
 
+    private static final PoseBlend BOOK_LIFT = new PoseBlend(5.0F);
+    private static final PoseBlend STUDY = new PoseBlend(6.0F);
+    private static final PoseBlend DEFEND = new PoseBlend(4.0F);
+    private static final PoseBlend WITHDRAW = new PoseBlend(5.0F);
+
     private final ModelPart head;
-    private final ModelPart hood;
     private final ModelPart hatBrim;
     private final ModelPart hatCone1;
     private final ModelPart hatCone2;
@@ -38,11 +42,12 @@ public final class CircleMageModel extends EntityModel<CircleMageModel.State>
     private final ModelPart leftArm;
     private final ModelPart rightLeg;
     private final ModelPart leftLeg;
+    private final ModelPart rightCoattail;
+    private final ModelPart leftCoattail;
 
     public CircleMageModel(final ModelPart root) {
         super(root);
         head = root.getChild("head");
-        hood = head.getChild("hood");
         hatBrim = head.getChild("hat_brim");
         hatCone1 = hatBrim.getChild("hat_cone_1");
         hatCone2 = hatCone1.getChild("hat_cone_2");
@@ -53,6 +58,8 @@ public final class CircleMageModel extends EntityModel<CircleMageModel.State>
         leftArm = root.getChild("left_arm");
         rightLeg = root.getChild("right_leg");
         leftLeg = root.getChild("left_leg");
+        rightCoattail = body.getChild("right_coattail");
+        leftCoattail = body.getChild("left_coattail");
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -76,28 +83,29 @@ public final class CircleMageModel extends EntityModel<CircleMageModel.State>
         // the right half of the atlas (x >= 64), outside the standard skin layout.
         final PartDefinition hatBrim = head.addOrReplaceChild(
             "hat_brim",
-            CubeListBuilder.create().texOffs(64, 0).addBox(-5.5F, -1.0F, -5.5F, 11.0F, 1.0F, 11.0F),
-            PartPose.offsetAndRotation(0.0F, -8.5F, 0.0F, -0.06F, 0.0F, 0.04F)
+            CubeListBuilder.create().texOffs(64, 0).addBox(-5.5F, -1.0F, -5.5F, 11.0F, 1.0F, 11.0F, new CubeDeformation(1.45F, 0.0F, 1.45F)),
+            PartPose.offsetAndRotation(0.0F, -8.1F, 0.0F, -0.045F, 0.0F, 0.065F)
         );
         final PartDefinition hatCone1 = hatBrim.addOrReplaceChild(
             "hat_cone_1",
-            CubeListBuilder.create().texOffs(108, 0).addBox(-2.5F, -4.0F, -2.5F, 5.0F, 4.0F, 5.0F),
-            PartPose.offset(0.0F, -1.0F, 0.0F)
+            CubeListBuilder.create().texOffs(108, 0).addBox(-2.5F, -4.0F, -2.5F, 5.0F, 4.0F, 5.0F, new CubeDeformation(1.2F, 0.0F, 1.2F))
+                .texOffs(113, 6).addBox(-1.0F, -2.0F, -4.2F, 2.0F, 1.0F, 1.0F),
+            PartPose.offsetAndRotation(0.0F, -0.92F, 0.0F, 0.06F, 0.0F, -0.04F)
         );
         final PartDefinition hatCone2 = hatCone1.addOrReplaceChild(
             "hat_cone_2",
-            CubeListBuilder.create().texOffs(64, 16).addBox(-1.5F, -4.0F, -1.5F, 3.0F, 4.0F, 3.0F),
-            PartPose.offsetAndRotation(0.0F, -4.0F, 0.0F, 0.05F, 0.0F, 0.12F)
+            CubeListBuilder.create().texOffs(64, 16).addBox(-1.5F, -4.0F, -1.5F, 3.0F, 4.0F, 3.0F, new CubeDeformation(0.85F, 0.0F, 0.85F)),
+            PartPose.offsetAndRotation(0.0F, -3.5F, 0.0F, -0.14F, 0.0F, 0.22F)
         );
         final PartDefinition hatCone3 = hatCone2.addOrReplaceChild(
             "hat_cone_3",
-            CubeListBuilder.create().texOffs(76, 16).addBox(-1.0F, -4.0F, -1.0F, 2.0F, 4.0F, 2.0F),
-            PartPose.offsetAndRotation(0.0F, -4.0F, 0.0F, 0.08F, 0.0F, 0.22F)
+            CubeListBuilder.create().texOffs(76, 16).addBox(-1.0F, -4.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(0.35F, 0.0F, 0.35F)),
+            PartPose.offsetAndRotation(0.0F, -3.32F, 0.0F, -0.22F, 0.0F, 0.49F)
         );
         hatCone3.addOrReplaceChild(
             "hat_tip",
             CubeListBuilder.create().texOffs(84, 16).addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F),
-            PartPose.offsetAndRotation(0.0F, -4.0F, 0.0F, 0.12F, 0.0F, 0.42F)
+            PartPose.offsetAndRotation(0.0F, -3.5F, 0.0F, -0.18F, 0.0F, 0.87F)
         );
 
         // Base limbs plus the skin's outer layers, so the atlas renders as a skin editor shows it.
@@ -112,9 +120,20 @@ public final class CircleMageModel extends EntityModel<CircleMageModel.State>
             CubeListBuilder.create().texOffs(16, 32).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, outer),
             PartPose.ZERO
         );
+        for (int side = -1; side <= 1; side += 2) {
+            body.addOrReplaceChild(
+                side < 0 ? "right_coattail" : "left_coattail",
+                CubeListBuilder.create()
+                    .texOffs(75, 1).addBox(-2.5F, -1.0F, -0.5F, 5.0F, 9.0F, 1.0F)
+                    .texOffs(75, 10).addBox(-2.5F, 8.0F, -0.5F, 5.0F, 1.0F, 1.0F),
+                PartPose.offsetAndRotation(2.4F * side, 10.5F, 2.5F, 0.14F, 0.0F, -side * 0.08F)
+            );
+        }
         final PartDefinition rightArm = root.addOrReplaceChild(
             "right_arm",
-            CubeListBuilder.create().texOffs(40, 16).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+            CubeListBuilder.create().texOffs(40, 16).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F)
+                .texOffs(75, 4).addBox(-3.5F, 6.0F, -2.5F, 5.0F, 2.0F, 5.0F)
+                .texOffs(75, 6).addBox(-3.5F, 8.0F, -2.5F, 5.0F, 1.0F, 5.0F),
             PartPose.offset(-5.0F, 2.0F, 0.0F)
         );
         rightArm.addOrReplaceChild(
@@ -124,7 +143,9 @@ public final class CircleMageModel extends EntityModel<CircleMageModel.State>
         );
         final PartDefinition leftArm = root.addOrReplaceChild(
             "left_arm",
-            CubeListBuilder.create().texOffs(32, 48).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+            CubeListBuilder.create().texOffs(32, 48).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F)
+                .texOffs(75, 4).addBox(-1.5F, 6.0F, -2.5F, 5.0F, 2.0F, 5.0F)
+                .texOffs(75, 6).addBox(-1.5F, 8.0F, -2.5F, 5.0F, 1.0F, 5.0F),
             PartPose.offset(5.0F, 2.0F, 0.0F)
         );
         leftArm.addOrReplaceChild(
@@ -162,60 +183,66 @@ public final class CircleMageModel extends EntityModel<CircleMageModel.State>
     ) {
         state.activity = Activity.valueOf(entity.presentationActivity().name());
         state.focusPrepared = entity.presentationFocusPrepared();
+        state.bookLift = BOOK_LIFT.sample(entity, partialTicks, state.focusPrepared && state.activity != Activity.WITHDRAWING);
+        state.study = STUDY.sample(entity, partialTicks, state.activity == Activity.STUDYING);
+        state.defend = DEFEND.sample(entity, partialTicks, state.activity == Activity.DEFENDING);
+        state.withdraw = WITHDRAW.sample(entity, partialTicks, state.activity == Activity.WITHDRAWING);
     }
 
     @Override
     public void setupAnim(final State state) {
         super.setupAnim(state);
-        head.yRot = state.yRot * Mth.DEG_TO_RAD;
-        head.xRot = state.xRot * Mth.DEG_TO_RAD;
         final float pace = state.walkAnimationPos * 0.6662F;
-        final float stride = Math.min(state.walkAnimationSpeed, 1.0F);
-        rightLeg.xRot = Mth.cos(pace) * 1.2F * stride;
-        leftLeg.xRot = Mth.cos(pace + Mth.PI) * 1.2F * stride;
-        rightArm.xRot = Mth.cos(pace + Mth.PI) * 1.0F * stride;
-        leftArm.xRot = Mth.cos(pace) * 1.0F * stride;
-        // A quiet idle sway so the arms never read as a stiff T-pose.
-        final float breath = Mth.sin(state.ageInTicks * 0.067F) * 0.05F;
-        rightArm.zRot = 0.06F + breath;
-        leftArm.zRot = -0.06F - breath;
-        hatTip.zRot += Mth.sin(state.ageInTicks * 0.09F) * 0.06F;
+        final float stride = Mth.clamp(state.walkAnimationSpeed, 0.0F, 1.0F);
+        final float step = Mth.cos(pace) * stride;
+        final float breath = Mth.sin(state.ageInTicks * 0.078F);
+        // Compensate for leg shortening at full extension. The trailing boot clears the floor.
+        final float reach = 0.72F * step;
+        final float drop = 11.5F * (1.0F - Mth.cos(reach)) - 1.9F * Math.abs(Mth.sin(reach));
+        final float swing = Mth.sin(pace) * stride;
+        rightLeg.y += drop - 0.9F * Math.max(0.0F, swing);
+        leftLeg.y += drop - 0.9F * Math.max(0.0F, -swing);
+        head.yRot = Mth.clamp(state.yRot * Mth.DEG_TO_RAD, -1.25F, 1.25F);
+        head.xRot = Mth.clamp(state.xRot * Mth.DEG_TO_RAD, -0.68F, 0.62F)
+            + 0.36F * state.study - 0.1F * state.defend - 0.18F * state.withdraw;
+        rightLeg.xRot = reach;
+        leftLeg.xRot = -reach;
+        body.y += drop;
+        head.y += drop;
+        rightArm.y += drop;
+        leftArm.y += drop;
+        body.yRot = -0.1F * state.defend + 0.055F * step;
+        body.xRot = 0.1F * state.withdraw;
+        rightArm.xRot = -step * 0.76F;
+        leftArm.xRot = step * 0.76F;
+        rightArm.zRot = 0.105F + breath * 0.033F;
+        leftArm.zRot = -rightArm.zRot;
 
-        if (state.focusPrepared && state.activity != Activity.WITHDRAWING) {
-            // The book is out: keep it held up at the chest.
-            leftArm.xRot = -0.75F;
-            leftArm.yRot = 0.25F;
-        }
-        if (state.activity == Activity.STUDYING) {
-            // Both hands raised to the open book, chin dropped to read it.
-            head.xRot += 0.45F;
-            leftArm.xRot = -1.15F;
-            leftArm.yRot = 0.42F;
-            leftArm.zRot = -0.12F;
-            rightArm.xRot = -1.0F;
-            rightArm.yRot = -0.48F;
-            rightArm.zRot = 0.1F;
-            rightArm.xRot += Mth.sin(state.ageInTicks * 0.11F) * 0.04F;
-        } else if (state.activity == Activity.DEFENDING) {
-            // Casting hand thrust forward, book braced against the chest.
-            head.xRot -= 0.1F;
-            rightArm.xRot = -1.55F;
-            rightArm.yRot = -0.15F;
-            rightArm.zRot = 0.02F;
-            leftArm.xRot = -0.85F;
-            leftArm.yRot = 0.55F;
-            leftArm.zRot = -0.05F;
-            body.yRot = -0.12F;
-        } else if (state.activity == Activity.WITHDRAWING) {
-            // Turning away, arms swept back and hat tucked low.
-            body.xRot = 0.14F;
-            head.xRot -= 0.18F;
-            rightArm.xRot = 0.55F;
-            rightArm.zRot = 0.32F;
-            leftArm.xRot = 0.55F;
-            leftArm.zRot = -0.32F;
-            hatBrim.xRot -= 0.1F;
-        }
+        // The tip of the hat trails the crown, and the split coat lifts behind the passing leg.
+        hatBrim.xRot += 0.025F * step - 0.1F * state.withdraw;
+        hatCone2.zRot += 0.04F * step;
+        hatCone3.zRot += 0.055F * Mth.cos(pace - 0.48F) * stride;
+        hatTip.zRot += 0.08F * Mth.cos(pace - 0.95F) * stride + 0.05F * breath;
+        rightCoattail.xRot += 0.5F * (stride + step) + 0.025F * breath;
+        leftCoattail.xRot += 0.5F * (stride - step) + 0.025F * breath;
+
+        leftArm.xRot = Mth.lerp(state.bookLift, leftArm.xRot, -0.75F);
+        leftArm.yRot = 0.25F * state.bookLift;
+        leftArm.xRot = Mth.lerp(state.study, leftArm.xRot, -1.15F);
+        leftArm.yRot = Mth.lerp(state.study, leftArm.yRot, 0.42F);
+        rightArm.xRot = Mth.lerp(state.study, rightArm.xRot, -1.0F + 0.04F * breath);
+        rightArm.yRot = -0.48F * state.study;
+
+        rightArm.xRot = Mth.lerp(state.defend, rightArm.xRot, -1.55F);
+        rightArm.yRot = Mth.lerp(state.defend, rightArm.yRot, -0.15F);
+        rightArm.zRot = Mth.lerp(state.defend, rightArm.zRot, 0.02F);
+        leftArm.xRot = Mth.lerp(state.defend, leftArm.xRot, -0.85F);
+        leftArm.yRot = Mth.lerp(state.defend, leftArm.yRot, 0.55F);
+        leftArm.zRot = Mth.lerp(state.defend, leftArm.zRot, -0.05F);
+        rightArm.xRot = Mth.lerp(state.withdraw, rightArm.xRot, 0.55F);
+        leftArm.xRot = Mth.lerp(state.withdraw, leftArm.xRot, 0.55F);
+        rightArm.zRot += 0.21F * state.withdraw;
+        leftArm.zRot -= 0.21F * state.withdraw;
     }
 
     @Override
@@ -237,5 +264,9 @@ public final class CircleMageModel extends EntityModel<CircleMageModel.State>
     public static final class State extends ArmedEntityRenderState {
         public Activity activity = Activity.IDLE;
         public boolean focusPrepared;
+        public float bookLift;
+        public float study;
+        public float defend;
+        public float withdraw;
     }
 }

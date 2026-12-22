@@ -23,7 +23,6 @@
     { "id": "mandrake", "theme": "root and bitter leaf", "palette": ["#20170F", "#3B2917", "#5A4021", "#78602F", "#7F8140", "#A5A45A", "#D0C878"] },
     { "id": "dreamroot", "theme": "oneiric indigo", "palette": ["#111426", "#252347", "#3D3768", "#5C538A", "#7C76AA", "#A7A0C7", "#D9D0E5"] },
 
-    { "id": "feral_lycan", "theme": "weathered brown fur", "palette": ["#12100F", "#2A2421", "#423936", "#5E504B", "#796A62", "#9A8B80", "#C2B3A4"] },
     { "id": "hellhound", "theme": "coal and ember", "palette": ["#0D0B0C", "#211317", "#3D1C20", "#612622", "#913423", "#CF4C24", "#FF7A2C"] },
     { "id": "pale_steed", "theme": "bone and cold ash", "palette": ["#15191B", "#2C3335", "#485154", "#687375", "#8D9897", "#B7C1BC", "#E3E7DB"] },
     { "id": "nightmare", "theme": "midnight violet", "palette": ["#090B14", "#14192A", "#222944", "#34375F", "#4A4C78", "#67678F", "#8C89A8"] },
@@ -35,7 +34,6 @@
     { "id": "circle_mage", "theme": "coven indigo and teal", "palette": ["#0D111C", "#1C2638", "#2C3E55", "#3F5B70", "#597C88", "#7FA3A5", "#B6CFCA"] },
     { "id": "corpse", "theme": "grave rot", "palette": ["#12130F", "#292A1D", "#41422A", "#5B5B38", "#747348", "#94915E", "#BBB477"] },
     { "id": "werewolf_hunter", "theme": "silver and worn leather", "palette": ["#111317", "#282B30", "#42474D", "#62686D", "#858A8D", "#ADB0AD", "#D8D5C9"] },
-    { "id": "lycan_villager", "theme": "village wool and brown fur", "palette": ["#171412", "#312822", "#4B3B31", "#675144", "#806A59", "#A08B77", "#C5B4A0"] },
 
     { "id": "illusion_creeper", "theme": "false moss", "palette": ["#0A1412", "#17302A", "#285046", "#3C7462", "#5A987C", "#83BC98", "#B5DDBA"] },
     { "id": "illusion_spider", "theme": "false teal and violet", "palette": ["#0B0D14", "#1C1B2B", "#2E2B45", "#3E4661", "#4E6B78", "#67949A", "#91C3BA"] },

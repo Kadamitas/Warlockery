@@ -1,6 +1,6 @@
 package com.kadamitas.warlockery;
 
-import com.kadamitas.warlockery.block.ConnectedGlyphChunkRefresh;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphChunkRefresh;
 import com.kadamitas.warlockery.compat.fabric.FabricEnergyCompatibility;
 import com.kadamitas.warlockery.config.WarlockeryConfig;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
@@ -11,6 +11,7 @@ import com.kadamitas.warlockery.registry.ModBlockEntities;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModChunkTickets;
 import com.kadamitas.warlockery.registry.ModCreativeTabs;
+import com.kadamitas.warlockery.registry.ModRecipeSerializers;
 import com.kadamitas.warlockery.registry.ModEffects;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModFluids;
@@ -53,11 +54,18 @@ public final class Warlockery implements ModInitializer {
         ModBlockEntities.register();
         ModChunkTickets.register();
         ModCreativeTabs.register();
+        ModRecipeSerializers.register();
 
         WarlockeryWorldGeneration.initialize();
         WarlockeryFabricEvents.initialize();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register(
-            (level, chunk, newChunk) -> ConnectedGlyphChunkRefresh.queue(level, chunk.getPos()));
+            (level, chunk, newChunk) -> {
+                ConnectedGlyphChunkRefresh.queue(level, chunk.getPos());
+                if (newChunk) {
+                    com.kadamitas.warlockery.world.WildernessSites.queue(level, chunk.getPos());
+                    com.kadamitas.warlockery.dream.DreamSites.queue(level, chunk.getPos());
+                }
+            });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(ConnectedGlyphChunkRefresh::tick);
         LOGGER.info("Loading Warlockery for Minecraft 26.2 on Fabric");
     }

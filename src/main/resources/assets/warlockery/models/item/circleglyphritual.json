@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/circleglyphritual"
+                     "layer0":  "warlockery:item/ritual_glyph"
                  }
 }

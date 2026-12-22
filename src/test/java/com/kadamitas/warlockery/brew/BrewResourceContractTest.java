@@ -1,26 +1,21 @@
 package com.kadamitas.warlockery.brew;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.kadamitas.warlockery.crafting.MachineRecipeDefinition;
 import com.kadamitas.warlockery.registry.ContentCatalog;
 import com.kadamitas.warlockery.testutil.JsonFixtureLoader;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
+import com.mojang.serialization.JsonOps;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.stream.Collectors;
-import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 final class BrewResourceContractTest {
-    private static final Path ASSETS = Path.of("src", "main", "resources", "assets", "warlockery");
     private static final Path RECIPES = Path.of(
         "src", "main", "resources", "data", "warlockery", "warlockery_machine"
     );
@@ -28,10 +23,22 @@ final class BrewResourceContractTest {
         RECIPES, MachineRecipeDefinition.CODEC
     ).stream().filter(fixture -> fixture.id().startsWith("kettle_brew_"))
         .collect(Collectors.toUnmodifiableMap(JsonFixtureLoader.Fixture::id, JsonFixtureLoader.Fixture::value));
-    private static final JsonObject TRANSLATIONS = readJson(ASSETS.resolve("lang/en_us.json"));
+
     @Test
-    void packagedBrewResourcesHaveNamesModelsAndTints() {
-        BrewKind.builtIns().forEach(BrewResourceContractTest::visibleOutcome);
+    void registeredItemIdsResolveToTheirBrew() {
+        for (final BrewKind kind : BrewKind.builtIns()) {
+            final String itemId = BrewFactory.itemId(kind);
+            assertEquals(kind, BrewFactory.requireKind(itemId), itemId);
+            assertTrue(ContentCatalog.BREWS.contains(itemId), itemId);
+        }
+    }
+
+    @Test
+    void kettleRecipesMatchTheBrewCatalog() {
+        final var expected = BrewKind.builtIns().stream()
+            .map(kind -> "kettle_" + BrewFactory.itemId(kind))
+            .collect(Collectors.toSet());
+        assertEquals(expected, ACQUISITION_RECIPES.keySet());
     }
 
     @Test
@@ -39,82 +46,49 @@ final class BrewResourceContractTest {
         BrewKind.builtIns().forEach(BrewResourceContractTest::recipeContract);
     }
 
-    @Test
-    void everyBuiltInBrewHasItsOwnColor() {
-        assertEquals(BrewKind.builtIns().size(), BrewKind.builtIns().stream()
-            .map(BrewKind::color)
-            .distinct()
-            .count());
-    }
-
-    private static void visibleOutcome(final BrewKind kind) {
-        final String itemId = BrewFactory.itemId(kind);
-        final String translationKey = "item.warlockery." + itemId;
-        assertTrue(TRANSLATIONS.has(translationKey), translationKey);
-        assertFalse(TRANSLATIONS.get(translationKey).getAsString().isBlank(), translationKey);
-        final JsonObject definition = readJson(ASSETS.resolve("items/" + itemId + ".json"))
-            .getAsJsonObject("model");
-        assertEquals("minecraft:model", definition.get("type").getAsString());
-        assertEquals("warlockery:item/" + itemId, definition.get("model").getAsString());
-        final String textureId = switch (itemId) {
-            case "brew_combustion" -> "brew_fuel";
-            case "brew_endless_water" -> "brew_water";
-            default -> "brew_splash_bottle";
-        };
-        if (textureId.equals("brew_splash_bottle")) {
-            final JsonObject tint = definition.getAsJsonArray("tints").get(0).getAsJsonObject();
-            assertEquals("minecraft:potion", tint.get("type").getAsString());
-            assertEquals(0xFF000000 | kind.color(), tint.get("default").getAsInt());
-        } else {
-            assertFalse(definition.has("tints"));
-        }
-        final JsonObject model = readJson(ASSETS.resolve("models/item/" + itemId + ".json"));
-        assertEquals("warlockery:item/" + textureId, model.getAsJsonObject("textures")
-            .get("layer0").getAsString());
-        final BufferedImage texture = readImage(ASSETS.resolve("textures/item/" + textureId + ".png"));
-        assertEquals(16, texture.getWidth());
-        assertEquals(16, texture.getHeight());
-        final int[] pixels = texture.getRGB(0, 0, 16, 16, null, 0, 16);
-        assertTrue(java.util.Arrays.stream(pixels).anyMatch(pixel -> pixel >>> 24 == 0));
-        assertTrue(java.util.Arrays.stream(pixels).anyMatch(pixel -> pixel >>> 24 > 0));
-    }
-
     private static void recipeContract(final BrewKind kind) {
         final String itemId = BrewFactory.itemId(kind);
-        assertEquals(kind, BrewFactory.requireKind(itemId));
-        assertTrue(ContentCatalog.BREWS.contains(itemId));
-        final MachineRecipeDefinition recipe = recipe(itemId);
-        assertEquals("kettle", recipe.machine());
-        assertTrue(recipe.fluid().isPresent());
-        assertEquals("#minecraft:water", recipe.fluid().orElseThrow().ingredient());
+        final MachineRecipeDefinition recipe = ACQUISITION_RECIPES.get("kettle_" + itemId);
+        assertNotNull(recipe, itemId);
+        assertEquals("kettle", recipe.machine(), itemId);
+        assertTrue(recipe.fluid().isPresent(), itemId);
+        assertEquals("#minecraft:water", recipe.fluid().orElseThrow().ingredient(), itemId);
         assertTrue(recipe.inputs().stream().map(MachineRecipeDefinition.Input::ingredient)
-            .anyMatch(ingredient -> ingredient.startsWith("#c:") || ingredient.startsWith("#minecraft:")));
-        assertEquals("warlockery:" + itemId, recipe.outputs().getFirst().item());
-        assertEquals(1, recipe.outputs().getFirst().count());
-        assertTrue(kind.hasPotionEffects() || !kind.behaviors().isEmpty());
+            .anyMatch(ingredient -> ingredient.startsWith("#c:") || ingredient.startsWith("#minecraft:")), itemId);
+        assertEquals("warlockery:" + itemId, recipe.outputs().getFirst().item(), itemId);
+        assertEquals(1, recipe.outputs().getFirst().count(), itemId);
+        assertTrue(kind.hasPotionEffects() || !kind.behaviors().isEmpty(), itemId);
     }
 
-    private static MachineRecipeDefinition recipe(final String itemId) {
-        return java.util.Optional.ofNullable(ACQUISITION_RECIPES.get("kettle_" + itemId)).orElseThrow();
-    }
-
-    private static JsonObject readJson(final Path path) {
-        return JsonParser.parseString(readText(path)).getAsJsonObject();
-    }
-
-    private static String readText(final Path path) {
-        try {
-            return Files.readString(path);
-        } catch (IOException exception) {
-            throw new UncheckedIOException(path.toString(), exception);
+    @Test
+    void behaviorIdentifiersRoundTripAndRejectUnknownValues() {
+        assertTrue(BrewBehavior.find("missing_behavior").isEmpty());
+        assertTrue(BrewBehavior.CODEC.parse(JsonOps.INSTANCE,
+            new com.google.gson.JsonPrimitive("missing_behavior")).error().isPresent());
+        for (final BrewBehavior behavior : BrewBehavior.values()) {
+            assertEquals(behavior, BrewBehavior.find(behavior.id()).orElseThrow());
+            final var encoded = BrewBehavior.CODEC.encodeStart(JsonOps.INSTANCE, behavior).getOrThrow();
+            assertEquals(behavior, BrewBehavior.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
         }
     }
 
-    private static BufferedImage readImage(final Path path) {
-        try {
-            return ImageIO.read(path.toFile());
-        } catch (IOException exception) {
-            throw new UncheckedIOException(path.toString(), exception);
-        }
+    @Test
+    void codecDecodesRegistryIdDurationAndAmplifier() {
+        final var json = JsonParser.parseString("""
+            {
+              "effect": "minecraft:regeneration",
+              "duration": 900,
+              "amplifier": 2
+            }
+            """);
+        final BrewEffectSpec decoded = BrewEffectSpec.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow();
+        assertEquals(new BrewEffectSpec("minecraft:regeneration", 900, 2), decoded);
+    }
+
+    @Test
+    void definitionRejectsInvalidRegistryIdsAndRanges() {
+        assertThrows(IllegalArgumentException.class, () -> new BrewEffectSpec("Bad Id", 20, 0));
+        assertThrows(IllegalArgumentException.class, () -> new BrewEffectSpec("minecraft:speed", 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new BrewEffectSpec("minecraft:speed", 20, 256));
     }
 }

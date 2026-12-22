@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "warlockery:hex_ladder"
+    "warlockery:hex_ladder",
+    "warlockery:vine"
   ]
 }

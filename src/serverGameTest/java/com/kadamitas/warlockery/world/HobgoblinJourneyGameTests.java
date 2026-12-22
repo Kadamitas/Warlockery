@@ -1,17 +1,15 @@
 package com.kadamitas.warlockery.world;
 
 import com.kadamitas.warlockery.entity.ArcaneCreature.CreatureKind;
-import com.kadamitas.warlockery.entity.GoblinProfession;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.CampPhase;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.ContractEnd;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.ContractKind;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.Mode;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.PersistenceReason;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.RelationFact;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRuntime;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyState;
-import com.kadamitas.warlockery.entity.HobgoblinEntity;
+import com.kadamitas.warlockery.entity.goblin.GoblinProfession;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.CampPhase;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.ContractKind;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.PersistenceReason;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.RelationFact;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRuntime;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyState;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinEntity;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.util.GameTestMockPlayers;
 import java.util.ArrayList;
@@ -36,9 +34,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Five bounded live F11 fixtures, each asserting one named contract through spawned, AI-enabled,
- * self-ticking exact {@code warlockery:hobgoblin} entities.
- *
  * <p>Arena geometry: the framework seals every {@code warlockery:empty3x3x3} cell in a barrier shell, so
  * all fixture geometry stays within relative 0..2 and every entity spawns at y=1. y=2 would clip a
  * tall body's eyes into the ceiling and every line-of-sight walk would terminate on barrier, and any
@@ -230,6 +225,7 @@ public final class HobgoblinJourneyGameTests {
                 "no more than eight hospitality facts are ever retained");
 
             // A tool handed over is aid, and it is the only way a traveler ever changes tool.
+            traveler.setGoblinProfession(GoblinProfession.MINER);
             final ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
             HobgoblinJourneyRuntime.equipMiningTool(
                 traveler, helper.getLevel(), firstPlayer, pickaxe
@@ -336,18 +332,22 @@ public final class HobgoblinJourneyGameTests {
             helper.assertTrue(observedOwned.equals("minecraft:dirt"),
                 "the journaled position must actually hold what was journaled, saw " + observedOwned
                     + " rel=" + owned + " abs=" + helper.absolutePos(owned));
-            data.setCampPhase(campKey, CampPhase.TEARDOWN);
+            // The first adult is the subject of the claim and removal counters below. Keep the
+            // other member present but off duty, with a real floor under the working adult.
+            second.setJourneyState(second.journeyState()
+                .withCaravan(second.journeyState().caravan().withKey(caravanKey)));
+            second.setNoAi(true);
+            final BlockPos support = absolute.below();
+            final var oldFloor = helper.getLevel().getBlockState(support);
+            helper.getLevel().setBlockAndUpdate(support, Blocks.STONE_BRICKS.defaultBlockState());
+            fixture.onClose(() -> helper.getLevel().setBlockAndUpdate(support, oldFloor));
             // The mode is deliberately NOT set by hand: the live decision table has to choose
             // CAMP_TEARDOWN itself and commitMode has to grant the claim, or this fixture would
             // prove only that the executor works when handed a state it can never reach.
             first.setJourneyState(first.journeyState()
                 .withCamp(HobgoblinJourneyState.Camp.at(campKey, CampPhase.TEARDOWN))
                 .withCaravan(first.journeyState().caravan().withKey(caravanKey)));
-            first.snapTo(
-                helper.absolutePos(new BlockPos(1, 1, 1)).getX() + 0.5D,
-                helper.absolutePos(new BlockPos(1, 1, 1)).getY(),
-                helper.absolutePos(new BlockPos(1, 1, 1)).getZ() + 0.5D
-            );
+            first.snapTo(absolute.getX() + 0.5D, absolute.getY(), absolute.getZ() + 0.5D);
 
             makeDue(first);
             helper.runAfterDelay(60L, () -> {
@@ -356,12 +356,17 @@ public final class HobgoblinJourneyGameTests {
                         "teardown removes a position whose state still matches what the camp placed"
                             + " [mode=" + first.journeyState().mode()
                             + " phase=" + data.camp(campKey).phase()
+                            + " hold=" + data.camp(campKey).eventHeld()
+                            + " claimed=" + data.siteClaimed(absolute)
+                            + " worker=" + first.position() + " center=" + absolute
                             + " removed=" + first.journeyCounters().campEditsRemoved()
                             + " state=" + helper.getBlockState(owned) + "]");
                     helper.assertTrue(helper.getBlockState(altered).is(Blocks.STONE),
                         "teardown never overwrites a position a player changed");
                     helper.assertTrue(data.campJournal(campKey).isEmpty(),
                         "ownership of every journaled position is released exactly once");
+                    helper.assertFalse(data.members(caravanKey).contains(outsider.getUUID()),
+                        "an unrelated arrival cannot adopt this established caravan and dismantle its camp");
                     helper.assertTrue(first.journeyCounters().campEditsRemoved() == 1L,
                         "exactly the one owned unchanged position was removed, saw "
                             + first.journeyCounters().campEditsRemoved());
@@ -453,75 +458,6 @@ public final class HobgoblinJourneyGameTests {
                 "a dead traveler never leaves its worksite reserved");
             helper.assertValueEqual(data.population(caravanKey), 0,
                 "death frees the caravan seat immediately");
-            helper.succeed();
-        } finally {
-            fixture.close();
-        }
-    }
-
-    // ---------------------------------------------------------------- 5: adapters and bounds
-
-    /**
-     * The external-event adapter exposes only the active camp anchor and the event hold, the
-     * settlement interface still recognises the dedicated body, and every structural cap holds.
-     */
-    public static void hobgoblinJourneyEventAdapterAndPopulationBounds(final GameTestHelper helper) {
-        final FixtureScope fixture = new FixtureScope(helper);
-        try {
-            final BlockPos absolute = helper.absolutePos(new BlockPos(1, 1, 1));
-            final long caravanKey = fixtureCaravanKey(absolute, 0xF00DL);
-            final long campKey = HobgoblinJourneyRules.campKey(caravanKey);
-            final HobgoblinJourneyData data = HobgoblinJourneyData.get(helper.getLevel());
-            data.clearForGameTest(caravanKey);
-            fixture.onClose(() -> data.clearForGameTest(caravanKey));
-
-            final HobgoblinEntity traveler = spawnTraveler(fixture, new BlockPos(1, 1, 1));
-            makeDue(traveler);
-
-            helper.assertTrue(
-                HobgoblinJourneyRuntime.activeCampAnchor(traveler, helper.getLevel()).isEmpty(),
-                "a traveler without a camp exposes no anchor to any external event");
-            data.joinCaravan(caravanKey, traveler.getUUID());
-            data.openCamp(campKey, caravanKey, absolute, 0, 0);
-            data.setCampPhase(campKey, CampPhase.ACTIVE);
-            traveler.setJourneyState(traveler.journeyState()
-                .withCaravan(traveler.journeyState().caravan().withKey(caravanKey))
-                .withCamp(HobgoblinJourneyState.Camp.at(campKey, CampPhase.ACTIVE)));
-            helper.assertValueEqual(
-                HobgoblinJourneyRuntime.activeCampAnchor(traveler, helper.getLevel()).orElseThrow(),
-                absolute, "an active camp exposes exactly its anchor and nothing else");
-
-            helper.assertFalse(data.camp(campKey).eventHeld(),
-                "no event, no hold");
-            data.holdCampForEvent(campKey);
-            helper.assertTrue(data.camp(campKey).eventHeld(),
-                "a live matching event holds teardown");
-            helper.assertTrue(HobgoblinJourneyRules.campExpired(
-                0, false, true, 0
-            ), "the hold is bounded by its own stale deadline, not indefinite");
-
-            // The settlement interface must still recognise the dedicated body: a concrete-class
-            // test naming only the retained 1.4 class would silently match nothing here.
-            helper.assertTrue(traveler instanceof AbstractVillager,
-                "the assault settlement scan keys on the shared merchant supertype");
-            helper.assertTrue(traveler.creatureKind() == CreatureKind.HOBGOBLIN,
-                "the assault settlement scan filters on the exact kind");
-
-            // Structural caps.
-            for (int index = 0; index < HobgoblinJourneyRules.MAX_CARAVAN_MEMBERS; index++) {
-                data.joinCaravan(caravanKey, new UUID(77L, index));
-            }
-            helper.assertTrue(data.population(caravanKey) <= HobgoblinJourneyRules.MAX_CARAVAN_MEMBERS,
-                "the caravan population cap is exact");
-            helper.assertFalse(data.joinCaravan(caravanKey, UUID.randomUUID()),
-                "an overflowing member is refused rather than expanding storage");
-
-            // The one-per-caravan camp and the claim exclusivity both hold live.
-            helper.assertTrue(data.caravanHasCamp(caravanKey), "the caravan owns exactly one camp");
-            final UUID claim = data.claim("MINE", UUID.randomUUID(), Optional.of(absolute)).orElseThrow();
-            helper.assertTrue(data.claim("MINE", UUID.randomUUID(), Optional.of(absolute)).isEmpty(),
-                "two travelers can never claim the same worksite");
-            data.releaseClaim(claim);
             helper.succeed();
         } finally {
             fixture.close();

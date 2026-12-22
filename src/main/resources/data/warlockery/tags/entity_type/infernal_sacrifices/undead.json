@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:undead"
+    "minecraft:zombie",
+    "minecraft:zombie_villager",
+    "minecraft:husk",
+    "minecraft:drowned"
   ]
 }

@@ -9,7 +9,7 @@ import com.kadamitas.warlockery.crafting.MachineRecipeDefinition;
 import com.kadamitas.warlockery.crafting.MachineRecipeManager;
 import com.kadamitas.warlockery.crafting.MachineRecipeSlotPlan;
 import com.kadamitas.warlockery.crafting.MachineStatus;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.menu.MachineMenu;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
@@ -22,9 +22,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -69,7 +69,7 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/new-player-audit"))
+        evidence = ClientEvidence.root()
             .resolve("machines").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -200,7 +200,7 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         result.put("declared_power", recipe.altarPower());
         result.put("power_mode", recipe.powerMode().id());
         stageMachine(context, profile, recipe);
-        if (!serverValue(player -> com.kadamitas.warlockery.crafting.SpiritWorldMachineRules.allows(match.id(),
+        if (!serverValue(player -> com.kadamitas.warlockery.crafting.MachineRecipeManager.allowsDimension(match.id(),
             player.level().dimension().identifier()))) {
             server(player -> {
                 final var destination = player.level().getServer().getLevel(com.kadamitas.warlockery.dream.SpiritWorldRuntime.SPIRIT_WORLD);
@@ -413,7 +413,7 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         check(entity != null, "Required familiar fixture can be created");
         entity.snapTo(2.5, 80, 2.5);
         if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setNoAi(true);
-        check(com.kadamitas.warlockery.entity.CreatureBehaviorState.bind(entity, player.getUUID()), "Fixture familiar belongs to actual native brewer");
+        check(com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(entity, player.getUUID()), "Fixture familiar belongs to actual native brewer");
         check(player.level().addFreshEntity(entity), "Required bound familiar exists in the real world");
         result.put("familiar_fixture", familiar + " staged and bound to brewer; familiar acquisition is outside this processing test.");
     }

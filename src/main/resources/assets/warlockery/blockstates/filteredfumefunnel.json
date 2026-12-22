@@ -1,7 +1,19 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "warlockery:block/filteredfumefunnel"
-                          }
-                 }
+  "variants": {
+    "facing=north": {
+      "model": "warlockery:block/filteredfumefunnel"
+    },
+    "facing=east": {
+      "model": "warlockery:block/filteredfumefunnel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "warlockery:block/filteredfumefunnel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "warlockery:block/filteredfumefunnel",
+      "y": 270
+    }
+  }
 }

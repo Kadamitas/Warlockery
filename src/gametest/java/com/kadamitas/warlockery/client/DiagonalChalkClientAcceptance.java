@@ -1,8 +1,8 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.block.ConnectedGlyphBlock;
-import com.kadamitas.warlockery.block.ConnectedGlyphGeometry.Side;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphBlock;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphGeometry.Side;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.ritual.ChalkCircleLayout;
@@ -45,7 +45,7 @@ public final class DiagonalChalkClientAcceptance implements FabricClientGameTest
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("diagonal-chalk").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

@@ -7,7 +7,7 @@ import com.kadamitas.warlockery.brew.BrewKind;
 import com.kadamitas.warlockery.brew.BrewMarkerKind;
 import com.kadamitas.warlockery.brew.BrewMarkerState;
 import com.kadamitas.warlockery.brew.BrewRuntime;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModFluids;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
@@ -35,6 +35,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -42,7 +43,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -72,7 +72,7 @@ public final class BrewWorldAbilitiesClientAcceptance implements FabricClientGam
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("brew-world-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

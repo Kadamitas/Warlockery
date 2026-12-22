@@ -2,14 +2,13 @@
   "title": "ritual.warlockery.summon_reflection.title",
   "description": "ritual.warlockery.summon_reflection.description",
   "action": "summon_entity",
-  "power": 3000,
+  "power": 5000,
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 220,
+  "casting_time": 120,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 16
+    "circleglyphinfernal": 40
   },
   "requirements": {
     "ingredients": [
@@ -19,7 +18,17 @@
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_refined_evil",
+        "ingredient": "warlockery:ingredient_ender_dew",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:blaze_powder",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_quartz_sphere",
         "count": 1,
         "consume": true
       }
@@ -31,6 +40,5 @@
     "dimension": "",
     "minimum_players": 1
   },
-  "night_only": true,
   "target": "warlockery:echo_shade"
 }

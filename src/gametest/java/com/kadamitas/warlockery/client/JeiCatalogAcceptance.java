@@ -33,7 +33,7 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
     private final Map<String, List<String>> expectedFluids = new LinkedHashMap<>();
 
     @Override public void runTest(ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence")).getParent()
+        evidence = ClientEvidence.root().getParent()
             .resolve("new-player-audit/jei").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

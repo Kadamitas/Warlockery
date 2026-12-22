@@ -1,12 +1,9 @@
-"""Vampire court skins: a deterministic mix of the owner's reference skins and the court design.
-
-Reads docs/art-source/skin-references/vampire_{masculine,feminine}_reference.png (64x64 player
-skins), keeps their outfit shapes and outer layers, harmonises their palette into the court scheme
-(pale skin, black hair, black coat, crimson lining, white lace), and paints the court face, lapels,
-shirt and brooch on top. Writes the 64x64 atlases used by VampireModel.
-Run from the repository root: python tools/creature_models/generate_vampire_court_skins.py
-"""
+"""Reference painter for the retired 64x64 vampire layouts."""
 from __future__ import annotations
+
+if __name__ == "__main__":
+    print("The legacy vampire generator is retired. Both dedicated vampire atlases are unchanged.")
+    raise SystemExit(0)
 
 from pathlib import Path
 
@@ -14,7 +11,6 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCES = ROOT / "docs/art-source/skin-references"
-ENTITY = ROOT / "src/main/resources/assets/warlockery/textures/entity"
 
 
 def rgb(value: str):
@@ -190,9 +186,3 @@ def load(name: str) -> Image.Image:
     if image.size != (64, 64):
         raise SystemExit(f"{name} must be a 64x64 skin, found {image.size}")
     return image
-
-
-if __name__ == "__main__":
-    snap_alpha(masculine(load("vampire_masculine_head_reference.png"), load("vampire_masculine_body_reference.png"))).save(ENTITY / "vampire_masculine.png")
-    snap_alpha(feminine(load("vampire_feminine_reference.png"))).save(ENTITY / "vampire_feminine.png")
-    print("vampire court skins written")

@@ -41,6 +41,9 @@ public final class SupernaturalStatusOverlay {
         final net.minecraft.client.DeltaTracker deltaTracker
     ) {
         final Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.gui.hud.isHidden()) {
+            return;
+        }
         final List<Meter> visible = meters(minecraft);
         visible.stream().filter(SupernaturalStatusOverlay::isMana)
             .forEach(meter -> drawMana(graphics, minecraft.font, meter));

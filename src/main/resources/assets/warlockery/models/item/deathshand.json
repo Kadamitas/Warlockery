@@ -1,6 +1,6 @@
 {
-    "parent":  "minecraft:item/generated",
+    "parent":  "minecraft:item/handheld",
     "textures":  {
-                     "layer0":  "warlockery:item/deathshand"
+                     "layer0":  "warlockery:item/hand_of_death"
                  }
 }

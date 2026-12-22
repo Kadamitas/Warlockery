@@ -1,6 +1,0 @@
-{
-    "parent":  "warlockery:block/template/plant_low_cross",
-    "textures":  {
-                     "plant":  "warlockery:block/plantmine"
-                 }
-}

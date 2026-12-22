@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.client.model;
 
-import com.kadamitas.warlockery.entity.StormSimianEntity;
-import com.kadamitas.warlockery.entity.StormSimianRules;
+import com.kadamitas.warlockery.entity.wildlife.StormSimianEntity;
+import com.kadamitas.warlockery.entity.wildlife.StormSimianRules;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -13,13 +13,22 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
 public final class StormSimianModel extends EntityModel<StormSimianModel.State> {
-    public static final int TEXTURE_WIDTH = 128;
-    public static final int TEXTURE_HEIGHT = 128;
+    public static final int TEXTURE_WIDTH = 192;
+    public static final int TEXTURE_HEIGHT = 64;
+
+    // Horizontal offsets in the two material rows of the atlas.
+    private static final int FUR = 0, DARK_FUR = 32, CHEST = 64;
+    private static final int FACE = 96, PAW = 128, EYE = 160;
+    private static final int BAND = 0, SPARK = 32, GLOW = 64;
+    private static final int WING = 96, FEATHERS = 128, TRIM = 160;
+
+    private static final PoseBlend FLIGHT = new PoseBlend(4.0F);
+    private static final PoseBlend GRIP = new PoseBlend(3.0F);
+    private static final PoseBlend GUST = new PoseBlend(6.0F);
 
     private final ModelPart head;
     private final ModelPart stormCrown;
     private final ModelPart torso;
-    private final ModelPart stormBand;
     private final ModelPart leftArm;
     private final ModelPart leftForearm;
     private final ModelPart leftHand;
@@ -30,6 +39,8 @@ public final class StormSimianModel extends EntityModel<StormSimianModel.State> 
     private final ModelPart leftShin;
     private final ModelPart rightLeg;
     private final ModelPart rightShin;
+    private final ModelPart leftFoot;
+    private final ModelPart rightFoot;
     private final ModelPart leftWing;
     private final ModelPart leftWingTip;
     private final ModelPart rightWing;
@@ -40,25 +51,26 @@ public final class StormSimianModel extends EntityModel<StormSimianModel.State> 
 
     public StormSimianModel(final ModelPart root) {
         super(root);
-        head = root.getChild("head");
-        stormCrown = head.getChild("storm_crown");
         torso = root.getChild("torso");
-        stormBand = root.getChild("storm_band");
-        leftArm = root.getChild("left_arm");
+        head = torso.getChild("head");
+        stormCrown = head.getChild("storm_crown");
+        leftArm = torso.getChild("left_arm");
         leftForearm = leftArm.getChild("left_forearm");
         leftHand = leftForearm.getChild("left_hand");
-        rightArm = root.getChild("right_arm");
+        rightArm = torso.getChild("right_arm");
         rightForearm = rightArm.getChild("right_forearm");
         rightHand = rightForearm.getChild("right_hand");
         leftLeg = root.getChild("left_leg");
         leftShin = leftLeg.getChild("left_shin");
         rightLeg = root.getChild("right_leg");
         rightShin = rightLeg.getChild("right_shin");
-        leftWing = root.getChild("left_wing");
+        leftFoot = leftShin.getChild("left_foot");
+        rightFoot = rightShin.getChild("right_foot");
+        leftWing = torso.getChild("left_wing");
         leftWingTip = leftWing.getChild("left_wing_tip");
-        rightWing = root.getChild("right_wing");
+        rightWing = torso.getChild("right_wing");
         rightWingTip = rightWing.getChild("right_wing_tip");
-        tailBase = root.getChild("tail_base");
+        tailBase = torso.getChild("tail_base");
         tailMid = tailBase.getChild("tail_mid");
         tailTip = tailMid.getChild("tail_tip");
     }
@@ -66,211 +78,184 @@ public final class StormSimianModel extends EntityModel<StormSimianModel.State> 
     public static LayerDefinition createBodyLayer() {
         final MeshDefinition mesh = new MeshDefinition();
         final PartDefinition root = mesh.getRoot();
-        final PartDefinition head = root.addOrReplaceChild(
+        final PartDefinition torso = root.addOrReplaceChild(
+            "torso",
+            CubeListBuilder.create()
+                .texOffs(FUR, 0).addBox(-3.0F, -6.0F, -2.0F, 6.0F, 7.0F, 4.0F)
+                .texOffs(CHEST, 0).addBox(-2.0F, -4.0F, -2.45F, 4.0F, 2.0F, 4.0F)
+                .texOffs(CHEST, 0).addBox(-1.0F, -3.0F, -2.4F, 2.0F, 3.0F, 1.0F)
+                .texOffs(BAND, 32).addBox(-3.5F, -6.0F, -2.5F, 7.0F, 1.0F, 5.0F)
+                .texOffs(SPARK, 32).addBox(-0.5F, -5.0F, -2.7F, 1.0F, 2.0F, 1.0F),
+            PartPose.offsetAndRotation(0.0F, 17.0F, 0.5F, 0.26F, 0.0F, 0.0F)
+        );
+        final PartDefinition head = torso.addOrReplaceChild(
             "head",
-            CubeListBuilder.create().texOffs(0, 0).addBox(-3.0F, -2.5F, -2.5F, 6.0F, 5.0F, 5.0F),
-            PartPose.offsetAndRotation(0.0F, 11.0F, -1.0F, 0.12F, 0.0F, 0.0F)
-        );
-        head.addOrReplaceChild(
-            "muzzle",
-            CubeListBuilder.create().texOffs(22, 0).addBox(-2.0F, -1.0F, -3.0F, 4.0F, 3.0F, 3.0F),
-            PartPose.offset(0.0F, 0.3F, -1.5F)
-        );
-        head.addOrReplaceChild(
-            "left_ear",
-            CubeListBuilder.create().texOffs(38, 0).addBox(-1.0F, -1.5F, -0.5F, 2.0F, 3.0F, 1.0F),
-            PartPose.offset(3.2F, -0.2F, 0.0F)
-        );
-        head.addOrReplaceChild(
-            "right_ear",
-            CubeListBuilder.create().texOffs(48, 0).addBox(-1.0F, -1.5F, -0.5F, 2.0F, 3.0F, 1.0F),
-            PartPose.offset(-3.2F, -0.2F, 0.0F)
+            CubeListBuilder.create()
+                .texOffs(FUR, 0).addBox(-3.0F, -2.5F, -2.5F, 6.0F, 5.0F, 5.0F)
+                .texOffs(FACE, 0).addBox(-2.0F, -0.1F, -4.25F, 4.0F, 2.0F, 4.0F)
+                .texOffs(CHEST, 0).addBox(-1.5F, 1.9F, -4.0F, 3.0F, 1.0F, 2.0F)
+                .texOffs(EYE, 0).addBox(-1.0F, 0.0F, -4.55F, 2.0F, 1.0F, 1.0F),
+            PartPose.offsetAndRotation(0.0F, -8.0F, -0.75F, -0.26F, 0.0F, 0.0F)
         );
         head.addOrReplaceChild(
             "storm_crown",
-            CubeListBuilder.create().texOffs(58, 0).addBox(-2.0F, -1.0F, -1.5F, 4.0F, 1.0F, 3.0F),
-            PartPose.offset(0.0F, -2.5F, 0.0F)
-        );
-        root.addOrReplaceChild(
-            "torso",
-            CubeListBuilder.create().texOffs(0, 18).addBox(-3.0F, -1.0F, -2.0F, 6.0F, 7.0F, 4.0F),
-            PartPose.offsetAndRotation(0.0F, 14.0F, 0.0F, 0.12F, 0.0F, 0.0F)
-        );
-        root.addOrReplaceChild(
-            "storm_band",
-            CubeListBuilder.create().texOffs(26, 18).addBox(-3.5F, -1.0F, -2.5F, 7.0F, 2.0F, 5.0F),
-            PartPose.offset(0.0F, 15.5F, 0.0F)
-        );
-        final PartDefinition leftWing = root.addOrReplaceChild(
-            "left_wing",
             CubeListBuilder.create()
-                .texOffs(0, 80).addBox(0.0F, -1.0F, -0.5F, 7.0F, 2.0F, 1.0F)
-                .texOffs(0, 80).addBox(1.0F, 1.0F, -0.5F, 6.0F, 2.0F, 1.0F)
-                .texOffs(0, 80).addBox(2.0F, 3.0F, -0.5F, 5.0F, 2.0F, 1.0F)
-                .texOffs(0, 80).addBox(3.0F, 5.0F, -0.5F, 3.5F, 2.0F, 1.0F),
-            PartPose.offsetAndRotation(2.5F, 13.5F, 2.1F, 0.15F, 0.05F, -0.42F)
+                .texOffs(BAND, 32).addBox(-2.0F, -1.0F, -1.5F, 4.0F, 1.0F, 3.0F)
+                .texOffs(SPARK, 32).addBox(-0.5F, -3.0F, -0.6F, 2.0F, 2.0F, 2.0F)
+                .texOffs(SPARK, 32).addBox(-1.0F, -4.0F, 0.0F, 1.0F, 2.0F, 1.0F)
+                .texOffs(GLOW, 32).addBox(-1.5F, -4.8F, 0.25F, 1.0F, 1.0F, 1.0F),
+            PartPose.offsetAndRotation(0.0F, -2.1F, 0.0F, -0.38F, 0.0F, 0.0F)
         );
-        leftWing.addOrReplaceChild(
-            "left_wing_tip",
-            CubeListBuilder.create()
-                .texOffs(28, 80).addBox(0.0F, -1.0F, -0.5F, 5.5F, 2.0F, 1.0F)
-                .texOffs(28, 80).addBox(0.5F, 1.0F, -0.5F, 5.0F, 2.0F, 1.0F)
-                .texOffs(28, 80).addBox(0.5F, 3.0F, -0.5F, 1.25F, 3.5F, 1.0F)
-                .texOffs(28, 80).addBox(2.25F, 3.0F, -0.5F, 1.25F, 4.5F, 1.0F)
-                .texOffs(28, 80).addBox(4.0F, 3.0F, -0.5F, 1.25F, 3.5F, 1.0F),
-            PartPose.offsetAndRotation(6.2F, 2.8F, 0.0F, 0.0F, 0.0F, -0.34F)
-        );
-        final PartDefinition rightWing = root.addOrReplaceChild(
-            "right_wing",
-            CubeListBuilder.create().mirror()
-                .texOffs(0, 80).addBox(-7.0F, -1.0F, -0.5F, 7.0F, 2.0F, 1.0F)
-                .texOffs(0, 80).addBox(-7.0F, 1.0F, -0.5F, 6.0F, 2.0F, 1.0F)
-                .texOffs(0, 80).addBox(-7.0F, 3.0F, -0.5F, 5.0F, 2.0F, 1.0F)
-                .texOffs(0, 80).addBox(-6.5F, 5.0F, -0.5F, 3.5F, 2.0F, 1.0F),
-            PartPose.offsetAndRotation(-2.5F, 13.5F, 2.1F, 0.15F, -0.05F, 0.42F)
-        );
-        rightWing.addOrReplaceChild(
-            "right_wing_tip",
-            CubeListBuilder.create().mirror()
-                .texOffs(28, 80).addBox(-5.5F, -1.0F, -0.5F, 5.5F, 2.0F, 1.0F)
-                .texOffs(28, 80).addBox(-5.5F, 1.0F, -0.5F, 5.0F, 2.0F, 1.0F)
-                .texOffs(28, 80).addBox(-1.75F, 3.0F, -0.5F, 1.25F, 3.5F, 1.0F)
-                .texOffs(28, 80).addBox(-3.5F, 3.0F, -0.5F, 1.25F, 4.5F, 1.0F)
-                .texOffs(28, 80).addBox(-5.25F, 3.0F, -0.5F, 1.25F, 3.5F, 1.0F),
-            PartPose.offsetAndRotation(-6.2F, 2.8F, 0.0F, 0.0F, 0.0F, 0.34F)
-        );
-        final PartDefinition leftArm = root.addOrReplaceChild(
-            "left_arm",
-            CubeListBuilder.create().texOffs(48, 18).addBox(-0.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F),
-            PartPose.offsetAndRotation(3.0F, 14.0F, 0.0F, -0.2F, 0.0F, -0.12F)
-        );
-        final PartDefinition leftForearm = leftArm.addOrReplaceChild(
-            "left_forearm",
-            CubeListBuilder.create().texOffs(66, 18).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F),
-            PartPose.offsetAndRotation(1.0F, 5.0F, 0.0F, -0.18F, 0.0F, 0.14F)
-        );
-        leftForearm.addOrReplaceChild(
-            "left_hand",
-            CubeListBuilder.create().texOffs(84, 18).addBox(-2.0F, 0.0F, -2.5F, 4.0F, 2.0F, 4.0F),
-            PartPose.offset(0.0F, 5.0F, -0.3F)
-        );
-        final PartDefinition rightArm = root.addOrReplaceChild(
-            "right_arm",
-            CubeListBuilder.create().texOffs(48, 18).mirror().addBox(-2.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F),
-            PartPose.offsetAndRotation(-3.0F, 14.0F, 0.0F, -0.2F, 0.0F, 0.12F)
-        );
-        final PartDefinition rightForearm = rightArm.addOrReplaceChild(
-            "right_forearm",
-            CubeListBuilder.create().texOffs(66, 18).mirror().addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F),
-            PartPose.offsetAndRotation(-1.0F, 5.0F, 0.0F, -0.18F, 0.0F, -0.14F)
-        );
-        rightForearm.addOrReplaceChild(
-            "right_hand",
-            CubeListBuilder.create().texOffs(84, 18).mirror().addBox(-2.0F, 0.0F, -2.5F, 4.0F, 2.0F, 4.0F),
-            PartPose.offset(0.0F, 5.0F, -0.3F)
-        );
-        final PartDefinition leftLeg = root.addOrReplaceChild(
-            "left_leg",
-            CubeListBuilder.create().texOffs(0, 38).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 4.0F, 3.0F),
-            PartPose.offsetAndRotation(1.8F, 19.0F, 0.5F, -0.45F, 0.0F, -0.06F)
-        );
-        final PartDefinition leftShin = leftLeg.addOrReplaceChild(
-            "left_shin",
-            CubeListBuilder.create().texOffs(18, 38).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 3.0F, 2.0F),
-            PartPose.offsetAndRotation(0.0F, 3.0F, 0.5F, 0.6F, 0.0F, 0.0F)
-        );
-        leftShin.addOrReplaceChild(
-            "left_foot",
-            CubeListBuilder.create().texOffs(30, 38).addBox(-1.5F, 0.0F, -3.5F, 3.0F, 2.0F, 5.0F),
-            PartPose.offset(0.0F, 2.5F, -0.5F)
-        );
-        final PartDefinition rightLeg = root.addOrReplaceChild(
-            "right_leg",
-            CubeListBuilder.create().texOffs(0, 38).mirror().addBox(-1.5F, 0.0F, -1.5F, 3.0F, 4.0F, 3.0F),
-            PartPose.offsetAndRotation(-1.8F, 19.0F, 0.5F, -0.45F, 0.0F, 0.06F)
-        );
-        final PartDefinition rightShin = rightLeg.addOrReplaceChild(
-            "right_shin",
-            CubeListBuilder.create().texOffs(18, 38).mirror().addBox(-1.0F, 0.0F, -1.0F, 2.0F, 3.0F, 2.0F),
-            PartPose.offsetAndRotation(0.0F, 3.0F, 0.5F, 0.6F, 0.0F, 0.0F)
-        );
-        rightShin.addOrReplaceChild(
-            "right_foot",
-            CubeListBuilder.create().texOffs(30, 38).mirror().addBox(-1.5F, 0.0F, -3.5F, 3.0F, 2.0F, 5.0F),
-            PartPose.offset(0.0F, 2.5F, -0.5F)
-        );
-        final PartDefinition tailBase = root.addOrReplaceChild(
+        addSide(root, torso, head, "left", 1);
+        addSide(root, torso, head, "right", -1);
+        final PartDefinition base = torso.addOrReplaceChild(
             "tail_base",
-            CubeListBuilder.create().texOffs(50, 38).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 5.0F, 2.0F),
-            PartPose.offsetAndRotation(0.0F, 18.0F, 1.8F, 1.05F, 0.0F, 0.3F)
+            CubeListBuilder.create().texOffs(FUR, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 5.0F, 2.0F),
+            PartPose.offsetAndRotation(0.0F, -0.5F, 1.5F, 1.12F, 0.3F, 0.0F)
         );
-        final PartDefinition tailMid = tailBase.addOrReplaceChild(
+        final PartDefinition mid = base.addOrReplaceChild(
             "tail_mid",
-            CubeListBuilder.create().texOffs(62, 38).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 5.0F, 2.0F),
-            PartPose.offsetAndRotation(0.0F, 4.5F, 0.0F, 0.45F, 0.0F, -0.65F)
+            CubeListBuilder.create().texOffs(FUR, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 5.0F, 2.0F),
+            PartPose.offsetAndRotation(0.0F, 4.5F, 0.0F, 0.88F, 0.0F, -0.3F)
         );
-        tailMid.addOrReplaceChild(
+        mid.addOrReplaceChild(
             "tail_tip",
-            CubeListBuilder.create().texOffs(74, 38).addBox(-1.0F, -4.0F, -1.0F, 2.0F, 4.0F, 2.0F),
-            PartPose.offsetAndRotation(0.0F, 4.5F, 0.0F, 0.0F, 0.0F, -0.65F)
+            CubeListBuilder.create()
+                .texOffs(DARK_FUR, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F)
+                .texOffs(SPARK, 32).addBox(-0.5F, 4.0F, -0.5F, 1.0F, 2.0F, 1.0F),
+            PartPose.offsetAndRotation(0.0F, 4.5F, 0.0F, 1.04F, 0.0F, 0.2F)
         );
         return LayerDefinition.create(mesh, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+    }
+
+    private static void addSide(
+        final PartDefinition root, final PartDefinition torso, final PartDefinition head, final String side, final int sign
+    ) {
+        final boolean mirror = sign < 0;
+        head.addOrReplaceChild(
+            side + "_ear",
+            CubeListBuilder.create().mirror(mirror)
+                .texOffs(DARK_FUR, 0).addBox(-1.0F, -1.5F, -1.0F, 2.0F, 3.0F, 2.0F)
+                .texOffs(CHEST, 0).addBox(-0.9F, -1.0F, -1.25F, 1.8F, 2.0F, 1.0F),
+            PartPose.offsetAndRotation(sign * 3.55F, -0.3F, 0.1F, 0.0F, -sign * 0.24F, 0.0F)
+        );
+        head.addOrReplaceChild(
+            side + "_mask",
+            CubeListBuilder.create()
+                .texOffs(FACE, 0).addBox(-1.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F)
+                .texOffs(EYE, 0).addBox(-0.5F, -0.5F, -0.75F, 1.0F, 1.0F, 1.0F),
+            PartPose.offset(sign * 1.5F, -0.85F, -2.25F)
+        );
+        final PartDefinition wing = torso.addOrReplaceChild(
+            side + "_wing",
+            CubeListBuilder.create().mirror(mirror)
+                .texOffs(WING, 32).addBox(mirror ? -6.0F : 0.0F, -1.0F, -1.0F, 6.0F, 5.0F, 2.0F)
+                .texOffs(SPARK, 32).addBox(mirror ? -5.0F : 1.0F, -1.5F, -0.5F, 4.0F, 1.0F, 1.0F)
+                .texOffs(FEATHERS, 32).addBox(mirror ? -6.0F : 2.0F, 4.0F, -0.5F, 4.0F, 2.0F, 1.0F),
+            PartPose.offsetAndRotation(sign * 1.8F, -5.1F, 2.3F, 0.22F, -sign * 0.58F, -sign * 1.03F)
+        );
+        wing.addOrReplaceChild(
+            side + "_wing_tip",
+            CubeListBuilder.create().mirror(mirror)
+                .texOffs(FEATHERS, 32).addBox(mirror ? -5.0F : 0.0F, -1.0F, -0.5F, 5.0F, 4.0F, 1.0F)
+                .texOffs(TRIM, 32).addBox(mirror ? -5.0F : 3.0F, 3.0F, -0.5F, 2.0F, 4.0F, 1.0F)
+                .texOffs(WING, 32).addBox(mirror ? -3.0F : 1.0F, 3.0F, -0.5F, 2.0F, 6.0F, 1.0F)
+                .texOffs(SPARK, 32).addBox(mirror ? -3.0F : 1.0F, 9.0F, -0.5F, 2.0F, 1.0F, 1.0F),
+            PartPose.offsetAndRotation(sign * 5.6F, 1.3F, 0.0F, 0.0F, -sign * 0.12F, sign * 1.33F)
+        );
+
+        final PartDefinition arm = torso.addOrReplaceChild(
+            side + "_arm",
+            CubeListBuilder.create().texOffs(FUR, 0).mirror(mirror)
+                .addBox(-1.5F, -0.75F, -1.5F, 3.0F, 6.0F, 3.0F),
+            PartPose.offsetAndRotation(sign * 4.0F, -5.5F, 0.0F, -0.24F, 0.0F, sign * -0.16F)
+        );
+        final PartDefinition forearm = arm.addOrReplaceChild(
+            side + "_forearm",
+            CubeListBuilder.create().mirror(mirror)
+                .texOffs(DARK_FUR, 0).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 6.0F, 3.0F)
+                .texOffs(SPARK, 32).addBox(-2.0F, 4.0F, -2.0F, 4.0F, 1.0F, 4.0F),
+            PartPose.offsetAndRotation(0.0F, 4.7F, 0.0F, -0.55F, 0.0F, sign * 0.22F)
+        );
+        forearm.addOrReplaceChild(
+            side + "_hand",
+            CubeListBuilder.create().texOffs(PAW, 0).mirror(mirror)
+                .addBox(-2.0F, 0.0F, -2.5F, 4.0F, 2.0F, 4.0F),
+            PartPose.offsetAndRotation(0.0F, 5.35F, -0.3F, 0.4F, 0.0F, 0.0F)
+        );
+        final PartDefinition leg = root.addOrReplaceChild(
+            side + "_leg",
+            CubeListBuilder.create().texOffs(FUR, 0).mirror(mirror)
+                .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 4.0F, 3.0F),
+            PartPose.offsetAndRotation(sign * 1.8F, 16.8F, 0.5F, -0.45F, 0.0F, sign * -0.08F)
+        );
+        final PartDefinition shin = leg.addOrReplaceChild(
+            side + "_shin",
+            CubeListBuilder.create().texOffs(DARK_FUR, 0).mirror(mirror)
+                .addBox(-1.0F, 0.0F, -1.0F, 2.0F, 3.0F, 2.0F),
+            PartPose.offsetAndRotation(0.0F, 3.0F, 0.0F, 0.6F, 0.0F, sign * 0.08F)
+        );
+        shin.addOrReplaceChild(
+            side + "_foot",
+            CubeListBuilder.create().texOffs(PAW, 0).mirror(mirror)
+                .addBox(-1.5F, 0.0F, -3.5F, 3.0F, 2.0F, 5.0F),
+            PartPose.offsetAndRotation(0.0F, 2.5F, -0.5F, -0.15F, -sign * 0.12F, 0.0F)
+        );
     }
 
     @Override
     public void setupAnim(final State state) {
         super.setupAnim(state);
-        head.yRot = state.yRot * Mth.DEG_TO_RAD;
-        head.xRot += state.xRot * Mth.DEG_TO_RAD;
-        final float pace = state.walkAnimationPos * 0.56F;
-        final float stride = Math.min(state.walkAnimationSpeed, 1.0F);
-        final float rightSwing = Mth.cos(pace) * stride;
-        final float leftSwing = Mth.cos(pace + Mth.PI) * stride;
-        leftArm.xRot += leftSwing * 0.82F;
-        rightArm.xRot += rightSwing * 0.82F;
-        leftForearm.xRot -= leftSwing * 0.28F;
-        rightForearm.xRot -= rightSwing * 0.28F;
-        leftLeg.xRot += rightSwing * 0.48F;
-        rightLeg.xRot += leftSwing * 0.48F;
-        tailBase.zRot += Mth.sin(state.ageInTicks * 0.09F) * 0.18F;
-        tailMid.zRot += Mth.sin(state.ageInTicks * 0.09F + 0.8F) * 0.25F;
-        tailTip.zRot += Mth.sin(state.ageInTicks * 0.09F + 1.4F) * 0.32F;
-        final float wingBeat = Mth.sin(state.ageInTicks * 0.52F) * 0.24F;
-        if (state.airborne) {
-            leftWing.zRot -= 0.38F + wingBeat;
-            rightWing.zRot += 0.38F + wingBeat;
-            leftWingTip.zRot -= 0.2F + wingBeat * 0.6F;
-            rightWingTip.zRot += 0.2F + wingBeat * 0.6F;
-        }
+        final float time = state.ageInTicks;
+        final float pace = state.walkAnimationPos * 0.61F;
+        final float stride = Math.min(state.walkAnimationSpeed, 1.0F) * (1.0F - state.flight);
+        final float swing = Mth.cos(pace) * stride;
+        final float lift = Mth.sin(pace) * stride;
+        final float gust = state.gust;
+        final float grip = state.grip;
         final float charge = Mth.clamp(state.charge / (float) StormSimianRules.MAX_CHARGE, 0.0F, 1.0F);
-        stormCrown.y -= charge * 0.5F;
-        stormBand.yRot += Mth.sin(state.ageInTicks * 0.08F) * charge * 0.08F;
-        if (state.hasGrip) {
-            leftHand.yRot = -0.28F;
-            rightHand.yRot = 0.28F;
-            leftForearm.xRot -= 0.32F;
-            rightForearm.xRot -= 0.32F;
-        }
-        if (state.airborne) {
-            leftLeg.xRot -= 0.24F;
-            rightLeg.xRot -= 0.24F;
-            leftShin.xRot += 0.36F;
-            rightShin.xRot += 0.36F;
-        }
-        if (state.chargedGustReady) {
-            leftWing.zRot = -1.18F;
-            rightWing.zRot = 1.18F;
-            leftWingTip.zRot = -0.62F;
-            rightWingTip.zRot = 0.62F;
-            leftArm.xRot = -1.18F;
-            leftArm.yRot = -0.55F;
-            rightArm.xRot = -1.18F;
-            rightArm.yRot = 0.55F;
-            leftForearm.xRot = -0.78F;
-            rightForearm.xRot = -0.78F;
-            torso.xRot += 0.2F;
-            head.xRot -= 0.2F;
-        }
+
+        torso.xRot += 0.16F * gust + 0.025F * Mth.sin(time * 0.12F);
+        torso.y -= 0.5F * Math.abs(swing);
+        head.yRot += Mth.clamp(state.yRot * Mth.DEG_TO_RAD, -1.15F, 1.15F);
+        head.xRot = Mth.clamp(state.xRot * Mth.DEG_TO_RAD, -0.5F, 0.55F) - torso.xRot;
+        stormCrown.yScale += charge * (0.3F + 0.1F * Mth.sin(time * 0.55F));
+
+        leftArm.xRot = Mth.lerp(gust, leftArm.xRot - swing * 0.7F, -1.6F);
+        rightArm.xRot = Mth.lerp(gust, rightArm.xRot + swing * 0.7F, -1.6F);
+        leftArm.yRot = -0.45F * gust;
+        rightArm.yRot = 0.45F * gust;
+        leftForearm.xRot += 0.2F * lift - 0.36F * grip - 0.32F * gust;
+        rightForearm.xRot -= 0.2F * lift + 0.36F * grip + 0.32F * gust;
+        leftHand.yRot -= 0.32F * grip;
+        rightHand.yRot += 0.32F * grip;
+        step(leftLeg, leftShin, leftFoot, swing, Math.max(0.0F, lift), state.flight);
+        step(rightLeg, rightShin, rightFoot, -swing, Math.max(0.0F, -lift), state.flight);
+
+        tailBase.yRot += Mth.sin(time * 0.1F) * 0.3F;
+        tailMid.zRot += Mth.sin(time * 0.1F - 0.8F) * 0.27F;
+        tailTip.zRot += Mth.sin(time * 0.1F - 1.6F) * 0.34F;
+        final float open = Math.max(state.flight, gust);
+        final float beat = 0.07F + 0.42F * state.flight + 0.08F * charge;
+        leftWing.yRot += open * 0.50F;
+        rightWing.yRot = -leftWing.yRot;
+        leftWing.zRot += open * 0.42F - beat * Mth.sin(time * 0.54F);
+        rightWing.zRot = -leftWing.zRot;
+        leftWingTip.zRot -= open * 1.48F + beat * 0.62F * Mth.sin(time * 0.54F - 0.87F);
+        rightWingTip.zRot = -leftWingTip.zRot;
+    }
+
+    private static void step(
+        final ModelPart thigh, final ModelPart shin, final ModelPart foot,
+        final float swing, final float lift, final float flight
+    ) {
+        thigh.xRot += swing * 0.52F - 0.38F * flight;
+        shin.xRot += 0.48F * lift + 0.42F * flight - swing * 0.22F;
+        final float ankle = thigh.xRot + shin.xRot;
+        foot.xRot = -ankle + 0.23F * lift + 0.27F * flight;
+        // Resolve the two bone lengths and ankle offset vertically to keep the sole level on contact.
+        final float reach = 3.0F * Mth.cos(thigh.xRot) + 2.5F * Mth.cos(ankle) + 0.5F * Mth.sin(ankle);
+        thigh.y = Mth.lerp(flight, 22.0F - reach - 1.75F * lift, thigh.y);
     }
 
     public static void extractRenderState(
@@ -281,7 +266,10 @@ public final class StormSimianModel extends EntityModel<StormSimianModel.State> 
         state.charge = entity.presentationCharge();
         state.chargedGustReady = StormSimianRules.chargedGustReady(state.charge);
         state.hasGrip = entity.presentationHasGrip();
-        state.airborne = !entity.onGround();
+        state.airborne = PoseBlend.airborne(entity);
+        state.flight = FLIGHT.sample(entity, partialTicks, state.airborne);
+        state.grip = GRIP.sample(entity, partialTicks, state.hasGrip);
+        state.gust = GUST.sample(entity, partialTicks, state.chargedGustReady);
     }
 
     public static final class State extends LivingEntityRenderState {
@@ -289,5 +277,8 @@ public final class StormSimianModel extends EntityModel<StormSimianModel.State> 
         public boolean chargedGustReady;
         public boolean hasGrip;
         public boolean airborne;
+        public float flight;
+        public float grip;
+        public float gust;
     }
 }

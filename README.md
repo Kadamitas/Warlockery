@@ -42,7 +42,9 @@ Report bugs through the [issue tracker](https://github.com/Kadamitas/Warlockery/
 
 - `src/main/java` contains the Fabric runtime and client implementation.
 - `src/main/resources` contains assets, recipes, tags, loot, world generation, manuals, and other data-driven content.
-- `src/test/java` contains unit, integration, and resource-contract tests.
+- `src/test/java` contains JUnit rules, codec and resource checks.
+- `src/serverGameTest` contains scenarios that run on a dedicated Minecraft server.
+- `src/assetTools` contains the creature texture generator and preview tools.
 - `docs` contains player and compatibility documentation.
 - `tools` contains reproducible content and original-asset generators.
 - `gradle` and the wrapper scripts provide the pinned build entry point.

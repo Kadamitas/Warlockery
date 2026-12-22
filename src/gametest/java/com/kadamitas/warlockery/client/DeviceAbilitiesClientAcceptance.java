@@ -6,8 +6,8 @@ import com.kadamitas.warlockery.block.entity.DollShelfBlockEntity;
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
 import com.kadamitas.warlockery.crafting.MachineProfiles;
 import com.kadamitas.warlockery.item.DollItem;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
@@ -63,7 +63,7 @@ public final class DeviceAbilitiesClientAcceptance implements FabricClientGameTe
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("device-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

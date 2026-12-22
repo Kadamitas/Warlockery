@@ -2,5 +2,7 @@
   "ingredient": "warlockery:brew_reflect_arrows",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "reflect_arrows"
+  "source_brew": "reflect_arrows",
+  "inverse_brew": "attract_arrows",
+  "altar_power": 250
 }

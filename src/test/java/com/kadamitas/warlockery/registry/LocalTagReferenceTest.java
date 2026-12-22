@@ -49,7 +49,10 @@ final class LocalTagReferenceTest {
 
     @Test
     void everyLocalEntityTagEntryReferencesARegisteredEntityType() {
-        assertLocalReferences("entity_type", ModEntities.ALL.keySet());
+        final var ids = Stream.concat(ModEntities.ALL.values().stream(), ModEntities.NON_LIVING.stream())
+            .map(entry -> entry.id().getPath())
+            .toList();
+        assertLocalReferences("entity_type", ids);
     }
 
     @Test

@@ -43,7 +43,7 @@ public final class SpiritBoundaryClientAcceptance implements FabricClientGameTes
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("spirit-boundary").resolve(UUID.randomUUID().toString());
         report.put("passed", false);
         report.put("scope", "Real integrated dimensions; native chat generic transfer and creative entry, actual portal contact and Icy Needle use. Ground, inventory, operator permission and already-earned manifestation permission are prerequisites. This does not certify multiplayer permission acquisition or canceled-transfer handling.");

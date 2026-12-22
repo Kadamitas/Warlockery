@@ -4,7 +4,7 @@ import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.client.model.ImpModel;
 import com.kadamitas.warlockery.entity.ArcaneCreature.CreatureKind;
 import com.kadamitas.warlockery.entity.CreatureVisualProfile;
-import com.kadamitas.warlockery.entity.ImpEntity;
+import com.kadamitas.warlockery.entity.infernal.ImpEntity;
 import com.kadamitas.warlockery.registry.ModEntities;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
@@ -47,7 +47,7 @@ public final class ImpTextureClientAcceptance implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence=Path.of(System.getProperty("warlockery.clientEvidence",".codex-local/client-acceptance"))
+        evidence=ClientEvidence.root()
             .resolve("imp-texture").resolve(UUID.randomUUID().toString());
         report.put("capture_completed",false);
         report.put("visual_review_status","PENDING_IMAGE_REVIEW");
@@ -126,7 +126,7 @@ public final class ImpTextureClientAcceptance implements FabricClientGameTest {
             report.put("entity",Map.of("id","warlockery:imp","uuid",imp.getStringUUID(),"class",imp.getClass().getName(),
                 "width",imp.getBbWidth(),"height",imp.getBbHeight(),"profile_width",profile.width(),"profile_height",profile.height(),
                 "profile_archetype",profile.archetype().name(),"no_ai",imp.isNoAi(),"native_no_gravity",imp.isNoGravity()));
-            report.put("sources",Map.of("entity","com.kadamitas.warlockery.entity.ImpEntity",
+            report.put("sources",Map.of("entity","com.kadamitas.warlockery.entity.infernal.ImpEntity",
                 "profile","com.kadamitas.warlockery.entity.CreatureVisualProfile.forKind(IMP)",
                 "renderer_registration","com.kadamitas.warlockery.client.DedicatedCreatureRenderers",
                 "model","com.kadamitas.warlockery.client.model.ImpModel"));

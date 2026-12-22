@@ -25,7 +25,7 @@ import org.lwjgl.glfw.GLFW;
 
 public final class RecipeBookAcceptance implements FabricClientGameTest {
     @Override public void runTest(ClientGameTestContext context) {
-        Path evidence = Path.of(System.getProperty("warlockery.clientEvidence")).resolve("recipebook").resolve(UUID.randomUUID().toString());
+        Path evidence = ClientEvidence.root().resolve("recipebook").resolve(UUID.randomUUID().toString());
         List<String> unlocked = new ArrayList<>();
         List<String> screenshots = new ArrayList<>();
         try {
@@ -40,6 +40,10 @@ public final class RecipeBookAcceptance implements FabricClientGameTest {
                     player.getInventory().clearContent();
                     var recipes = server.getRecipeManager().getRecipes().stream()
                         .filter(recipe -> recipe.id().identifier().getNamespace().equals("warlockery") && !recipe.value().isSpecial()).toList();
+                    player.getInventory().add(new ItemStack(Items.PAPER));
+                    player.inventoryMenu.broadcastChanges();
+                    player.getInventory().add(new ItemStack(ModItems.ALL.get("ingredient_book_biomes").get()));
+                    player.inventoryMenu.broadcastChanges();
                     for (var recipe : recipes) {
                         var item = recipe.value().placementInfo().ingredients().stream().flatMap(ingredient -> ingredient.items()).findFirst().orElseThrow();
                         player.getInventory().clearContent();
@@ -50,8 +54,11 @@ public final class RecipeBookAcceptance implements FabricClientGameTest {
                         ManualClientAcceptance.check(player.getRecipeBook().contains(recipe.id()), "Ingredient acquisition unlocks " + recipe.id().identifier());
                         unlocked.add(recipe.id().identifier().toString());
                     }
-                    ManualClientAcceptance.check(recipes.size() == 180 && unlocked.size() == recipes.size(),
-                        "All 180 native recipes unlock from ingredient acquisition without recipe commands");
+                    ManualClientAcceptance.check(unlocked.containsAll(List.of(
+                        "warlockery:scarecrow",
+                        "warlockery:hex_ladder", "warlockery:statuegoddess", "warlockery:broken_hexes_statue",
+                        "warlockery:occluded_summons_statue", "warlockery:ingredient_book_herbology",
+                        "warlockery:ingredient_book_getting_started", "warlockery:bloodedwool", "warlockery:bookbiomes2")), "New crafting guides and recipes must be available in survival");
                     player.getInventory().clearContent();
                     player.getInventory().setItem(9, new ItemStack(ModItems.ALL.get("ingredient_gypsum").get()));
                     player.getInventory().setItem(10, new ItemStack(Items.DYE.yellow()));

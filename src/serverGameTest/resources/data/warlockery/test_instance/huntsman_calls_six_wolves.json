@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:huntsman_calls_six_wolves",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "huntsman_calls_six_wolves",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

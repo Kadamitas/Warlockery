@@ -2,7 +2,7 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.item.DollItem;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,7 +53,7 @@ public final class BrazierAndDeathProtectionAcceptance implements FabricClientGa
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("brazier-and-death-protection").resolve(UUID.randomUUID().toString());
         final Map<String, Object> brazier = new LinkedHashMap<>();
         final Map<String, Object> death = new LinkedHashMap<>();

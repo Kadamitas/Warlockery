@@ -25,7 +25,7 @@ The compatibility catalog is stored in `src/main/resources/data/warlockery/compa
 | Fixed throwable brews | `c:potions/bottle` through `warlockery:throwable_brews` |
 | Magical fluid buckets | `c:buckets`; Spirit, Hollow Tears, Colored Brew Water, and Erosion Brew remain in their honest private fluid tags |
 | Navigation and storage tools | `minecraft:compasses` for both compasses and `minecraft:bundles` for the Brew Satchel |
-| Guide books | `warlockery:guide_books` for the eleven complete manuals and `minecraft:bookshelf_books` for chiseled bookshelf storage |
+| Guide books | `warlockery:guide_books` for the fifteen complete manuals and `minecraft:bookshelf_books` for chiseled bookshelf storage |
 | Bolts and crossbows | `warlockery:crossbow_bolts` (crossbow-only ammunition) and Minecraft's vanilla crossbow |
 | Building forms | Common fence, wooden fence, fence gate, glass block, and furnace-workstation tags where the live block behavior matches |
 | Oven upgrades | `warlockery:machine_upgrades/fume_funnels`, its filtered tier, and `warlockery:alchemical_fumes` for compatible blocks and fume outputs |
@@ -43,6 +43,8 @@ The `ritual` and `warlockery_machine` reload listeners accept valid definitions 
 ## Manual collection compatibility
 
 Every complete manual remains a normal registered item whose use action opens the shared searchable library. Book-collection mods that store an item and later invoke that real item, including Akashic Tome and Eccentric Tome style systems, therefore retain the Warlockery screen without a hard dependency or special API adapter.
+
+The three field guides are *Beyond the Overworld* (`warlockery:ingredient_book_worlds`), *Villages and Caravans* (`warlockery:ingredient_book_villages`) and *Creatures and Companions* (`warlockery:ingredient_book_creatures`). Their crafting recipes unlock when you collect paper or a book. You can also find them in village bookshop chests.
 
 Complete manuals are published in `warlockery:guide_books` and `minecraft:bookshelf_books`. The torn page stays in the broader `warlockery:manuals` tag but is intentionally excluded from the complete guide list. Fabric's conventional tags have no canonical `c:books` contract, so Warlockery does not invent one.
 

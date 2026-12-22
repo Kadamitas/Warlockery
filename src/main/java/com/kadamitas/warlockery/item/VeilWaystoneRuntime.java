@@ -1,9 +1,9 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.block.ConnectedGlyphBlock;
 import com.kadamitas.warlockery.block.StatueBlock;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphBlock;
 import com.kadamitas.warlockery.crafting.AltarPowerNetwork;
+import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;

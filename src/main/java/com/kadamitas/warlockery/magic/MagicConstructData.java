@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -16,7 +17,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 public final class MagicConstructData extends SavedData {
     private static final Codec<MagicConstructData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-        Construct.CODEC.listOf().optionalFieldOf("constructs", List.of()).forGetter(data -> data.constructs)
+        Construct.CODEC.listOf().optionalFieldOf("constructs", List.of()).forGetter(data -> data.constructs),
+        EarthWave.Column.CODEC.listOf().optionalFieldOf("columns", List.of()).forGetter(data -> data.columns)
     ).apply(instance, MagicConstructData::new));
     public static final SavedDataType<MagicConstructData> TYPE = new SavedDataType<>(
         Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "magic_constructs"),
@@ -26,12 +28,15 @@ public final class MagicConstructData extends SavedData {
     );
 
     private final List<Construct> constructs;
+    private final List<EarthWave> waves = new ArrayList<>();
+    private final List<EarthWave.Column> columns = new ArrayList<>();
 
     public MagicConstructData() {
         constructs = new ArrayList<>();
     }
 
-    private MagicConstructData(final List<Construct> constructs) {
+    private MagicConstructData(final List<Construct> constructs, final List<EarthWave.Column> displaced) {
+        columns.addAll(displaced);
         this.constructs = new ArrayList<>(constructs);
     }
 
@@ -39,42 +44,45 @@ public final class MagicConstructData extends SavedData {
         return level.getDataStorage().computeIfAbsent(TYPE);
     }
 
-    public int place(
-        final ServerLevel level,
-        final List<BlockPos> positions,
-        final long expiration
-    ) {
-        final List<Cell> cells = positions.stream()
-            .distinct()
-            .filter(level::isLoaded)
-            .filter(pos -> level.getBlockEntity(pos) == null)
-            .filter(pos -> level.getBlockState(pos).canBeReplaced())
-            .limit(64)
-            .map(pos -> new Cell(pos.asLong(), level.getBlockState(pos)))
-            .toList();
-        cells.forEach(cell -> level.setBlockAndUpdate(
-            BlockPos.of(cell.position()),
-            Blocks.BARRIER.defaultBlockState()
-        ));
-        if (!cells.isEmpty()) {
-            constructs.add(new Construct(cells, expiration));
-            setDirty();
+    static List<BlockPos> wall(final BlockPos origin, final Direction facing) {
+        final Direction side = (facing.getAxis().isHorizontal() ? facing : Direction.NORTH).getClockWise();
+        final List<BlockPos> cells = new ArrayList<>(9);
+        for (int width = -1; width <= 1; width++) {
+            final BlockPos column = origin.relative(side, width);
+            for (int height = 0; height < 3; height++) cells.add(column.above(height));
         }
-        return cells.size();
+        return cells;
     }
 
+    void startWave(final net.minecraft.server.level.ServerPlayer caster, final int seconds) {
+        waves.add(new EarthWave(caster, seconds));
+    }
+
+    /** Migrate the old vanilla barriers lazily. Never forget cells in an unloaded chunk. */
     public void tick(final ServerLevel level) {
-        final List<Construct> expired = constructs.stream()
-            .filter(construct -> level.getGameTime() >= construct.expiration())
-            .toList();
-        expired.forEach(construct -> construct.cells().forEach(cell -> {
-            final BlockPos position = BlockPos.of(cell.position());
-            if (level.isLoaded(position) && level.getBlockState(position).is(Blocks.BARRIER)) {
-                level.setBlockAndUpdate(position, cell.previous());
+        if (EarthWave.Column.settle(level, columns)) setDirty();
+        if (!waves.isEmpty()) {
+            final int previous = columns.size();
+            waves.removeIf(wave -> wave.advance(level, columns));
+            if (columns.size() != previous) setDirty();
+        }
+        if (constructs.isEmpty()) return;
+        final var cursor = constructs.listIterator();
+        while (cursor.hasNext()) {
+            final Construct construct = cursor.next();
+            if (level.getGameTime() < construct.expiration()) continue;
+            final List<Cell> pending = new ArrayList<>();
+            for (final Cell cell : construct.cells()) {
+                final BlockPos pos = BlockPos.of(cell.position());
+                if (!level.isLoaded(pos)) {
+                    pending.add(cell);
+                } else if (level.getBlockState(pos).is(Blocks.BARRIER)) {
+                    level.setBlockAndUpdate(pos, cell.previous());
+                }
             }
-        }));
-        if (!expired.isEmpty()) {
-            constructs.removeAll(expired);
+            if (pending.size() == construct.cells().size()) continue;
+            if (pending.isEmpty()) cursor.remove();
+            else cursor.set(new Construct(pending, construct.expiration()));
             setDirty();
         }
     }

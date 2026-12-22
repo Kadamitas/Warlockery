@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "warlockery:item/playercompass6"
+    "layer0": "warlockery:item/player_compass_06"
   }
 }

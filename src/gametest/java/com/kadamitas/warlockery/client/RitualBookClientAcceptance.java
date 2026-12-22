@@ -19,7 +19,7 @@ import org.lwjgl.glfw.GLFW;
 public final class RitualBookClientAcceptance implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
-        final Path evidence = Path.of(System.getProperty("warlockery.clientEvidence"))
+        final Path evidence = ClientEvidence.root()
             .resolve("ritual-book").resolve(UUID.randomUUID().toString());
         final var screenshots = new ArrayList<String>();
         final BlockPos heart = new BlockPos(0, 100, 0);

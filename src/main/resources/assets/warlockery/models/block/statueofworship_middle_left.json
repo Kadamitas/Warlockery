@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#stone",
+    "stone": "minecraft:block/polished_andesite",
+    "base": "minecraft:block/stone",
+    "trim": "minecraft:block/smooth_stone",
+    "recess": "minecraft:block/cyan_terracotta",
+    "robe": "minecraft:block/stone",
+    "veil": "minecraft:block/tuff_bricks",
+    "eye": "minecraft:block/gray_concrete",
+    "pick": "minecraft:block/polished_tuff",
+    "breast": "minecraft:block/smooth_stone"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        213,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    }
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {"name":"cloak folds L","from":[13.185,-6.07,14.285],"to":[15.355,11.17,15.795],"faces":{"north":{"uv":[7,1,9,14],"texture":"#robe"},"east":{"uv":[7,1,9,14],"texture":"#robe"},"south":{"uv":[7,1,9,14],"texture":"#robe"},"west":{"uv":[7,1,9,14],"texture":"#robe"},"up":{"uv":[7,7,9,9],"texture":"#robe"},"down":{"uv":[7,7,9,9],"texture":"#robe"}},"rotation":{"origin":[14.27,2.55,15.04],"axis":"z","angle":-8}},
+    {"name":"cloak border L","from":[11.125,-6.56,13.15],"to":[12.655,11.74,14.95],"faces":{"north":{"uv":[7,1,9,14],"texture":"#stone"},"east":{"uv":[7,1,9,14],"texture":"#stone"},"south":{"uv":[7,1,9,14],"texture":"#stone"},"west":{"uv":[7,1,9,14],"texture":"#stone"},"up":{"uv":[7,7,9,9],"texture":"#stone"},"down":{"uv":[7,7,9,9],"texture":"#stone"}},"rotation":{"origin":[11.89,2.59,14.05],"axis":"z","angle":-5}},
+    {"name":"round flank L","from":[11.34,-1.72,2.575],"to":[14.66,7.62,13.065],"faces":{"north":{"uv":[6,2,10,13],"texture":"#stone"},"east":{"uv":[2,2,14,13],"texture":"#stone"},"south":{"uv":[6,2,10,13],"texture":"#stone"},"west":{"uv":[2,2,14,13],"texture":"#stone"},"up":{"uv":[6,2,10,14],"texture":"#stone"},"down":{"uv":[6,2,10,14],"texture":"#stone"}},"rotation":{"origin":[13,2.95,7.82],"axis":"z","angle":-6}},
+    {"name":"tool case L","from":[12.65,0.39,-0.81],"to":[16.09,1.51,2.35],"faces":{"north":{"uv":[6,7,10,8],"texture":"#base"},"east":{"uv":[6,7,10,8],"texture":"#base"},"south":{"uv":[6,7,10,8],"texture":"#base"},"west":{"uv":[6,7,10,8],"texture":"#base"},"up":{"uv":[6,6,10,10],"texture":"#base"},"down":{"uv":[6,6,10,10],"texture":"#base"}}},
+    {"name":"sleeve L","from":[9.12,2.4,4.875],"to":[14.2,11.52,12.125],"faces":{"north":{"uv":[5,3,11,13],"texture":"#stone"},"east":{"uv":[4,3,12,13],"texture":"#stone"},"south":{"uv":[5,3,11,13],"texture":"#stone"},"west":{"uv":[4,3,12,13],"texture":"#stone"},"up":{"uv":[5,4,11,12],"texture":"#stone"},"down":{"uv":[5,4,11,12],"texture":"#stone"}},"rotation":{"origin":[11.66,6.96,8.5],"axis":"z","angle":-18}},
+    {"name":"pauldron L","from":[9.215,8.85,4.305],"to":[15.525,12.68,12.575],"faces":{"north":{"uv":[4,6,11,10],"texture":"#base"},"east":{"uv":[3,6,13,10],"texture":"#base"},"south":{"uv":[4,6,11,10],"texture":"#base"},"west":{"uv":[3,6,13,10],"texture":"#base"},"up":{"uv":[4,3,11,13],"texture":"#base"},"down":{"uv":[4,3,11,13],"texture":"#base"}},"rotation":{"origin":[12.37,10.765,8.44],"axis":"z","angle":-12}},
+    {"name":"carved edge L","from":[8.7,8.78,4.135],"to":[15.46,9.61,12.765],"faces":{"north":{"uv":[4,7,12,8],"texture":"#trim"},"east":{"uv":[3,7,13,8],"texture":"#trim"},"south":{"uv":[4,7,12,8],"texture":"#trim"},"west":{"uv":[3,7,13,8],"texture":"#trim"},"up":{"uv":[4,3,12,13],"texture":"#trim"},"down":{"uv":[4,3,12,13],"texture":"#trim"}},"rotation":{"origin":[12.08,9.195,8.45],"axis":"z","angle":-12}},
+    {"name":"cap L","from":[9.98,12.05,4.845],"to":[15.4,13.64,12.035],"faces":{"north":{"uv":[5,7,11,9],"texture":"#stone"},"east":{"uv":[4,7,12,9],"texture":"#stone"},"south":{"uv":[5,7,11,9],"texture":"#stone"},"west":{"uv":[4,7,12,9],"texture":"#stone"},"up":{"uv":[5,4,11,12],"texture":"#stone"},"down":{"uv":[5,4,11,12],"texture":"#stone"}},"rotation":{"origin":[12.69,12.845,8.44],"axis":"z","angle":-12}},
+    {"name":"pick flipper","from":[7.46,3.1,0.74],"to":[11.9,7.92,7.46],"faces":{"north":{"uv":[5,5,10,11],"texture":"#robe"},"east":{"uv":[4,5,12,11],"texture":"#robe"},"south":{"uv":[5,5,10,11],"texture":"#robe"},"west":{"uv":[4,5,12,11],"texture":"#robe"},"up":{"uv":[5,4,10,12],"texture":"#robe"},"down":{"uv":[5,4,10,12],"texture":"#robe"}},"rotation":{"origin":[9.68,5.51,4.1],"axis":"x","angle":-13}},
+    {"name":"armlet","from":[7.23,3.52,1.915],"to":[12.19,8.64,3.125],"faces":{"north":{"uv":[5,5,11,11],"texture":"#trim"},"east":{"uv":[7,5,8,11],"texture":"#trim"},"south":{"uv":[5,5,11,11],"texture":"#trim"},"west":{"uv":[7,5,8,11],"texture":"#trim"},"up":{"uv":[5,7,11,8],"texture":"#trim"},"down":{"uv":[5,7,11,8],"texture":"#trim"}},"rotation":{"origin":[9.71,6.08,2.52],"axis":"x","angle":-13}},
+    {"name":"grip","from":[7.455,4.01,-0.63],"to":[11.865,8.5,2.69],"faces":{"north":{"uv":[5,5,10,10],"texture":"#stone"},"east":{"uv":[6,5,10,10],"texture":"#stone"},"south":{"uv":[5,5,10,10],"texture":"#stone"},"west":{"uv":[6,5,10,10],"texture":"#stone"},"up":{"uv":[5,6,10,10],"texture":"#stone"},"down":{"uv":[5,6,10,10],"texture":"#stone"}}},
+    {"name":"shaft","from":[8.67,-7.48,-0.065],"to":[10.59,21.38,1.845],"faces":{"north":{"uv":[7,1,9,14],"texture":"#pick"},"east":{"uv":[7,1,9,14],"texture":"#pick"},"south":{"uv":[7,1,9,14],"texture":"#pick"},"west":{"uv":[7,1,9,14],"texture":"#pick"},"up":{"uv":[7,7,9,9],"texture":"#pick"},"down":{"uv":[7,7,9,9],"texture":"#pick"}}}
+  ]
+}

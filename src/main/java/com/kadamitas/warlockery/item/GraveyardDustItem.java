@@ -1,6 +1,6 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;

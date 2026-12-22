@@ -1,11 +1,12 @@
 package com.kadamitas.warlockery.block;
 
-import com.kadamitas.warlockery.block.AltarChaliceRules.Diagnostic;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -54,6 +55,16 @@ public final class AltarChaliceBlock extends Block {
     }
 
     @Override
+    public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
+        if (!state.getValue(FILLED) || random.nextInt(4) != 0) return;
+        level.addParticle(
+            new DustColorTransitionOptions(0xFFB359, 0xC61646, 0.46F),
+            pos.getX() + 0.38 + random.nextDouble() * 0.24, pos.getY() + 0.74,
+            pos.getZ() + 0.38 + random.nextDouble() * 0.24, 0, 0.016, 0
+        );
+    }
+
+    @Override
     protected InteractionResult useItemOn(
         final ItemStack itemStack,
         final BlockState state,
@@ -64,24 +75,25 @@ public final class AltarChaliceBlock extends Block {
         final BlockHitResult hitResult
     ) {
         final boolean filler = itemStack.is(WarlockeryTags.Items.CHALICE_FILLERS);
-        final Diagnostic diagnostic = AltarChaliceRules.diagnostic(state.getValue(FILLED), filler, false);
+        final boolean filled = state.getValue(FILLED);
         if (level.isClientSide()) {
-            return filler || state.getValue(FILLED) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+            return filler || filled ? InteractionResult.SUCCESS : InteractionResult.FAIL;
         }
-        if (diagnostic == Diagnostic.WRONG_FILLER) {
-            show(player, diagnostic);
-            return InteractionResult.FAIL;
-        }
-        if (diagnostic == Diagnostic.FILLED) {
-            show(player, diagnostic);
+        if (filled) {
+            showContents(player, true);
             return InteractionResult.SUCCESS;
+        }
+        if (!filler) {
+            player.sendOverlayMessage(Component.translatable("message.warlockery.chalice.wrong_filler")
+                .withStyle(ChatFormatting.RED));
+            return InteractionResult.FAIL;
         }
         level.setBlockAndUpdate(pos, state.setValue(FILLED, true));
         if (!player.hasInfiniteMaterials()) {
             itemStack.shrink(1);
         }
         level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F, 0.9F);
-        show(player, Diagnostic.FILLED);
+        showContents(player, true);
         return InteractionResult.SUCCESS;
     }
 
@@ -94,23 +106,14 @@ public final class AltarChaliceBlock extends Block {
         final BlockHitResult hitResult
     ) {
         if (!level.isClientSide()) {
-            show(player, AltarChaliceRules.diagnostic(state.getValue(FILLED), false, true));
+            showContents(player, state.getValue(FILLED));
         }
         return InteractionResult.SUCCESS;
     }
 
-    private static void show(final Player player, final Diagnostic diagnostic) {
-        final String key = switch (diagnostic) {
-            case EMPTY -> "message.warlockery.chalice.empty";
-            case WRONG_FILLER -> "message.warlockery.chalice.wrong_filler";
-            case CAN_FILL -> "message.warlockery.chalice.can_fill";
-            case FILLED -> "message.warlockery.chalice.filled";
-        };
-        final ChatFormatting color = switch (diagnostic) {
-            case EMPTY -> ChatFormatting.YELLOW;
-            case WRONG_FILLER -> ChatFormatting.RED;
-            case CAN_FILL, FILLED -> ChatFormatting.GREEN;
-        };
-        player.sendOverlayMessage(Component.translatable(key).withStyle(color));
+    private static void showContents(final Player player, final boolean filled) {
+        final String key = filled ? "message.warlockery.chalice.filled" : "message.warlockery.chalice.empty";
+        player.sendOverlayMessage(Component.translatable(key)
+            .withStyle(filled ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
     }
 }

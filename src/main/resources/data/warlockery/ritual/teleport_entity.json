@@ -2,25 +2,34 @@
   "title": "ritual.warlockery.teleport_entity.title",
   "description": "ritual.warlockery.teleport_entity.description",
   "action": "teleport_entity",
-  "power": 1800,
-  "radius": 6,
+  "power": 3000,
+  "radius": 3,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 120,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyph_veil": 12
+    "circleglyph_veil": 28
   },
   "requirements": {
     "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_waystone",
+        "count": 1,
+        "consume": true
+      },
       {
         "ingredient": "warlockery:sympathetic_vial",
         "count": 1,
         "consume": false
       },
       {
-        "ingredient": "#c:ender_pearls",
-        "count": 2,
+        "ingredient": "warlockery:ingredient_ender_dew",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:iron_axe",
+        "count": 1,
         "consume": true
       }
     ],

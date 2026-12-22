@@ -2,13 +2,74 @@ package com.kadamitas.warlockery.client;
 
 import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.client.model.*;
-import com.kadamitas.warlockery.entity.*;
+import com.kadamitas.warlockery.client.model.AbyssalRegentModel;
+import com.kadamitas.warlockery.client.model.BansheeModel;
+import com.kadamitas.warlockery.client.model.BloodThrallModel;
+import com.kadamitas.warlockery.client.model.BrambleColossusModel;
+import com.kadamitas.warlockery.client.model.CircleMageModel;
+import com.kadamitas.warlockery.client.model.CorpseModel;
+import com.kadamitas.warlockery.client.model.DeathModel;
+import com.kadamitas.warlockery.client.model.DemonModel;
+import com.kadamitas.warlockery.client.model.DreamrootModel;
+import com.kadamitas.warlockery.client.model.EchoShadeModel;
+import com.kadamitas.warlockery.client.model.EldritchWatcherModel;
+import com.kadamitas.warlockery.client.model.EmberhornArchfiendModel;
+import com.kadamitas.warlockery.client.model.EntModel;
+import com.kadamitas.warlockery.client.model.FamiliarCatModel;
+import com.kadamitas.warlockery.client.model.FeralLycanModel;
+import com.kadamitas.warlockery.client.model.ForgewardenModel;
+import com.kadamitas.warlockery.client.model.GoblinModel;
+import com.kadamitas.warlockery.client.model.HedgeCroneModel;
+import com.kadamitas.warlockery.client.model.HellhoundModel;
+import com.kadamitas.warlockery.client.model.HexBatModel;
+import com.kadamitas.warlockery.client.model.HobgoblinModel;
+import com.kadamitas.warlockery.client.model.IllusionCreeperModel;
+import com.kadamitas.warlockery.client.model.IllusionSpiderModel;
+import com.kadamitas.warlockery.client.model.ImpModel;
+import com.kadamitas.warlockery.client.model.IronboundSentinelModel;
+import com.kadamitas.warlockery.client.model.LostSoulModel;
+import com.kadamitas.warlockery.client.model.LycanVillagerModel;
+import com.kadamitas.warlockery.client.model.MandrakeModel;
+import com.kadamitas.warlockery.client.model.NaamahModel;
+import com.kadamitas.warlockery.client.model.NightmareModel;
+import com.kadamitas.warlockery.client.model.OwlModel;
+import com.kadamitas.warlockery.client.model.PaleSteedModel;
+import com.kadamitas.warlockery.client.model.ParasyticLouseModel;
+import com.kadamitas.warlockery.client.model.PoltergeistModel;
+import com.kadamitas.warlockery.client.model.SpectralFamiliarModel;
+import com.kadamitas.warlockery.client.model.SpectreModel;
+import com.kadamitas.warlockery.client.model.SpiritModel;
+import com.kadamitas.warlockery.client.model.StonebrokerModel;
+import com.kadamitas.warlockery.client.model.StormSimianModel;
+import com.kadamitas.warlockery.client.model.ThornedPursuerModel;
+import com.kadamitas.warlockery.client.model.ToadModel;
+import com.kadamitas.warlockery.client.model.UmbralSigilModel;
+import com.kadamitas.warlockery.client.model.VampireModel;
+import com.kadamitas.warlockery.client.model.WerewolfHunterModel;
+import com.kadamitas.warlockery.client.model.WerewolfModel;
+import com.kadamitas.warlockery.client.model.WerewolfVillagerClothingModel;
+import com.kadamitas.warlockery.entity.CreatureVisualProfile;
+import com.kadamitas.warlockery.entity.coven.CircleMageEntity;
+import com.kadamitas.warlockery.entity.goblin.AbstractGoblinMerchantEntity;
+import com.kadamitas.warlockery.entity.goblin.GoblinEntity;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinEntity;
+import com.kadamitas.warlockery.entity.lycan.LycanVillagerEntity;
+import com.kadamitas.warlockery.entity.lycan.WerewolfEntity;
+import com.kadamitas.warlockery.entity.plant.DreamrootEntity;
+import com.kadamitas.warlockery.entity.plant.EntEntity;
+import com.kadamitas.warlockery.entity.plant.MandrakeEntity;
+import com.kadamitas.warlockery.entity.spirit.SpiritEntity;
+import com.kadamitas.warlockery.entity.vampire.VampireCourtEntity;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.Arrays;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
@@ -18,15 +79,18 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.client.renderer.entity.EntityRenderers;
 
 /** Explicit species-to-model routing. Geometry and animation remain owned by each model class. */
 public final class DedicatedCreatureRenderers {
+    private static final Identifier CIRCLE_MAGE = texture("circle_mage");
+    private static final Identifier SPIRIT = texture("spirit");
+    private static final Identifier[] ENT_TEXTURES = Arrays.stream(EntEntity.EntVariant.values())
+        .map(variant -> texture(variant == EntEntity.EntVariant.OAK ? "ent" : "ent_" + variant.serializedName()))
+        .toArray(Identifier[]::new);
+
     private DedicatedCreatureRenderers() {
     }
 
@@ -122,7 +186,8 @@ public final class DedicatedCreatureRenderers {
             ignored -> new FeralLycanModel(FeralLycanModel.createBodyLayer().bakeRoot()),
             FeralLycanModel.State::new,
             "feral_lycan",
-            FeralLycanModel::extractRenderState
+            FeralLycanModel::extractRenderState,
+            state -> LycanTextures.FERAL.textureFor(state.wolfVariant)
         ));
         register("forgewarden", context -> armed(
             context,
@@ -154,12 +219,16 @@ public final class DedicatedCreatureRenderers {
             HexBatModel::extractRenderState
         ));
         register("hobgoblin", context -> hobgoblin(context));
-        register("illusion_creeper", context -> standard(
+        register("illusion_creeper", context -> DedicatedCreatureRenderer.create(
             context,
-            ignored -> new IllusionCreeperModel(IllusionCreeperModel.createBodyLayer().bakeRoot()),
+            new IllusionCreeperModel(IllusionCreeperModel.createBodyLayer().bakeRoot()),
             IllusionCreeperModel.State::new,
-            "illusion_creeper",
-            IllusionCreeperModel::extractRenderState
+            shadowRadius("illusion_creeper"),
+            state -> IllusionCreeperModel.SKIN,
+            IllusionCreeperModel::extractRenderState,
+            state -> IllusionCreeperModel.TINT,
+            (state, poseStack) -> { },
+            (state, baseRadius) -> baseRadius
         ));
         register("illusion_spider", context -> standard(
             context,
@@ -168,13 +237,7 @@ public final class DedicatedCreatureRenderers {
             "illusion_spider",
             IllusionSpiderModel::extractRenderState
         ));
-        register("illusion_zombie", context -> standard(
-            context,
-            ignored -> new IllusionZombieModel(IllusionZombieModel.createBodyLayer().bakeRoot()),
-            IllusionZombieModel.State::new,
-            "illusion_zombie",
-            IllusionZombieModel::extractRenderState
-        ));
+        register("illusion_zombie", IllusionZombieRenderer::new);
         register("imp", context -> armed(
             context,
             ignored -> new ImpModel(ImpModel.createBodyLayer().bakeRoot()),
@@ -202,7 +265,11 @@ public final class DedicatedCreatureRenderers {
             ignored -> new MandrakeModel(MandrakeModel.createBodyLayer().bakeRoot()),
             MandrakeModel.State::new,
             "mandrake",
-            (MandrakeEntity entity, MandrakeModel.State state, float partialTicks) -> { }
+            (MandrakeEntity entity, MandrakeModel.State state, float partialTicks) -> {
+                float age = entity.wailAge(partialTicks);
+                state.wail = entity.wail(partialTicks);
+                state.windup = age >= 0 && age < 2 ? 1 - state.wail : entity.windup(partialTicks);
+            }
         ));
         register("naamah", context -> standard(
             context,
@@ -261,7 +328,13 @@ public final class DedicatedCreatureRenderers {
             SpectreModel::extractRenderState
         ));
         register("spirit", TranslucentSpiritRenderer::new);
-        register("stonebroker", StonebrokerRenderer::new);
+        register("stonebroker", context -> standard(
+            context,
+            ignored -> new StonebrokerModel(StonebrokerModel.createBodyLayer().bakeRoot()),
+            StonebrokerModel.State::new,
+            "stonebroker",
+            StonebrokerModel::extractRenderState
+        ));
         register("storm_simian", context -> standard(
             context,
             ignored -> new StormSimianModel(StormSimianModel.createBodyLayer().bakeRoot()),
@@ -308,10 +381,10 @@ public final class DedicatedCreatureRenderers {
         final float displayScale = CreatureDisplayScale.factor("ent", model.root());
         return DedicatedCreatureRenderer.create(
             context,
-            ignored -> model,
+            model,
             EntModel.State::new,
             shadowRadius("ent"),
-            state -> state.variant == EntEntity.EntVariant.OAK ? texture("ent") : texture("ent_" + state.variant.serializedName()),
+            state -> ENT_TEXTURES[state.variant.ordinal()],
             EntModel::extractRenderState,
             state -> state.tint,
             (state, poseStack) -> scale(poseStack, displayScale),
@@ -337,7 +410,7 @@ public final class DedicatedCreatureRenderers {
 
         @Override
         public Identifier getTextureLocation(final CircleMageModel.State state) {
-            return texture("circle_mage");
+            return CIRCLE_MAGE;
         }
 
         @Override
@@ -376,68 +449,6 @@ public final class DedicatedCreatureRenderers {
     }
 
 
-    private static final class StonebrokerRenderer
-        extends MobRenderer<StonebrokerEntity, StonebrokerModel.State, StonebrokerModel> {
-        private final float displayScale;
-
-        private StonebrokerRenderer(final EntityRendererProvider.Context context) {
-            super(
-                context,
-                new StonebrokerModel(StonebrokerModel.createBodyLayer().bakeRoot()),
-                shadowRadius("stonebroker")
-            );
-            displayScale = CreatureDisplayScale.factor("stonebroker", model.root());
-            addLayer(new ItemInHandLayer<>(this));
-        }
-
-        @Override
-        public Identifier getTextureLocation(final StonebrokerModel.State state) {
-            return texture("stonebroker");
-        }
-
-        @Override
-        public StonebrokerModel.State createRenderState() {
-            return new StonebrokerModel.State();
-        }
-
-        @Override
-        public void extractRenderState(
-            final StonebrokerEntity entity,
-            final StonebrokerModel.State state,
-            final float partialTicks
-        ) {
-            super.extractRenderState(entity, state, partialTicks);
-            ArmedEntityRenderState.extractArmedEntityRenderState(entity, state, itemModelResolver, partialTicks);
-            StonebrokerModel.extractRenderState(entity, state, partialTicks);
-            if (state.action == GoblinPatronRules.Action.LEDGER_VOLLEY) {
-                final ItemStack bow = new ItemStack(Items.BOW);
-                final HumanoidArm arm = state.mainArm;
-                if (arm == HumanoidArm.RIGHT) {
-                    itemModelResolver.updateForLiving(
-                        state.rightHandItemState,
-                        bow,
-                        ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                        entity
-                    );
-                    state.rightHandItemStack = bow;
-                } else {
-                    itemModelResolver.updateForLiving(
-                        state.leftHandItemState,
-                        bow,
-                        ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
-                        entity
-                    );
-                    state.leftHandItemStack = bow;
-                }
-            }
-        }
-
-        @Override
-        protected void scale(final StonebrokerModel.State state, final PoseStack poseStack) {
-            DedicatedCreatureRenderers.scale(poseStack, displayScale);
-        }
-    }
-
     private static final class TranslucentSpiritRenderer
         extends MobRenderer<SpiritEntity, SpiritModel.State, SpiritModel> {
         private final float displayScale;
@@ -453,7 +464,7 @@ public final class DedicatedCreatureRenderers {
 
         @Override
         public Identifier getTextureLocation(final SpiritModel.State state) {
-            return texture("spirit");
+            return SPIRIT;
         }
 
         @Override
@@ -496,10 +507,10 @@ public final class DedicatedCreatureRenderers {
         final float displayScale = CreatureDisplayScale.factor("goblin", model.root());
         return DedicatedCreatureRenderer.createWithItemLayer(
             context,
-            ignored -> model,
+            model,
             GoblinModel.State::new,
             shadowRadius("goblin"),
-            state -> texture("goblin"),
+            fixedTexture("goblin"),
             GoblinModel::extractRenderState,
             state -> -1,
             (state, poseStack) -> {
@@ -517,10 +528,10 @@ public final class DedicatedCreatureRenderers {
         final float displayScale = CreatureDisplayScale.factor("hobgoblin", model.root());
         return DedicatedCreatureRenderer.createWithItemLayer(
             context,
-            ignored -> model,
+            model,
             HobgoblinModel.State::new,
             shadowRadius("hobgoblin"),
-            state -> texture("hobgoblin"),
+            fixedTexture("hobgoblin"),
             HobgoblinModel::extractRenderState,
             state -> -1,
             (state, poseStack) -> {
@@ -539,14 +550,10 @@ public final class DedicatedCreatureRenderers {
                 ignored -> new LycanVillagerModel(LycanVillagerModel.createBodyLayer().bakeRoot()),
                 LycanVillagerModel.State::new,
                 "lycan_villager",
-                LycanVillagerModel::extractRenderState
+                LycanVillagerModel::extractRenderState,
+                state -> LycanTextures.VILLAGER.textureFor(state.wolfVariant)
             );
-        renderer.addPresentationLayer(new NativeVillagerClothingLayer<>(
-            renderer,
-            context.getResourceManager(),
-            new LycanVillagerModel(LycanVillagerModel.createClothingLayer().bakeRoot()),
-            new LycanVillagerModel(LycanVillagerModel.createClothingLayerNoHat().bakeRoot())
-        ));
+        renderer.addPresentationLayer(new LycanVillagerModel.NativeBodyLayer(renderer, context.getResourceManager()));
         return renderer;
     }
 
@@ -557,7 +564,7 @@ public final class DedicatedCreatureRenderers {
         final float displayScale = CreatureDisplayScale.factor("vampire", model.root());
         return DedicatedCreatureRenderer.create(
             context,
-            ignored -> model,
+            model,
             VampireModel.State::new,
             shadowRadius("vampire"),
             state -> VampireModel.textureFor(state.variant),
@@ -576,7 +583,8 @@ public final class DedicatedCreatureRenderers {
             ignored -> new WerewolfModel(WerewolfModel.createBodyLayer().bakeRoot()),
             WerewolfModel.State::new,
             "werewolf",
-            WerewolfModel::extractRenderState
+            WerewolfModel::extractRenderState,
+            state -> LycanTextures.WEREWOLF.textureFor(state.wolfVariant)
         );
         renderer.addPresentationLayer(new NativeVillagerClothingLayer<>(
             renderer,
@@ -597,19 +605,34 @@ public final class DedicatedCreatureRenderers {
         M extends EntityModel<? super S>
     > DedicatedCreatureRenderer<T, S, M> standard(
         final EntityRendererProvider.Context context,
-        final DedicatedCreatureRenderer.ModelFactory<M> modelFactory,
-        final DedicatedCreatureRenderer.StateFactory<S> stateFactory,
+        final Function<EntityRendererProvider.Context, M> modelFactory,
+        final Supplier<S> stateFactory,
         final String id,
         final DedicatedCreatureRenderer.StateExtractor<T, S> stateExtractor
     ) {
-        final M model = modelFactory.create(context);
+        return standard(context, modelFactory, stateFactory, id, stateExtractor, fixedTexture(id));
+    }
+
+    private static <
+        T extends Mob,
+        S extends LivingEntityRenderState,
+        M extends EntityModel<? super S>
+    > DedicatedCreatureRenderer<T, S, M> standard(
+        final EntityRendererProvider.Context context,
+        final Function<EntityRendererProvider.Context, M> modelFactory,
+        final Supplier<S> stateFactory,
+        final String id,
+        final DedicatedCreatureRenderer.StateExtractor<T, S> stateExtractor,
+        final Function<S, Identifier> textureSelector
+    ) {
+        final M model = modelFactory.apply(context);
         final float displayScale = CreatureDisplayScale.factor(id, model.root());
         return DedicatedCreatureRenderer.create(
             context,
-            ignored -> model,
+            model,
             stateFactory,
             shadowRadius(id),
-            state -> texture(id),
+            textureSelector,
             stateExtractor,
             state -> -1,
             (state, poseStack) -> scale(poseStack, displayScale),
@@ -623,19 +646,19 @@ public final class DedicatedCreatureRenderers {
         M extends EntityModel<S> & ArmedModel<S>
     > DedicatedCreatureRenderer<T, S, M> armed(
         final EntityRendererProvider.Context context,
-        final DedicatedCreatureRenderer.ModelFactory<M> modelFactory,
-        final DedicatedCreatureRenderer.StateFactory<S> stateFactory,
+        final Function<EntityRendererProvider.Context, M> modelFactory,
+        final Supplier<S> stateFactory,
         final String id,
         final DedicatedCreatureRenderer.StateExtractor<T, S> stateExtractor
     ) {
-        final M model = modelFactory.create(context);
+        final M model = modelFactory.apply(context);
         final float displayScale = CreatureDisplayScale.factor(id, model.root());
         return DedicatedCreatureRenderer.createWithItemLayer(
             context,
-            ignored -> model,
+            model,
             stateFactory,
             shadowRadius(id),
-            state -> texture(id),
+            fixedTexture(id),
             stateExtractor,
             state -> -1,
             (state, poseStack) -> scale(poseStack, displayScale),
@@ -646,9 +669,9 @@ public final class DedicatedCreatureRenderers {
     private static void scaleBaby(final LivingEntityRenderState state, final PoseStack poseStack) {
         if (state.isBaby) {
             poseStack.scale(
-                GoblinLifecycleRules.BABY_RENDER_SCALE,
-                GoblinLifecycleRules.BABY_RENDER_SCALE,
-                GoblinLifecycleRules.BABY_RENDER_SCALE
+                AbstractGoblinMerchantEntity.BABY_RENDER_SCALE,
+                AbstractGoblinMerchantEntity.BABY_RENDER_SCALE,
+                AbstractGoblinMerchantEntity.BABY_RENDER_SCALE
             );
         }
     }
@@ -658,12 +681,17 @@ public final class DedicatedCreatureRenderers {
     }
 
     private static float babyShadow(final LivingEntityRenderState state, final float baseRadius) {
-        return state.isBaby ? baseRadius * GoblinLifecycleRules.BABY_RENDER_SCALE : baseRadius;
+        return state.isBaby ? baseRadius * AbstractGoblinMerchantEntity.BABY_RENDER_SCALE : baseRadius;
     }
 
     private static float shadowRadius(final String id) {
         final CreatureVisualProfile visual = CreatureVisualProfile.forKind(ModEntities.kindFor(id));
         return Mth.clamp(visual.width() * 0.45F, 0.2F, 0.85F);
+    }
+
+    private static <S> Function<S, Identifier> fixedTexture(final String id) {
+        final Identifier location = texture(id);
+        return state -> location;
     }
 
     private static Identifier texture(final String id) {

@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_grow_flowers",
   "role": "effect",
   "capacity_cost": 1,
-  "source_brew": "grow_flowers"
+  "source_brew": "grow_flowers",
+  "altar_power": 200
 }

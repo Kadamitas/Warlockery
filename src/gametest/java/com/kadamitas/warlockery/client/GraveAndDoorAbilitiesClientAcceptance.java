@@ -3,10 +3,10 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.block.RunedDoorBlock;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.entity.CorpseEntity;
+import com.kadamitas.warlockery.entity.undead.CorpseEntity;
 import com.kadamitas.warlockery.item.InfusedBrewItem;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.RowanKeyState;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.MagicPathRuntime;
 import com.kadamitas.warlockery.magic.MagicPathState;
@@ -60,7 +60,7 @@ public final class GraveAndDoorAbilitiesClientAcceptance implements FabricClient
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("grave-and-door-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

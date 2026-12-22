@@ -2,10 +2,12 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.brew.BrewBehavior;
+import com.kadamitas.warlockery.brew.BrewCompatibilityTags;
 import com.kadamitas.warlockery.brew.BrewItem;
 import com.kadamitas.warlockery.brew.BrewKind;
+import com.kadamitas.warlockery.brew.BrewPersistentRuntime;
 import com.kadamitas.warlockery.brew.BrewRuntime;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -29,32 +32,28 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
-
-import com.kadamitas.warlockery.brew.BrewPersistentRuntime;
-import com.kadamitas.warlockery.brew.BrewCompatibilityTags;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.effect.MobEffectInstance;
-import java.util.function.Predicate;
 
 public final class BrewRemainingAbilitiesClientAcceptance implements FabricClientGameTest {
     private static final Set<BrewBehavior> COVERED = Set.of(
@@ -91,7 +90,7 @@ public final class BrewRemainingAbilitiesClientAcceptance implements FabricClien
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("brew-remaining-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -325,7 +324,7 @@ public final class BrewRemainingAbilitiesClientAcceptance implements FabricClien
         if (has(kind, BrewBehavior.SHIFT_SEASONS)) {
             check(serverValue(player -> player.level().getBlockState(new BlockPos(1, 99, 1)).is(Blocks.ICE)
                 && player.level().getBlockState(new BlockPos(14, 99, 0)).is(Blocks.WATER)), "Winter seasonal throw freezes nearby source water but not distant control");
-            check(serverValue(player -> player.level().getBiome(new BlockPos(0, 100, 0)).is(BrewCompatibilityTags.Biomes.WINTER)),
+            check(serverValue(player -> player.level().getBiome(new BlockPos(0, 100, 0)).is(BrewCompatibilityTags.WINTER)),
                 "Native seasonal impact changes actual loaded biome to a winter-tag member");
             row.put("winter_biome", serverValue(player -> player.level().getBiome(new BlockPos(0, 100, 0)).unwrapKey().orElseThrow().identifier().toString()));
         }

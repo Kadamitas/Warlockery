@@ -1,0 +1,6 @@
+{
+  "parent": "warlockery:block/scarecrow/disorientation",
+  "textures": {
+    "gem": "minecraft:block/light_gray_wool"
+  }
+}
