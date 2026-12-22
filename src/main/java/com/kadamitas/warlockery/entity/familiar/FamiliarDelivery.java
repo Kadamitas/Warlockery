@@ -121,7 +121,7 @@ public final class FamiliarDelivery {
             trip.cargo = ItemStack.EMPTY;
             trip.stop();
             carrier.getNavigation().stop();
-            if (!player.addItem(returned)) player.drop(returned, false);
+            if (!player.addItem(returned)) player.drop(returned, false, net.minecraft.util.Prediction.SERVER_ONLY);
             return InteractionResult.SUCCESS;
         }
         if (!route) {

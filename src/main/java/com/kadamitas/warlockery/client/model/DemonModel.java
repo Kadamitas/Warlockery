@@ -295,7 +295,7 @@ public final class DemonModel extends EntityModel<DemonModel.State> {
         state.pose = entity.bossAction().pose(partialTicks);
         state.aggressive = entity.isAggressive();
         state.guard = GUARD.sample(entity, partialTicks, state.aggressive);
-        state.swing = entity.getAttackAnim(partialTicks);
+        state.swing = entity.getSwingAnimation(partialTicks);
         state.attackProgress = Mth.sin(state.swing * Mth.PI);
     }
 

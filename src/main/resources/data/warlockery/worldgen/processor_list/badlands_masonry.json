@@ -12,7 +12,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:red_sandstone"
+            "id": "minecraft:red_sandstone"
           }
         },
         {
@@ -24,7 +24,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:cut_red_sandstone"
+            "id": "minecraft:cut_red_sandstone"
           }
         },
         {
@@ -36,7 +36,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:orange_terracotta"
+            "id": "minecraft:orange_terracotta"
           }
         },
         {
@@ -48,7 +48,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:chiseled_red_sandstone"
+            "id": "minecraft:chiseled_red_sandstone"
           }
         },
         {
@@ -60,7 +60,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:yellow_terracotta"
+            "id": "minecraft:yellow_terracotta"
           }
         },
         {
@@ -72,7 +72,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:cyan_terracotta"
+            "id": "minecraft:cyan_terracotta"
           }
         },
         {
@@ -84,7 +84,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:light_blue_terracotta"
+            "id": "minecraft:light_blue_terracotta"
           }
         },
         {
@@ -96,7 +96,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:red_sandstone"
+            "id": "minecraft:red_sandstone"
           }
         }
       ]

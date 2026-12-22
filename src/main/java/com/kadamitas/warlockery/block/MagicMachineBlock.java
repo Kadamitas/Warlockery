@@ -11,7 +11,6 @@ import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.context.UseOnContext;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +45,6 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import org.jspecify.annotations.Nullable;
 
 public class MagicMachineBlock extends BaseEntityBlock {
-    public static final MapCodec<MagicMachineBlock> CODEC = simpleCodec(MagicMachineBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     public MagicMachineBlock(final BlockBehaviour.Properties properties) {
@@ -58,11 +56,6 @@ public class MagicMachineBlock extends BaseEntityBlock {
     protected void createBlockStateDefinition(final StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(LIT);
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override

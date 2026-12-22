@@ -108,7 +108,7 @@ final class BrewVitality {
             target.setDeltaMovement(0, -0.2, 0);
             if (target instanceof Mob mob) mob.getNavigation().stop();
             if (target instanceof Creeper creeper) creeper.setSwellDir(-1);
-            target.hurtMarked = true;
+            target.syncVelocity = true;
             if (target instanceof Player && strength(target, PARALYSIS) >= 4
                 && BrewMarkerState.remainingTicks(target, PARALYSIS) == 1) {
                 BrewMarkerState.apply(target, QUEASY, 1_800);
@@ -179,7 +179,7 @@ final class BrewVitality {
         if (pressed && used <= strength(player, EXTRA_JUMPS) && !player.isPassenger()
             && !player.isInWater() && !player.getAbilities().flying) {
             player.jumpFromGround();
-            player.hurtMarked = true;
+            player.syncVelocity = true;
             player.fallDistance = 0;
             data.putInt("air_jumps", used + 1);
         }
@@ -191,7 +191,7 @@ final class BrewVitality {
 
     private static void setMotion(final LivingEntity target, final Vec3 movement, final double y) {
         target.setDeltaMovement(movement.x, y, movement.z);
-        target.hurtMarked = true;
+        target.syncVelocity = true;
     }
 
     private static void repel(final ServerLevel level, final LivingEntity target) {
@@ -200,7 +200,7 @@ final class BrewVitality {
                 || mob.typeHolder().is(WarlockeryTags.EntityTypes.DEMONS)
                 || mob.getType() == EntityTypes.WITHER || mob.getType() == EntityTypes.ENDER_DRAGON) continue;
             mob.addDeltaMovement(mob.position().subtract(target.position()).normalize().scale(0.22));
-            mob.hurtMarked = true;
+            mob.syncVelocity = true;
         }
     }
 

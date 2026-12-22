@@ -1,10 +1,5 @@
 {
   "type": "minecraft:block",
-  "functions": [
-    {
-      "function": "minecraft:explosion_decay"
-    }
-  ],
   "pools": [
     {
       "entries": [
@@ -16,35 +11,43 @@
       "rolls": 1
     },
     {
-      "conditions": [
-        {
-          "block": "warlockery:dreamroot",
-          "condition": "minecraft:block_state_property",
-          "properties": {
-            "age": {
-              "min": "4"
-            }
-          }
-        }
-      ],
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "name": "warlockery:seedsdreamroot",
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
                 "type": "minecraft:binomial",
                 "n": 1,
                 "p": 0.25
               }
             }
-          ],
-          "name": "warlockery:seedsdreamroot"
+          ]
         }
       ],
-      "rolls": 1
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:match_block",
+            "blocks": "warlockery:dreamroot",
+            "state": {
+              "age": {
+                "min": "4"
+              }
+            }
+          }
+        ]
+      }
     }
   ],
-  "random_sequence": "warlockery:blocks/dreamroot"
+  "random_sequence": "warlockery:blocks/dreamroot",
+  "modifier": [
+    {
+      "type": "minecraft:explosion_decay"
+    }
+  ]
 }

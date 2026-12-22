@@ -425,7 +425,7 @@ public final class SupernaturalProgressionRuntime {
         if (player.level().getGameTime() >= ready && player.getRandom().nextInt(20) == 0) {
             final ItemStack bones = new ItemStack(Items.BONE, player.getRandom().nextIntBetweenInclusive(1, 2));
             if (!player.getInventory().add(bones)) {
-                player.drop(bones, false);
+                player.drop(bones, false, net.minecraft.util.Prediction.SERVER_ONLY);
             }
             SupernaturalProgression.setValue(player, WEREWOLF, "bone_finding_ready",
                 player.level().getGameTime() + 1_200L);

@@ -136,7 +136,7 @@ public final class WerewolfHunterModel extends EntityModel<WerewolfHunterModel.S
         silverBoltCase.zRot += trail * 0.04F + state.flee * 0.08F;
 
         final float aim = Math.max(state.aim, state.draw);
-        final float draw = Math.max(state.draw, Mth.sin(state.attackTime * Mth.PI));
+        final float draw = Math.max(state.draw, Mth.sin(state.swingAnimation * Mth.PI));
         head.yRot = Mth.clamp(state.yRot * Mth.DEG_TO_RAD, -1.2F, 1.2F);
         head.xRot = Mth.clamp(state.xRot * Mth.DEG_TO_RAD, -0.68F, 0.62F) + idle * 0.014F;
         body.yRot = -state.warn * 0.1F + state.turn * 0.16F;

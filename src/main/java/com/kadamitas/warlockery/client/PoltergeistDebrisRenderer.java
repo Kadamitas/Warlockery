@@ -52,8 +52,8 @@ public final class PoltergeistDebrisRenderer extends EntityRenderer<PoltergeistD
         final CameraRenderState camera
     ) {
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotation(state.ageInTicks * 0.28F));
-        poseStack.mulPose(Axis.XP.rotation(state.ageInTicks * 0.42F));
+        poseStack.rotate(Axis.YP.rotation(state.ageInTicks * 0.28F));
+        poseStack.rotate(Axis.XP.rotation(state.ageInTicks * 0.42F));
         poseStack.scale(-scale, -scale, scale);
         submitNodeCollector.submitModelPart(
             props[state.propIndex], poseStack, RenderTypes.entityTranslucent(TEXTURE),

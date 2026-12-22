@@ -95,5 +95,5 @@ public final class HuntSpear extends Arrow {
     @Override protected void applyEffectsFromBlocks() {}
     @Override public boolean isIgnoringBlockTriggers() { return true; }
     @Override public boolean mayInteract(final ServerLevel level, final BlockPos pos) { return false; }
-    @Override public boolean mayBreak(final ServerLevel level) { return false; }
+    @Override public boolean mayBreak(final ServerLevel level, final BlockPos pos) { return false; }
 }

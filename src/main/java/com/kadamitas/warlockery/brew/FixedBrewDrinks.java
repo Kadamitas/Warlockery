@@ -109,7 +109,7 @@ final class FixedBrewDrinks {
             final double y = 4.32 * delta.y / (squared * squared);
             mob.addDeltaMovement(new Vec3(0.22 * Math.signum(delta.x), y > 0.2 || y < -0.1 ? 0.12 : y,
                 0.22 * Math.signum(delta.z)));
-            mob.hurtMarked = true;
+            mob.syncVelocity = true;
         }
     }
 

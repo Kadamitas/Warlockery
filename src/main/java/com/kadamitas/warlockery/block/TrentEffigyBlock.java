@@ -21,13 +21,6 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** The effigy keeps its facing and Ent offerings when a binding gives it a second purpose. */
 final class TrentEffigyBlock extends FetishBlock implements AnimatedRelic {
-    private static final com.mojang.serialization.MapCodec<TrentEffigyBlock> CODEC = simpleCodec(TrentEffigyBlock::new);
-
-    @Override
-    protected com.mojang.serialization.MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
-
     TrentEffigyBlock(final Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));

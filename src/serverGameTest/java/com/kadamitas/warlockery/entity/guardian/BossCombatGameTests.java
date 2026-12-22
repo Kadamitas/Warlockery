@@ -522,7 +522,7 @@ public final class BossCombatGameTests {
                         }
                     }
                     // Prevent vanilla invulnerability from hiding a second hit.
-                    player.invulnerableTime = 0;
+                    player.damageCooldownTime = 0;
                 }
                 if (age == move.windup() + move.strike()) {
                     helper.assertTrue(action.recovering(), move + " must have a punishable recovery");

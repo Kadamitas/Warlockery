@@ -3,18 +3,14 @@ package com.kadamitas.warlockery.entity.goblin;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.util.GameTestMockPlayers;
-import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -29,6 +25,10 @@ import net.minecraft.world.phys.Vec3;
 
 public final class GoblinMiningGameTests {
     private GoblinMiningGameTests() {}
+
+    static ServerPlayer connectContractor(final GameTestHelper helper) {
+        return GameTestMockPlayers.connect(helper, GameType.SURVIVAL);
+    }
 
     public static void professionsAndPickOffers(final GameTestHelper helper) {
         final ServerPlayer player = connectContractor(helper);
@@ -122,15 +122,6 @@ public final class GoblinMiningGameTests {
             strikes.removeIf(strike -> strike.check(helper));
             if (strikes.isEmpty()) helper.succeed();
         });
-    }
-
-    static ServerPlayer connectContractor(final GameTestHelper helper) {
-        final ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
-        final Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player,
-            CommonListenerCookie.createInitial(player.getGameProfile(), false));
-        return GameTestMockPlayers.autoDisconnect(helper, player);
     }
 
     private static final class Strike {

@@ -163,31 +163,31 @@ final class FireboxContents {
         if (effect == Effect.ROAST) {
             pose.pushPose();
             pose.translate(0.5F, 0, 0.5F);
-            pose.mulPose(Axis.YP.rotationDegrees(state.ovenYaw));
+            pose.rotate(Axis.YP.rotationDegrees(state.ovenYaw));
             pose.translate(-0.5F, 0, -0.5F);
             pose.translate(0.5F, 8.72F / 16, 1.4F / 16);
-            pose.mulPose(Axis.XP.rotation(time * Mth.TWO_PI * 2));
+            pose.rotate(Axis.XP.rotation(time * Mth.TWO_PI * 2));
             collector.submitModelPart(roast, pose, RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, null);
             pose.popPose();
         } else if (state.vent != 0 && state.collectingFumes) {
             // A collection jar on the front corner stays clear of the central funnel socket.
             pose.pushPose();
             pose.translate(0.5F, 0, 0.5F);
-            pose.mulPose(Axis.YP.rotationDegrees(state.ovenYaw));
+            pose.rotate(Axis.YP.rotationDegrees(state.ovenYaw));
             pose.translate(-0.5F, 0, -0.5F);
             pose.translate(13.25F / 16, 15.0F / 16, 3.0F / 16);
             collector.submitModelPart(jar, pose, RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, null);
             pose.translate(0, 0.8F / 16, 0);
             pose.scale(1, 0.22F + state.progress * 0.78F, 1);
             collector.submitModelPart(liquid, pose, RenderTypes.entityCutout(TEXTURE), glow,
-                OverlayTexture.NO_OVERLAY, null, 0, null, 0xFF000000 | effect.color);
+                OverlayTexture.NO_OVERLAY, null, 0, 0xFF000000 | effect.color);
             pose.popPose();
         }
         if (effect.sign < 0 && state.vent == 0) return;
         final float vent = state.vent;
         pose.pushPose();
         pose.translate(0.5F, 0, 0.5F);
-        pose.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        pose.rotate(Axis.YP.rotationDegrees(state.yaw));
         pose.scale(1.0F / 16, 1.0F / 16, 1.0F / 16);
         collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(TEXTURE), (matrix, vertices) -> {
             if (effect.sign < 0) {

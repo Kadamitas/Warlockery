@@ -119,7 +119,7 @@ public final class SpiritWorldState {
                 player.getInventory().setItem(entry.slot(), stack);
             } else {
                 player.getInventory().add(stack);
-                if (!stack.isEmpty()) player.drop(stack, false);
+                if (!stack.isEmpty()) player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
             }
         }
         player.getInventory().setChanged();

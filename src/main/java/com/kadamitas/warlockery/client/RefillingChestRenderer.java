@@ -50,10 +50,10 @@ public final class RefillingChestRenderer
         state.angle = 88 * (1 - closing * closing * closing);
 
         // The blockstate declares body first, then lid. Rotate both around the same local north-facing hinge.
-        final var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet()
-            .get(block.setValue(ChestBlock.FACING, Direction.NORTH));
+        final var north = block.setValue(ChestBlock.FACING, Direction.NORTH);
+        final var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(north);
         final var parts = new ArrayList<BlockStateModelPart>(2);
-        model.collectParts(RandomSource.create(42), parts, chest.getModelData());
+        model.collectParts(RandomSource.create(42), parts);
         if (parts.size() == 2) {
             state.body = List.of(parts.getFirst());
             state.lid = List.of(parts.getLast());
@@ -69,13 +69,13 @@ public final class RefillingChestRenderer
                        final CameraRenderState camera) {
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        pose.rotate(Axis.YP.rotationDegrees(state.yaw));
         pose.translate(-0.5, 0, -0.5);
         collector.submitBlockModel(pose, Sheets.cutoutBlockItemSheet(), state.body, BlockModelRenderState.EMPTY_TINTS,
             state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
         if (!state.lid.isEmpty()) {
             pose.translate(0, HINGE_Y, HINGE_Z);
-            pose.mulPose(Axis.XP.rotationDegrees(state.angle));
+            pose.rotate(Axis.XP.rotationDegrees(state.angle));
             pose.translate(0, -HINGE_Y, -HINGE_Z);
             collector.submitBlockModel(pose, Sheets.cutoutBlockItemSheet(), state.lid, BlockModelRenderState.EMPTY_TINTS,
                 state.lightCoords, OverlayTexture.NO_OVERLAY, 0);

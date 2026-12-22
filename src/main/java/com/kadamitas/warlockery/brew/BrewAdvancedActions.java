@@ -6,6 +6,7 @@ import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
+import com.kadamitas.warlockery.util.BlockSupport;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -109,7 +110,7 @@ final class BrewAdvancedActions {
                     floor = floor.above();
                 }
                 y = floor.getY();
-                if (y < ceiling && target.randomTeleport(x + 0.5, y + 1, z + 0.5, true)) {
+                if (y < ceiling && target.randomTeleport(x + 0.5, y + 1, z + 0.5, true, BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE)) {
                     moved++;
                     break;
                 }

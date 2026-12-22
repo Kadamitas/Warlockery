@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.EntityHitResult;
@@ -35,7 +36,7 @@ public final class VampireBloodHud {
             || minecraft.level == null
             || minecraft.gameMode == null
             || !minecraft.gameMode.canHurtPlayer()
-            || minecraft.gui.hud.getVehicleMaxHearts(minecraft.gui.hud.getPlayerVehicleWithHealth()) != 0) {
+            || showsVehicleHealth(minecraft.player)) {
             return;
         }
         extract(graphics, minecraft.player, graphics.guiHeight() - 39, graphics.guiWidth() / 2 + 91);
@@ -81,5 +82,12 @@ public final class VampireBloodHud {
         final int alpha = Math.round(VampireBloodHudModel.pulseAlpha(status, player.tickCount) * 255.0F);
         graphics.text(minecraft.font, label, textX, y + 3, alpha << 24 | 0xF6DCE3, true);
         return true;
+    }
+
+    private static boolean showsVehicleHealth(final Player player) {
+        if (!(player.getVehicle() instanceof LivingEntity vehicle) || !vehicle.showVehicleHealth()) {
+            return false;
+        }
+        return (int) (vehicle.getMaxHealth() + 0.5F) / 2 != 0;
     }
 }

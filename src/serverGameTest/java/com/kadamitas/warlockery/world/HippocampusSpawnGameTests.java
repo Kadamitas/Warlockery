@@ -60,7 +60,7 @@ public final class HippocampusSpawnGameTests {
 
     private static boolean listed(final ServerLevel level, final EntityType<?> type, final BlockPos pos) {
         return level.getChunkSource().getGenerator()
-            .getMobsAt(level.getBiome(pos), level.structureManager(), type.getCategory(), pos)
+            .getMobsAt(level, level.structureManager(), type.getCategory(), pos)
             .unwrap().stream().anyMatch(entry -> entry.value().type() == type);
     }
 

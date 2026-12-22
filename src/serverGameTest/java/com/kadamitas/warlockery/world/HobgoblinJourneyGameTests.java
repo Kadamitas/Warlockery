@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Damage rules that have cost other families real time and are obeyed here: a mock
  * {@code ServerPlayer} cannot take damage, so every retaliation assertion uses a live {@link Zombie}
- * as the attacker, and {@code invulnerableTime} is reset before every follow-up hit or the second
+ * as the attacker, and {@code damageCooldownTime} is reset before every follow-up hit or the second
  * hit lands on nothing and the assertion passes vacuously.</p>
  *
  * <p>Every fixture claims the cadences it depends on inside its own scope with {@link #makeDue},
@@ -417,7 +417,7 @@ public final class HobgoblinJourneyGameTests {
             helper.assertFalse(traveler.canAttack(aggressor),
                 "an unprovoked mob is not prey either");
 
-            traveler.invulnerableTime = 0;
+            traveler.damageCooldownTime = 0;
             final boolean hurt = traveler.hurtServer(
                 helper.getLevel(), helper.getLevel().damageSources().mobAttack(aggressor), 2.0F
             );
@@ -430,9 +430,9 @@ public final class HobgoblinJourneyGameTests {
             helper.assertTrue(traveler.canAttack(aggressor),
                 "only the remembered direct aggressor becomes targetable");
 
-            // Follow-up hits need invulnerableTime reset or they land on nothing and the next
+            // Follow-up hits need damageCooldownTime reset or they land on nothing and the next
             // assertion passes vacuously.
-            traveler.invulnerableTime = 0;
+            traveler.damageCooldownTime = 0;
             final Zombie other = fixture.spawn(
                 EntityTypes.ZOMBIE, new BlockPos(0, 1, 0), EntitySpawnReason.EVENT
             );

@@ -12,6 +12,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -59,7 +60,7 @@ public final class PoltergeistGameTests {
             helper.assertTrue(ghost.propIndex() >= 0,
                 "the last-moment drop must arrive after an orbiting prop has been selected");
         }
-        final ItemEntity drop = player.drop(new ItemStack(Items.EMERALD, 3), false, true);
+        final ItemEntity drop = player.drop(new ItemStack(Items.EMERALD, 3), true, Prediction.SERVER_ONLY);
         helper.assertTrue(drop != null, "the player must be able to drop an item");
         final BlockPos pos = helper.absolutePos(ORIGIN.north());
         drop.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
@@ -95,7 +96,7 @@ public final class PoltergeistGameTests {
         final int prop = ghost.propIndex();
         helper.assertTrue(prop >= 0 && !ghost.propHidden(), "an empty room must wind up a visible orbiting prop");
         final float health = player.getHealth();
-        player.invulnerableTime = 0;
+        player.damageCooldownTime = 0;
         PoltergeistRuntime.tick(ghost, helper.getLevel());
         final List<PoltergeistDebris> shots = projectiles(helper, ghost);
         helper.assertValueEqual(shots.size(), 1, "one throw produces one flying prop");
@@ -134,7 +135,7 @@ public final class PoltergeistGameTests {
         final float afterImpact = player.getHealth();
         // The impact tick above already advanced the return timer once.
         for (int tick = 2; tick <= PoltergeistRules.THROW_TICKS; tick++) {
-            player.invulnerableTime = 0;
+            player.damageCooldownTime = 0;
             PoltergeistRuntime.tick(ghost, helper.getLevel());
             helper.assertTrue(projectiles(helper, ghost).isEmpty(), "the throw cannot replay during recovery");
             helper.assertTrue(ghost.propHidden() == (tick < PoltergeistRules.PROP_RETURN_TICKS),

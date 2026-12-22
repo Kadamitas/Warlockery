@@ -62,7 +62,7 @@ public final class PlayerOutfit {
         if (shape == Shape.DEATH_HOOD) {
             // Queue only the eyes above the normal armor, trim and enchantment passes.
             collector.order(4).submitModel(DeathEyes.MODEL, state, poses, RenderTypes.eyes(DeathEyes.TEXTURE),
-                LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+                LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor);
         }
         return state.skin.model() == PlayerModelType.SLIM ? shape.slim : shape.wide;
     }

@@ -274,7 +274,7 @@ public final class EquipmentSetEffects {
             final LivingEntity target = event.getEntity();
             final Vec3 motion = target.getDeltaMovement();
             target.setDeltaMovement(motion.x, 1.0, motion.z);
-            target.hurtMarked = true;
+            target.syncVelocity = true;
         }
         if (isStonebrokerQuiverShot(event)) {
             final LivingEntity target = event.getEntity();
@@ -438,9 +438,7 @@ public final class EquipmentSetEffects {
         player.randomTeleport(
             player.getX() + player.getRandom().nextIntBetweenInclusive(-6, 6),
             player.getY(),
-            player.getZ() + player.getRandom().nextIntBetweenInclusive(-6, 6),
-            true
-        );
+            player.getZ() + player.getRandom().nextIntBetweenInclusive(-6, 6), true, com.kadamitas.warlockery.util.BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE);
         return true;
     }
 
@@ -451,9 +449,9 @@ public final class EquipmentSetEffects {
             .forEach(pos -> {
                 final var state = level.getBlockState(pos);
                 final BonemealableBlock growable = (BonemealableBlock) state.getBlock();
-                if (growable.isValidBonemealTarget(level, pos, state)
-                    && growable.isBonemealSuccess(level, level.getRandom(), pos, state)) {
-                    growable.performBonemeal(level, level.getRandom(), pos, state);
+                if (growable.isValidBonemealTarget(level, pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)
+                    && growable.isBonemealSuccess(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)) {
+                    growable.performBonemeal(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
                 }
             });
     }

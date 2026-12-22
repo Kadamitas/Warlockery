@@ -6,6 +6,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.component.SwingAnimation;
 
 /** Mages and crones only strike a visible target already brought into reach by their own AI. */
 final class CovenDefenseGoal extends Goal {
@@ -45,7 +46,7 @@ final class CovenDefenseGoal extends Goal {
         final LivingEntity target = mob.getTarget();
         if (cooldown > 0 || target == null || !(mob.level() instanceof ServerLevel level)) return;
         cooldown = 20;
-        mob.swing(InteractionHand.MAIN_HAND);
+        mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
         mob.doHurtTarget(level, target);
     }
 }

@@ -26,7 +26,7 @@ public final class SentinelBarrierBlock extends Block implements EntityBlock {
 
     public SentinelBarrierBlock(final Properties properties) {
         super(properties.strength(-1.0F, 1_000.0F).noLootTable().noOcclusion().dynamicShape()
-            .pushReaction(PushReaction.BLOCK));
+            .pushReaction(PushReaction.IMMOVEABLE));
     }
 
     @Override

@@ -31,7 +31,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -586,12 +585,12 @@ public final class ParasyticLouseRuntime {
             louse.getBoundingBox().inflate(ParasyticLouseTenancyRules.SCAN_RADIUS),
             candidate -> {
                 if (!visits.charge()) {
-                    return AbortableIterationConsumer.Continuation.ABORT;
+                    return net.minecraft.util.Continuation.ABORT;
                 }
                 visited.add(candidate);
                 return visits.exhausted()
-                    ? AbortableIterationConsumer.Continuation.ABORT
-                    : AbortableIterationConsumer.Continuation.CONTINUE;
+                    ? net.minecraft.util.Continuation.ABORT
+                    : net.minecraft.util.Continuation.CONTINUE;
             }
         );
         final List<LivingEntity> eligible = new ArrayList<>(visited.size());
@@ -720,17 +719,17 @@ public final class ParasyticLouseRuntime {
             candidate.getBoundingBox().inflate(ParasyticLouseTenancyRules.OCCUPANCY_PROBE_INFLATION),
             other -> {
                 if (!visits.charge()) {
-                    return AbortableIterationConsumer.Continuation.ABORT;
+                    return net.minecraft.util.Continuation.ABORT;
                 }
                 if (other != louse
                     && other.tenancy().phase == Phase.FEED
                     && other.tenancy().host.id().filter(hostId::equals).isPresent()) {
                     taken[0] = true;
-                    return AbortableIterationConsumer.Continuation.ABORT;
+                    return net.minecraft.util.Continuation.ABORT;
                 }
                 return visits.exhausted()
-                    ? AbortableIterationConsumer.Continuation.ABORT
-                    : AbortableIterationConsumer.Continuation.CONTINUE;
+                    ? net.minecraft.util.Continuation.ABORT
+                    : net.minecraft.util.Continuation.CONTINUE;
             }
         );
         return taken[0];
@@ -1161,7 +1160,7 @@ public final class ParasyticLouseRuntime {
         final ItemStack captured = new ItemStack(ModItems.ALL.get("louse").get());
         ParasyticLouseItem.writeFromCreature(captured, louse);
         if (!player.getInventory().add(captured)) {
-            player.drop(captured, false);
+            player.drop(captured, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
         // Full teardown before the entity leaves, so nothing is left written on the former host and
         // no pending mark, delivery, sound or particle can survive the capture.

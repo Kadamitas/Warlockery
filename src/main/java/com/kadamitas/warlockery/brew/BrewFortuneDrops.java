@@ -19,6 +19,7 @@ public final class BrewFortuneDrops implements IGlobalLootModifier {
 
     static {
         REGISTRY.register("brew_fortune", () -> CODEC);
+        REGISTRY.register("grass_herbs", () -> com.kadamitas.warlockery.world.GrassHerbDrops.CODEC);
     }
 
     @Override
@@ -29,13 +30,13 @@ public final class BrewFortuneDrops implements IGlobalLootModifier {
     @Override
     public ObjectArrayList<ItemStack> apply(final LootTable table, final ObjectArrayList<ItemStack> drops,
                                              final LootContext context) {
-        final var state = context.getOptionalParameter(LootContextParams.BLOCK_STATE);
-        final var origin = context.getOptionalParameter(LootContextParams.ORIGIN);
+        final var state = context.getOptional(LootContextParams.BLOCK_STATE);
+        final var origin = context.getOptional(LootContextParams.ORIGIN);
         if (drops.isEmpty() || state == null || origin == null || context.hasParameter(LootContextParams.BLOCK_ENTITY)) {
             return drops;
         }
         final var replacement = BrewFortune.reroll(context.getLevel(), BlockPos.containing(origin), state,
-            context.getOptionalParameter(LootContextParams.THIS_ENTITY), context.getOptionalParameter(LootContextParams.TOOL));
+            context.getOptional(LootContextParams.THIS_ENTITY), context.getOptional(LootContextParams.TOOL));
         return replacement == null ? drops : new ObjectArrayList<>(replacement);
     }
 }

@@ -62,10 +62,10 @@ final class BrewPlantRuntime {
         for (int step = 0; step < MAX_FORCED_GROWTH_STEPS; step++) {
             final BlockState state = level.getBlockState(pos);
             if (!(state.getBlock() instanceof BonemealableBlock growable)
-                || !growable.isValidBonemealTarget(level, pos, state)) {
+                || !growable.isValidBonemealTarget(level, pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)) {
                 break;
             }
-            growable.performBonemeal(level, level.getRandom(), pos, state);
+            growable.performBonemeal(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
             changed |= !level.getBlockState(pos).equals(state);
         }
         return changed;

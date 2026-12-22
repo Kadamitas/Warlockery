@@ -463,12 +463,11 @@ final class BrewAdvancedTerrain {
                 }
             }
         }
-        final var sampler = c.level().getChunkSource().randomState().sampler();
         final List<ChunkAccess> touched = new ArrayList<>();
         for (ChunkPos chunkPos : chunks) {
             final ChunkAccess chunk = c.level().getChunk(chunkPos.x(), chunkPos.z());
-            chunk.fillBiomesFromNoise((x, y, z, _) -> columns.contains(ChunkPos.pack(x, z))
-                ? biome.orElseThrow() : chunk.getNoiseBiome(x, y, z), sampler);
+            chunk.fillBiomesFromNoise((x, y, z) -> columns.contains(ChunkPos.pack(x, z))
+                ? biome.orElseThrow() : chunk.getNoiseBiome(x, y, z));
             chunk.markUnsaved();
             touched.add(chunk);
         }

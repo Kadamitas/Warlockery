@@ -33,7 +33,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -250,7 +249,7 @@ public final class NaamahCourtRuntime {
             if (entity != naamah && entity.distanceToSqr(naamah) <= radiusSquared && eligibleTarget(naamah, entity)) {
                 retained.accept(candidate(naamah, entity, trialOwner, recentAttacker, currentChallenger));
             }
-            return AbortableIterationConsumer.Continuation.CONTINUE;
+            return net.minecraft.util.Continuation.CONTINUE;
         });
         final List<Candidate> candidates = retained.snapshot();
 
@@ -543,8 +542,8 @@ public final class NaamahCourtRuntime {
         if (inspected.size() < NaamahCourtRules.MAX_CANDIDATES) {
             level.getEntities().get(EntityTypeTest.forClass(LivingEntity.class), bounds, entity ->
                 inspectWaveCandidate(naamah, entity, radiusSquared, inspected, victims)
-                    ? AbortableIterationConsumer.Continuation.ABORT
-                    : AbortableIterationConsumer.Continuation.CONTINUE
+                    ? net.minecraft.util.Continuation.ABORT
+                    : net.minecraft.util.Continuation.CONTINUE
             );
         }
         for (final LivingEntity victim : victims) {
@@ -809,7 +808,7 @@ public final class NaamahCourtRuntime {
             return false;
         }
         final BlockState floor = budget.read(level, position.below()).orElse(null);
-        if (floor == null || !floor.blocksMotion() || !floor.getFluidState().isEmpty()) {
+        if (floor == null || !com.kadamitas.warlockery.util.BlockSupport.blocksMotion(floor) || !floor.getFluidState().isEmpty()) {
             return false;
         }
         for (int y = -1; y <= 2; y++) {

@@ -58,8 +58,8 @@ final class MachineIngredients {
             pose.pushPose();
             pose.translate((x + dx) / 16, (y + 0.06 + base * scale * 0.5) / 16, (8 + dz) / 16);
             if (flat) {
-                pose.mulPose(Axis.YP.rotationDegrees(i % 2 == 0 ? -9 : 9));
-                pose.mulPose(Axis.XP.rotationDegrees(-90));
+                pose.rotate(Axis.YP.rotationDegrees(i % 2 == 0 ? -9 : 9));
+                pose.rotate(Axis.XP.rotationDegrees(-90));
             }
             pose.scale(scale / 16, scale / 16, scale / 16);
             final var center = bounds.getCenter();

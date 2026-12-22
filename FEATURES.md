@@ -21,7 +21,7 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Portable Rite of Binding: Circle**: Refreshes a circle talisman for use away from a permanent altar.
 - **Rite of Binding: Circle Talisman**: Pulls the prepared circle into a talisman for portable rites.
 - **Rite of Binding: Familiar**: Strengthens and protects a familiar standing in the circle.
-- **Rite of Binding: Fetish**: Consumes distinct spectral beings and writes the resulting protective mode into a bound Scarecrow.
+- **Rite of Binding: Fetish**: Bind spirits for Spectres or one Iron Golem for a Sentinel.
 - **Rite of Binding: Spectral Creatures**: Condenses spectral creatures into a refreshed Spectral Stone.
 - **Rite of Binding: Statue**: Copies a sympathetic player imprint into a Hobgoblin Patron statue so offerings bless that bound player.
 - **Rite of Binding: Blooded Waystone**: Creates a waystone bound through a creature sympathetic imprint.
@@ -79,7 +79,7 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Rite of Infusion: Seer Stone**: Infuses a stone for communication among a coven.
 - **Rite of Infusion: Earth**: Infuses those in the circle with the endurance of stone.
 - **Rite of Infusion: the Veil**: Infuses those in the circle with otherworldly speed.
-- **Rite of Infusion: Infernal**: Infuses those in the circle with protection from flame.
+- **Rite of Tidal Infusion** grants access to creature gifts such as the Guardian beam and Elder Guardian whirlpool through the Arcane Focus.
 - **Rite of Infusion: Light**: Infuses those in the circle with radiant sight.
 - **Rite of Infusion: Sky**: Infuses those in the circle with the grace of flight.
 - **Rite of Manifestation**: Temporarily manifests spirit walkers as visible, mobile ghosts.
@@ -142,7 +142,7 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 ### Ritual and sympathetic tools
 
 - **Arcane Focus**: Opens the circle ritual browser and controls the active infusion path on blocks, creatures, or the wielder.
-- **Mystic Branch**: Provides direct click-based spell control without gesture recognition.
+- **Mystic Branch**: Recognizes 105 gestures across 31 spells. Draw the strokes in sequence, including repeated directions.
 - **Ritual Chalk**: Draws the standard glyphs used by most circle rites.
 - **Underdepth Chalk**: Draws blue Underdepth Glyphs for demon, fire, and Nether rites.
 - **Veil Chalk**: Draws glyphs used by spirit, concealment, and otherworld rites.

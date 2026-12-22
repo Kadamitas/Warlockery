@@ -19,6 +19,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.BambooStalkBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.SaplingBlock;
@@ -141,12 +142,12 @@ final class BrewCultivation {
         for (int dose = 0; dose <= strength; dose++) {
             final BlockState state = level.getBlockState(pos);
             if (!(state.getBlock() instanceof BonemealableBlock growable)
-                || !growable.isValidBonemealTarget(level, pos, state)) {
+                || !growable.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION)) {
                 break;
             }
-            if (growable.isBonemealSuccess(level, level.getRandom(), pos, state)
+            if (growable.isBonemealSuccess(level, level.getRandom(), pos, state, BonemealSource.INTERACTION)
                 && MagicBlockProtection.mayReplace(level, pos, context.owner())) {
-                growable.performBonemeal(level, level.getRandom(), pos, state);
+                growable.performBonemeal(level, level.getRandom(), pos, state, BonemealSource.INTERACTION);
                 changed++;
             }
         }
@@ -180,7 +181,7 @@ final class BrewCultivation {
             && level.setBlockAndUpdate(pos, Blocks.FARMLAND.defaultBlockState())) {
             changed++;
             if (level.getRandom().nextInt(changed) == 0) {
-                final var sound = state.getSoundType();
+                final var sound = state.getSoundType(level, pos, context.owner());
                 level.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
                     (sound.getVolume() + 1.0F) * 0.5F, sound.getPitch() * 0.8F);
             }

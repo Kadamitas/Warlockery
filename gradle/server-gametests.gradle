@@ -101,4 +101,4 @@ def arena = { String name, int size, int version, boolean sparse ->
 
 sourceSets.serverGameTest.resources.srcDir structures
 // Forge supplies the 3 and 15 block arenas.
-arena('generateIsolationGameTestStructure', 32, 4_903, true)
+arena('generateIsolationGameTestStructure', 32, 5_023, true)

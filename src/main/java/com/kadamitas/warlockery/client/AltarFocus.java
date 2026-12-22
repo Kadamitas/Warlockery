@@ -55,17 +55,17 @@ final class AltarFocus {
         final int glow = LightCoordsUtil.lightCoordsWithEmission(light, 8 + Math.round(charge * 7));
         pose.pushPose();
         pose.translate((float) center.x, 1.32F + charge * 0.08F + bob * 0.024F, (float) center.z);
-        pose.mulPose(Axis.YP.rotation(2 * angle));
+        pose.rotate(Axis.YP.rotation(2 * angle));
         // Stand the cube on a body diagonal, then elongate the vertical axis.
         pose.scale(0.77F * scale, 1.1F * scale, 0.77F * scale);
-        pose.mulPose(Axis.XP.rotationDegrees(35.26439F));
-        pose.mulPose(Axis.ZP.rotationDegrees(45));
+        pose.rotate(Axis.XP.rotationDegrees(35.26439F));
+        pose.rotate(Axis.ZP.rotationDegrees(45));
         collector.submitModelPart(jewel, pose, RenderTypes.entitySolid(TEXTURE), glow, OverlayTexture.NO_OVERLAY, null);
         pose.popPose();
 
         pose.pushPose();
         pose.translate((float) center.x, 1.27F - bob * 0.014F, (float) center.z);
-        pose.mulPose(Axis.YP.rotation(-angle));
+        pose.rotate(Axis.YP.rotation(-angle));
         pose.scale(scale, 0.75F, scale);
         collector.submitModelPart(runes, pose, RenderTypes.entitySolid(TEXTURE), glow, OverlayTexture.NO_OVERLAY, null);
         pose.popPose();

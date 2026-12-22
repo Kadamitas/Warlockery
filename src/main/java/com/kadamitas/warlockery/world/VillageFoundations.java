@@ -63,7 +63,7 @@ final class VillageFoundations {
             floors.add(new Floor(pool, id, road));
         }
         for (Floor floor : floors) {
-            var template = level.getStructureManager().get(floor.id());
+            var template = level.getStructureTemplateManager().get(floor.id());
             template.ifPresent(structure -> floor.support(level, structure, style));
         }
         return true;

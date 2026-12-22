@@ -2,7 +2,6 @@ package com.kadamitas.warlockery.block;
 
 import com.kadamitas.warlockery.block.entity.RefillingChestBlockEntity;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
@@ -16,16 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 public final class RefillingChestBlock extends ChestBlock {
-    private static final MapCodec<RefillingChestBlock> CODEC = simpleCodec(RefillingChestBlock::new);
-
     public RefillingChestBlock(final Properties properties) {
         super(() -> ModBlockEntities.REFILLING_CHEST.get(), SoundEvents.CHEST_OPEN, SoundEvents.CHEST_CLOSE,
             AbyssBlock.protectedProperties(properties).sound(SoundType.WOOD).noOcclusion());
-    }
-
-    @Override
-    public MapCodec<RefillingChestBlock> codec() {
-        return CODEC;
     }
 
     @Override

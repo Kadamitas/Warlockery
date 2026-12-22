@@ -34,8 +34,8 @@ public final class HuntSpearRenderer extends EntityRenderer<HuntSpear, HuntSpear
     }
 
     @Override
-    protected AABB getBoundingBoxForCulling(final HuntSpear entity) {
-        return super.getBoundingBoxForCulling(entity).inflate(5.5D);
+    protected AABB getBoundingBoxForCulling(final HuntSpear entity, final float partialTicks) {
+        return super.getBoundingBoxForCulling(entity, partialTicks).inflate(5.5D);
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -53,8 +53,8 @@ public final class HuntSpearRenderer extends EntityRenderer<HuntSpear, HuntSpear
     public void submit(final State state, final PoseStack stack, final SubmitNodeCollector collector,
                        final CameraRenderState camera) {
         stack.pushPose();
-        stack.mulPose(Axis.YP.rotation(state.yaw));
-        stack.mulPose(Axis.ZP.rotation(state.pitch));
+        stack.rotate(Axis.YP.rotation(state.yaw));
+        stack.rotate(Axis.ZP.rotation(state.pitch));
         stack.scale(scale, -scale, -scale);
         // The projectile starts at the shoulder for collision. Blend from the
         // outstretched hand to tip tracking without pulling the shaft back through him.

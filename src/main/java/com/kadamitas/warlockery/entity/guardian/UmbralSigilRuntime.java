@@ -451,7 +451,7 @@ public final class UmbralSigilRuntime {
         sigil.setSigilState(state);
         sigil.setStriking(true);
         try {
-            sigil.swing(InteractionHand.MAIN_HAND);
+            sigil.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
             sigil.doHurtTarget(level, subject);
         } finally {
             sigil.setStriking(false);

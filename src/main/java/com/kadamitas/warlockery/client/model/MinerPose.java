@@ -89,7 +89,7 @@ final class MinerPose {
         final int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         poses.translate(-side * 0.5F / 16, 3.95F / 16, -0.65F / 16);
         if (arm == main && carrying) {
-            poses.mulPose(Axis.XP.rotation(wrist));
+            poses.rotate(Axis.XP.rotation(wrist));
         }
         // ItemInHandLayer adds a humanoid forearm. Our flipper tip already supplies that length.
         poses.translate(baby ? 0 : side / 16.0F, (baby ? -4.5F : -10.0F) / 16, (baby ? 1 : 2) / 16.0F);

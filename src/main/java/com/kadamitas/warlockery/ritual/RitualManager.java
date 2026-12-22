@@ -1470,7 +1470,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
 
     private static boolean eclipse(final ServerLevel level, final BlockPos center, final RitualDefinition definition) {
         return level.dimensionType().defaultClock().map(clock -> {
-            final long now = level.clockManager().getTotalTicks(clock);
+            final long now = level.clockManager().getInstance(clock).totalTicks();
             level.clockManager().setTotalTicks(clock, now - Math.floorMod(now, 24_000L) + 18_000L);
             return true;
         }).orElse(false);

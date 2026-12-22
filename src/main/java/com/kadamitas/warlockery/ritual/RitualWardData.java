@@ -198,7 +198,7 @@ public final class RitualWardData extends SavedData {
                 final double lift = delta.y * 4.32 / (squared * squared);
                 mob.setDeltaMovement(mob.getDeltaMovement().add(x, lift > 0.2 || lift < -0.1 ? 0.12 : lift, z));
             }
-            mob.hurtMarked = true;
+            mob.syncVelocity = true;
         }
     }
 
@@ -260,7 +260,7 @@ public final class RitualWardData extends SavedData {
             );
             if (!corrected.equals(entity.getDeltaMovement())) {
                 entity.setDeltaMovement(corrected);
-                entity.hurtMarked = true;
+                entity.syncVelocity = true;
             }
         });
     }
@@ -294,7 +294,7 @@ public final class RitualWardData extends SavedData {
             final double distance = entity.position().distanceTo(center);
             if (distance >= ward.radius() - 1.0) {
                 entity.setDeltaMovement(inwardVelocity(center, entity.position(), entity.getDeltaMovement()));
-                entity.hurtMarked = true;
+                entity.syncVelocity = true;
             }
             entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 30, 4, true, true));
         });
@@ -308,7 +308,7 @@ public final class RitualWardData extends SavedData {
             mob.getNavigation().stop();
             mob.setDeltaMovement(outwardVelocity(center, mob.position(), mob.getDeltaMovement()));
             mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 2, true, true));
-            mob.hurtMarked = true;
+            mob.syncVelocity = true;
         });
     }
 

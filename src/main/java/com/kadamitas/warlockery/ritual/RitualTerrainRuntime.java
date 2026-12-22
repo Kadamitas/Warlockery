@@ -132,10 +132,10 @@ final class RitualTerrainRuntime {
         final BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof SaplingBlock && BrewTreeGrowth.fertilizeRitualSapling(level, pos, caster)) return;
         if (state.getBlock() instanceof BonemealableBlock growable
-            && growable.isValidBonemealTarget(level, pos, state)
-            && growable.isBonemealSuccess(level, level.getRandom(), pos, state)
+            && growable.isValidBonemealTarget(level, pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)
+            && growable.isBonemealSuccess(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)
             && MagicBlockProtection.mayReplace(level, pos, caster)) {
-            growable.performBonemeal(level, level.getRandom(), pos, state);
+            growable.performBonemeal(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
         }
     }
 

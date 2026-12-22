@@ -210,7 +210,7 @@ public final class VampireModel extends EntityModel<VampireModel.State> {
         state.lead = LEAD.sample(entity, partialTicks, state.activity == Activity.ASSAULT_LEAD);
         state.recover = RECOVER.sample(entity, partialTicks, state.activity == Activity.RECOVERING);
         state.dive = DIVE.sample(entity, partialTicks, entity.isInWater());
-        state.attack = Mth.sin(entity.getAttackAnim(partialTicks) * Mth.PI);
+        state.attack = Mth.sin(entity.getSwingAnimation(partialTicks) * Mth.PI);
     }
 
     private static Activity activityFor(final VampireCourtRules.Intent intent) {

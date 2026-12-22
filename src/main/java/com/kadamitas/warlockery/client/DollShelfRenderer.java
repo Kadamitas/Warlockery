@@ -60,7 +60,7 @@ public final class DollShelfRenderer implements BlockEntityRenderer<DollShelfBlo
         final CameraRenderState camera) {
         pose.pushPose();
         pose.translate(0.5F, 0, 0.5F);
-        pose.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        pose.rotate(Axis.YP.rotationDegrees(state.yaw));
         for (int slot = 0; slot < state.items.length; slot++) {
             final ItemStackRenderState item = state.items[slot];
             if (item == null) {

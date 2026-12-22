@@ -1263,7 +1263,7 @@ public final class HobgoblinJourneyRuntime {
             return;
         }
         traveler.confirmPickHit();
-        traveler.swing(InteractionHand.MAIN_HAND);
+        traveler.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         state.spawnAfterBreak(level, position, tool, false);
         drops.forEach(stack -> Block.popResource(level, position, stack));
         if (traveler.getRandom().nextFloat() < (enhancedTool ? 0.05F : 0.01F)) {
@@ -1415,12 +1415,12 @@ public final class HobgoblinJourneyRuntime {
             return false;
         }
         if (!player.addItem(gift)) {
-            player.drop(gift, false);
+            player.drop(gift, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
         child.getMainHandItem().shrink(1);
         child.setJourneyState(child.journeyState()
             .withChildGiftCooldown(HobgoblinJourneyRules.CHILD_GIFT_COOLDOWN_TICKS));
-        child.swing(InteractionHand.MAIN_HAND);
+        child.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         return true;
     }
 
@@ -1447,7 +1447,7 @@ public final class HobgoblinJourneyRuntime {
             return;
         }
         child.setItemSlot(EquipmentSlot.MAINHAND, flower);
-        child.swing(InteractionHand.MAIN_HAND);
+        child.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         child.journeyTransient().plan.flower = Optional.empty();
     }
 
@@ -1761,7 +1761,7 @@ public final class HobgoblinJourneyRuntime {
         traveler.interruptMining();
         traveler.equipToolSlot(equipped);
         traveler.journeyTransient().miningCooldownTicks = 0;
-        traveler.swing(InteractionHand.MAIN_HAND);
+        traveler.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         if (!previous.isEmpty()) {
             traveler.spawnAtLocation(level, previous);
         }
@@ -1906,7 +1906,7 @@ public final class HobgoblinJourneyRuntime {
     // ================================================================ helpers
 
     private static boolean standable(final ServerLevel level, final BlockPos position) {
-        return level.getBlockState(position.below()).blocksMotion()
+        return com.kadamitas.warlockery.util.BlockSupport.blocksMotion(level.getBlockState(position.below()))
             && level.getBlockState(position).getCollisionShape(level, position).isEmpty()
             && level.getBlockState(position.above()).getCollisionShape(level, position.above()).isEmpty()
             && level.getFluidState(position).isEmpty();

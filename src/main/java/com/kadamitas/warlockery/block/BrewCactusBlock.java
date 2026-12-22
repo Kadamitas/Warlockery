@@ -13,7 +13,7 @@ import net.minecraft.world.level.material.PushReaction;
 public final class BrewCactusBlock extends CactusBlock {
     public BrewCactusBlock(final BlockBehaviour.Properties properties) {
         super(properties.mapColor(MapColor.PLANT).strength(0.4F).sound(SoundType.WOOL)
-            .noLootTable().noOcclusion().pushReaction(PushReaction.DESTROY));
+            .noLootTable().noOcclusion().pushReaction(PushReaction.POPPED));
     }
 
     @Override

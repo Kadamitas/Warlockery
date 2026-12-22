@@ -663,7 +663,7 @@ public final class SpiritWorldRuntime {
     ) {
         final BlockState gate = ModBlocks.ALL.get("spiritportal").get().defaultBlockState();
         // Keep the single wake gate reachable in a cave. Never overwrite a wall, a plant or another gate.
-        for (final BlockPos candidate : BlockPos.withinManhattan(arrival, 6, 2, 6)) {
+        for (final BlockPos candidate : BlockPos.withinBoxByManhattanDistance(arrival, 6, 2, 6)) {
             final int dx = candidate.getX() - arrival.getX();
             final int dz = candidate.getZ() - arrival.getZ();
             if ((dx == 0 && dz == 0) || dx * dx + dz * dz > 36 || !level.hasChunkAt(candidate)) continue;
@@ -836,7 +836,7 @@ public final class SpiritWorldRuntime {
             return;
         }
         player.getInventory().add(stack);
-        if (!stack.isEmpty()) player.drop(stack, false);
+        if (!stack.isEmpty()) player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
     }
 
     private static void configureClock(final ServerLevel level) {
@@ -853,7 +853,7 @@ public final class SpiritWorldRuntime {
             .filter(SpiritWorldRuntime::isDreaming)
             .anyMatch(SpiritWorldRuntime::isNightmare);
         final long desired = SpiritWorldRules.dreamClockTime(anyNightmare);
-        if (level.clockManager().getTotalTicks(clock) != desired) {
+        if (level.clockManager().getInstance(clock).totalTicks() != desired) {
             level.clockManager().setTotalTicks(clock, desired);
         }
     }

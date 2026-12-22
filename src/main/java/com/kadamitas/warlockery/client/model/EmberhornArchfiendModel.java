@@ -240,7 +240,7 @@ public final class EmberhornArchfiendModel extends EntityModel<EmberhornArchfien
         state.pose = entity.bossAction().pose(partialTicks);
         state.aggressive = entity.isAggressive();
         state.guard = GUARD.sample(entity, partialTicks, state.aggressive);
-        state.swing = entity.getAttackAnim(partialTicks);
+        state.swing = entity.getSwingAnimation(partialTicks);
         state.attack = Mth.sin(state.swing * Mth.PI);
     }
 

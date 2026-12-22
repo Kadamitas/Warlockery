@@ -2,6 +2,7 @@ package com.kadamitas.warlockery.transformation;
 
 import com.kadamitas.warlockery.brew.BrewMarkerState;
 import com.kadamitas.warlockery.registry.ModItems;
+import com.kadamitas.warlockery.util.BlockSupport;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -223,7 +224,9 @@ final class SupernaturalPowerRuntime {
         final Vec3 look = player.getLookAngle();
         for (int distance = 24; distance >= 4; distance -= 2) {
             final Vec3 destination = player.position().add(look.scale(distance));
-            if (player.randomTeleport(destination.x, destination.y, destination.z, true)) {
+            if (player.randomTeleport(
+                destination.x, destination.y, destination.z, true, BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE
+            )) {
                 return true;
             }
         }

@@ -82,7 +82,7 @@ final class TidalMovement {
 
     private static void propel(final ServerLevel level, final ServerPlayer player, final Vec3 impulse) {
         player.setDeltaMovement(impulse);
-        player.hurtMarked = true;
+        player.syncVelocity = true;
         player.resetFallDistance();
         level.sendParticles(player.isInWater() ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH,
             player.getX(), player.getY() + 0.6, player.getZ(), 14, 0.3, 0.45, 0.3, 0.08);

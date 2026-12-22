@@ -84,7 +84,7 @@ public final class RelicRenderer implements BlockEntityRenderer<RelicBlockEntity
         final int glow = LightCoordsUtil.lightCoordsWithEmission(state.lightCoords, 11);
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        pose.rotate(Axis.YP.rotationDegrees(state.yaw));
         pose.translate(-0.5, 0, -0.5);
         switch (state.id) {
             case "statuegoddess" -> {
@@ -114,7 +114,7 @@ public final class RelicRenderer implements BlockEntityRenderer<RelicBlockEntity
                 } else {
                     pose.translate(5.27F / 16, (8.78F + wave * 0.21F) / 16, 3.43F / 16);
                 }
-                pose.mulPose(Axis.YP.rotation(t * 2));
+                pose.rotate(Axis.YP.rotation(t * 2));
                 box(pose, out, SILVER, state.lightCoords, 0, 0, 0, 1.94F, 1.36F, 0.39F);
                 box(pose, out, SILVER, state.lightCoords, 0, 0, 0, 1.36F, 1.94F, 0.36F);
                 box(pose, out, GOLD, glow, 0, 0, 0, 0.62F, 0.62F, 0.52F);
@@ -144,9 +144,9 @@ public final class RelicRenderer implements BlockEntityRenderer<RelicBlockEntity
                     } else {
                         pose.translate(0.5F, 7.03F / 16, 1.79F / 16);
                     }
-                    pose.mulPose(Axis.ZP.rotation(-2 * t));
+                    pose.rotate(Axis.ZP.rotation(-2 * t));
                     for (int i = 0; i < 8; i++) {
-                        pose.mulPose(Axis.ZP.rotationDegrees(45));
+                        pose.rotate(Axis.ZP.rotationDegrees(45));
                         box(pose, out, AMETHYST, glow, 0, 2.28F, 0, 1.11F, 0.25F, 0.41F);
                         if (i % 2 == 0) box(pose, out, SILVER, glow, 0, 2.6F, 0, 0.28F, 0.66F, 0.34F);
                     }
@@ -156,8 +156,8 @@ public final class RelicRenderer implements BlockEntityRenderer<RelicBlockEntity
             case "dreamcatcher" -> {
                 pose.pushPose();
                 pose.translate(0.5F, 4.62F / 16, 0.5F);
-                pose.mulPose(Axis.ZP.rotation(0.27F * Mth.sin(4 * t) + 0.06F * Mth.sin(7 * t)));
-                pose.mulPose(Axis.XP.rotation(0.11F * wave));
+                pose.rotate(Axis.ZP.rotation(0.27F * Mth.sin(4 * t) + 0.06F * Mth.sin(7 * t)));
+                pose.rotate(Axis.XP.rotation(0.11F * wave));
                 box(pose, out, GOLD, state.lightCoords, 0, -0.74F, 0, 0.22F, 1.72F, 0.22F);
                 gem(pose, out, LIGHT, glow, 0, -2.19F, 0, 1.06F, 2 * t);
                 box(pose, out, GOLD, state.lightCoords, 0, -3.22F, 0, 0.43F, 0.51F, 0.43F);
@@ -190,10 +190,10 @@ public final class RelicRenderer implements BlockEntityRenderer<RelicBlockEntity
         final float x, final float y, final float z, final float size, final float angle) {
         pose.pushPose();
         pose.translate(x / 16, y / 16, z / 16);
-        pose.mulPose(Axis.YP.rotation(angle));
+        pose.rotate(Axis.YP.rotation(angle));
         pose.scale(0.84F, 1.1F, 0.84F);
-        pose.mulPose(Axis.XP.rotationDegrees(35.26439F));
-        pose.mulPose(Axis.ZP.rotationDegrees(45));
+        pose.rotate(Axis.XP.rotationDegrees(35.26439F));
+        pose.rotate(Axis.ZP.rotationDegrees(45));
         box(pose, out, texture, light, 0, 0, 0, size, size, size);
         pose.popPose();
     }

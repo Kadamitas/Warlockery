@@ -338,7 +338,7 @@ public final class EchoShadeRuntime {
         shade.setEchoShadeState(state);
         shade.setStriking(true);
         try {
-            shade.swing(InteractionHand.MAIN_HAND);
+            shade.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
             shade.doHurtTarget(level, mark);
         } finally {
             shade.setStriking(false);

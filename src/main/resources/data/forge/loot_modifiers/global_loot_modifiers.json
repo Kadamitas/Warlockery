@@ -1,6 +1,7 @@
 {
   "replace": false,
   "entries": [
+    "warlockery:grass_herbs",
     "warlockery:brew_fortune"
   ]
 }

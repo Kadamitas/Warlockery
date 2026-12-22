@@ -3,7 +3,6 @@ package com.kadamitas.warlockery.block;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -22,7 +21,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class FumeFunnelBlock extends Block {
-    public static final MapCodec<FumeFunnelBlock> CODEC = simpleCodec(FumeFunnelBlock::new);
 
     public FumeFunnelBlock(final BlockBehaviour.Properties properties) {
         super(properties);
@@ -67,11 +65,6 @@ public final class FumeFunnelBlock extends Block {
         final BlockPos oven = findOven(level, pos, state);
         return oven.equals(pos) ? InteractionResult.SUCCESS
             : level.getBlockState(oven).useWithoutItem(level, player, hit.withPosition(oven));
-    }
-
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
     }
 
     @Override

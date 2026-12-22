@@ -23,7 +23,6 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -160,11 +159,11 @@ public final class ThornedPursuerRuntime {
             final boolean[] occupied = {false};
             final int[] candidateVisits = {0};
             level.getEntities().get(EntityTypeTest.forClass(Entity.class), moved, entity -> {
-                if (!claim(level, ThornedPursuerRules.Work.SAFE_ENTITY_VISIT)) return AbortableIterationConsumer.Continuation.ABORT;
+                if (!claim(level, ThornedPursuerRules.Work.SAFE_ENTITY_VISIT)) return net.minecraft.util.Continuation.ABORT;
                 candidateVisits[0]++;
                 if (entity != pursuer) occupied[0] = true;
                 return occupied[0] || candidateVisits[0] >= 8
-                    ? AbortableIterationConsumer.Continuation.ABORT : AbortableIterationConsumer.Continuation.CONTINUE;
+                    ? net.minecraft.util.Continuation.ABORT : net.minecraft.util.Continuation.CONTINUE;
             });
             totalEntityVisits += candidateVisits[0];
             if (totalEntityVisits > 32) break;
@@ -591,9 +590,9 @@ public final class ThornedPursuerRuntime {
             if (!claim(level, ThornedPursuerRules.Work.SAFE_ENTITY_VISIT) || ++visits[0] > 8
                 || (!entity.isSpectator() && (entity instanceof LivingEntity || entity.canBeCollidedWith(wolf)))) {
                 occupied[0] = true;
-                return AbortableIterationConsumer.Continuation.ABORT;
+                return net.minecraft.util.Continuation.ABORT;
             }
-            return AbortableIterationConsumer.Continuation.CONTINUE;
+            return net.minecraft.util.Continuation.CONTINUE;
         });
         return !occupied[0];
     }

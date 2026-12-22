@@ -76,7 +76,7 @@ final class BrewContactActions {
                 case LIFT -> {
                     entity.fallDistance = 0;
                     entity.setDeltaMovement(0, 0.6 + 0.2 * c.strength(), 0);
-                    entity.hurtMarked = true;
+                    entity.syncVelocity = true;
                     affected++;
                 }
                 case PUSH -> affected += push(c, entity);
@@ -184,7 +184,7 @@ final class BrewContactActions {
             final Vec3 delta = target.position().subtract(c.center()).multiply(1, 0, 1).normalize();
             final double force = 1 + c.strength() * c.scale(victim);
             target.setDeltaMovement(delta.x * force, 0.5 + 0.2 * c.strength(), delta.z * force);
-            target.hurtMarked = true;
+            target.syncVelocity = true;
         }
         return targets.size();
     }
@@ -195,7 +195,7 @@ final class BrewContactActions {
         final Vec3 delta = destination.subtract(target.position());
         if (delta.lengthSqr() < 1) return false;
         target.setDeltaMovement(delta.x * 0.15, 0.4, delta.z * 0.15);
-        target.hurtMarked = true;
+        target.syncVelocity = true;
         if (target instanceof LivingEntity living) living.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 20, 1));
         return true;
     }

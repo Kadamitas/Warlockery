@@ -185,7 +185,6 @@ public final class Warlockery {
         });
         LivingEvent.LivingTickEvent.BUS.addListener(HexRuntime::tick);
         LivingEvent.LivingTickEvent.BUS.addListener(WarlockVillagerFarming::handleTick);
-        net.minecraftforge.event.LootTableLoadEvent.BUS.addListener(com.kadamitas.warlockery.world.GrassHerbDrops::addToGrass);
         LivingEntityUseItemEvent.Finish.BUS.addListener(CustomBrewRuntime::handleFinishUse);
         LivingDropsEvent.BUS.addListener(ResourceInteractionEvents::handleDrops);
         LivingDropsEvent.BUS.addListener(HexRuntime::handleDrops);
@@ -200,7 +199,7 @@ public final class Warlockery {
         PlayerEvent.Clone.BUS.addListener(event -> Fortunes.copyAfterClone(event.getOriginal(), event.getEntity()));
         PlayerEvent.PlayerLoggedInEvent.BUS.addListener(FlyingBroomItem::handleLogin);
         PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(FlyingBroomItem::handleLogout);
-        LOGGER.info("Loading Warlockery for Minecraft 26.2");
+        LOGGER.info("Loading Warlockery for Minecraft 26.3");
     }
 
 }
