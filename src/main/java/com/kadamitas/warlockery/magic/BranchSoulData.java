@@ -71,7 +71,7 @@ final class BranchSoulData extends SavedData {
     boolean summon(final ServerLevel level, final Vec3 point) {
         final var display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
         display.setPos(point.add(0, 1, 0));
-        display.setInvulnerable(true);
+        display.setPermanentlyInvulnerable(true);
         display.setNoGravity(true);
         display.getSlot(0).set(new ItemStack(Items.WITHER_SKELETON_SKULL));
         if (!level.addFreshEntity(display)) return false;
@@ -129,7 +129,7 @@ final class BranchSoulData extends SavedData {
             final double dz = mob.getZ() - point.z;
             if (dx * dx + dz * dz <= 36.0) {
                 mob.addDeltaMovement(new Vec3(0.22 * Math.signum(dx), 0, 0.22 * Math.signum(dz)));
-                mob.hurtMarked = true;
+                mob.syncVelocity = true;
             }
         }
     }

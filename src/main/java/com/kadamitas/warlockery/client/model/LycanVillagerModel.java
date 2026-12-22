@@ -205,9 +205,9 @@ public final class LycanVillagerModel extends EntityModel<LycanVillagerModel.Sta
             if (state.isInvisible) {
                 if (!state.isInvisibleToPlayer || state.appearsGlowing()) {
                     collector.submitModel(skin, state, poseStack, state.isInvisibleToPlayer
-                            ? RenderTypes.outline(texture) : RenderTypes.entityTranslucentCullItemTarget(texture),
+                            ? RenderTypes.outline(texture) : RenderTypes.entityTranslucent(texture),
                         light, LivingEntityRenderer.getOverlayCoords(state, 0.0F),
-                        state.isInvisibleToPlayer ? -1 : 0x26FFFFFF, null, state.outlineColor, null);
+                        state.isInvisibleToPlayer ? -1 : 0x26FFFFFF, null, state.outlineColor);
                 }
                 return;
             }

@@ -69,7 +69,7 @@ final class VillageAssaultPowers {
                 target.x + raider.getRandom().nextIntBetweenInclusive(-3, 3),
                 target.y,
                 target.z + raider.getRandom().nextIntBetweenInclusive(-3, 3),
-                true
+                true, com.kadamitas.warlockery.util.BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE
             );
         }
         if (powers.contains(VampireProgressionRules.Ability.BAT_SWARM)

@@ -2,21 +2,25 @@
 
 [Releases](https://github.com/Kadamitas/Warlockery/releases) | [Issue tracker](https://github.com/Kadamitas/Warlockery/issues) | [MIT license](LICENSE)
 
-Warlockery 1.5.5 is a standalone ritual magic mod by Kadamitas for Minecraft 26.2, Java 25, and Fabric.
+Warlockery 2.0.0 is a standalone ritual magic mod by Kadamitas for Minecraft 26.3, Java 25, and Fabric.
 
 It adds interactive chalk-circle rites, custom brewing, ritual machines, dolls and links, vampire and werewolf progression, magical creatures, biome-aware Ents, goblin village enclaves, silver hunting equipment, and Netherite-tier Goblinite gear.
 
+## What's new in 2.0.0
+
+Travel through fortified villages and the World of Mirrors, find the eye of the Abyssal Regent's maelstrom, or gather your coven to cast the Rite of Guarding. This major update also brings new creature and machine models, expanded world generation, Tidal Infusion and 105 Mystic Branch gestures. See the [full changelog](changelog.txt) for details and upgrade notes.
+
 ## Installation
 
-1. Install Minecraft 26.2 with Java 25 and Fabric Loader 0.19.3 or newer.
-2. Install Fabric API 0.158.0+26.2 or newer for Minecraft 26.2.
+1. Install Minecraft 26.3 with Java 25 and Fabric Loader 0.19.5 or newer.
+2. Install Fabric API 0.161.0+26.3 or newer for Minecraft 26.3.
 3. Download the Fabric Warlockery release and copy its JAR into the instance or server `mods` folder.
 4. Install the same Warlockery and Fabric API versions on the client and server.
 5. Start Minecraft and confirm that Warlockery loaded successfully.
 
-JEI integration is optional and activates when a compatible Fabric JEI build is installed. The integration targets JEI 30.7.0.41 or newer through its Fabric API.
+JEI integration is optional and activates when a compatible Fabric JEI build is installed. The integration targets JEI 31.3.0.17 or newer through its Fabric API.
 
-Normal builds target Forge 65.1.0, NeoForge 26.2.0.87, and Fabric Loader 0.19.5 with Fabric API 0.158.0+26.2. Fabric Loader 0.19.3 and newer remain supported. The `1.5.5-LlaGuiT0-26.2.0.45` supporter build remains NeoForge-only and requires NeoForge `[26.2.0.45-beta,26.2.0.46-beta)`.
+Warlockery 2.0.0 targets Minecraft 26.3 and Java 25 on Forge 66.0.2, NeoForge 26.3.0.7-beta and Fabric Loader 0.19.5. Fabric also requires Fabric API 0.161.0+26.3. The `1.5.5-LlaGuiT0-26.2.0.45` supporter build remains on Minecraft 26.2, NeoForge-only, and requires NeoForge `[26.2.0.45-beta,26.2.0.46-beta)`.
 
 ## Languages
 

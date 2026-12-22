@@ -49,9 +49,9 @@ public final class BroomEntityRenderer extends EntityRenderer<BroomEntity, Broom
     }
 
     @Override
-    protected AABB getBoundingBoxForCulling(final BroomEntity entity) {
+    protected AABB getBoundingBoxForCulling(final BroomEntity entity, final float partialTicks) {
         // Keep the long handle and glint trail visible when the saddle is just out of frame.
-        return super.getBoundingBoxForCulling(entity).inflate(1.75);
+        return super.getBoundingBoxForCulling(entity, partialTicks).inflate(1.75);
     }
 
     @Override
@@ -64,9 +64,9 @@ public final class BroomEntityRenderer extends EntityRenderer<BroomEntity, Broom
         final BroomRenderPose pose = state.pose;
         poseStack.pushPose();
         poseStack.translate(0.0F, BroomRenderPose.HEIGHT + pose.bob(), 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(pose.yawDegrees()));
-        poseStack.mulPose(Axis.XP.rotationDegrees(pose.pitchDegrees()));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(pose.rollDegrees()));
+        poseStack.rotate(Axis.YP.rotationDegrees(pose.yawDegrees()));
+        poseStack.rotate(Axis.XP.rotationDegrees(pose.pitchDegrees()));
+        poseStack.rotate(Axis.ZP.rotationDegrees(pose.rollDegrees()));
         poseStack.scale(BroomRenderPose.SCALE, BroomRenderPose.SCALE, BroomRenderPose.SCALE);
         state.item.submit(
             poseStack,
@@ -98,8 +98,8 @@ public final class BroomEntityRenderer extends EntityRenderer<BroomEntity, Broom
                 Mth.sin(turn) * 0.13F + age * age * 0.18F,
                 1.29F + age * (0.25F + 0.85F * pose.wake())
             );
-            stack.mulPose(Axis.YP.rotation(turn));
-            stack.mulPose(Axis.ZP.rotation(age * Mth.PI));
+            stack.rotate(Axis.YP.rotation(turn));
+            stack.rotate(Axis.ZP.rotation(age * Mth.PI));
             stack.scale(size, size, size);
             collector.submitModelPart(spark, stack, RenderTypes.entitySolid(GLINT), glow, OverlayTexture.NO_OVERLAY, null);
             stack.popPose();

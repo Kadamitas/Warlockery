@@ -16,7 +16,7 @@ public class AbyssBlock extends Block {
     }
 
     static Properties protectedProperties(final Properties properties) {
-        return properties.strength(-1.0F, 3_600_000.0F).pushReaction(PushReaction.BLOCK).noLootTable();
+        return properties.strength(-1.0F, 3_600_000.0F).pushReaction(PushReaction.IMMOVEABLE).noLootTable();
     }
 
     @Override
@@ -29,7 +29,7 @@ public class AbyssBlock extends Block {
     public static final class Force extends AbyssBlock {
         public Force(final Properties properties) {
             super(properties.noOcclusion().sound(SoundType.GLASS).isSuffocating((state, level, pos) -> false)
-                .isViewBlocking((state, level, pos) -> false));
+                .isViewBlocking((state, level, pos, box) -> false));
         }
 
         @Override

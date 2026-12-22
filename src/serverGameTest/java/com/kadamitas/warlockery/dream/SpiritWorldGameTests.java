@@ -157,7 +157,7 @@ public final class SpiritWorldGameTests {
         player.getInventory().setItem(0, new ItemStack(cotton, 3));
         player.getInventory().setItem(1, new ItemStack(Items.DIAMOND, 4));
         SpiritWorldRuntime.beginExternalExit(player);
-        final var dropped = player.drop(player.getInventory().getItem(0).split(1), false);
+        final var dropped = player.drop(player.getInventory().getItem(0).split(1), false, net.minecraft.util.Prediction.SERVER_ONLY);
         player.getInventory().getItem(0).shrink(1);
         player.getInventory().setItem(2, new ItemStack(Items.STICK, 2));
         SpiritWorldRuntime.finishExternalTransfer(player, false);
@@ -176,7 +176,7 @@ public final class SpiritWorldGameTests {
         final ServerPlayer player = connectedSurvivalPlayer(helper);
         helper.assertTrue(SpiritWorldRuntime.enter(player, false).entered(), "dream entry must succeed");
         player.setHealth(4.0F);
-        player.invulnerableTime = 0;
+        player.damageCooldownTime = 0;
         player.hurtServer(player.level(), player.damageSources().magic(), 20.0F);
         helper.runAfterDelay(3, () -> {
             helper.assertFalse(SpiritWorldRuntime.isDreaming(player), "fatal dream damage must wake the player");

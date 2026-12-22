@@ -56,7 +56,7 @@ public final class BranchSouls {
     }
 
     private static boolean permitted(final LivingEntity caster, final LivingEntity victim) {
-        if (!victim.isAlive() || victim.isSpectator() || victim.isInvulnerable()) return false;
+        if (!victim.isAlive() || victim.isSpectator() || victim.isPermanentlyInvulnerable()) return false;
         return !(victim instanceof Player player)
             || !player.hasInfiniteMaterials() && (player == caster || !(caster instanceof ServerPlayer user)
                 || user.canHarmPlayer(player));

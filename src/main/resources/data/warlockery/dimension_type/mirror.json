@@ -3,8 +3,11 @@
   "attributes": {
     "minecraft:gameplay/bed_rule": {
       "can_set_spawn": "never",
-      "can_sleep": "never",
-      "explodes": false
+      "can_sleep": "never"
+    },
+    "minecraft:gameplay/straw_bed_rule": {
+      "can_set_spawn": "never",
+      "can_sleep": "never"
     },
     "minecraft:gameplay/can_start_raid": false,
     "minecraft:gameplay/fast_lava": false,

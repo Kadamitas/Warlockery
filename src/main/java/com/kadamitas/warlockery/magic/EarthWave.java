@@ -45,7 +45,7 @@ final class EarthWave {
             if (d2 <= 36 && !(target instanceof Player) && target.getType() != EntityTypes.ENDER_DRAGON) {
                 target.push(Math.signum(target.getX() - center.getX()) * 0.22,
                     (target.getY() - center.getY()) * 4.32 / (d2 * d2), Math.signum(target.getZ() - center.getZ()) * 0.22);
-                target.hurtMarked = true;
+                target.syncVelocity = true;
             }
         }
         if (radius == 3) lift(level, player, columns, 3, 1);

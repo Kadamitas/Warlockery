@@ -4,7 +4,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "warlockery:ingredient_book_creatures"
+        "recipes": "warlockery:ingredient_book_creatures"
       }
     },
     "has_ingredient_0": {

@@ -99,13 +99,12 @@ public record BiomeShiftPlan(boolean empowered, int netherStars) {
         }
 
         int apply(final Holder<Biome> target) {
-            final var sampler = level.getChunkSource().randomState().sampler();
             final List<ChunkAccess> touched = new ArrayList<>();
             for (ChunkPos pos : chunks) {
                 final ChunkAccess chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
                 if (chunk == null) continue;
-                chunk.fillBiomesFromNoise((x, y, z, _) -> columns.contains(ChunkPos.pack(x, z))
-                    ? target : chunk.getNoiseBiome(x, y, z), sampler);
+                chunk.fillBiomesFromNoise((x, y, z) -> columns.contains(ChunkPos.pack(x, z))
+                    ? target : chunk.getNoiseBiome(x, y, z));
                 chunk.markUnsaved();
                 touched.add(chunk);
             }

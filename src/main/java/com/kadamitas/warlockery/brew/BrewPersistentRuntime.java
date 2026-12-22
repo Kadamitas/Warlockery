@@ -55,7 +55,7 @@ public final class BrewPersistentRuntime {
             tickSnowTrail(level, target);
         }
         if (BrewMarkerState.isActive(target, BrewMarkerKind.SINKING) && HexRuntime.tickSinking(target)) {
-            target.hurtMarked = true;
+            target.syncVelocity = true;
         }
         if (BrewMarkerState.isActive(target, BrewMarkerKind.CURSED_LEAPING)) {
             tickCursedLeaping(target);
@@ -131,7 +131,7 @@ public final class BrewPersistentRuntime {
             return;
         }
         target.setDeltaMovement(target.getDeltaMovement().multiply(factor, 1.0, factor));
-        target.hurtMarked = true;
+        target.syncVelocity = true;
     }
 
     private static void tickErosion(final LivingEntity target) {
@@ -152,7 +152,7 @@ public final class BrewPersistentRuntime {
         }
         final double direction = Math.floorMod(target.getId() * 37 + target.tickCount, 360) * Math.PI / 180.0;
         target.addDeltaMovement(new Vec3(Math.cos(direction) * 0.25, 1.05, Math.sin(direction) * 0.25));
-        target.hurtMarked = true;
+        target.syncVelocity = true;
     }
 
     private static void tickFear(final LivingEntity target) {

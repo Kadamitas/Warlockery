@@ -1,7 +1,6 @@
 package com.kadamitas.warlockery.block.fetish;
 
 import com.kadamitas.warlockery.block.WitchcraftCompatibilityTags;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,7 +33,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 public class FetishBlock extends Block {
-    public static final MapCodec<FetishBlock> CODEC = simpleCodec(FetishBlock::new);
     public static final EnumProperty<FetishMode> MODE = EnumProperty.create("mode", FetishMode.class);
     public static final BooleanProperty ENABLED = BooleanProperty.create("enabled");
     public static final BooleanProperty ALARM = BooleanProperty.create("alarm");
@@ -50,11 +48,6 @@ public class FetishBlock extends Block {
             .setValue(ALARM, false)
             .setValue(BOUND, false);
         registerDefaultState(base.hasProperty(ROBE) ? base.setValue(ROBE, DyeColor.BROWN) : base);
-    }
-
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
     }
 
     @Override
@@ -259,13 +252,14 @@ public class FetishBlock extends Block {
 
     @Override
     public void playerDestroy(
-        final Level level,
-        final Player player,
+        final net.minecraft.server.level.ServerLevel level,
+        final net.minecraft.server.level.ServerPlayer player,
         final BlockPos pos,
         final BlockState state,
         final net.minecraft.world.level.block.entity.BlockEntity blockEntity,
         final ItemStack destroyedWith
     ) {
+        final var serverLevel = level;
         if (FetishProjection.isSpectral(state)) return;
         player.awardStat(Stats.BLOCK_MINED.get(this));
         player.causeFoodExhaustion(0.005F);

@@ -60,7 +60,7 @@ final class StatuePatronCombat {
             return;
         }
         attackDelay = 20;
-        patron.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        patron.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         final LivingEntity target = patron.getTarget();
         if (target == null || target.getId() != hammerTarget || !PatronSpecial.eligible(patron, target)
             || !inHammerReach(patron, target)) return;
@@ -103,7 +103,7 @@ final class StatuePatronCombat {
             final var rng = patron.getRandom();
             patron.randomTeleport(patron.getX() + rng.nextDouble() * 8 - 4 - direction.x * 16,
                 patron.getY() + rng.nextInt(16) - 8 - direction.y * 16,
-                patron.getZ() + rng.nextDouble() * 8 - 4 - direction.z * 16, true);
+                patron.getZ() + rng.nextDouble() * 8 - 4 - direction.z * 16, true, com.kadamitas.warlockery.util.BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE);
         }
         patron.getLookControl().setLookAt(target, 30, 30);
         if (!archer) {

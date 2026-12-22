@@ -12,10 +12,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.equipment.ArmorMaterial;
@@ -54,24 +51,24 @@ public final class EquipmentFactory {
     );
     private static final Map<String, Function<Item.Properties, Item>> FACTORIES = Map.ofEntries(
         Map.entry("delvealloysword", p -> new Item(p.fireResistant().sword(GOBLINITE_TOOL, 3.0F, -2.4F))),
-        Map.entry("delvealloyaxe", p -> new AxeItem(GOBLINITE_TOOL, 5.0F, -3.0F, p.fireResistant())),
+        Map.entry("delvealloyaxe", p -> new Item(p.fireResistant().axe(GOBLINITE_TOOL, 5.0F, -3.0F))),
         Map.entry("delvealloypickaxe", p -> new Item(p.fireResistant()
             .component(DataComponents.LORE, new ItemLore(List.of(
                 Component.translatable("tooltip.warlockery.goblinite_pickaxe.hobgoblin"),
                 Component.translatable("tooltip.warlockery.goblinite_pickaxe.ores")
             )))
             .pickaxe(GOBLINITE_TOOL, 1.0F, -2.8F))),
-        Map.entry("delvealloyshovel", p -> new ShovelItem(GOBLINITE_TOOL, 1.5F, -3.0F, p.fireResistant())),
-        Map.entry("delvealloyhoe", p -> new HoeItem(GOBLINITE_TOOL, -4.0F, 0.0F, p.fireResistant())),
+        Map.entry("delvealloyshovel", p -> new Item(p.fireResistant().shovel(GOBLINITE_TOOL, 1.5F, -3.0F))),
+        Map.entry("delvealloyhoe", p -> new Item(p.fireResistant().hoe(GOBLINITE_TOOL, -4.0F, 0.0F))),
         Map.entry("delvealloyhelm", p -> new Item(p.fireResistant().humanoidArmor(GOBLINITE_ARMOR, ArmorType.HELMET))),
         Map.entry("delvealloychestplate", p -> new Item(p.fireResistant().humanoidArmor(GOBLINITE_ARMOR, ArmorType.CHESTPLATE))),
         Map.entry("delvealloyleggings", p -> new Item(p.fireResistant().humanoidArmor(GOBLINITE_ARMOR, ArmorType.LEGGINGS))),
         Map.entry("delvealloyboots", p -> new Item(p.fireResistant().humanoidArmor(GOBLINITE_ARMOR, ArmorType.BOOTS))),
         Map.entry("silversword", p -> new Item(p.sword(SILVER_TOOL, 3.0F, -2.4F))),
-        Map.entry("silveraxe", p -> new AxeItem(SILVER_TOOL, 5.0F, -3.1F, p)),
+        Map.entry("silveraxe", p -> new Item(p.axe(SILVER_TOOL, 5.0F, -3.1F))),
         Map.entry("silverpickaxe", p -> new Item(p.pickaxe(SILVER_TOOL, 1.0F, -2.8F))),
-        Map.entry("silvershovel", p -> new ShovelItem(SILVER_TOOL, 1.5F, -3.0F, p)),
-        Map.entry("silverhoe", p -> new HoeItem(SILVER_TOOL, -2.0F, -1.0F, p)),
+        Map.entry("silvershovel", p -> new Item(p.shovel(SILVER_TOOL, 1.5F, -3.0F))),
+        Map.entry("silverhoe", p -> new Item(p.hoe(SILVER_TOOL, -2.0F, -1.0F))),
         Map.entry("silverhelm", p -> new Item(p.humanoidArmor(SILVER_ARMOR, ArmorType.HELMET))),
         Map.entry("silverchestplate", p -> new Item(p.humanoidArmor(SILVER_ARMOR, ArmorType.CHESTPLATE))),
         Map.entry("silverleggings", p -> new Item(p.humanoidArmor(SILVER_ARMOR, ArmorType.LEGGINGS))),

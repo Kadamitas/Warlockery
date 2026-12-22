@@ -567,7 +567,7 @@ public final class BrambleColossusModel extends EntityModel<BrambleColossusModel
         state.leg = entity.presentationLeg();
         final BrambleColossusRules.Phase phase = entity.presentationPhase();
         state.displaying = phase == BrambleColossusRules.Phase.DISPLAY;
-        state.actionProgress = state.displaying ? 1.0F : entity.getAttackAnim(partialTicks);
+        state.actionProgress = state.displaying ? 1.0F : entity.getSwingAnimation(partialTicks);
         state.display = DISPLAY.sample(entity, partialTicks, state.displaying);
         state.guard = GUARD.sample(entity, partialTicks, state.posted);
     }

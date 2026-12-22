@@ -72,7 +72,7 @@ final class TidalInfusion {
                     foe.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 2));
                     final var away = foe.position().subtract(player.position()).multiply(1.0, 0.0, 1.0).normalize();
                     foe.push(away.x * 1.5, 0.5, away.z * 1.5);
-                    foe.hurtMarked = true;
+                    foe.syncVelocity = true;
                 }
                 case SHOAL -> {
                     foe.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 60, 2));

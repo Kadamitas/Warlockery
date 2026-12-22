@@ -118,7 +118,7 @@ final class DistilleryContents {
         pose.translate(X / 16, y / 16, Z / 16);
         pose.scale(width, height, width);
         collector.submitModelPart(part, pose, RenderTypes.entityCutout(TEXTURE),
-            light, OverlayTexture.NO_OVERLAY, null, color, null);
+            light, OverlayTexture.NO_OVERLAY, null, color);
         pose.popPose();
     }
 }

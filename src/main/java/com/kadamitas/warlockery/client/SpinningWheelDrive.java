@@ -122,7 +122,7 @@ final class SpinningWheelDrive {
     ) {
         pose.pushPose();
         pose.translate(x / 16, y / 16, z / 16);
-        pose.mulPose(axis.rotation(rotation));
+        pose.rotate(axis.rotation(rotation));
         collector.submitModelPart(part, pose, RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, null);
         pose.popPose();
     }

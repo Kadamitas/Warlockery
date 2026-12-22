@@ -223,7 +223,7 @@ final class SupernaturalPowerRuntime {
         final Vec3 look = player.getLookAngle();
         for (int distance = 24; distance >= 4; distance -= 2) {
             final Vec3 destination = player.position().add(look.scale(distance));
-            if (player.randomTeleport(destination.x, destination.y, destination.z, true)) {
+            if (player.randomTeleport(destination.x, destination.y, destination.z, true, com.kadamitas.warlockery.util.BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE)) {
                 return true;
             }
         }

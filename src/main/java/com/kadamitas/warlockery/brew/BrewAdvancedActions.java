@@ -109,7 +109,7 @@ final class BrewAdvancedActions {
                     floor = floor.above();
                 }
                 y = floor.getY();
-                if (y < ceiling && target.randomTeleport(x + 0.5, y + 1, z + 0.5, true)) {
+                if (y < ceiling && target.randomTeleport(x + 0.5, y + 1, z + 0.5, true, com.kadamitas.warlockery.util.BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE)) {
                     moved++;
                     break;
                 }

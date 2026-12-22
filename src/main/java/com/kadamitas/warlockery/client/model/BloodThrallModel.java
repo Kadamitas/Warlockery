@@ -106,7 +106,7 @@ public final class BloodThrallModel extends EntityModel<BloodThrallModel.State> 
         state.guard = GUARD.sample(entity, partialTicks, state.activity == Activity.BOUND_GUARD);
         state.waver = WAVER.sample(entity, partialTicks, state.activity == Activity.WAVERING);
         state.reach = REACH.sample(entity, partialTicks, state.activity == Activity.ATTACKING);
-        state.attack = Mth.sin(entity.getAttackAnim(partialTicks) * Mth.PI);
+        state.attack = Mth.sin(entity.getSwingAnimation(partialTicks) * Mth.PI);
     }
 
     private static Activity activityFor(

@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -109,7 +108,7 @@ public final class BrambleColossusRuntime {
         var candidates = new ArrayList<LivingEntity>(6);
         com.kadamitas.warlockery.entity.BoundedEntityQuery.visit(level, EntityTypeTest.forClass(LivingEntity.class), box, e -> {
             candidates.add(e);
-            return candidates.size() >= 6 ? AbortableIterationConsumer.Continuation.ABORT : AbortableIterationConsumer.Continuation.CONTINUE;
+            return candidates.size() >= 6 ? net.minecraft.util.Continuation.ABORT : net.minecraft.util.Continuation.CONTINUE;
         });
         candidates.sort(Comparator.<LivingEntity>comparingDouble(mob::distanceToSqr).thenComparing(LivingEntity::getUUID));
         int rays = 0;
@@ -334,8 +333,8 @@ public final class BrambleColossusRuntime {
         int[]visited={0};boolean[]occupied={false};
         com.kadamitas.warlockery.entity.BoundedEntityQuery.visit(level, EntityTypeTest.forClass(Entity.class),moved,e->{
             visited[0]++;
-            if(e!=mob&&e.canBeCollidedWith(mob)){occupied[0]=true;return AbortableIterationConsumer.Continuation.ABORT;}
-            return visited[0]>=visitBudget?AbortableIterationConsumer.Continuation.ABORT:AbortableIterationConsumer.Continuation.CONTINUE;
+            if(e!=mob&&e.canBeCollidedWith(mob)){occupied[0]=true;return net.minecraft.util.Continuation.ABORT;}
+            return visited[0]>=visitBudget?net.minecraft.util.Continuation.ABORT:net.minecraft.util.Continuation.CONTINUE;
         });
         return new SafeResult(!occupied[0],cache.actualReads(),visited[0]);
     }

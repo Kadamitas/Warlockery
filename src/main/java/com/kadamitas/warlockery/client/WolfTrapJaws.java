@@ -101,8 +101,8 @@ final class WolfTrapJaws {
         for (int side = 0; side < 2; side++) {
             pose.pushPose();
             pose.translate(0.5, 1.6 / 16, 0.5);
-            if (side == 1) pose.mulPose(Axis.YP.rotationDegrees(180));
-            pose.mulPose(Axis.XP.rotationDegrees(angle));
+            if (side == 1) pose.rotate(Axis.YP.rotationDegrees(180));
+            pose.rotate(Axis.XP.rotationDegrees(angle));
             collector.submitModelPart(rim, pose, RenderTypes.entityCutout(STEEL), light, OverlayTexture.NO_OVERLAY, null);
             collector.submitModelPart(teeth, pose, RenderTypes.entityCutout(TEETH), light, OverlayTexture.NO_OVERLAY, null);
             collector.submitModelPart(trim, pose, RenderTypes.entityCutout(TRIM), light, OverlayTexture.NO_OVERLAY, null);

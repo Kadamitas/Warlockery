@@ -37,7 +37,7 @@ import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * Stages four promotional scenes with the live creature, block and spell rendering and captures them
@@ -82,7 +82,7 @@ public final class PromoScreenshotAcceptance implements FabricClientGameTest {
             throw new AssertionError("Promo evidence: " + evidence, failure);
         } finally {
             context.runOnClient(client -> { client.options.fov().set(originalFov); client.options.setCameraType(CameraType.FIRST_PERSON); });
-            if (context.computeOnClient(client -> client.gui.hud.isHidden())) context.getInput().pressKey(GLFW.GLFW_KEY_F1);
+            if (context.computeOnClient(client -> client.gui.hud.isHidden())) context.getInput().pressKey(InputConstants.KEY_F1);
         }
     }
 
@@ -112,7 +112,7 @@ public final class PromoScreenshotAcceptance implements FabricClientGameTest {
             player.removeAllEffects();
         });
         world.getConnection().waitForClientboundPackets();
-        if (!context.computeOnClient(client -> client.gui.hud.isHidden())) context.getInput().pressKey(GLFW.GLFW_KEY_F1);
+        if (!context.computeOnClient(client -> client.gui.hud.isHidden())) context.getInput().pressKey(InputConstants.KEY_F1);
     }
 
     // ------------------------------------------------------------------ scene 1: circle mages at a rite
@@ -186,7 +186,7 @@ public final class PromoScreenshotAcceptance implements FabricClientGameTest {
             player.containerMenu.broadcastChanges();
             MagicPathState.grantPermanent(player, MagicPath.INFERNAL);
             MagicPathState.recharge(player, MagicPath.INFERNAL, 1000);
-            MagicPathState.setLastPower(player, InfernalPower.FIRE);
+            FocusFollowUpClientAcceptance.stagePower(player, InfernalPower.FIRE);
             player.teleportTo(level, ox + .5, 100, oz + 6.5, Set.of(), 180, 0, true);
             player.setDeltaMovement(Vec3.ZERO);
         });
@@ -201,7 +201,7 @@ public final class PromoScreenshotAcceptance implements FabricClientGameTest {
         context.waitTicks(10);
         // The third-person camera sits on the look axis, so a fireball straight ahead hides behind the
         // caster's head; turning the caster right after the cast swings the camera off that axis.
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitTicks(1);
         context.runOnClient(client -> { client.player.setYRot(215); client.player.setXRot(-8); });
         world.getServer().runOnServer(server -> world.getConnection().getServerPlayer().clearFire());
@@ -213,7 +213,7 @@ public final class PromoScreenshotAcceptance implements FabricClientGameTest {
         context.waitTicks(30);
         context.runOnClient(client -> { client.player.setYRot(180); client.player.setXRot(-3); });
         context.waitTicks(5);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitTicks(1);
         context.runOnClient(client -> { client.player.setYRot(145); client.player.setXRot(-8); });
         world.getServer().runOnServer(server -> world.getConnection().getServerPlayer().clearFire());

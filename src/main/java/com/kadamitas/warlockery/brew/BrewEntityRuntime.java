@@ -33,7 +33,7 @@ final class BrewEntityRuntime {
         final boolean inward
     ) {
         entity.addDeltaMovement(BrewRules.radialVelocity(center, entity.position(), potency, inward));
-        entity.hurtMarked = true;
+        entity.syncVelocity = true;
     }
 
     static ImpactResult lift(final BrewImpact context) {
@@ -41,7 +41,7 @@ final class BrewEntityRuntime {
         entities.forEach(entity -> {
             entity.addDeltaMovement(new Vec3(0.0, Math.clamp(context.potency(), 0.25F, 2.0F), 0.0));
             entity.resetFallDistance();
-            entity.hurtMarked = true;
+            entity.syncVelocity = true;
         });
         return ImpactResult.entities(entities.size());
     }

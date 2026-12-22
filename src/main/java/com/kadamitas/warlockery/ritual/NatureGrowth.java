@@ -11,6 +11,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -124,10 +125,10 @@ final class NatureGrowth {
             final BlockState state = level.getBlockState(pos);
             if (attempt > 0 && !(state.getBlock() instanceof SaplingBlock)) return;
             if (!(state.getBlock() instanceof BonemealableBlock growable)
-                || !growable.isValidBonemealTarget(level, pos, state)
+                || !growable.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION)
                 || !MagicBlockProtection.mayReplace(level, pos, caster)) return;
-            if (growable.isBonemealSuccess(level, random, pos, state)) {
-                growable.performBonemeal(level, random, pos, state);
+            if (growable.isBonemealSuccess(level, random, pos, state, BonemealSource.INTERACTION)) {
+                growable.performBonemeal(level, random, pos, state, BonemealSource.INTERACTION);
             }
         }
     }

@@ -45,7 +45,7 @@ public final class BitingBeltItem extends Item {
             else new BitingBeltState(state.helpful(), effect).write(belt);
             if (!player.hasInfiniteMaterials()) {
                 source.shrink(1);
-                player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE));
+                player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE), net.minecraft.util.Prediction.SERVER_ONLY);
             }
             show(player, UtilityDecision.success("effects_stored"));
         }

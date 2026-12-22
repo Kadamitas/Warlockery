@@ -38,7 +38,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
     private static final BlockPos CENTER = new BlockPos(0, 50, 0);
@@ -73,7 +72,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             report.put("setup", "Isolated survival world: flat stone floor, Circle Magic book, one Golden Chalk, one Ritual Chalk, "
                 + "Arcane Focus, one Coal and one Raw Beef are staged. Six altar blocks and 1000 power are staged through the real altar API. "
                 + "Player/camera alignment is staged at each mark so the test isolates the diagram and actual chalk interaction; walking between marks is not claimed. "
-                + "Between rites, completed outcomes are recorded before previous wards, player effects and motion are cleared; unfinished casts fail isolation. "
+                + "Between rites, completed outcomes are recorded before previous wards, player effects and motion are cleared and the fixture terrain (floor, vent airspace and any generated monument) is reset; unfinished casts fail isolation. "
                 + "No glyph blocks, dropped offerings, ritual session, recipe action, or cooked output are injected. No Ritual Knife attachment is installed.");
             try (var created = context.worldBuilder().create()) {
                 world = created;
@@ -83,6 +82,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 selectedRituals = selectedRitualIds();
                 report.put("selected_ritual_ids", List.copyOf(selectedRituals));
                 if (selectedRituals.contains("cook_food")) {
+                System.out.println("WARLOCKERY_RITUAL_CASE_START cook_food");
                 final Map<String, Integer> glyphs = readGuide(context, SECTION);
                 checkBookLinks(context);
                 drawCircle(context, glyphs, "cook_food");
@@ -115,22 +115,30 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 check(!serverValue(player -> RitualSessionData.get(player.level()).isActive(CENTER)),
                     "Ritual casting reaches completion");
                 checkAutomaticCompletion(context, castingScreen, "broiling");
-                check(serverValue(player -> dropped(player, Items.COOKED_BEEF).size()) == 1,
-                    "Real ritual action converts the natively dropped raw beef into cooked beef");
+                requireBoundOutput("cook_food", Items.COOKED_BEEF, 1, (player, stack) -> true,
+                    "Real ritual action produces exactly one cooked beef, on the ground or legitimately collected");
                 check(serverValue(player -> dropped(player, Items.BEEF).isEmpty() && dropped(player, Items.COAL).isEmpty()),
                     "Raw food is converted and the coal offering is consumed");
                 closeScreen(context);
-                screenshot(context, "broiling-cooked-beef-on-ground");
-                final Vec3 cookedPosition = serverValue(player -> dropped(player, Items.COOKED_BEEF).getFirst().position());
-                look(context, cookedPosition);
-                context.getInput().holdKey(GLFW.GLFW_KEY_W);
-                try {
-                    context.waitFor(client -> client.player.getInventory().getNonEquipmentItems().stream()
-                        .anyMatch(stack -> stack.is(Items.COOKED_BEEF)), 100);
-                } finally {
-                    context.getInput().releaseKey(GLFW.GLFW_KEY_W);
+                screenshot(context, "broiling-output-before-collection");
+                final Vec3 cookedPosition = serverValue(player -> dropped(player, Items.COOKED_BEEF).stream()
+                    .findFirst().map(ItemEntity::position).orElse(null));
+                if (cookedPosition != null) {
+                    look(context, cookedPosition);
+                    context.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_W);
+                    try {
+                        context.waitFor(client -> client.player.getInventory().getNonEquipmentItems().stream()
+                            .anyMatch(stack -> stack.is(Items.COOKED_BEEF)), 100);
+                    } finally {
+                        context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_W);
+                    }
+                    checks.add("Native Begin Rite consumes Coal and converts Raw Beef; normal forward movement collects the Cooked Beef.");
+                } else {
+                    checks.add("Native Begin Rite consumes Coal and converts Raw Beef; ordinary pickup already collected the Cooked Beef before movement was needed.");
                 }
-                checks.add("Native Begin Rite starts the real cast, consumes one dropped Coal, converts dropped Raw Beef, and normal forward movement collects the Cooked Beef.");
+                check(serverValue(player -> player.getInventory().getNonEquipmentItems().stream()
+                    .filter(stack -> stack.is(Items.COOKED_BEEF)).mapToInt(ItemStack::getCount).sum()) == 1,
+                    "Exactly one cooked beef reaches the player's inventory");
                 screenshot(context, "broiling-output-collected");
                 passRitual("cook_food", "Native activation converted dropped raw beef and consumed coal.");
                 }
@@ -186,7 +194,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 com.kadamitas.warlockery.data.WarlockeryEntityData.get(player).remove("WarlockeryMagicPaths");
             }
             player.setDeltaMovement(Vec3.ZERO);
-            player.hurtMarked = true;
+            player.syncVelocity = true;
             isolation.put("after", playerTrace(player));
             isolation.put("remaining_wards", wardTrace(player));
             syntheticPlayers.forEach(player.level().getServer().getPlayerList()::remove);
@@ -194,11 +202,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             player.level().getEntitiesOfClass(ItemEntity.class, new AABB(CENTER).inflate(20)).forEach(ItemEntity::discard);
             player.level().getEntities((net.minecraft.world.entity.Entity) null, new AABB(CENTER).inflate(20),
                 entity -> entity != player).forEach(net.minecraft.world.entity.Entity::discard);
-            for (int x = -15; x <= 15; x++) for (int z = -15; z <= 15; z++) {
-                player.level().setBlockAndUpdate(new BlockPos(x, CENTER.getY() - 1, z), Blocks.STONE.defaultBlockState());
-                for (int y = CENTER.getY(); y <= CENTER.getY() + 4; y++)
-                    player.level().setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
-            }
+            isolation.put("terrain_reset", resetTerrain(player.level()));
             for (int x = 0; x < 3; x++) for (int z = 0; z < 2; z++) {
                 player.level().setBlockAndUpdate(ALTAR.offset(x, 0, z), ModBlocks.ALTAR.get().defaultBlockState());
             }
@@ -228,7 +232,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
     private Map<String, Integer> readGuide(final ClientGameTestContext context, final String section) throws Exception {
         context.runOnClient(client -> client.player.setXRot(-60));
         context.waitTicks(2);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
         final ManualProfile book = ManualProfile.find("ingredient_book_circle_magic").orElseThrow();
         final String title = Component.translatable(book.translatedSectionTitleKey(section)).getString();
@@ -265,14 +269,14 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
     }
 
     private void drawCircle(final ClientGameTestContext context, final Map<String, Integer> glyphs, final String id) throws Exception {
-        context.getInput().pressKey(GLFW.GLFW_KEY_2);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_2);
         drawMark(context, CENTER, "circle");
         final List<List<Integer>> positions = new ArrayList<>();
         for (var glyph : glyphs.entrySet()) {
             context.getInput().pressKey(chalkKey(glyph.getKey()));
             final var size = ChalkCircleLayout.Size.forMarkCount(glyph.getValue());
             final boolean goldenRing = glyph.getKey().equals("circleglyphgolden");
-            if (goldenRing) context.getInput().holdKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+            if (goldenRing) context.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT);
             try {
                 context.waitTicks(2);
                 for (BlockPos offset : size.offsets()) {
@@ -281,7 +285,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                     positions.add(List.of(offset.getX(), offset.getZ()));
                 }
             } finally {
-                if (goldenRing) context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+                if (goldenRing) context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT);
             }
         }
         check(serverValue(player -> glyphs.entrySet().stream().allMatch(glyph ->
@@ -310,10 +314,10 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
 
     private static int chalkKey(final String glyph) {
         return switch (glyph) {
-            case "circleglyphritual" -> GLFW.GLFW_KEY_3;
-            case "circleglyphinfernal" -> GLFW.GLFW_KEY_5;
-            case "circleglyph_veil" -> GLFW.GLFW_KEY_6;
-            case "circleglyphgolden" -> GLFW.GLFW_KEY_2;
+            case "circleglyphritual" -> com.mojang.blaze3d.platform.InputConstants.KEY_3;
+            case "circleglyphinfernal" -> com.mojang.blaze3d.platform.InputConstants.KEY_5;
+            case "circleglyph_veil" -> com.mojang.blaze3d.platform.InputConstants.KEY_6;
+            case "circleglyphgolden" -> com.mojang.blaze3d.platform.InputConstants.KEY_2;
             default -> throw new AssertionError("No native chalk item is staged for " + glyph);
         };
     }
@@ -339,7 +343,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         trace.put("supporting_floor_matched", supportingFloor);
         if (!supportingFloor) System.out.println("WARLOCKERY_CHALK_RAY_FAILURE " + new GsonBuilder().create().toJson(trace));
         check(supportingFloor, "Native chalk ray targets the supporting floor at " + target);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitFor(client -> client.level.getBlockState(target).is(ModBlocks.ALL.get(glyph).get()));
         trace.put("actual_chalk_placed", true);
     }
@@ -409,10 +413,10 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
     private void dropOfferings(final ClientGameTestContext context) {
         position(context, 0.5, CENTER.getY(), -2.5);
         look(context, new Vec3(0.5, CENTER.getY() + 0.1, 0.5));
-        context.getInput().pressKey(GLFW.GLFW_KEY_5);
-        context.getInput().pressKey(GLFW.GLFW_KEY_Q);
-        context.getInput().pressKey(GLFW.GLFW_KEY_6);
-        context.getInput().pressKey(GLFW.GLFW_KEY_Q);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_5);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_Q);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_6);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_Q);
         context.waitTicks(3);
         check(serverValue(player -> dropped(player, Items.COAL).size()) == 1, "Native drop key creates the coal offering");
         check(serverValue(player -> dropped(player, Items.BEEF).size()) == 1, "Native drop key puts raw food in the ritual area");
@@ -427,11 +431,11 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         final int bookSlot = serverValue(player -> java.util.stream.IntStream.range(0, 9)
             .filter(slot -> player.getInventory().getItem(slot).is(ModItems.ALL.get("ingredient_book_circle_magic").get()))
             .findFirst().orElseThrow(() -> new AssertionError("Circle Magic book must be accessible in the hotbar")));
-        context.getInput().pressKey(GLFW.GLFW_KEY_1 + bookSlot);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1 + bookSlot);
         look(context, new Vec3(0.5, CENTER.getY() + 0.01, 0.5));
         check(context.computeOnClient(client -> client.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(CENTER)),
             "Circle Magic book ray targets the Golden Chalk heart");
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
     }
 
@@ -476,7 +480,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             altar.receivePower(definition.power());
             check(altar.availablePower() >= definition.power(), "Natural fixture altar capacity supports " + id);
         });
-        context.getInput().pressKey(GLFW.GLFW_KEY_1);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1);
         final Map<String, Integer> guideGlyphs = readGuide(context, "rite_" + id);
         final Map<String, Integer> glyphs = castingGlyphs(definition, guideGlyphs);
         drawCircle(context, glyphs, id);
@@ -606,7 +610,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         screenshot(context, id + "-actual-result");
         if (definition.action().equals("summon_item") && serverValue(player ->
                 dropped(player, targetItem(definition.target())).isEmpty())) {
-            context.getInput().pressKey(GLFW.GLFW_KEY_E);
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
             context.waitForScreen(net.minecraft.client.gui.screens.inventory.InventoryScreen.class);
             screenshot(context, id + "-output-picked-up-inventory");
             closeScreen(context);
@@ -623,6 +627,37 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         passRitual(id, definition.action().equals("summon_item") || definition.action().equals("summon_entity")
             ? "Normal activation completed and produced " + definition.target() + " x" + definition.count()
             : "Normal activation completed and the explicit " + definition.action() + " world-state assertion passed.");
+    }
+
+    /**
+     * Every rite of a partition casts in the same world, so earlier rites leave real terrain behind: the Blood
+     * Audience fixture generates a vanilla Ocean Monument (y 39 to 62) around the heart, Forestation grows
+     * trees and the raise-earth family stacks columns up to sixteen blocks high. Earth's Wrath measures its
+     * vent from the heightmap above the heart and refuses any occupied column, rim or basin block, so leftover
+     * monument roof above the previous five-block clearing made the live cast report "nothing answers". Every
+     * rite therefore starts from the same flat fixture: one stone floor block under the heart and air from
+     * twelve blocks below it to twenty above, plus the whole monument footprint whenever one was generated.
+     */
+    private static Map<String, Integer> resetTerrain(final net.minecraft.server.level.ServerLevel level) {
+        int cleared = 0;
+        final var monument = level.structureManager().getStructureWithPieceAt(CENTER,
+            holder -> holder.is(net.minecraft.world.level.levelgen.structure.BuiltinStructures.OCEAN_MONUMENT));
+        if (monument.isValid()) {
+            final var box = monument.getBoundingBox();
+            for (BlockPos pos : BlockPos.betweenClosed(box.minX() - 12, box.minY(), box.minZ() - 12,
+                    box.maxX() + 12, Math.max(box.maxY(), CENTER.getY() + 20), box.maxZ() + 12)) {
+                if (!level.getBlockState(pos).isAir()
+                        && level.setBlockAndUpdate(pos.immutable(), Blocks.AIR.defaultBlockState())) cleared++;
+            }
+        }
+        for (int x = -15; x <= 15; x++) for (int z = -15; z <= 15; z++) {
+            for (int y = CENTER.getY() - 12; y <= CENTER.getY() + 20; y++) {
+                final BlockPos pos = new BlockPos(x, y, z);
+                final var expected = y == CENTER.getY() - 1 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                if (level.getBlockState(pos) != expected && level.setBlockAndUpdate(pos, expected)) cleared++;
+            }
+        }
+        return Map.of("blocks", cleared, "monument", monument.isValid() ? 1 : 0);
     }
 
     private void initializeRitualResults() {
@@ -674,6 +709,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             if (id.equals("cook_food") || !selectedRituals.contains(id)
                 || !implementedActions.contains(entry.definition().action())) continue;
             try {
+                System.out.println("WARLOCKERY_RITUAL_CASE_START " + id);
                 extraRite(context, id);
             } catch (Exception | Error failure) {
                 ritualResults.put(id, result("FAILED", failure.toString()));
@@ -702,6 +738,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
 
     private void passRitual(final String id, final String evidence) {
         ritualResults.put(id, result("PASSED", evidence));
+        System.out.println("WARLOCKERY_RITUAL_CASE_PASS " + id);
         try {
             writeReport();
         } catch (Exception failure) {
@@ -755,8 +792,10 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             level.registryAccess(),
             generator,
             new net.minecraft.world.level.biome.FixedBiomeSource(deepOcean),
+            level.getChunkSource().randomState().createClimateSampler(
+                net.minecraft.world.level.levelgen.densityfunction.SamplerContext.builder().enableCaches().build()),
             level.getChunkSource().randomState(),
-            level.getStructureManager(),
+            level.getStructureTemplateManager(),
             level.getSeed(),
             origin,
             0,
@@ -1071,7 +1110,9 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                     .setValue(net.minecraft.world.level.block.BedBlock.PART,
                         net.minecraft.world.level.block.state.properties.BedPart.HEAD));
                 final ServerPlayer dreamer = connectedFixturePlayer(player, "RiteDreamer", foot);
-                check(dreamer.startSleepInBed(foot).right().isPresent(),
+                final var bedState = level.getBlockState(head);
+                final var bed = (net.minecraft.world.level.block.AbstractBedBlock) bedState.getBlock();
+                check(dreamer.startSleepInBed(bed, bedState, bed.getBedRule(level, head), head).right().isPresent(),
                     "Manifestation fixture uses normal bed sleep for its connected target");
                 check(dreamer.isSleeping(), "Manifestation target is actually sleeping before native activation");
                 actionTargets.put(id, dreamer.getUUID());
@@ -1236,7 +1277,23 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 id + " raises the declared terrain column");
             case "broken_earth" -> check(serverValue(player -> player.level().isEmptyBlock(CENTER.relative(castingDirections.get(id)).below())),
                 "Broken Earth tears open the staged northward stone line");
-            case "earths_wrath" -> check(serverValue(player -> {
+            case "earths_wrath" -> {
+                report.put(id + "_vent_observation", serverValue(player -> {
+                    final Map<String, Object> vent = new LinkedHashMap<>();
+                    vent.put("heightmap_surface", player.level().getHeight(
+                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CENTER.getX(), CENTER.getZ()));
+                    vent.put("column", BlockPos.betweenClosedStream(CENTER.above(), CENTER.above(12))
+                        .map(pos -> pos.getY() + "=" + net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                            .getKey(player.level().getBlockState(pos).getBlock()).getPath()).toList());
+                    vent.put("sources", List.of(CENTER.offset(1, -2, 0), CENTER.offset(-1, -2, 0),
+                        CENTER.offset(0, -2, 1), CENTER.offset(0, -2, -1)).stream().map(pos -> pos.toShortString() + "="
+                            + (player.level().getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)
+                                ? (player.level().getFluidState(pos).isSource() ? "lava_source" : "lava_flowing")
+                                : net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                                    .getKey(player.level().getBlockState(pos).getBlock()).getPath())).toList());
+                    return vent;
+                }));
+                check(serverValue(player -> {
                 final var basin = BlockPos.betweenClosedStream(CENTER.above(), CENTER.above(12))
                     .filter(pos -> player.level().getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA))
                     .map(BlockPos::immutable).findFirst();
@@ -1249,14 +1306,18 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                     && List.of(CENTER.offset(1, -2, 0), CENTER.offset(-1, -2, 0),
                         CENTER.offset(0, -2, 1), CENTER.offset(0, -2, -1)).stream()
                         .anyMatch(pos -> !player.level().getFluidState(pos).isSource());
-            }), "Earth's Wrath moves an underground lava source into a contained basalt vent with a magma floor");
+                }), "Earth's Wrath moves an underground lava source into a contained basalt vent with a magma floor");
+            }
             case "ice_sphere" -> check(serverValue(player -> BlockPos.betweenClosedStream(
                     CENTER.offset(-8, -8, -8), CENTER.offset(8, 8, 8))
                 .anyMatch(pos -> player.level().getBlockState(pos).is(Blocks.PACKED_ICE))),
                 "Icy Expansion creates a packed-ice shell");
-            case "transpose_ore" -> check(serverValue(player -> player.level().getBlockState(CENTER.offset(0, -3, 0)).is(Blocks.STONE)
-                    && !dropped(player, Items.IRON_ORE).isEmpty()),
-                "Ore transposition replaces staged ore with stone and drops it at the circle");
+            case "transpose_ore" -> {
+                check(serverValue(player -> player.level().getBlockState(CENTER.offset(0, -3, 0)).is(Blocks.STONE)),
+                    "Ore transposition replaces the staged ore block with stone");
+                requireBoundOutput(id, Items.IRON_ORE, 1, (player, stack) -> true,
+                    "relocates exactly one staged iron ore item to the circle or its collecting caster");
+            }
             case "hex" -> {
                 if (id.equals("corrupt_doll")) {
                     check(serverValue(player -> {
@@ -1283,49 +1344,53 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                     instanceof net.minecraft.world.entity.LivingEntity living
                         && !com.kadamitas.warlockery.ritual.HexBehavior.isActive(living, definition.target())),
                 id + " removes its exact persistent hex behavior from the bound victim");
-            case "bind_circle" -> check(serverValue(player ->
-                    dropped(player, ModItems.ALL.get("circletalisman").get()).stream()
-                        .map(ItemEntity::getItem).anyMatch(stack ->
-                            com.kadamitas.warlockery.item.CircleTalismanState.read(stack).isPresent())
-                    && BlockPos.betweenClosedStream(CENTER.offset(-6, -1, -6), CENTER.offset(6, 1, 6))
+            case "bind_circle" -> {
+                requireBoundOutput(id, ModItems.ALL.get("circletalisman").get(), 1,
+                    (player, stack) -> com.kadamitas.warlockery.item.CircleTalismanState.read(stack)
+                        .filter(circle -> circle.glyphs().size()
+                            == 1 + ChalkCircleLayout.canonicalGlyphs(definition.glyphs()).values().stream()
+                                .mapToInt(Integer::intValue).sum()).isPresent(),
+                    "preserves one talisman containing every drawn circle glyph");
+                check(serverValue(player -> BlockPos.betweenClosedStream(CENTER.offset(-6, -1, -6), CENTER.offset(6, 1, 6))
                         .noneMatch(pos -> player.level().getBlockState(pos)
                             .is(com.kadamitas.warlockery.registry.WarlockeryTags.Blocks.CHALK_GLYPHS))),
-                id + " stores the actual drawn circle in the talisman and removes its glyphs");
+                    id + " removes the captured circle's actual glyph blocks");
+            }
             case "bind_entity" -> {
                 if (definition.target().equals("spectral")) {
-                    check(serverValue(player -> dropped(player, ModItems.ALL.get("spectralstone").get()).stream()
-                            .map(ItemEntity::getItem)
-                            .anyMatch(stack -> !com.kadamitas.warlockery.item.SpectralStoneState.read(stack).captured().isEmpty())),
-                        "Spectral binding captures a live spectral creature in the preserved stone");
+                    requireBoundOutput(id, ModItems.ALL.get("spectralstone").get(), 1,
+                        (player, stack) -> com.kadamitas.warlockery.item.SpectralStoneState.read(stack).captured()
+                            .equals(List.of(net.minecraft.resources.Identifier.parse("warlockery:spirit"))),
+                        "preserves one stone containing exactly the staged spirit type");
+                    check(serverValue(player -> player.level().getEntity(actionTargets.get(id)) == null),
+                        "Spectral binding removes the actual captured spirit from the world");
                 } else {
                     check(serverValue(player -> player.level().getEntities(
                             (net.minecraft.world.entity.Entity) null, new AABB(CENTER).inflate(8), entity ->
                                 entity instanceof net.minecraft.world.entity.Mob
                                     && com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.isOwnedBy(entity, player.getUUID()))
                             .stream().anyMatch(entity -> entity.getType() == ModEntities.ALL.get("familiar_cat").get())),
-                        "Familiar binding replaces and binds the staged creature to the caster");
+                        "Familiar binding binds the staged creature to the caster");
                 }
             }
-            case "bind_fetish" -> check(serverValue(player -> dropped(player, targetItem(definition.target())).stream()
-                    .map(ItemEntity::getItem)
-                    .anyMatch(stack -> com.kadamitas.warlockery.block.fetish.FetishBindingState.read(stack).isPresent())),
-                id + " creates a fetish carrying the spectral-pattern mode");
-            case "bind_item" -> check(serverValue(player -> dropped(player, targetItem(definition.target())).stream()
-                    .map(ItemEntity::getItem).map(com.kadamitas.warlockery.item.SympatheticBinding::read)
-                    .flatMap(java.util.Optional::stream).anyMatch(binding -> binding.targets(player))),
-                id + " creates the declared item bound to the sampled player");
-            case "bind_waystone" -> check(serverValue(player -> dropped(
-                    player, ModItems.ALL.get("ingredient_waystone_bound").get()).stream()
-                    .map(ItemEntity::getItem).map(com.kadamitas.warlockery.item.WaystoneState::read)
-                    .flatMap(java.util.Optional::stream).anyMatch(location -> location.position().equals(CENTER)
-                        && location.dimension().equals(player.level().dimension().identifier()))),
-                id + " transforms the blank waystone into a live binding to the circle");
-            case "copy_waystone" -> check(serverValue(player -> dropped(
-                    player, ModItems.ALL.get("ingredient_waystone_bound").get()).stream()
-                    .map(ItemEntity::getItem).map(com.kadamitas.warlockery.item.WaystoneState::read)
-                    .flatMap(java.util.Optional::stream)
-                    .filter(location -> location.position().equals(CENTER.offset(12, 0, 0))).count() >= 2),
-                id + " copies the source location into the blank waystone");
+            case "bind_fetish" -> requireBoundOutput(id, targetItem(definition.target()), 1,
+                (player, stack) -> com.kadamitas.warlockery.block.fetish.FetishBindingState.read(stack)
+                    .orElse(null) == com.kadamitas.warlockery.block.fetish.FetishMode.GHOST_WALKING,
+                "creates exactly one fetish with the staged spectral pattern's Ghost Walking mode");
+            case "bind_item" -> requireBoundOutput(id, targetItem(definition.target()), Math.clamp(definition.count(), 1, 64),
+                (player, stack) -> com.kadamitas.warlockery.item.SympatheticBinding.read(stack)
+                    .filter(binding -> binding.equals(com.kadamitas.warlockery.item.SympatheticBinding.from(player))).isPresent(),
+                "creates the exact declared quantity bound to the sampled player's UUID, name and type");
+            case "bind_waystone" -> requireBoundOutput(id, ModItems.ALL.get("ingredient_waystone_bound").get(), 1,
+                (player, stack) -> com.kadamitas.warlockery.item.WaystoneState.read(stack)
+                    .filter(location -> location.position().equals(CENTER)
+                        && location.dimension().equals(player.level().dimension().identifier())).isPresent(),
+                "transforms exactly one blank waystone into a live binding to the circle");
+            case "copy_waystone" -> requireBoundOutput(id, ModItems.ALL.get("ingredient_waystone_bound").get(), 2,
+                (player, stack) -> com.kadamitas.warlockery.item.WaystoneState.read(stack)
+                    .filter(location -> location.position().equals(CENTER.offset(12, 0, 0))
+                        && location.dimension().equals(player.level().dimension().identifier())).isPresent(),
+                "preserves the source and copies its exact dimension and position into one blank waystone");
             case "teleport_waystone" -> check(serverValue(player ->
                     player.distanceToSqr(Vec3.atBottomCenterOf(CENTER.offset(12, 1, 0))) < 0.01),
                 "Waystone teleport moves the real caster to the recorded destination");
@@ -1337,34 +1402,48 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                     com.kadamitas.warlockery.transformation.SupernaturalState.getForm(player)
                         == com.kadamitas.warlockery.transformation.SupernaturalForm.NONE),
                 id + " cures the staged supernatural form");
-            case "marriage" -> check(serverValue(player -> {
+            case "marriage" -> {
+                check(serverValue(player -> {
                     final var bond = com.kadamitas.warlockery.ritual.marriage.MarriageData.get(player.level())
                         .bond(player.getUUID());
                     return bond.isPresent() && bond.orElseThrow().isNami()
                         && bond.orElseThrow().partnerUuid().equals(actionTargets.get(id))
                         && player.level().getEntity(actionTargets.get(id)) instanceof com.kadamitas.warlockery.entity.court.NamiEntity nami
                         && com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.isOwnedBy(nami, player.getUUID())
-                        && nami.getName().getString().equals(bond.orElseThrow().spouseName())
-                        && dropped(player, ModItems.ALL.get("wedding_ring").get()).stream()
-                            .map(ItemEntity::getItem).anyMatch(stack -> stack.getOrDefault(
-                                net.minecraft.core.component.DataComponents.LORE,
-                                net.minecraft.world.item.component.ItemLore.EMPTY).lines().stream()
-                                .map(Component::getString).anyMatch(line -> line.contains(player.getDisplayName().getString())
-                                    && line.contains(bond.orElseThrow().spouseName())));
-                }), "Marriage creates a persistent Nami bond and writes the couple onto a preserved wedding ring");
+                        && nami.getName().getString().equals(bond.orElseThrow().spouseName());
+                }), "Marriage creates a persistent bond with the exact staged Nami partner");
+                // The recipe offers two wedding rings with consume=false, so both survive the cast, and the
+                // live action inscribes the couple's names on the first wedding-ring stack it finds; a merged
+                // two-ring stack therefore carries the names on both rings.
+                final Map<String, Integer> rings = observeBoundOutput(id, ModItems.ALL.get("wedding_ring").get(),
+                    (player, stack) -> com.kadamitas.warlockery.ritual.marriage.MarriageData.get(player.level())
+                        .bond(player.getUUID()).map(bond -> stack.getOrDefault(
+                            net.minecraft.core.component.DataComponents.LORE,
+                            net.minecraft.world.item.component.ItemLore.EMPTY).lines().stream()
+                            .map(Component::getString).anyMatch(line -> line.contains(player.getDisplayName().getString())
+                                && line.contains(bond.spouseName()))).orElse(false));
+                check(rings.get("dropped") + rings.get("inventory") == 2 && rings.get("matching") >= 1,
+                    id + " preserves both offered wedding rings and inscribes the caster and spouse names on at least one: "
+                        + rings);
+            }
             case "divorce" -> check(serverValue(player ->
                     !com.kadamitas.warlockery.ritual.marriage.MarriageData.get(player.level())
                         .isMarried(player.getUUID())),
                 "Divorce removes the caster's staged Nami marriage");
-            case "prior_incarnation" -> check(serverValue(player -> {
+            case "prior_incarnation" -> {
+                check(serverValue(player -> {
                     final var lost = player.level().getEntity(actionTargets.get(id));
                     return (lost == null || !lost.isAlive())
                         && com.kadamitas.warlockery.ritual.PriorIncarnationData.get(player.level())
                             .find(player.getUUID()).isEmpty()
-                        && dropped(player, Items.DIAMOND).stream().anyMatch(drop ->
-                            drop.distanceToSqr(Vec3.atBottomCenterOf(CENTER)) < 36.0
-                                && drop.getItem().getCount() == 2);
-                }), "Prior Incarnation relocates the exact recorded death drop to the circle");
+                        && dropped(player, Items.DIAMOND).stream().allMatch(drop ->
+                            drop.distanceToSqr(Vec3.atBottomCenterOf(CENTER)) < 36.0)
+                        && (player.getInventory().getNonEquipmentItems().stream().noneMatch(stack -> stack.is(Items.DIAMOND))
+                            || player.distanceToSqr(Vec3.atBottomCenterOf(CENTER)) < 36.0);
+                }), "Prior Incarnation removes the original death drop and record; recovered items or their collecting caster remain within six blocks of the circle");
+                requireBoundOutput(id, Items.DIAMOND, 2, (player, stack) -> true,
+                    "recovers exactly the two recorded diamonds at the circle, including legitimate caster pickup");
+            }
             case "summon_huntsman" -> check(serverValue(player ->
                     !targetEntities(player, definition.target()).isEmpty()
                         && com.kadamitas.warlockery.ritual.HuntsmanSummoningStructure.positions(CENTER).stream()
@@ -1464,8 +1543,8 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             world.getConnection().waitForClientboundPackets();
             position(context, 0.5, CENTER.getY(), -2.5);
             look(context, new Vec3(0.5, CENTER.getY() + 0.1, 0.5));
-            context.getInput().pressKey(GLFW.GLFW_KEY_9);
-            context.getInput().pressKey(GLFW.GLFW_KEY_Q);
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_9);
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_Q);
             context.waitTicks(3);
             check(serverValue(player -> !dropped(player, ModItems.ALL.get("sympathetic_vial").get()).isEmpty()),
                 "Native Q supplies the sympathetic vial required by the Manifestation guide");
@@ -1482,8 +1561,8 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         world.getConnection().waitForClientboundPackets();
         position(context, 0.5, CENTER.getY(), -2.5);
         look(context, new Vec3(0.5, CENTER.getY() + 0.1, 0.5));
-        context.getInput().pressKey(GLFW.GLFW_KEY_9);
-        context.getInput().pressKey(GLFW.GLFW_KEY_Q);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_9);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_Q);
         context.waitTicks(3);
         check(serverValue(player -> dropped(player, ModItems.ALL.get("bookbiomes2").get()).stream()
                 .map(ItemEntity::getItem).map(com.kadamitas.warlockery.item.BiomeNoteState::read)
@@ -1553,8 +1632,8 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             look(context, new Vec3(0.5, CENTER.getY() + 0.1, 0.5));
             for (int index = batchStart; index < batchEnd; index++) {
                 final var input = requirements.get(index);
-                context.getInput().pressKey(GLFW.GLFW_KEY_5 + index - batchStart);
-                for (int item = 0; item < input.count(); item++) context.getInput().pressKey(GLFW.GLFW_KEY_Q);
+                context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_5 + index - batchStart);
+                for (int item = 0; item < input.count(); item++) context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_Q);
                 evidence.add(new OfferingEvidence(matchingItem(input.ingredient()), input.count(), input.consume(), input.ingredient()));
             }
             context.waitTicks(3);
@@ -1583,8 +1662,15 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         final List<OfferingEvidence> offerings
     ) {
         offerings.forEach(offering -> {
-            final int remaining = serverValue(player -> dropped(player, offering.item()).stream()
-                .mapToInt(entity -> entity.getItem().getCount()).sum());
+            // These preserved offerings become validated outputs in assertActionOutcome.
+            // Normal pickup after casting must not make an intact output appear consumed.
+            final boolean preservedOutput = !offering.consume() && (
+                (definition.action().equals("bind_circle") && offering.item() == ModItems.ALL.get("circletalisman").get())
+                || (definition.action().equals("bind_entity") && definition.target().equals("spectral")
+                    && offering.item() == ModItems.ALL.get("spectralstone").get())
+                || (definition.action().equals("marriage") && offering.item() == ModItems.ALL.get("wedding_ring").get()));
+            final int remaining = serverValue(player -> preservedOutput ? outputItemCount(player, offering.item())
+                : dropped(player, offering.item()).stream().mapToInt(entity -> entity.getItem().getCount()).sum());
             final boolean transformedOutput = offering.consume()
                 && (definition.action().equals("bind_fetish") || definition.action().equals("bind_item"))
                 && offering.item() == targetItem(definition.target());
@@ -1635,10 +1721,10 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         final String label = Component.translatable("screen.warlockery.manual.book_link",
             Component.translatable(distilling.translatedTitleKey()),
             Component.translatable(distilling.translatedSectionTitleKey("machine_recipe_distill_vitriol"))).getString();
-        context.getInput().pressKey(GLFW.GLFW_KEY_1);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1);
         context.runOnClient(client -> client.player.setXRot(-60));
         context.waitTicks(2);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
         final String title = Component.translatable(circle.translatedSectionTitleKey("golden_chalk")).getString();
         ManualClientAcceptance.search(context, title);
@@ -1695,7 +1781,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 }), "Missing-book preview visibly names the exact required book before its crafting recipe");
             }
             screenshot(context, "book-reference-" + placement);
-            if (placement.equals("offhand")) context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            if (placement.equals("offhand")) context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
             else ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.back").getString());
             context.waitFor(client -> client.gui.screen() == source);
             check(context.computeOnClient(client -> (int) field(source, "bodyPage") == page && field(source, "query").equals(query)),
@@ -1876,6 +1962,33 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 .mapToInt(ItemStack::getCount).sum();
     }
 
+    private void requireBoundOutput(final String id, final net.minecraft.world.item.Item item, final int expected,
+                                    final java.util.function.BiPredicate<ServerPlayer, ItemStack> matches,
+                                    final String description) {
+        final Map<String, Integer> observed = observeBoundOutput(id, item, matches);
+        // The live casting screen does not pause pickup or merging. Observe actual
+        // item quantities in both legitimate locations; never create or move output.
+        check(observed.get("dropped") + observed.get("inventory") == expected
+                && observed.get("matching") == expected,
+            id + " " + description + ": expected=" + expected + ", observed=" + observed);
+    }
+
+    private Map<String, Integer> observeBoundOutput(final String id, final net.minecraft.world.item.Item item,
+                                                    final java.util.function.BiPredicate<ServerPlayer, ItemStack> matches) {
+        final Map<String, Integer> observed = serverValue(player -> {
+            final var onGround = dropped(player, item).stream().map(ItemEntity::getItem).toList();
+            final var inInventory = player.getInventory().getNonEquipmentItems().stream()
+                .filter(stack -> stack.is(item)).toList();
+            return Map.of(
+                "dropped", onGround.stream().mapToInt(ItemStack::getCount).sum(),
+                "inventory", inInventory.stream().mapToInt(ItemStack::getCount).sum(),
+                "matching", java.util.stream.Stream.concat(onGround.stream(), inInventory.stream())
+                    .filter(stack -> matches.test(player, stack)).mapToInt(ItemStack::getCount).sum());
+        });
+        report.put(id + "_bound_output_observation", observed);
+        return observed;
+    }
+
     private static List<ItemEntity> dropped(final ServerPlayer player, final net.minecraft.world.item.Item item) {
         return player.level().getEntitiesOfClass(ItemEntity.class, new AABB(CENTER).inflate(6),
             entity -> entity.isAlive() && entity.getItem().is(item));
@@ -1903,7 +2016,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
 
     private static void closeScreen(final ClientGameTestContext context) {
         for (int step = 0; step < 2 && context.computeOnClient(client -> client.gui.screen() != null); step++) {
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
             context.waitTicks(2);
         }
         context.waitFor(client -> client.gui.screen() == null);

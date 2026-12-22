@@ -87,11 +87,11 @@ final class PlantMineEffects {
                     continue;
                 }
                 final boolean tagged = state.is(WarlockeryTags.Blocks.PLANT_MINE_GROWABLES);
-                final boolean valid = growable.isValidBonemealTarget(level, pos, state);
+                final boolean valid = growable.isValidBonemealTarget(level, pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
                 // Keep the random roll for each bonemealable block on every pass.
-                final boolean successful = growable.isBonemealSuccess(level, level.getRandom(), pos, state);
+                final boolean successful = growable.isBonemealSuccess(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
                 if (tagged && valid && successful) {
-                    growable.performBonemeal(level, level.getRandom(), pos, state);
+                    growable.performBonemeal(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
                 }
             }
         }

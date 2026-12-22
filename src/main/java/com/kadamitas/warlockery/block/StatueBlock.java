@@ -61,7 +61,7 @@ public final class StatueBlock extends Block implements AnimatedRelic {
     private final List<Part> extensions;
 
     public StatueBlock(final BlockBehaviour.Properties properties, final StatueProfile profile) {
-        super(properties.pushReaction(PushReaction.BLOCK));
+        super(properties.pushReaction(PushReaction.IMMOVEABLE));
         this.profile = profile;
         this.extensions = switch (profile.id()) {
             case "statueofworship", "broken_hexes_statue" -> WIDE_EXTENSIONS;

@@ -5,7 +5,6 @@ import com.kadamitas.warlockery.item.ArcaneFocusItem;
 import com.kadamitas.warlockery.item.ChalkItem;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.ritual.ChalkCircleLayout;
-import com.mojang.serialization.MapCodec;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -40,7 +39,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class ConnectedGlyphBlock extends Block {
-    public static final MapCodec<ConnectedGlyphBlock> CODEC = simpleCodec(ConnectedGlyphBlock::new);
     // Three motifs with four model rotations, independent of all eight editable links.
     public static final IntegerProperty RUNE = IntegerProperty.create("rune", 0, 2);
     public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
@@ -79,11 +77,6 @@ public class ConnectedGlyphBlock extends Block {
             .setValue(SOUTH_WEST, false)
             .setValue(NORTH_WEST, false));
         shapes = getShapeForEachState(ConnectedGlyphBlock::shapeForState);
-    }
-
-    @Override
-    public MapCodec<ConnectedGlyphBlock> codec() {
-        return CODEC;
     }
 
     @Override

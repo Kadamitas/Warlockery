@@ -275,7 +275,7 @@ public final class HedgeCroneModel extends EntityModel<HedgeCroneModel.State> {
         state.wardPrepared = entity.presentationWardPrepared();
         state.warn = WARN.sample(entity, partialTicks, state.activity == Activity.WARNING);
         state.pose = entity.bossAction().pose(partialTicks);
-        state.attackTime = entity.getAttackAnim(partialTicks);
+        state.attackTime = entity.getSwingAnimation(partialTicks);
         state.prepare = PREPARE.sample(entity, partialTicks, state.activity == Activity.PREPARING);
         state.withdraw = WITHDRAW.sample(entity, partialTicks, state.activity == Activity.WITHDRAWING);
     }

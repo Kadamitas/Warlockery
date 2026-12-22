@@ -80,14 +80,15 @@ public final class BrewSatchelItem extends Item {
         final BundleContents bundle = bag.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle == null) return;
         final SimpleContainer contents = pockets(bag);
-        final var old = bundle.itemCopyStream().iterator();
+        final var old = bundle.itemCopies().iterator();
         for (int index : CLOCKWISE) {
             if (old.hasNext() && contents.getItem(index).isEmpty()) contents.setItem(index, old.next());
         }
         bag.remove(DataComponents.BUNDLE_CONTENTS);
         save(bag, contents);
         // A pre-upgrade bundle may hold more than eight distinct stacks.
-        old.forEachRemaining(player.getInventory()::placeItemBackInInventory);
+        old.forEachRemaining(stack -> player.getInventory().placeItemBackInInventory(
+            stack, net.minecraft.util.Prediction.SERVER_ONLY));
     }
 
     @Override

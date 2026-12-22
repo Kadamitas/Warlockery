@@ -47,7 +47,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 /** Urn storage and First Urn Seal casting through the rendered client. */
 public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClientGameTest {
@@ -90,8 +89,8 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
                     run(context, "recast", row -> recast(context, row));
                     run(context, "capacity_refusal", row -> capacity(context, row));
                 } finally {
-                    context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT);
-                    context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                    context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT);
+                    context.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
                     world = null;
                 }
             }
@@ -160,14 +159,14 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
     private void emptyMenu(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
         supplyHands(context, ArchfiendsUrnState.empty(1), ItemStack.EMPTY);
         lookSky(context);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(net.minecraft.client.gui.screens.inventory.DispenserScreen.class);
         check(serverValue(player -> stored(player).isEmpty() && !player.containerMenu.getSlot(1).hasItem()
             && List.of(7, 5, 3).stream().noneMatch(i -> player.containerMenu.getSlot(i).mayPickup(player))),
             "Only the top socket is available on a basic urn");
         row.put("actual", "The basic urn opened with one empty socket.");
         screenshot(context, "urn-empty-menu");
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
         context.waitFor(client -> client.gui.screen() == null);
     }
 
@@ -203,7 +202,7 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
 
     private void drawFirstSeal(final ClientGameTestContext context) {
         look(context, TARGET.add(0, 0.7, 0));
-        context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().holdMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         try {
             await(context, ServerPlayer::isUsingItem, 10, "The Branch starts drawing");
             for (char stroke : "RULLD".toCharArray()) {
@@ -222,7 +221,7 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
                 .isPresent(), 10, "The First Urn Seal is ready");
             look(context, TARGET.add(0, 0.7, 0));
         } finally {
-            context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         }
     }
 
@@ -233,7 +232,7 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
             player.inventoryMenu.broadcastChanges();
         });
         world.getConnection().waitForClientboundPackets();
-        context.getInput().pressKey(GLFW.GLFW_KEY_2); context.waitTicks(3);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_2); context.waitTicks(3);
         final float health = serverValue(player -> living(player, target).getHealth());
         drawFirstSeal(context);
         await(context, player -> living(player, target).hasEffect(MobEffects.SLOWNESS), 30, "First seal hits the target cow");
@@ -289,15 +288,15 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
             player.setItemSlot(EquipmentSlot.OFFHAND, offhand.copy());
             player.getInventory().setSelectedSlot(0); player.inventoryMenu.broadcastChanges();
         });
-        world.getConnection().waitForClientboundPackets(); context.getInput().pressKey(GLFW.GLFW_KEY_1); context.waitTicks(2);
+        world.getConnection().waitForClientboundPackets(); context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1); context.waitTicks(2);
         check(serverValue(player -> player.getMainHandItem().is(item(URN))), "The urn is actually held in the main hand");
     }
     private void crouchUse(final ClientGameTestContext context) {
-        context.getInput().holdKey(GLFW.GLFW_KEY_LEFT_SHIFT); context.waitTicks(3);
+        context.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT); context.waitTicks(3);
         try {
             check(serverValue(ServerPlayer::isShiftKeyDown), "Server sees the real crouch before use");
-            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); context.waitTicks(3);
-        } finally { context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT); context.waitTicks(2); }
+            context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(3);
+        } finally { context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT); context.waitTicks(2); }
     }
     private static void lookSky(final ClientGameTestContext context) { context.runOnClient(client -> { client.player.setYRot(0); client.player.setXRot(-80); }); context.waitTicks(2); }
     private static void look(final ClientGameTestContext context, final Vec3 point) {
@@ -324,9 +323,9 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
     private void readGuide(final ClientGameTestContext context, final String section, final Map<String, Object> row) throws Exception {
         final ManualProfile profile = ManualProfile.profiles().stream().filter(book -> book.sections().contains(section)).findFirst().orElseThrow();
         server(player -> { player.getInventory().clearContent(); player.getInventory().setItem(0, new ItemStack(item(profile.id()))); player.getInventory().setSelectedSlot(0); player.inventoryMenu.broadcastChanges(); });
-        world.getConnection().waitForClientboundPackets(); context.getInput().pressKey(GLFW.GLFW_KEY_1); context.waitTicks(2);
+        world.getConnection().waitForClientboundPackets(); context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1); context.waitTicks(2);
         lookSky(context);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); context.waitForScreen(ManualScreen.class);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT); context.waitForScreen(ManualScreen.class);
         ManualClientAcceptance.selectSection(context, section);
         final String body = context.computeOnClient(client -> ManualArticleCatalog.article(profile, section).body().getString());
         final int pages = context.computeOnClient(client -> {
@@ -346,7 +345,7 @@ public final class ArchfiendUrnAbilitiesClientAcceptance implements FabricClient
             screenshot(context, section + "-guide-" + page);
         }
         row.put("guide", Map.of("book", profile.id(), "section", section, "text", body, "pages_read", pages));
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
     }
     private static Object field(final Object object, final String name) {
         for (Class<?> type = object.getClass(); type != null; type = type.getSuperclass()) try {

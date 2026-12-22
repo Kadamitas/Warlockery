@@ -233,7 +233,7 @@ final class TidalCombat {
                 target.setDeltaMovement(target.getDeltaMovement().scale(0.35).add(
                     pull.x * 0.85 - pull.z * 0.24, Math.clamp(delta.y * 0.16, -0.35, 0.28),
                     pull.z * 0.85 + pull.x * 0.24));
-                target.hurtMarked = true;
+                target.syncVelocity = true;
             }
             if (age == 0 && caught.isEmpty()) return false;
             if (pulse) level.playSound(null, BlockPos.containing(center), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT,

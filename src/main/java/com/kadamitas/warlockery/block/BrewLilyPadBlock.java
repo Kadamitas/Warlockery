@@ -29,7 +29,7 @@ public final class BrewLilyPadBlock extends LilyPadBlock {
 
     public BrewLilyPadBlock(final BlockBehaviour.Properties properties) {
         super(properties.mapColor(MapColor.PLANT).instabreak().sound(SoundType.LILY_PAD)
-            .noLootTable().noOcclusion().pushReaction(PushReaction.DESTROY));
+            .noLootTable().noOcclusion().pushReaction(PushReaction.POPPED));
         registerDefaultState(defaultBlockState().setValue(GROWTH, 0));
     }
 

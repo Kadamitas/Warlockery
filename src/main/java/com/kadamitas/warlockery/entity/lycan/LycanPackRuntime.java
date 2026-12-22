@@ -28,7 +28,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -366,8 +365,8 @@ public final class LycanPackRuntime {
         com.kadamitas.warlockery.entity.BoundedEntityQuery.visit(level, EntityTypeTest.forClass(WerewolfEntity.class), bounds, candidate -> {
             inspected.add(candidate);
             return inspected.size() >= LycanPackRules.MAX_RECRUITMENT_CANDIDATES
-                ? AbortableIterationConsumer.Continuation.ABORT
-                : AbortableIterationConsumer.Continuation.CONTINUE;
+                ? net.minecraft.util.Continuation.ABORT
+                : net.minecraft.util.Continuation.CONTINUE;
         });
         final List<WerewolfEntity> accepted = inspected.stream()
             .filter(candidate -> candidate.isAlive() && exactWerewolf(candidate))
@@ -601,8 +600,8 @@ public final class LycanPackRuntime {
         com.kadamitas.warlockery.entity.BoundedEntityQuery.visit(level, EntityTypeTest.forClass(WerewolfEntity.class), bounds, candidate -> {
             inspected.add(candidate);
             return inspected.size() >= LycanPackRules.MAX_RAW_CARRION_VISITS
-                ? AbortableIterationConsumer.Continuation.ABORT
-                : AbortableIterationConsumer.Continuation.CONTINUE;
+                ? net.minecraft.util.Continuation.ABORT
+                : net.minecraft.util.Continuation.CONTINUE;
         });
         for (final WerewolfEntity other : inspected) {
             if (other == mob || other.variant() != Variant.FERAL_LYCAN || !other.isAlive()) continue;
@@ -672,8 +671,8 @@ public final class LycanPackRuntime {
                     intruders.add(candidate);
                 }
                 return intruders.size() >= 2
-                    ? AbortableIterationConsumer.Continuation.ABORT
-                    : AbortableIterationConsumer.Continuation.CONTINUE;
+                    ? net.minecraft.util.Continuation.ABORT
+                    : net.minecraft.util.Continuation.CONTINUE;
             });
         if (intruders.isEmpty()) return state;
         if (state.cohort().warningExpiresAt() > now) return state;
@@ -726,8 +725,8 @@ public final class LycanPackRuntime {
             mob.getBoundingBox().inflate(LycanPackRules.CARRION_SCAN_RADIUS), candidate -> {
                 visited.add(candidate);
                 return visited.size() >= LycanPackRules.MAX_RAW_CARRION_VISITS
-                    ? AbortableIterationConsumer.Continuation.ABORT
-                    : AbortableIterationConsumer.Continuation.CONTINUE;
+                    ? net.minecraft.util.Continuation.ABORT
+                    : net.minecraft.util.Continuation.CONTINUE;
             });
         final Optional<ItemEntity> retained = visited.stream()
             .filter(item -> LycanPackRules.eligibleCarrion(carrionFacts(mob, item)))
@@ -794,8 +793,8 @@ public final class LycanPackRuntime {
             mob.getBoundingBox().inflate(radius), candidate -> {
                 visited.add(candidate);
                 return visited.size() >= LycanPackRules.MAX_SCAN_RESULTS
-                    ? AbortableIterationConsumer.Continuation.ABORT
-                    : AbortableIterationConsumer.Continuation.CONTINUE;
+                    ? net.minecraft.util.Continuation.ABORT
+                    : net.minecraft.util.Continuation.CONTINUE;
             });
         final List<LivingEntity> retained = visited.stream()
             .filter(candidate -> LycanPackRules.eligibleLivingPrey(preyFacts(mob, candidate, radius)))

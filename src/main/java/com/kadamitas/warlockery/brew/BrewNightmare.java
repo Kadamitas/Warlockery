@@ -81,10 +81,10 @@ public final class BrewNightmare {
             ItemStack armor = player.getItemBySlot(slot);
             if (!armor.isEmpty()) {
                 player.setItemSlot(slot, ItemStack.EMPTY);
-                player.drop(armor, true, false);
+                player.drop(armor, true, net.minecraft.util.Prediction.SERVER_ONLY);
             }
         }
-        mob.swing(InteractionHand.MAIN_HAND);
+        mob.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         float damage = level.dimension().equals(SpiritWorldRuntime.SPIRIT_WORLD) ? 4.0F : 0.5F;
         return target.hurtServer(level, level.damageSources().mobAttack(mob), damage);
     }

@@ -56,7 +56,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Arcane Focus follow-ups: paired-player and cross-dimension Otherwhere recall, Grave Corpse directives,
@@ -222,7 +221,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         context.waitFor(client -> client.level != null && client.level.dimension().equals(Level.NETHER) && client.gui.screen() == null, 300);
         await(context, player -> player.connection.hasClientLoaded() && !awaitingTeleport(player) && player.level().dimension().equals(Level.NETHER), 100,
             "Server acknowledges the Nether arrival before native input");
-        context.getInput().pressKey(GLFW.GLFW_KEY_1);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1);
         context.waitTicks(10);
         row().put("staged_dimension", value(player -> player.level().dimension().identifier().toString()));
         screenshot(context, active + "-in-nether");
@@ -284,7 +283,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         check(value(player -> ((Mob) living(player, thrall)).getTarget() == null), "Control: bound thrall has no target before the caster attacks");
         hold(context, ItemStack.EMPTY);
         lookAt(context, cow);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
         await(context, player -> player.getLastHurtMob() != null && player.getLastHurtMob().getUUID().equals(cow), 30, "Native bare-hand punch records the cow as the caster's recent attack");
         await(context, player -> {
             final LivingEntity target = ((Mob) living(player, thrall)).getTarget();
@@ -336,7 +335,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         world.getConnection().waitForChunksRender();
         world.getConnection().waitForClientboundPackets();
         await(context, player -> player.connection.hasClientLoaded() && !awaitingTeleport(player), 200, "Reopened world is ready");
-        context.getInput().pressKey(GLFW.GLFW_KEY_1);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1);
         context.waitTicks(10);
         check(value(player -> MagicPathState.has(player, MagicPath.LIGHT) && MagicPathState.reserve(player, MagicPath.LIGHT) == reserveBefore
             && MagicPathState.has(player, MagicPath.OTHERWHERE) && MagicPathState.selected(player).orElseThrow() == MagicPath.LIGHT),
@@ -349,15 +348,23 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         row().put("fixture", "The world is closed and reopened through the client game test save; no state is re-injected after reopening.");
     }
 
+    static void stagePower(final ServerPlayer player, final InfernalPower power) {
+        final var paths = WarlockeryEntityData.get(player).getCompound("WarlockeryMagicPaths").orElseThrow();
+        paths.putString("last_power", power.id());
+        paths.putInt("beast_charges", 10);
+        check(MagicPathState.lastPower(player) == power && MagicPathState.beastCharges(player) == 10,
+            "Staged Tidal Infusion retains its gift and charges");
+    }
+
     private void lightningRecharge(final ClientGameTestContext context) throws Exception {
         reset(context, MagicPath.INFERNAL);
         server(player -> check(MagicPathState.spend(player, MagicPath.INFERNAL, 100), "Stage a partly spent reserve"));
         strikeLightning(context);
         check(value(player -> MagicPathState.reserve(player, MagicPath.INFERNAL) == 60), "Control: lightning without the Explosion power leaves reserve at sixty");
         row().put("control_power", value(player -> MagicPathState.lastPower(player).id()));
-        server(player -> { MagicPathState.setLastPower(player, InfernalPower.EXPLOSION); player.setHealth(20); player.clearFire(); });
+        server(player -> { stagePower(player, InfernalPower.EXPLOSION); player.setHealth(20); player.clearFire(); player.damageCooldownTime = 0; });
         strikeLightning(context);
-        await(context, player -> MagicPathState.reserve(player, MagicPath.INFERNAL) == MagicPath.INFERNAL.maximumReserve(), 20, "Lightning refills Infernal reserve while the Explosion power is held");
+        await(context, player -> MagicPathState.reserve(player, MagicPath.INFERNAL) == 85, 20, "Lightning restores 25 reserve while the Explosion power is held");
         row().put("refilled_reserve", value(player -> MagicPathState.reserve(player, MagicPath.INFERNAL)));
         row().put("fixture", "Infernal attunement, a partly spent reserve and the Explosion power are staged; a lightning bolt is summoned onto the player as the hazard.");
     }
@@ -403,13 +410,18 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         infernal.put(InfernalPower.AQUATIC, List.of(MobEffects.WATER_BREATHING, MobEffects.DOLPHINS_GRACE));
         for (var entry : infernal.entrySet()) {
             reset(context, MagicPath.INFERNAL);
-            server(player -> MagicPathState.setLastPower(player, entry.getKey()));
-            await(context, player -> entry.getValue().stream().allMatch(player::hasEffect), 30, "Infernal " + entry.getKey().id() + " renews its automatic effects");
+            server(player -> {
+                stagePower(player, entry.getKey());
+                if (entry.getKey() == InfernalPower.FIRE) player.hurtServer(player.level(), player.damageSources().onFire(), 1);
+                if (entry.getKey() == InfernalPower.PROJECTILE || entry.getKey() == InfernalPower.AQUATIC)
+                    player.hurtServer(player.level(), player.damageSources().drown(), 1);
+            });
+            await(context, player -> entry.getValue().stream().allMatch(player::hasEffect), 30, "Tidal gift " + entry.getKey().id() + " triggers its expected effects");
             if (entry.getKey() == InfernalPower.SPEED) check(value(player -> player.getEffect(MobEffects.SPEED).getAmplifier() == 1), "Horse power renews Speed II");
             observed.put("infernal_" + entry.getKey().id(), value(player -> player.getActiveEffects().stream().map(effect -> effect.getEffect().getRegisteredName() + "/" + effect.getAmplifier()).toList()));
         }
         row().put("observed", observed);
-        row().put("fixture", "Each path (and each Infernal power) is granted as a staged prerequisite after a full reset; only ordinary ticks renew the effects.");
+        row().put("fixture", "Each path and gift is staged after a full reset. Fire and drowning trigger reactive gifts. Ordinary ticks renew passive effects.");
     }
 
     private void earthMagnet(final ClientGameTestContext context) throws Exception {
@@ -435,7 +447,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         row().put("control_walk_y_per_tick", row().get("last_walk_y_per_tick"));
         check(controlPeak < 100.6, "Control: without a path the wall stops the player: peak=" + controlPeak);
         reset(context, MagicPath.INFERNAL);
-        server(player -> MagicPathState.setLastPower(player, InfernalPower.WEB));
+        server(player -> stagePower(player, InfernalPower.WEB));
         buildWall();
         final double peak = walkIntoWall(context);
         row().put("peak_y", Map.of("control", controlPeak, "web_power", peak));
@@ -458,7 +470,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         double peak = value(ServerPlayer::getY);
         final List<Double> trace = new ArrayList<>();
         final List<Boolean> collisions = new ArrayList<>();
-        context.getInput().holdKey(GLFW.GLFW_KEY_W);
+        context.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_W);
         try {
             for (int tick = 0; tick < 80; tick++) {
                 context.waitTicks(1);
@@ -467,7 +479,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
                 collisions.add(value(player -> player.horizontalCollision));
                 peak = Math.max(peak, y);
             }
-        } finally { context.getInput().releaseKey(GLFW.GLFW_KEY_W); }
+        } finally { context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_W); }
         row().put("last_walk_y_per_tick", trace);
         row().put("last_walk_server_horizontal_collision", collisions);
         row().put("last_walk_end", Map.of("server", value(Entity::position).toString(), "client", context.computeOnClient(client -> client.player.position().toString()),
@@ -480,7 +492,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         final float controlLoss = ledgeFall(context);
         check(controlLoss > 0, "Control: an eight-block native fall hurts the unattuned player");
         reset(context, MagicPath.INFERNAL);
-        server(player -> MagicPathState.setLastPower(player, InfernalPower.LEAPING));
+        server(player -> stagePower(player, InfernalPower.LEAPING));
         final float infusedLoss = ledgeFall(context);
         check(infusedLoss == 0, "Leaping power cancels the same fall's damage");
         row().put("health_loss", Map.of("control", controlLoss, "leaping_power", infusedLoss));
@@ -494,7 +506,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         position(context, new Vec3(0.5, 108, -0.5));
         final float before = value(ServerPlayer::getHealth);
         context.runOnClient(client -> { client.player.setYRot(0); client.player.setXRot(20); });
-        context.getInput().holdKeyFor(GLFW.GLFW_KEY_W, 8);
+        context.getInput().holdKeyFor(com.mojang.blaze3d.platform.InputConstants.KEY_W, 8);
         await(context, player -> player.onGround() && player.getY() < 100.5, 80, "Native walking leaves the ledge and lands on the arena");
         context.waitTicks(5);
         final float loss = before - value(ServerPlayer::getHealth);
@@ -606,7 +618,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
                 return entity.getBoundingBox().getCenter();
             }));
             check(context.computeOnClient(client -> client.hitResult instanceof EntityHitResult hit && hit.getEntity().getUUID().equals(target)), "Native focus pointer hits the intended entity");
-            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         });
     }
 
@@ -615,7 +627,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         secondary(context, secondary, () -> {
             look(context, new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5));
             check(context.computeOnClient(client -> client.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos)), "Native focus pointer hits the intended block");
-            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         });
     }
 
@@ -623,16 +635,16 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         secondary(context, secondary, () -> {
             context.runOnClient(client -> { client.player.setYRot(0); client.player.setXRot(pitch); }); context.waitTicks(3);
             check(context.computeOnClient(client -> client.hitResult != null && client.hitResult.getType() == HitResult.Type.MISS), "Native personal focus use aims at empty air");
-            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         });
     }
 
     private void secondary(final ClientGameTestContext context, final boolean secondary, final Runnable action) {
         await(context, player -> player.connection.hasClientLoaded() && !awaitingTeleport(player), 100, "Native connection and teleport acknowledgement are ready before Focus input");
         context.waitTicks(5);
-        if (secondary) context.getInput().holdKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+        if (secondary) context.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT);
         try { context.waitTicks(2); action.run(); context.waitTicks(2); }
-        finally { if (secondary) context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT); }
+        finally { if (secondary) context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT); }
     }
 
     private void lookAt(final ClientGameTestContext context, final UUID target) {
@@ -652,7 +664,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
     private void hold(final ClientGameTestContext context, final ItemStack stack) {
         server(player -> { player.getInventory().setItem(0, stack.copy()); player.getInventory().setSelectedSlot(0); player.inventoryMenu.broadcastChanges(); });
         world.getConnection().waitForClientboundPackets();
-        context.getInput().pressKey(GLFW.GLFW_KEY_1);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1);
         context.waitTicks(3);
     }
 
@@ -664,9 +676,9 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
     }
 
     private static void release(final ClientGameTestContext context) {
-        context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-        context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-        for (int key : List.of(GLFW.GLFW_KEY_W, GLFW.GLFW_KEY_S, GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_SPACE, GLFW.GLFW_KEY_LEFT_SHIFT))
+        context.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        context.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+        for (int key : List.of(com.mojang.blaze3d.platform.InputConstants.KEY_W, com.mojang.blaze3d.platform.InputConstants.KEY_S, com.mojang.blaze3d.platform.InputConstants.KEY_A, com.mojang.blaze3d.platform.InputConstants.KEY_D, com.mojang.blaze3d.platform.InputConstants.KEY_SPACE, com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT))
             context.getInput().releaseKey(key);
     }
 
@@ -674,7 +686,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
 
     private void reset(final ClientGameTestContext context, final MagicPath path) {
         if (context.computeOnClient(client -> client.gui.screen() != null)) {
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
         }
         release(context);
         removeFixture();
@@ -701,7 +713,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
             player.inventoryMenu.broadcastChanges();
         });
         world.getConnection().waitForClientboundPackets(); world.getConnection().waitForChunksRender();
-        context.getInput().pressKey(GLFW.GLFW_KEY_1); context.waitTicks(5);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1); context.waitTicks(5);
         row().put("initial_path", path == null ? "none" : path.id());
     }
 
@@ -729,7 +741,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         context.waitFor(client -> client.player.getMainHandItem().is(ModItems.ALL.get(profile.id()).get()));
         context.runOnClient(client -> client.player.setXRot(-70));
         context.waitTicks(6);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
         ManualClientAcceptance.selectSection(context, id);
         final String body = context.computeOnClient(client -> ManualArticleCatalog.article(profile, id).body().getString());
@@ -749,7 +761,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
             screenshot(context, id + "-book-" + page);
         }
         guides.put(id, Map.of("book", profile.id(), "body", body, "pages_read", pages));
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
         context.waitFor(client -> client.gui.screen() == null);
         hold(context, new ItemStack(ModItems.ALL.get("arcane_focus").get()));
     }

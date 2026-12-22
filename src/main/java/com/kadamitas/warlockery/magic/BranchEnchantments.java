@@ -134,7 +134,7 @@ public final class BranchEnchantments {
             return false;
         }
         if (target instanceof Player player) {
-            if (player.containerMenu != player.inventoryMenu || player.drop(held.copy(), true) == null) {
+            if (player.containerMenu != player.inventoryMenu || player.drop(held.copy(), true, net.minecraft.util.Prediction.SERVER_ONLY) == null) {
                 return false;
             }
         } else if (target.spawnAtLocation(level, held.copy(), 0.5F) == null) {
@@ -147,7 +147,7 @@ public final class BranchEnchantments {
     private static boolean repulse(final LivingEntity target, final Vec3 motion) {
         final double factor = target.hasEffect(MobEffects.SLOWNESS) ? 2.5 : 2.0;
         target.setDeltaMovement(motion.x * factor, 0.3, motion.z * factor);
-        target.hurtMarked = true;
+        target.syncVelocity = true;
         return true;
     }
 
@@ -160,7 +160,7 @@ public final class BranchEnchantments {
         }
         target.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 20, 1));
         target.setDeltaMovement(delta.x * 0.14, delta.y * 0.2 + 0.3, delta.z * 0.14);
-        target.hurtMarked = true;
+        target.syncVelocity = true;
         return true;
     }
 

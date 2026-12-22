@@ -1,6 +1,5 @@
 package com.kadamitas.warlockery.block;
 
-import com.mojang.serialization.MapCodec;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,7 +18,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class WolfHeadBlock extends Block {
-    public static final MapCodec<WolfHeadBlock> CODEC = simpleCodec(WolfHeadBlock::new);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
         Block.box(2.5, 1.5, 5.5, 13.5, 12.5, 15.0),
@@ -52,11 +50,6 @@ public final class WolfHeadBlock extends Block {
     @Override
     protected BlockState mirror(final BlockState state, final Mirror mirror) {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
-    }
-
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
     }
 
     @Override

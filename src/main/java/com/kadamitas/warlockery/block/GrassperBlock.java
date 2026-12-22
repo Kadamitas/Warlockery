@@ -121,7 +121,7 @@ public final class GrassperBlock extends BushBlock {
                 player.sendOverlayMessage(Component.translatable("message.warlockery.grassper.stored_item_missing"));
                 return InteractionResult.FAIL;
             }
-            player.getInventory().placeItemBackInInventory(stack.orElseThrow());
+            player.getInventory().placeItemBackInInventory(stack.orElseThrow(), net.minecraft.util.Prediction.SERVER_ONLY);
             player.sendOverlayMessage(Component.translatable("message.warlockery.grassper.returned"));
         }
         return InteractionResult.SUCCESS;

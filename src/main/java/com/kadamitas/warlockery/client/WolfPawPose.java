@@ -20,9 +20,9 @@ final class WolfPawPose {
         final float lift = Mth.sin(phase * 2.0F);
         stack.translate(side * (0.44F - 0.20F * reach), -0.48F - 0.52F * equip + 0.105F * lift,
             -0.33F - 0.18F * reach);
-        stack.mulPose(Axis.YP.rotationDegrees(side * (10.0F + 5.0F * reach)));
-        stack.mulPose(Axis.XP.rotationDegrees((upright ? -64.0F : -66.0F) + 7.0F * reach));
-        stack.mulPose(Axis.YP.rotationDegrees(side * (upright ? 24.0F : 7.0F)));
+        stack.rotate(Axis.YP.rotationDegrees(side * (10.0F + 5.0F * reach)));
+        stack.rotate(Axis.XP.rotationDegrees((upright ? -64.0F : -66.0F) + 7.0F * reach));
+        stack.rotate(Axis.YP.rotationDegrees(side * (upright ? 24.0F : 7.0F)));
         final float scale = upright ? 0.94F : 0.96F;
         stack.scale(scale, scale, scale);
     }

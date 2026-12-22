@@ -413,9 +413,8 @@ graph TD
     demon --> heart["Demon Heart"]:::witem
     heart --> animus["Infernal Animus (craft): command bound demons"]:::feature
 
-    blood --> infHell["infusion_hell (2100)"]:::ritual
-    animus2["Infernal Animus"]:::witem --> infHell
-    infHell --> fireproof["Infernal infusion path"]:::feature
+    animus2["Infernal Animus"]:::witem --> infHell["infusion_hell (4000)"]:::ritual
+    infHell --> tidal["Tidal Infusion"]:::feature
 
     purity["Odour of Purity"]:::witem --> banish["banish_demon (1200)"]:::ritual
     banish --> cleared["Hostile supernaturals banished"]:::feature
@@ -612,7 +611,7 @@ graph TD
     veilSpirit["#warlockery:veil_spirits"]:::witem --> iEnder["infusion_ender"]:::ritual
     ghost["#warlockery:ghost_light_reagents"]:::witem --> iLight["infusion_light"]:::ritual
     owlet["Owlet's Wing"]:::witem --> iSky["infusion_sky (night)"]:::ritual
-    blood["Infernal Blood"]:::witem --> iHell["infusion_hell"]:::ritual
+    animus["Infernal Animus"]:::witem --> iHell["infusion_hell"]:::ritual
     iEarth --> paths["Infusion paths, 7200 tick duration"]:::feature
     iEnder --> paths
     iLight --> paths
@@ -744,7 +743,7 @@ checked but not consumed. Altar power of `none` means the ritual declares `power
 | `infuse_seer_stone` | Rite of Infusion: Seer Stone | veil medium(28) + ritual large(40) | 2300 | w:ingredient_quartz_sphere; w:ingredient_attuned_stone_charged; w:ingredient_focused_will; #w:happenstance_oils | night | produces w:ingredient_seer_stone |
 | `infusion_earth` | Rite of Infusion: Earth | ritual medium(28) | 1800 | #w:world_souls; #c:stones x4 | - | grants the overworld infusion path |
 | `infusion_ender` | Rite of Infusion: the Veil | veil small(16) + ritual medium(28) | 2100 | #w:veil_spirits; #c:ender_pearls x2 | - | grants the otherwhere infusion path |
-| `infusion_hell` | Rite of Infusion: Infernal | underdepth small(16) + ritual medium(28) | 2100 | w:ingredient_infernal_blood; mc:blaze_powder x2; w:ingredient_infernal_animus | - | grants the infernal infusion path |
+| `infusion_hell` | Rite of Tidal Infusion | underdepth small(16) + underdepth medium(28) | 4000 | w:ingredient_infernal_animus | survive 100 magic damage | grants Tidal Infusion |
 | `infusion_light` | Rite of Infusion: Light | veil small(16) + ritual medium(28) | 1800 | #w:ghost_light_reagents; #c:dusts/glowstone x2 | - | grants the light infusion path |
 | `infusion_sky` | Rite of Infusion: Sky | veil medium(28) + ritual large(40) | 2400 | w:ingredient_owlets_wing; #c:feathers x4 | night | grants the sky infusion path |
 | `manifestation` | Rite of Manifestation | veil medium(28) + ritual large(40) | 2400 | w:ingredient_subdued_spirit; w:ingredient_spectral_dust x2 | night | manifest |

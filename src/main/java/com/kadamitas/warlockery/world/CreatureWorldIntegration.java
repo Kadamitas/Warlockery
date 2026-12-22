@@ -195,7 +195,7 @@ public final class CreatureWorldIntegration {
             if (!level.hasChunkAt(candidate)) continue;
             readBudget[0] -= 3;
             final BlockPos site = surface(level, candidate);
-            if (level.getBlockState(site.below()).blocksMotion()
+            if (com.kadamitas.warlockery.util.BlockSupport.blocksMotion(level.getBlockState(site.below()))
                 && level.getBlockState(site).getCollisionShape(level, site).isEmpty()
                 && level.getBlockState(site.above()).getCollisionShape(level, site.above()).isEmpty()) {
                 return Optional.of(site);

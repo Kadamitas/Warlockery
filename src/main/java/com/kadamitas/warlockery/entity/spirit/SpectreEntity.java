@@ -116,7 +116,7 @@ public final class SpectreEntity extends ArcaneMonster {
         getNavigation().stop();
         if (tickCount < nextStrike) return;
         nextStrike = tickCount + 20;
-        swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         HandOfDeathItem.spectreStrike(level, this, target);
     }
 

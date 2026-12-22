@@ -78,7 +78,7 @@ final class BrewDefenses {
                 final double factor = 1 + strength * 0.75;
                 final Vec3 outward = attacker.position().subtract(target.position()).normalize();
                 attacker.setDeltaMovement(outward.x * factor, Math.max(outward.y, 0.5 + strength * 0.2), outward.z * factor);
-                attacker.hurtMarked = true;
+                attacker.syncVelocity = true;
             }
         }
         BrewVitality.onDamage(target, amount);

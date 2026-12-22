@@ -76,7 +76,7 @@ final class FixedBrewEntities {
                 case "cursed_leaping" -> {
                     target.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 200, 3));
                     target.addDeltaMovement(new Vec3(0, 1.6 - 0.4 * fraction, 0));
-                    target.hurtMarked = true;
+                    target.syncVelocity = true;
                 }
                 case "frogs_tongue" -> {
                     if (c.owner() == null || target == c.owner() || target.getType() == EntityTypes.ENDER_DRAGON
@@ -86,7 +86,7 @@ final class FixedBrewEntities {
                     final Vec3 pull = c.owner().position().subtract(target.position()).scale(0.15);
                     target.setDeltaMovement(pull.x, 0.4, pull.z);
                     target.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 20, 1));
-                    target.hurtMarked = true;
+                    target.syncVelocity = true;
                 }
                 case "revealing" -> FixedBrewRuntime.reveal(target);
                 default -> throw new IllegalArgumentException(id);

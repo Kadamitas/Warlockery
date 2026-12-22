@@ -2,7 +2,6 @@ package com.kadamitas.warlockery.block;
 
 import com.kadamitas.warlockery.block.entity.DollShelfBlockEntity;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -27,7 +26,6 @@ import org.jspecify.annotations.Nullable;
 
 public final class DollShelfBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
-    public static final MapCodec<DollShelfBlock> CODEC = simpleCodec(DollShelfBlock::new);
 
     public DollShelfBlock(final BlockBehaviour.Properties properties) {
         super(properties);
@@ -52,11 +50,6 @@ public final class DollShelfBlock extends BaseEntityBlock {
     @Override
     protected BlockState mirror(final BlockState state, final Mirror mirror) {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override

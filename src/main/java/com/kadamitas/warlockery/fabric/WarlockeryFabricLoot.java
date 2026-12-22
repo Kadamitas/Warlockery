@@ -24,7 +24,8 @@ final class WarlockeryFabricLoot {
         final var tallGrass = Blocks.TALL_GRASS.getLootTable().orElseThrow();
         LootTableEvents.MODIFY.register((key, table, source, registries) -> {
             if (source.isBuiltin() && (key.equals(shortGrass) || key.equals(tallGrass))) {
-                table.withPool(LootPool.lootPool().add(NestedLootTable.lootTableReference(GRASS_HERBS)));
+                final var herbs = registries.getOrThrow(GRASS_HERBS);
+                table.withPool(LootPool.lootPool().add(NestedLootTable.lootTableReference(herbs)));
             }
         });
     }

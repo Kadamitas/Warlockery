@@ -174,11 +174,11 @@ public final class AltarOverlayRenderer implements BlockEntityRenderer<AltarBloc
             final float scale = (float) Math.min(1.5, Math.min(attachment.width / width, maxHeight / height));
             poseStack.pushPose();
             poseStack.translate(attachment.x, 0, attachment.z);
-            poseStack.mulPose(Axis.YP.rotationDegrees(attachment.angle));
+            poseStack.rotate(Axis.YP.rotationDegrees(attachment.angle));
             poseStack.scale(scale, scale, scale);
             // Seat the actual transformed item bounds on the cloth, including offset skull and block models.
             if (attachment.flat) {
-                poseStack.mulPose(Axis.XP.rotationDegrees(-90));
+                poseStack.rotate(Axis.XP.rotationDegrees(-90));
                 poseStack.translate(-center.x, -center.y, -bounds.minZ);
             } else {
                 poseStack.translate(-center.x, -bounds.minY, -center.z);

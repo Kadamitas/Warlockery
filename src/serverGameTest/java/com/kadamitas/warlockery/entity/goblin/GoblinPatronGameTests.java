@@ -301,7 +301,7 @@ public final class GoblinPatronGameTests {
             // isolation, because stacking reads as correct in every unit test.
             final float raw = 100.0F;
             broker.setHealth(broker.getMaxHealth());
-            broker.invulnerableTime = 0;
+            broker.damageCooldownTime = 0;
             final float healthBeforeWardedHit = broker.getHealth();
             broker.hurtServer(level, level.damageSources().mobAttack(challenger), raw);
             final float wardedLoss = healthBeforeWardedHit - broker.getHealth();
@@ -323,7 +323,7 @@ public final class GoblinPatronGameTests {
             // hammer rider is the only writer of the victim's vertical velocity.
             bystander.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0D);
             bystander.setDeltaMovement(Vec3.ZERO);
-            bystander.invulnerableTime = 0;
+            bystander.damageCooldownTime = 0;
             bystander.clearFire();
             helper.assertTrue(warden.doHurtTarget(level, bystander),
                 "the probe melee must actually be accepted or every rider assertion below is vacuous");

@@ -3,81 +3,79 @@
   "pools": [
     {
       "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:inverted",
-          "term": {
-            "condition": "minecraft:match_tool",
-            "predicate": {
-              "items": "minecraft:shears"
-            }
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:inverted",
+            "term": "minecraft:tool/can_shear"
+          },
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:any_of",
+            "terms": [
+              {
+                "type": "minecraft:match_block",
+                "blocks": "minecraft:short_grass"
+              },
+              {
+                "type": "minecraft:all_of",
+                "terms": [
+                  {
+                    "type": "minecraft:match_block",
+                    "blocks": "minecraft:tall_grass",
+                    "state": {
+                      "half": "lower"
+                    }
+                  },
+                  {
+                    "type": "minecraft:location_check",
+                    "offsetY": 1,
+                    "predicate": {
+                      "block": {
+                        "blocks": "minecraft:tall_grass",
+                        "state": {
+                          "half": "upper"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:all_of",
+                "terms": [
+                  {
+                    "type": "minecraft:match_block",
+                    "blocks": "minecraft:tall_grass",
+                    "state": {
+                      "half": "upper"
+                    }
+                  },
+                  {
+                    "type": "minecraft:location_check",
+                    "offsetY": -1,
+                    "predicate": {
+                      "block": {
+                        "blocks": "minecraft:tall_grass",
+                        "state": {
+                          "half": "lower"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:random_chance",
+            "chance": 0.125
           }
-        },
-        {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "condition": "minecraft:any_of",
-          "terms": [
-            {
-              "condition": "minecraft:block_state_property",
-              "block": "minecraft:short_grass"
-            },
-            {
-              "condition": "minecraft:all_of",
-              "terms": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "minecraft:tall_grass",
-                  "properties": {
-                    "half": "lower"
-                  }
-                },
-                {
-                  "condition": "minecraft:location_check",
-                  "offsetY": 1,
-                  "predicate": {
-                    "block": {
-                      "blocks": "minecraft:tall_grass",
-                      "state": {
-                        "half": "upper"
-                      }
-                    }
-                  }
-                }
-              ]
-            },
-            {
-              "condition": "minecraft:all_of",
-              "terms": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "minecraft:tall_grass",
-                  "properties": {
-                    "half": "upper"
-                  }
-                },
-                {
-                  "condition": "minecraft:location_check",
-                  "offsetY": -1,
-                  "predicate": {
-                    "block": {
-                      "blocks": "minecraft:tall_grass",
-                      "state": {
-                        "half": "lower"
-                      }
-                    }
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.125
-        }
-      ],
+        ]
+      },
       "entries": [
         {
           "type": "minecraft:item",

@@ -51,7 +51,7 @@ public final class CoffinBlock extends FacingUtilityBlock {
     ));
 
     public CoffinBlock(final BlockBehaviour.Properties properties) {
-        super(properties.noOcclusion().sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK),
+        super(properties.noOcclusion().sound(SoundType.WOOD).pushReaction(PushReaction.IMMOVEABLE),
             UtilityDeviceProfile.COFFIN);
         // Existing worlds lack "part". Keep their compact coffin without claiming an adjacent block.
         registerDefaultState(defaultBlockState().setValue(PART, Part.SINGLE));

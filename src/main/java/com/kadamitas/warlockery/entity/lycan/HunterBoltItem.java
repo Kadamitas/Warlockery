@@ -60,7 +60,7 @@ public final class HunterBoltItem extends ArrowItem {
         final Item tip = bolt(silver ? "silver" : undead(target) ? "holy"
             : hunter.getRandom().nextInt(4) == 0 ? "anti_magic" : "stake");
         // Keep the vanilla multishot count, component patches and intangible projectile flags.
-        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.ofNonEmpty(loaded.itemCopies().stream()
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.ofNonEmpty(loaded.itemCopies()
             .map(stack -> stack.transmuteCopy(tip, 1)).toList()));
         if (silver) hunter.getOffhandItem().shrink(1);
         return true;

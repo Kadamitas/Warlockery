@@ -399,7 +399,7 @@ public final class DeathRuntime {
             BossTell.sound(level, death, SoundEvents.PLAYER_ATTACK_SWEEP, 0.57F);
             BossTell.arc(level, ParticleTypes.SOUL, attack.origin().add(0, 0.94D, 0), attack.direction(),
                 DeathRules.REACH, HALF_SWEEP);
-            death.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            death.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
             if (hits) death.doHurtTarget(level, subject);
         } else {
             BossTell.sound(level, death, SoundEvents.BELL_BLOCK, 0.52F);

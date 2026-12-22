@@ -181,7 +181,7 @@ public final class ImpGameTests {
                     final Zombie victim = fixture.spawn(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2),
                         EntitySpawnReason.EVENT);
                     victim.setNoAi(true);
-                    victim.invulnerableTime = 0;
+                    victim.damageCooldownTime = 0;
                     helper.assertTrue(shooter.doHurtTarget(level, victim),
                         "the cornered melee path lands one ordinary attributed attack");
                     helper.assertTrue(victim.getRemainingFireTicks() >= 70

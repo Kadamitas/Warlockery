@@ -362,7 +362,7 @@ public final class ForgewardenModel extends EntityModel<ForgewardenModel.State>
         chimneyBank.xRot += Mth.sin(state.ageInTicks * 0.055F) * 0.012F;
         furnaceCore.zScale += Mth.sin(state.ageInTicks * 0.22F) * 0.035F + 0.18F * state.surge;
         // Let both ends of the ordinary swing meet the held pose at zero velocity.
-        final float hit = ease(1 - Math.abs(2 * state.attackTime - 1));
+        final float hit = ease(1 - Math.abs(2 * state.swingAnimation - 1));
         final float raised = (1 - hit) * Math.max(state.actionProgress, state.surge);
         final float guard = (1 - raised) * (1 - hit) * state.ward;
         // Keep sampling the underlying activity while braced. On release it must match

@@ -45,7 +45,7 @@ final class CovenDefenseGoal extends Goal {
         final LivingEntity target = mob.getTarget();
         if (cooldown > 0 || target == null || !(mob.level() instanceof ServerLevel level)) return;
         cooldown = 20;
-        mob.swing(InteractionHand.MAIN_HAND);
+        mob.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         mob.doHurtTarget(level, target);
     }
 }

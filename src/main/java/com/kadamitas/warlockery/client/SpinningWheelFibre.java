@@ -76,7 +76,7 @@ final class SpinningWheelFibre {
         collector.submitModelPart(skeins[fibre.ordinal()], pose, material, light, OverlayTexture.NO_OVERLAY, null);
         pose.pushPose();
         pose.translate(14F / 16, 9.55F / 16, 4.74F / 16);
-        pose.mulPose(Axis.ZP.rotation(angle * 3));
+        pose.rotate(Axis.ZP.rotation(angle * 3));
         final float fill = 0.75F + 0.0025F * progress;
         pose.scale(fill, fill, 1);
         collector.submitModelPart(windings[fibre.ordinal()], pose, material, light, OverlayTexture.NO_OVERLAY, null);

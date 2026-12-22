@@ -98,6 +98,6 @@ def arena = { String name, int size, int version, boolean sparse ->
 }
 
 sourceSets.serverGameTest.resources.srcDir structures
-arena('generateEmptyGameTestStructure', 3, 4_903, false)
-arena('generateLargeGameTestStructure', 15, 4_903, false)
-arena('generateIsolationGameTestStructure', 32, 4_903, true)
+arena('generateEmptyGameTestStructure', 3, 5_023, false)
+arena('generateLargeGameTestStructure', 15, 5_023, false)
+arena('generateIsolationGameTestStructure', 32, 5_023, true)

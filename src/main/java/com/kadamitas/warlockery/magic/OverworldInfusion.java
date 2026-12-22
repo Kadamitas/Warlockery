@@ -35,7 +35,7 @@ final class OverworldInfusion {
                 .noneMatch(item -> item.is(MagicCompatibilityTags.METAL_EQUIPMENT))) return false;
             final Vec3 look = player.getLookAngle();
             target.setDeltaMovement(look.x * 2.4, high ? 1.5 : 0.3, look.z * 2.4);
-            target.hurtMarked = true;
+            target.syncVelocity = true;
             return true;
         });
     }

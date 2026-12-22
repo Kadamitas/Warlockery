@@ -54,7 +54,7 @@ final class MirrorBlock extends InteractiveUtilityBlock {
     private final boolean surface;
 
     MirrorBlock(final BlockBehaviour.Properties properties, final boolean surface) {
-        super(properties.noOcclusion().pushReaction(PushReaction.BLOCK).explosionResistance(3_600_000.0F),
+        super(properties.noOcclusion().pushReaction(PushReaction.IMMOVEABLE).explosionResistance(3_600_000.0F),
             UtilityDeviceProfile.MIRROR);
         this.surface = surface;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)

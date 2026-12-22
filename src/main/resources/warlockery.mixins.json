@@ -28,7 +28,6 @@
     "ThrownEnderpearlMixin"
   ],
   "client": [
-    "client.AvatarRendererMixin",
     "client.BrewTintRendererMixin",
     "client.MirrorNameMixin",
     "client.MirrorSkinMixin",
