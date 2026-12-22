@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_charm_disrupted_dreams"
+                     "layer0":  "warlockery:item/charm_of_fanciful_thinking"
                  }
 }

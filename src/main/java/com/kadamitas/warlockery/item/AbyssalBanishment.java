@@ -42,8 +42,9 @@ public final class AbyssalBanishment {
         if (destination == null) {
             return false;
         }
-        final BlockPos arrival = arrivalFor(target.getUUID());
-        prepareArrival(destination, arrival);
+        final BlockPos preferred = arrivalFor(target.getUUID());
+        final BlockPos arrival = prepareArrival(destination, preferred) ? preferred : preferred.above(76);
+        if (!arrival.equals(preferred) && !prepareArrival(destination, arrival)) return false;
         return target.teleport(new TeleportTransition(
             destination,
             Vec3.atBottomCenterOf(arrival),
@@ -54,10 +55,20 @@ public final class AbyssalBanishment {
         )) != null;
     }
 
-    private static void prepareArrival(final ServerLevel level, final BlockPos arrival) {
-        BlockPos.betweenClosedStream(arrival.offset(-2, -1, -2), arrival.offset(2, -1, 2))
-            .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.BLACKSTONE.defaultBlockState()));
-        BlockPos.betweenClosedStream(arrival.offset(-1, 0, -1), arrival.offset(1, 2, 1))
-            .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+    private static boolean prepareArrival(final ServerLevel level, final BlockPos arrival) {
+        // Soul items strand mobs on a separate platform. Never clear a structure, terrain or a maze site.
+        if (Math.abs(arrival.getX()) <= 48 && Math.abs(arrival.getZ()) <= 80) return false;
+        final BlockPos low = arrival.offset(-2, -1, -2);
+        final BlockPos high = arrival.offset(2, 3, 2);
+        if (!level.getWorldBorder().isWithinBounds(low) || !level.getWorldBorder().isWithinBounds(high)) return false;
+        for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
+            if (!level.isEmptyBlock(pos) || level.getBlockEntity(pos) != null) return false;
+        }
+        if (!level.getEntities((net.minecraft.world.entity.Entity) null,
+                net.minecraft.world.phys.AABB.encapsulatingFullBlocks(low, high), e -> true).isEmpty()) return false;
+        for (BlockPos pos : BlockPos.betweenClosed(low, arrival.offset(2, -1, 2))) {
+            level.setBlockAndUpdate(pos, Blocks.BLACKSTONE.defaultBlockState());
+        }
+        return true;
     }
 }

@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_fool_skull"
+                     "layer0":  "warlockery:item/fools_skull"
                  }
 }

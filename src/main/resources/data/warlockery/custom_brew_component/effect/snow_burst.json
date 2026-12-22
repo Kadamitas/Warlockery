@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_snow_burst",
   "role": "effect",
   "capacity_cost": 1,
-  "source_brew": "snow_burst"
+  "source_brew": "snow_burst",
+  "altar_power": 0
 }

@@ -24,6 +24,26 @@ public final class ChalkCircleLayout {
         if (declaredGlyphs.size() > Size.values().length) {
             throw new IllegalArgumentException("A ritual can use at most three chalk rings");
         }
+        // A color may be used on more than one ring. Every subset of the 16, 28 and
+        // 40 positions has a unique sum, so the existing map format is sufficient.
+        final List<Ring> exact = new ArrayList<>(Size.values().length);
+        for (final var entry : declaredGlyphs.entrySet()) {
+            final List<Size> sizes = Size.forTotal(entry.getValue());
+            if (sizes.isEmpty()) {
+                return legacyRings(declaredGlyphs);
+            }
+            for (final Size size : sizes) {
+                if (exact.stream().anyMatch(ring -> ring.size() == size)) {
+                    return legacyRings(declaredGlyphs);
+                }
+                exact.add(new Ring(entry.getKey(), size));
+            }
+        }
+        return exact.stream().sorted(Comparator.comparing(Ring::size)).toList();
+    }
+
+    // Older data packs used relative weights (often 8, 12 and 16), sometimes tied.
+    private static List<Ring> legacyRings(final Map<String, Integer> declaredGlyphs) {
         final List<Map.Entry<String, Integer>> glyphs = declaredGlyphs.entrySet().stream()
             .sorted(Map.Entry.comparingByKey())
             .toList();
@@ -40,7 +60,7 @@ public final class ChalkCircleLayout {
 
     public static Map<String, Integer> canonicalGlyphs(final Map<String, Integer> declaredGlyphs) {
         final Map<String, Integer> canonical = new LinkedHashMap<>();
-        rings(declaredGlyphs).forEach(ring -> canonical.put(ring.glyph(), ring.requiredCount()));
+        rings(declaredGlyphs).forEach(ring -> canonical.merge(ring.glyph(), ring.requiredCount(), Integer::sum));
         return Collections.unmodifiableMap(canonical);
     }
 
@@ -93,7 +113,10 @@ public final class ChalkCircleLayout {
             .count());
     }
 
-    private static Optional<String> glyphId(final ServerLevel level, final BlockPos position) {
+    static Optional<String> glyphId(final ServerLevel level, final BlockPos position) {
+        if (!level.isLoaded(position)) {
+            return Optional.empty();
+        }
         final Identifier id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(position).getBlock());
         return id != null && Warlockery.MOD_ID.equals(id.getNamespace())
             ? Optional.of(id.getPath())
@@ -135,9 +158,9 @@ public final class ChalkCircleLayout {
     }
 
     public enum Size {
-        SMALL(ChalkCircleRules.SMALL_RADIUS),
-        MEDIUM(ChalkCircleRules.MEDIUM_RADIUS),
-        LARGE(ChalkCircleRules.LARGE_RADIUS);
+        SMALL(3),
+        MEDIUM(5),
+        LARGE(7);
 
         private final int radius;
         private final List<BlockPos> offsets;
@@ -161,6 +184,19 @@ public final class ChalkCircleLayout {
 
         public List<BlockPos> offsets() {
             return offsets;
+        }
+
+        private static List<Size> forTotal(final int marks) {
+            return switch (marks) {
+                case 16 -> List.of(SMALL);
+                case 28 -> List.of(MEDIUM);
+                case 40 -> List.of(LARGE);
+                case 44 -> List.of(SMALL, MEDIUM);
+                case 56 -> List.of(SMALL, LARGE);
+                case 68 -> List.of(MEDIUM, LARGE);
+                case 84 -> List.of(SMALL, MEDIUM, LARGE);
+                default -> List.of();
+            };
         }
 
         public static Size forMarkCount(final int markCount) {

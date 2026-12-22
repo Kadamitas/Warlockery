@@ -1,8 +1,9 @@
 package com.kadamitas.warlockery.world;
 
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.CampPhase;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.CampPhase;
+import com.kadamitas.warlockery.util.DataParsing;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -49,13 +50,20 @@ public final class HobgoblinJourneyData extends SavedData {
             Codec.LONG.optionalFieldOf("camp", Long.MIN_VALUE).forGetter(CaravanRecord::encodedCampKey),
             Codec.INT.optionalFieldOf("stabilize", 0).forGetter(CaravanRecord::leaderStabilizeTicks),
             Codec.LONG.optionalFieldOf("advanced", Long.MIN_VALUE)
-                .forGetter(CaravanRecord::lastAdvancedGameTime)
+                .forGetter(CaravanRecord::lastAdvancedGameTime),
+            Codec.BOOL.optionalFieldOf("starterIssued", false).forGetter(CaravanRecord::starterIssued)
         ).apply(instance, CaravanRecord::new));
     private static final Codec<CampEdit> EDIT_CODEC = RecordCodecBuilder.create(instance ->
         instance.group(
             Codec.LONG.fieldOf("pos").forGetter(CampEdit::encodedPosition),
             Codec.STRING.fieldOf("placed").forGetter(CampEdit::placedBlockId)
         ).apply(instance, CampEdit::new));
+    private static final Codec<CampStock> STOCK_CODEC = RecordCodecBuilder.create(instance ->
+        instance.group(
+            Identifier.CODEC.fieldOf("planks").forGetter(CampStock::planks),
+            Codec.INT.fieldOf("earth").forGetter(CampStock::earth),
+            Codec.INT.fieldOf("timber").forGetter(CampStock::timber)
+        ).apply(instance, CampStock::new));
     private static final Codec<CampRecord> CAMP_CODEC = RecordCodecBuilder.create(instance ->
         instance.group(
             Codec.LONG.fieldOf("key").forGetter(CampRecord::key),
@@ -69,7 +77,8 @@ public final class HobgoblinJourneyData extends SavedData {
             Codec.INT.optionalFieldOf("dirt", 0).forGetter(CampRecord::reservedDirt),
             Codec.INT.optionalFieldOf("logs", 0).forGetter(CampRecord::reservedLogs),
             Codec.LONG.optionalFieldOf("advanced", Long.MIN_VALUE)
-                .forGetter(CampRecord::lastAdvancedGameTime)
+                .forGetter(CampRecord::lastAdvancedGameTime),
+            STOCK_CODEC.optionalFieldOf("stock").forGetter(CampRecord::stock)
         ).apply(instance, CampRecord::new));
     private static final Codec<ClaimRecord> CLAIM_CODEC = RecordCodecBuilder.create(instance ->
         instance.group(
@@ -204,6 +213,16 @@ public final class HobgoblinJourneyData extends SavedData {
         put(caravan(key).withoutMember(member));
     }
 
+    /** Natural packs and visiting groups can each claim one starter kit when they first form. */
+    public boolean claimStarterKit(final long key) {
+        final CaravanRecord current = caravan(key);
+        if (current.starterIssued() || current.members().size() < 2 || current.campKey().isPresent()) {
+            return false;
+        }
+        put(current.withStarterIssued());
+        return true;
+    }
+
     public Optional<UUID> leader(final long key) {
         return caravan(key).leader();
     }
@@ -270,6 +289,17 @@ public final class HobgoblinJourneyData extends SavedData {
         return Optional.of(id);
     }
 
+    /** A successful stroke can extend the current builder's lease. Waiting never does. */
+    public boolean renewCampClaim(final UUID id, final UUID owner, final BlockPos site) {
+        final ClaimRecord claim = claims.get(id);
+        if (claim == null || !claim.claimant().equals(owner) || claim.encodedSite() != site.asLong()) {
+            return false;
+        }
+        claims.put(id, new ClaimRecord(id, claim.kind(), owner, claim.encodedSite(), HobgoblinJourneyRules.leaseTicks()));
+        setDirty();
+        return true;
+    }
+
     public boolean holdsClaim(final UUID id) {
         return id != null && claims.containsKey(id);
     }
@@ -332,11 +362,27 @@ public final class HobgoblinJourneyData extends SavedData {
         camps.put(campKey, new CampRecord(
             campKey, caravanKey, anchor.asLong(), CampPhase.RESERVE.name(),
             HobgoblinJourneyRules.CAMP_EXPIRY_TICKS, 0, List.of(),
-            Math.max(0, reservedDirt), Math.max(0, reservedLogs), Long.MIN_VALUE
+            Math.max(0, reservedDirt), Math.max(0, reservedLogs), Long.MIN_VALUE, Optional.empty()
         ));
         put(caravan(caravanKey).withCampKey(Optional.of(campKey)));
         setDirty();
         return true;
+    }
+
+    /** Only a paid physical camp has stock. Legacy and data-only camps cannot mint refunds. */
+    public void setCampStock(final long key, final CampStock stock) {
+        if (camps.containsKey(key)) {
+            camps.put(key, camp(key).withStock(Optional.of(stock)));
+            setDirty();
+        }
+    }
+
+    public boolean overlapsCamp(final BlockPos site) {
+        final int span = HobgoblinJourneyRules.CAMP_FOOTPRINT_HORIZONTAL * 2;
+        return camps.values().stream().flatMap(record -> record.anchor().stream())
+            .anyMatch(anchor -> Math.abs(anchor.getX() - site.getX()) <= span
+                && Math.abs(anchor.getZ() - site.getZ()) <= span
+                && Math.abs(anchor.getY() - site.getY()) < HobgoblinJourneyRules.CAMP_FOOTPRINT_VERTICAL);
     }
 
     public void setCampPhase(final long campKey, final CampPhase phase) {
@@ -357,7 +403,8 @@ public final class HobgoblinJourneyData extends SavedData {
             return false;
         }
         final CampRecord current = camp(campKey);
-        if (current.journal().size() >= HobgoblinJourneyRules.CAMP_MAX_EDITS) {
+        if (current.journal().size() >= HobgoblinJourneyRules.CAMP_MAX_EDITS
+            || current.journal().stream().anyMatch(edit -> edit.encodedPosition() == position.asLong())) {
             return false;
         }
         camps.put(campKey, current.withEdit(new CampEdit(position.asLong(), placedBlockId)));
@@ -412,26 +459,17 @@ public final class HobgoblinJourneyData extends SavedData {
         }
         lastAdvancedGameTime = gameTime;
         caravans.replaceAll((key, record) -> record.advanced(gameTime));
-        // Every caravan that has lost its last member, whether or not its record is still held open
-        // by a camp key, so an emptied caravan's camp always reaches teardown.
-        final List<Long> emptied = caravans.values().stream()
-            .filter(record -> record.members().isEmpty())
-            .map(CaravanRecord::key)
-            .toList();
-        caravans.values().removeIf(record -> record.members().isEmpty() && record.campKey().isEmpty());
         camps.replaceAll((key, record) -> record.advanced(gameTime));
+        // A departed group leaves its shelter in the world. Retire the reservation and unclaimed
+        // stock, so a later group in the same region can neither demolish it nor collect its refund.
+        camps.values().stream()
+            .filter(record -> !record.eventHeld() && population(record.caravanKey()) == 0)
+            .map(CampRecord::key).toList().forEach(this::closeCamp);
+        caravans.values().removeIf(record -> record.members().isEmpty() && record.campKey().isEmpty());
         // A claim is a lease: it ages once per loaded tick and is dropped the moment it lapses, so
         // an abandoned worksite never stays reserved by an entity that will not come back.
         claims.replaceAll((id, record) -> record.aged());
         claims.values().removeIf(record -> HobgoblinJourneyRules.isDue(record.remainingLeaseTicks()));
-        emptied.forEach(key -> {
-            // A camp whose caravan is gone becomes tear-down eligible rather than an orphan record.
-            camps.values().stream()
-                .filter(record -> record.caravanKey() == key)
-                .map(CampRecord::key)
-                .toList()
-                .forEach(campKey -> camps.put(campKey, camp(campKey).withPhase(CampPhase.EXPIRE)));
-        });
         setDirty();
     }
 
@@ -487,7 +525,8 @@ public final class HobgoblinJourneyData extends SavedData {
         long encodedWaypoint,
         long encodedCampKey,
         int leaderStabilizeTicks,
-        long lastAdvancedGameTime
+        long lastAdvancedGameTime,
+        boolean starterIssued
     ) {
         public CaravanRecord {
             members = members == null ? List.of() : List.copyOf(
@@ -503,24 +542,22 @@ public final class HobgoblinJourneyData extends SavedData {
         static CaravanRecord empty(final long key) {
             return new CaravanRecord(
                 key, HobgoblinJourneyRules.DATA_SCHEMA_VERSION, List.of(), "",
-                Long.MIN_VALUE, Long.MIN_VALUE, 0, Long.MIN_VALUE
+                Long.MIN_VALUE, Long.MIN_VALUE, 0, Long.MIN_VALUE, false
             );
+        }
+
+        CaravanRecord withStarterIssued() {
+            return new CaravanRecord(key, schemaVersion, members, encodedLeader, encodedWaypoint,
+                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime, true);
         }
 
         CaravanRecord normalized() {
             return new CaravanRecord(key, schemaVersion, members, encodedLeader, encodedWaypoint,
-                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime);
+                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime, starterIssued);
         }
 
         public Optional<UUID> leader() {
-            if (encodedLeader.isBlank()) {
-                return Optional.empty();
-            }
-            try {
-                return Optional.of(UUID.fromString(encodedLeader));
-            } catch (final IllegalArgumentException malformed) {
-                return Optional.empty();
-            }
+            return DataParsing.uuid(encodedLeader);
         }
 
         public Optional<BlockPos> waypoint() {
@@ -541,7 +578,7 @@ public final class HobgoblinJourneyData extends SavedData {
             final List<MemberRecord> updated = new ArrayList<>(members);
             updated.add(new MemberRecord(member, HobgoblinJourneyRules.MEMBER_EXPIRY_TICKS));
             return new CaravanRecord(key, schemaVersion, updated, encodedLeader, encodedWaypoint,
-                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime);
+                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime, starterIssued);
         }
 
         CaravanRecord withRefreshedMember(final UUID member) {
@@ -551,7 +588,7 @@ public final class HobgoblinJourneyData extends SavedData {
                     : record)
                 .toList();
             return new CaravanRecord(key, schemaVersion, updated, encodedLeader, encodedWaypoint,
-                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime);
+                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime, starterIssued);
         }
 
         CaravanRecord withoutMember(final UUID member) {
@@ -560,30 +597,30 @@ public final class HobgoblinJourneyData extends SavedData {
                 .toList();
             final String leader = encodedLeader.equals(member.toString()) ? "" : encodedLeader;
             return new CaravanRecord(key, schemaVersion, updated, leader, encodedWaypoint,
-                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime);
+                encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime, starterIssued);
         }
 
         CaravanRecord withLeader(final Optional<UUID> updated) {
             return new CaravanRecord(key, schemaVersion, members,
                 updated == null || updated.isEmpty() ? "" : updated.get().toString(),
-                encodedWaypoint, encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime);
+                encodedWaypoint, encodedCampKey, leaderStabilizeTicks, lastAdvancedGameTime, starterIssued);
         }
 
         CaravanRecord withLeaderStabilize(final int ticks) {
             return new CaravanRecord(key, schemaVersion, members, encodedLeader, encodedWaypoint,
-                encodedCampKey, ticks, lastAdvancedGameTime);
+                encodedCampKey, ticks, lastAdvancedGameTime, starterIssued);
         }
 
         CaravanRecord withWaypoint(final BlockPos waypoint) {
             return new CaravanRecord(key, schemaVersion, members, encodedLeader,
                 waypoint == null ? Long.MIN_VALUE : waypoint.asLong(), encodedCampKey,
-                leaderStabilizeTicks, lastAdvancedGameTime);
+                leaderStabilizeTicks, lastAdvancedGameTime, starterIssued);
         }
 
         CaravanRecord withCampKey(final Optional<Long> updated) {
             return new CaravanRecord(key, schemaVersion, members, encodedLeader, encodedWaypoint,
                 updated == null || updated.isEmpty() ? Long.MIN_VALUE : updated.get(),
-                leaderStabilizeTicks, lastAdvancedGameTime);
+                leaderStabilizeTicks, lastAdvancedGameTime, starterIssued);
         }
 
         CaravanRecord advanced(final long gameTime) {
@@ -595,7 +632,7 @@ public final class HobgoblinJourneyData extends SavedData {
                 .filter(record -> !HobgoblinJourneyRules.isDue(record.remainingTicks()))
                 .toList();
             return new CaravanRecord(key, schemaVersion, aged, encodedLeader, encodedWaypoint,
-                encodedCampKey, Math.max(0, leaderStabilizeTicks - 1), gameTime);
+                encodedCampKey, Math.max(0, leaderStabilizeTicks - 1), gameTime, starterIssued);
         }
     }
 
@@ -603,6 +640,18 @@ public final class HobgoblinJourneyData extends SavedData {
     public record CampEdit(long encodedPosition, String placedBlockId) {
         public BlockPos position() {
             return BlockPos.of(encodedPosition);
+        }
+    }
+
+    /** Unplaced or salvaged supplies. Milling converts logs irreversibly into boards. */
+    public record CampStock(Identifier planks, int earth, int timber) {
+        public CampStock {
+            earth = Math.clamp(earth, 0, HobgoblinJourneyRules.CAMP_DIRT_COST);
+            timber = Math.clamp(timber, 0, HobgoblinJourneyRules.CAMP_PLANK_COST);
+        }
+
+        public CampStock transfer(final boolean board, final int delta) {
+            return new CampStock(planks, board ? earth : earth + delta, board ? timber + delta : timber);
         }
     }
 
@@ -616,7 +665,8 @@ public final class HobgoblinJourneyData extends SavedData {
         List<CampEdit> journal,
         int reservedDirt,
         int reservedLogs,
-        long lastAdvancedGameTime
+        long lastAdvancedGameTime,
+        Optional<CampStock> stock
     ) {
         public CampRecord {
             encodedPhase = encodedPhase == null ? CampPhase.NONE.name() : encodedPhase;
@@ -635,12 +685,12 @@ public final class HobgoblinJourneyData extends SavedData {
 
         static CampRecord empty(final long key) {
             return new CampRecord(key, Long.MIN_VALUE, Long.MIN_VALUE, CampPhase.NONE.name(),
-                0, 0, List.of(), 0, 0, Long.MIN_VALUE);
+                0, 0, List.of(), 0, 0, Long.MIN_VALUE, Optional.empty());
         }
 
         CampRecord normalized() {
             return new CampRecord(key, caravanKey, encodedAnchor, encodedPhase, expiryRemainingTicks,
-                eventHoldRemainingTicks, journal, reservedDirt, reservedLogs, lastAdvancedGameTime);
+                eventHoldRemainingTicks, journal, reservedDirt, reservedLogs, lastAdvancedGameTime, stock);
         }
 
         public CampPhase phase() {
@@ -666,21 +716,26 @@ public final class HobgoblinJourneyData extends SavedData {
             return !HobgoblinJourneyRules.isDue(eventHoldRemainingTicks);
         }
 
+        CampRecord withStock(final Optional<CampStock> updated) {
+            return new CampRecord(key, caravanKey, encodedAnchor, encodedPhase, expiryRemainingTicks,
+                eventHoldRemainingTicks, journal, reservedDirt, reservedLogs, lastAdvancedGameTime, updated);
+        }
+
         CampRecord withPhase(final CampPhase phase) {
             return new CampRecord(key, caravanKey, encodedAnchor, phase.name(), expiryRemainingTicks,
-                eventHoldRemainingTicks, journal, reservedDirt, reservedLogs, lastAdvancedGameTime);
+                eventHoldRemainingTicks, journal, reservedDirt, reservedLogs, lastAdvancedGameTime, stock);
         }
 
         CampRecord withEventHold(final int ticks) {
             return new CampRecord(key, caravanKey, encodedAnchor, encodedPhase, expiryRemainingTicks,
-                ticks, journal, reservedDirt, reservedLogs, lastAdvancedGameTime);
+                ticks, journal, reservedDirt, reservedLogs, lastAdvancedGameTime, stock);
         }
 
         CampRecord withEdit(final CampEdit edit) {
             final List<CampEdit> updated = new ArrayList<>(journal);
             updated.add(edit);
             return new CampRecord(key, caravanKey, encodedAnchor, encodedPhase, expiryRemainingTicks,
-                eventHoldRemainingTicks, updated, reservedDirt, reservedLogs, lastAdvancedGameTime);
+                eventHoldRemainingTicks, updated, reservedDirt, reservedLogs, lastAdvancedGameTime, stock);
         }
 
         CampRecord withoutEdit(final long encodedPosition) {
@@ -688,7 +743,7 @@ public final class HobgoblinJourneyData extends SavedData {
                 .filter(edit -> edit.encodedPosition() != encodedPosition)
                 .toList();
             return new CampRecord(key, caravanKey, encodedAnchor, encodedPhase, expiryRemainingTicks,
-                eventHoldRemainingTicks, updated, reservedDirt, reservedLogs, lastAdvancedGameTime);
+                eventHoldRemainingTicks, updated, reservedDirt, reservedLogs, lastAdvancedGameTime, stock);
         }
 
         CampRecord advanced(final long gameTime) {
@@ -697,7 +752,7 @@ public final class HobgoblinJourneyData extends SavedData {
             }
             return new CampRecord(key, caravanKey, encodedAnchor, encodedPhase,
                 Math.max(0, expiryRemainingTicks - 1), Math.max(0, eventHoldRemainingTicks - 1),
-                journal, reservedDirt, reservedLogs, gameTime);
+                journal, reservedDirt, reservedLogs, gameTime, stock);
         }
     }
 

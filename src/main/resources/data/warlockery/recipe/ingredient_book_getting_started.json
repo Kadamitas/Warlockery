@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "show_notification": true,
+  "ingredients": [
+    "minecraft:paper",
+    "#minecraft:small_flowers",
+    "#minecraft:small_flowers"
+  ],
+  "result": {
+    "id": "warlockery:ingredient_book_getting_started"
+  }
+}

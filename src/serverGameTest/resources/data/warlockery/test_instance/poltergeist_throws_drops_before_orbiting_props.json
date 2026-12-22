@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:poltergeist_throws_drops_before_orbiting_props",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "poltergeist_throws_drops_before_orbiting_props",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 80
+}

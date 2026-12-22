@@ -2,14 +2,13 @@
   "title": "ritual.warlockery.hex_misfortune.title",
   "description": "ritual.warlockery.hex_misfortune.description",
   "action": "hex",
-  "power": 1600,
+  "power": 2000,
   "radius": 6,
   "duration": 2147483647,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyphinfernal": 12
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
@@ -19,7 +18,22 @@
         "consume": false
       },
       {
-        "ingredient": "warlockery:ingredient_reek_of_misfortune",
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:fermented_spider_eye",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:gunpowder",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_grotesque",
         "count": 1,
         "consume": true
       }

@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/brewliquid"
+                     "layer0":  "warlockery:item/colored_brew_water"
                  }
 }

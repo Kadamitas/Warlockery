@@ -1,28 +1,29 @@
 package com.kadamitas.warlockery.block;
 
-import com.kadamitas.warlockery.item.DivinationRules;
-import com.kadamitas.warlockery.item.DivinationRuntime;
 import com.kadamitas.warlockery.item.UtilityDecision;
 import com.kadamitas.warlockery.item.WaystoneState;
-import com.kadamitas.warlockery.registry.WarlockeryTags;
+import com.kadamitas.warlockery.item.divination.DivinationRules;
+import com.kadamitas.warlockery.item.divination.Fortunes;
 import com.kadamitas.warlockery.registry.ModEntities;
+import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -46,6 +47,20 @@ public final class CrystalBallBlock extends Block {
         final CollisionContext context
     ) {
         return SHAPE;
+    }
+
+    @Override
+    public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
+        if (random.nextInt(3) != 0) return;
+        // Move the glint around the exposed equator, staggered between adjacent globes.
+        final double phase = Math.floorMod(level.getGameTime() + pos.asLong(), 84L) * (2 * Math.PI / 84);
+        final double x = Math.cos(phase);
+        final double z = Math.sin(phase);
+        level.addParticle(
+            new DustColorTransitionOptions(0xB8FFFF, 0x8556E8, 0.58F),
+            pos.getX() + 0.5 + 0.39 * x, pos.getY() + 0.62 + 0.12 * Math.sin(2 * phase),
+            pos.getZ() + 0.5 + 0.39 * z, -0.012 * z, 0.009, 0.012 * x
+        );
     }
 
     @Override
@@ -92,21 +107,8 @@ public final class CrystalBallBlock extends Block {
             }
             return InteractionResult.SUCCESS;
         }
-        if (!stack.is(WarlockeryTags.Items.DIVINATION_CATALYSTS)) {
-            show(player, DivinationRules.crystalBall(false, false));
-            return InteractionResult.FAIL;
-        }
-        if (!level.isClientSide()) {
-            final var prediction = DivinationRuntime.predict(level, pos);
-            player.addEffect(new MobEffectInstance(MobEffects.LUCK, 1_200, 0));
-            if (!player.hasInfiniteMaterials()) {
-                stack.shrink(1);
-            }
-            player.sendSystemMessage(Component.translatable(
-                "message.warlockery.divination.prediction." + prediction.name().toLowerCase(java.util.Locale.ROOT)
-            ).withStyle(ChatFormatting.LIGHT_PURPLE));
-        }
-        return InteractionResult.SUCCESS;
+        return stack.is(WarlockeryTags.Items.DIVINATION_CATALYSTS)
+            ? read(player, pos) : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -117,7 +119,19 @@ public final class CrystalBallBlock extends Block {
         final Player player,
         final BlockHitResult hit
     ) {
-        show(player, DivinationRules.crystalBall(false, false));
+        return read(player, pos);
+    }
+
+    private InteractionResult read(final Player player, final BlockPos pos) {
+        if (!(player instanceof ServerPlayer reader)) return InteractionResult.SUCCESS;
+        final var level = reader.level();
+        // A scheduled block tick survives a save and expires without requiring a block entity.
+        if (level.getBlockTicks().hasScheduledTick(pos, this)) {
+            reader.sendOverlayMessage(Component.translatable("message.warlockery.divination.recharging"));
+            return InteractionResult.FAIL;
+        }
+        if (!Fortunes.read(reader, pos)) return InteractionResult.FAIL;
+        level.scheduleTick(pos, this, 101);
         return InteractionResult.SUCCESS;
     }
 

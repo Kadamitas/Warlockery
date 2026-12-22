@@ -2,24 +2,23 @@
   "title": "ritual.warlockery.banish_demon.title",
   "description": "ritual.warlockery.banish_demon.description",
   "action": "banish",
-  "power": 1200,
+  "power": 2000,
   "radius": 10,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 80,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyph_veil": 8
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_odour_of_purity",
+        "ingredient": "minecraft:blaze_powder",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "#c:ingots/gold",
+        "ingredient": "warlockery:ingredient_waystone",
         "count": 1,
         "consume": true
       }

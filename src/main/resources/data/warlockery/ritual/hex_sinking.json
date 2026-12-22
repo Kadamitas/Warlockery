@@ -2,14 +2,13 @@
   "title": "ritual.warlockery.hex_sinking.title",
   "description": "ritual.warlockery.hex_sinking.description",
   "action": "hex",
-  "power": 1900,
+  "power": 2000,
   "radius": 6,
   "duration": 2147483647,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyphinfernal": 12
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
@@ -19,8 +18,23 @@
         "consume": false
       },
       {
-        "ingredient": "warlockery:ingredient_graveyard_dust",
-        "count": 2,
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:ink_sac",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:nether_wart",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_grotesque",
+        "count": 1,
         "consume": true
       }
     ],

@@ -1,11 +1,16 @@
 package com.kadamitas.warlockery.block.entity;
 
+import com.kadamitas.warlockery.entity.lycan.LycanPackRuntime;
+import com.kadamitas.warlockery.entity.lycan.WerewolfEntity;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
 import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.transformation.SupernaturalAbilityRules;
+import com.kadamitas.warlockery.transformation.SupernaturalAdvancement;
+import com.kadamitas.warlockery.transformation.SupernaturalForm;
 import com.kadamitas.warlockery.transformation.SupernaturalProgression;
+import com.kadamitas.warlockery.transformation.SupernaturalProgressionRuntime;
 import com.kadamitas.warlockery.transformation.SupernaturalState;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -23,8 +28,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.sheep.Sheep;
-import com.kadamitas.warlockery.entity.WerewolfEntity;
-import com.kadamitas.warlockery.registry.ModEntities;
+import net.minecraft.world.entity.animal.wolf.WolfVariants;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.MoonPhase;
@@ -41,6 +45,7 @@ import org.jspecify.annotations.Nullable;
 public final class WolfTrapBlockEntity extends BlockEntity {
     private static final int LURE_TICKS = 1_200;
     private static final double BAIT_RADIUS = 8.0;
+    private static final int TRAP_SLOWNESS = 10;
     private boolean armed;
     private int lureTicks;
     private @Nullable UUID luredTarget;
@@ -85,32 +90,53 @@ public final class WolfTrapBlockEntity extends BlockEntity {
                     mob.getNavigation().moveTo(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, 1.0);
                 }
                 if (target.distanceToSqr(Vec3.atCenterOf(pos)) <= 2.25) {
-                trap.tryCapture(target);
+                    trap.tryCapture(target);
                 }
             }
         }
         trap.updateDisplay(serverLevel, state, fullMoon, altar, bait.isPresent());
     }
 
+    public boolean useCaptive(final Player player, final WerewolfEntity wolf) {
+        if (level != null && level.isClientSide()) {
+            return display.lured() && !display.capturedName().isBlank();
+        }
+        if (!wolf.getUUID().equals(capturedTarget)) {
+            return false;
+        }
+        toggle(player);
+        return true;
+    }
+
     public void toggle(final Player player) {
-        if (!(level instanceof ServerLevel serverLevel)) {
+        if (!(level instanceof ServerLevel serverLevel) || player.level() != level
+            || !player.isAlive() || player.isSpectator()) {
             return;
         }
         if (capturedTarget != null) {
             final Entity captured = serverLevel.getEntity(capturedTarget);
+            final boolean bite = capturedTarget.equals(luredTarget)
+                && player.isSecondaryUseActive() && player.getMainHandItem().isEmpty();
+            if (bite && !acceptBite(player, captured)) {
+                return;
+            }
             if (captured instanceof Mob mob) {
                 mob.setNoAi(false);
+                final MobEffectInstance slowness = mob.getEffect(MobEffects.SLOWNESS);
+                if (slowness != null && slowness.getAmplifier() == TRAP_SLOWNESS) {
+                    mob.removeEffect(MobEffects.SLOWNESS);
+                }
             }
+            clearLure(serverLevel);
             capturedTarget = null;
-            luredTarget = null;
-            lureTicks = 0;
             armed = false;
-            player.sendSystemMessage(Component.translatable("message.warlockery.wolftrap.released"));
+            player.sendSystemMessage(Component.translatable(bite
+                ? "message.warlockery.wolftrap.infected"
+                : "message.warlockery.wolftrap.released"));
         } else {
             armed = !armed;
             if (!armed) {
-                lureTicks = 0;
-                luredTarget = null;
+                clearLure(serverLevel);
             }
             player.sendSystemMessage(Component.translatable(armed
                 ? "message.warlockery.wolftrap.armed"
@@ -124,6 +150,44 @@ public final class WolfTrapBlockEntity extends BlockEntity {
             hasWolfAltar(serverLevel, worldPosition),
             findBait(serverLevel, worldPosition).isPresent()
         );
+    }
+
+    private boolean isHeldWolf(final @Nullable Entity captive) {
+        return captive instanceof WerewolfEntity wolf && wolf.isAlive()
+            && wolf.getUUID().equals(luredTarget) && wolf.getUUID().equals(capturedTarget)
+            && wolf.getBoundingBox().intersects(new AABB(worldPosition))
+            && markedForThisTrap(wolf);
+    }
+
+    private boolean markedForThisTrap(final WerewolfEntity wolf) {
+        return wolf.getPersistentData().getLong(LycanPackRuntime.WOLF_TRAP_MARKER)
+            .filter(pos -> pos == worldPosition.asLong()).isPresent();
+    }
+
+    private boolean acceptBite(final Player player, final @Nullable Entity captive) {
+        if (!(captive instanceof WerewolfEntity wolf) || !isHeldWolf(wolf)) {
+            player.sendSystemMessage(Component.translatable("message.warlockery.wolftrap.unavailable"));
+            return false;
+        }
+        if (SupernaturalProgressionRuntime.protectedByHunterArmor(player)) {
+            player.sendSystemMessage(Component.translatable("message.warlockery.wolftrap.protected"));
+            return false;
+        }
+        if (SupernaturalState.getForm(player) != SupernaturalForm.NONE
+            || !SupernaturalAdvancement.beginWerewolf(player, wolf.wolfVariant().unwrapKey().orElse(WolfVariants.DEFAULT))) {
+            player.sendSystemMessage(Component.translatable("message.warlockery.wolftrap.mortal_required"));
+            return false;
+        }
+        return true;
+    }
+
+    private void clearLure(final ServerLevel level) {
+        if (luredTarget != null && level.getEntity(luredTarget) instanceof WerewolfEntity wolf
+            && markedForThisTrap(wolf)) {
+            wolf.getPersistentData().remove(LycanPackRuntime.WOLF_TRAP_MARKER);
+        }
+        luredTarget = null;
+        lureTicks = 0;
     }
 
     public void tryCapture(final Entity entity) {
@@ -145,10 +209,11 @@ public final class WolfTrapBlockEntity extends BlockEntity {
         armed = false;
         entity.snapTo(worldPosition.getX() + 0.5, worldPosition.getY() + 0.1, worldPosition.getZ() + 0.5);
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
-            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20 * 60 * 5, 10, false, true));
+            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20 * 60 * 5, TRAP_SLOWNESS, false, true));
             living.hurtServer(serverLevel, serverLevel.damageSources().generic(), 4.0F);
         }
         if (entity instanceof Mob mob) {
+            mob.setDeltaMovement(Vec3.ZERO);
             mob.setNoAi(true);
         }
         serverLevel.playSound(null, worldPosition, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.55F);
@@ -172,10 +237,11 @@ public final class WolfTrapBlockEntity extends BlockEntity {
         final double z = worldPosition.getZ() + 0.5 + Math.sin(angle) * distance;
         final BlockPos spawn = BlockPos.containing(x, worldPosition.getY() + 1.0, z);
         werewolf.snapTo(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawn.getX(), spawn.getZ()), z);
+        werewolf.selectWolfVariant(level);
         werewolf.setCustomName(Component.translatable("entity.warlockery.lured_werewolf"));
         werewolf.setCustomNameVisible(true);
         werewolf.setPersistenceRequired();
-        werewolf.getPersistentData().putLong("WarlockeryWolfTrap", worldPosition.asLong());
+        werewolf.getPersistentData().putLong(LycanPackRuntime.WOLF_TRAP_MARKER, worldPosition.asLong());
         werewolf.setTarget(bait);
         if (level.addFreshEntity(werewolf)) {
             luredTarget = werewolf.getUUID();
@@ -191,12 +257,14 @@ public final class WolfTrapBlockEntity extends BlockEntity {
         final boolean bait
     ) {
         final int progress = Math.clamp(lureTicks * 100 / LURE_TICKS / 5 * 5, 0, 100);
+        final Entity captive = capturedTarget == null ? null : level.getEntity(capturedTarget);
         final String capturedName = capturedTarget == null
             ? ""
-            : Optional.ofNullable(level.getEntity(capturedTarget))
+            : Optional.ofNullable(captive)
                 .map(WolfTrapBlockEntity::capturedDisplayName)
                 .orElse("@entity.warlockery.captured_werewolf");
-        final TrapDisplay next = new TrapDisplay(armed, fullMoon, altar, bait, progress, luredTarget != null, capturedName);
+        final boolean lured = capturedTarget == null ? luredTarget != null : isHeldWolf(captive);
+        final TrapDisplay next = new TrapDisplay(armed, fullMoon, altar, bait, progress, lured, capturedName);
         if (!next.equals(display)) {
             display = next;
             setChanged();

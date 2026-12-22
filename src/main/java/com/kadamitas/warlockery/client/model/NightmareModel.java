@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.client.model;
 
-import com.kadamitas.warlockery.entity.SpectralSteedEntity;
-import com.kadamitas.warlockery.entity.SpectralSteedRules.Gait;
+import com.kadamitas.warlockery.entity.spectral.SpectralSteedEntity;
+import com.kadamitas.warlockery.entity.spectral.SpectralSteedRules.Gait;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -14,144 +14,184 @@ import net.minecraft.util.Mth;
 
 /** Crouched dream-dark mount with a branching crest and three-pronged chain tail. */
 public final class NightmareModel extends EntityModel<NightmareModel.State> {
-    public static final int TEXTURE_WIDTH = 256;
-    public static final int TEXTURE_HEIGHT = 224;
+    public static final int TEXTURE_WIDTH = 384;
+    public static final int TEXTURE_HEIGHT = 128;
+
+    private static final PoseBlend WARN = new PoseBlend(6.0F);
+    private static final PoseBlend BALK = new PoseBlend(5.0F);
+    private static final PoseBlend LEAP = new PoseBlend(4.0F);
+    private static final PoseBlend REST = new PoseBlend(12.0F);
 
     private final ModelPart neck, skull, jaw, crest;
     private final ModelPart leftFront, rightFront, leftFrontFetlock, rightFrontFetlock;
     private final ModelPart leftRear, rightRear, leftRearFetlock, rightRearFetlock;
+    private final ModelPart leftFrontHoof, rightFrontHoof, leftRearHoof, rightRearHoof;
     private final ModelPart tailAnchor, tailLink, tailEnd;
 
     public NightmareModel(final ModelPart root) {
         super(root);
         neck = root.getChild("arched_neck"); skull = neck.getChild("war_skull"); jaw = skull.getChild("lower_jaw");
-        crest = root.getChild("broken_crest");
+        crest = neck.getChild("broken_crest");
         leftFront = root.getChild("left_front_pillar"); rightFront = root.getChild("right_front_pillar");
         leftFrontFetlock = leftFront.getChild("left_front_fetlock"); rightFrontFetlock = rightFront.getChild("right_front_fetlock");
         leftRear = root.getChild("left_rear_drive"); rightRear = root.getChild("right_rear_drive");
         leftRearFetlock = leftRear.getChild("left_rear_fetlock"); rightRearFetlock = rightRear.getChild("right_rear_fetlock");
+        leftFrontHoof = leftFrontFetlock.getChild("left_front_cloven");
+        rightFrontHoof = rightFrontFetlock.getChild("right_front_cloven");
+        leftRearHoof = leftRearFetlock.getChild("left_rear_cloven");
+        rightRearHoof = rightRearFetlock.getChild("right_rear_cloven");
         tailAnchor = root.getChild("chain_tail_anchor"); tailLink = tailAnchor.getChild("chain_tail_link"); tailEnd = tailLink.getChild("chain_tail_end");
     }
 
     public static LayerDefinition createBodyLayer() {
         final MeshDefinition mesh = new MeshDefinition();
         final PartDefinition root = mesh.getRoot();
-        root.addOrReplaceChild("shoulder_yoke", CubeListBuilder.create().texOffs(0, 22)
-            .addBox(-5.0F, -3.5F, -5.0F, 10.0F, 7.0F, 8.0F), PartPose.offset(0.0F, 11.0F, -4.0F));
-        root.addOrReplaceChild("barrel", CubeListBuilder.create().texOffs(44, 22)
-            .addBox(-4.0F, -3.0F, -6.0F, 8.0F, 6.0F, 12.0F), PartPose.offset(0.0F, 11.5F, 2.5F));
-        root.addOrReplaceChild("croup_block", CubeListBuilder.create().texOffs(102, 22)
-            .addBox(-4.5F, -3.5F, -3.5F, 9.0F, 7.0F, 7.0F), PartPose.offset(0.0F, 11.0F, 8.5F));
-        final PartDefinition neck = root.addOrReplaceChild("arched_neck", CubeListBuilder.create().texOffs(144, 22)
-            .addBox(-3.0F, -7.0F, -2.5F, 6.0F, 8.0F, 5.0F), PartPose.offset(0.0F, 9.5F, -7.0F));
+        root.addOrReplaceChild("shoulder_yoke", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-5.0F, -3.5F, -5.0F, 10.0F, 7.0F, 8.0F), new PartPose(0.0F, 9.35F, -4.0F, 0.0F, 0.0F, 0.0F, 0.92F, 1.4F, 1.0F));
+        root.addOrReplaceChild("barrel", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-4.0F, -3.0F, -6.0F, 8.0F, 6.0F, 12.0F), new PartPose(0.0F, 10.0F, 2.5F, 0.0F, 0.0F, 0.0F, 1.0F, 1.34F, 1.0F));
+        root.addOrReplaceChild("croup_block", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-4.5F, -3.5F, -3.5F, 9.0F, 7.0F, 7.0F), new PartPose(0.0F, 9.32F, 8.4F, 0.0F, 0.0F, 0.0F, 1.0F, 1.36F, 1.08F));
+        final PartDefinition neck = root.addOrReplaceChild("arched_neck", CubeListBuilder.create().texOffs(64, 0)
+            .addBox(-3.0F, -7.0F, -2.5F, 6.0F, 8.0F, 5.0F), new PartPose(0.0F, 6.82F, -6.48F, 0.48F, 0.0F, 0.0F, 0.82F, 1.44F, 1.34F));
         final PartDefinition skull = neck.addOrReplaceChild("war_skull", CubeListBuilder.create().texOffs(0, 0)
-            .addBox(-3.5F, -3.0F, -5.0F, 7.0F, 6.0F, 7.0F), PartPose.offset(0.0F, -5.8F, -2.0F));
-        skull.addOrReplaceChild("lower_jaw", CubeListBuilder.create().texOffs(40, 0)
-            .addBox(-2.5F, -0.5F, -5.0F, 5.0F, 2.0F, 6.0F), PartPose.offset(0.0F, 2.2F, -3.5F));
-        final PartDefinition leftHorn = skull.addOrReplaceChild("left_obsidian_horn", CubeListBuilder.create().texOffs(98, 0)
-            .addBox(-0.7F, -3.0F, -0.7F, 1.0F, 3.0F, 1.0F), PartPose.offsetAndRotation(2.7F, -2.2F, 0.0F, -0.55F, 0.0F, 0.2F));
-        leftHorn.addOrReplaceChild("left_obsidian_horn_tip", CubeListBuilder.create().texOffs(98, 0)
-            .addBox(-0.5F, -2.5F, -0.5F, 1.0F, 2.5F, 1.0F), PartPose.offsetAndRotation(0.0F, -2.7F, 0.0F, -0.45F, 0.0F, 0.18F));
-        final PartDefinition rightHorn = skull.addOrReplaceChild("right_obsidian_horn", CubeListBuilder.create().texOffs(112, 0)
-            .addBox(-0.3F, -3.0F, -0.7F, 1.0F, 3.0F, 1.0F), PartPose.offsetAndRotation(-2.7F, -2.2F, 0.0F, -0.55F, 0.0F, -0.2F));
-        rightHorn.addOrReplaceChild("right_obsidian_horn_tip", CubeListBuilder.create().texOffs(112, 0)
-            .addBox(-0.5F, -2.5F, -0.5F, 1.0F, 2.5F, 1.0F), PartPose.offsetAndRotation(0.0F, -2.7F, 0.0F, -0.45F, 0.0F, -0.18F));
+            .addBox(-4.5F, -3.0F, -5.0F, 9.0F, 7.0F, 7.0F), new PartPose(0.0F, -6.0F, -2.18F, 0.02F, 0.0F, 0.0F, 0.84F, 0.76F, 0.84F));
+        skull.addOrReplaceChild("lower_jaw", CubeListBuilder.create().texOffs(128, 0)
+            .addBox(-2.5F, -0.5F, -5.0F, 5.0F, 2.0F, 6.0F), new PartPose(0.0F, 2.04F, -3.92F, 0.02F, 0.0F, 0.0F, 0.87F, 0.81F, 1.03F));
+        skull.addOrReplaceChild("nose_bridge", CubeListBuilder.create().texOffs(64, 0)
+            .addBox(-2.5F, -1.5F, -4.0F, 5.0F, 3.0F, 4.0F),
+            new PartPose(0.0F, 0.22F, -4.58F, 0.05F, 0.0F, 0.0F, 1.0F, 1.0F, 1.23F));
+        skull.addOrReplaceChild("muzzle", CubeListBuilder.create().texOffs(256, 0)
+            .addBox(-2.5F, -1.5F, -1.0F, 5.0F, 3.0F, 2.0F),
+            new PartPose(0.0F, 0.89F, -8.69F, 0.0F, 0.0F, 0.0F, 1.07F, 0.96F, 1.0F));
+        skull.addOrReplaceChild("blaze", CubeListBuilder.create().texOffs(192, 0)
+            .addBox(-1.0F, -2.0F, -0.5F, 2.0F, 4.0F, 1.0F),
+            new PartPose(0.0F, -1.35F, -5.03F, 0.0F, 0.0F, 0.0F, 0.64F, 0.84F, 0.86F));
+        for (final int side : new int[] {-1, 1}) {
+            final String prefix = side > 0 ? "left_" : "right_";
+            skull.addOrReplaceChild(prefix + "eye", CubeListBuilder.create().texOffs(320, 64)
+                .addBox(-1.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F)
+                .texOffs(0, 64).addBox(-1.0F, -0.5F, -0.74F, 2.0F, 1.0F, 1.0F)
+                .texOffs(128, 64).addBox(-0.5F - side * 0.14F, -0.5F, -0.9F, 1.0F, 1.0F, 1.0F),
+                new PartPose(side * 2.74F, -0.93F, -4.89F, 0.0F, -side * 0.44F, -side * 0.2F, 1.15F, 1.0F, 1.0F));
+            skull.addOrReplaceChild(prefix + "eyebrow", CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-1.5F, -0.5F, -0.5F, 3.0F, 1.0F, 1.0F),
+                PartPose.offsetAndRotation(side * 2.71F, -1.99F, -4.83F, 0.0F, -side * 0.38F, -side * 0.19F));
+            skull.addOrReplaceChild(prefix + "nostril", CubeListBuilder.create().texOffs(320, 64)
+                .addBox(-0.5F, -0.5F, -0.5F, 1.0F, 1.0F, 1.0F),
+                PartPose.offset(side * 1.62F, 0.48F, -9.68F));
+        }
+        final PartDefinition leftHorn = skull.addOrReplaceChild("left_obsidian_horn", CubeListBuilder.create().texOffs(320, 0)
+            .addBox(-0.7F, -3.0F, -0.7F, 1.0F, 3.0F, 1.0F), new PartPose(2.67F, -2.4F, 0.2F, -0.93F, 0.0F, 0.26F, 1.72F, 1.43F, 1.84F));
+        leftHorn.addOrReplaceChild("left_obsidian_horn_tip", CubeListBuilder.create().texOffs(0, 64)
+            .addBox(-0.5F, -2.0F, -0.5F, 1.0F, 2.0F, 1.0F), new PartPose(-0.1F, -2.73F, -0.15F, -0.45F, 0.0F, 0.08F, 0.73F, 1.0F, 0.73F));
+        final PartDefinition rightHorn = skull.addOrReplaceChild("right_obsidian_horn", CubeListBuilder.create().texOffs(320, 0)
+            .addBox(-0.3F, -3.0F, -0.7F, 1.0F, 3.0F, 1.0F), new PartPose(-2.67F, -2.4F, 0.2F, -0.93F, 0.0F, -0.26F, 1.72F, 1.43F, 1.84F));
+        rightHorn.addOrReplaceChild("right_obsidian_horn_tip", CubeListBuilder.create().texOffs(0, 64)
+            .addBox(-0.5F, -2.0F, -0.5F, 1.0F, 2.0F, 1.0F), new PartPose(0.1F, -2.73F, -0.15F, -0.45F, 0.0F, -0.08F, 0.73F, 1.0F, 0.73F));
 
-        final PartDefinition crest = root.addOrReplaceChild("broken_crest", CubeListBuilder.create().texOffs(144, 22)
-            .addBox(-1.0F, -2.0F, -5.0F, 2.0F, 2.0F, 8.0F), PartPose.offset(0.0F, 7.0F, -1.0F));
-        final PartDefinition crestOne = crest.addOrReplaceChild("crest_shard_one", CubeListBuilder.create().texOffs(0, 94)
-            .addBox(-1.0F, -10.0F, -0.5F, 2.0F, 10.0F, 1.0F), PartPose.offsetAndRotation(-1.0F, 0.0F, -4.2F, -0.24F, 0.0F, -0.12F));
-        crestOne.addOrReplaceChild("crest_tip_one", CubeListBuilder.create().texOffs(0, 94)
-            .addBox(-0.7F, -7.0F, -0.5F, 1.4F, 7.0F, 1.0F), PartPose.offsetAndRotation(0.0F, -9.4F, 0.0F, -0.16F, 0.0F, -0.08F));
-        final PartDefinition crestTwo = crest.addOrReplaceChild("crest_shard_two", CubeListBuilder.create().texOffs(16, 94)
-            .addBox(-1.0F, -9.0F, -0.5F, 2.0F, 9.0F, 1.0F), PartPose.offsetAndRotation(0.7F, 0.0F, -2.2F, 0.12F, 0.0F, 0.1F));
-        crestTwo.addOrReplaceChild("crest_tip_two", CubeListBuilder.create().texOffs(16, 94)
-            .addBox(-0.7F, -8.0F, -0.5F, 1.4F, 8.0F, 1.0F), PartPose.offsetAndRotation(0.0F, -8.4F, 0.0F, 0.1F, 0.0F, 0.06F));
-        final PartDefinition crestThree = crest.addOrReplaceChild("crest_shard_three", CubeListBuilder.create().texOffs(30, 94)
-            .addBox(-1.0F, -9.0F, -0.5F, 2.0F, 9.0F, 1.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -0.2F, -0.08F, 0.0F, 0.0F));
-        crestThree.addOrReplaceChild("crest_tip_three", CubeListBuilder.create().texOffs(30, 94)
-            .addBox(-0.7F, -9.0F, -0.5F, 1.4F, 9.0F, 1.0F), PartPose.offsetAndRotation(0.0F, -11.4F, 0.0F, -0.12F, 0.0F, -0.08F));
-        final PartDefinition crestFour = crest.addOrReplaceChild("crest_shard_four", CubeListBuilder.create().texOffs(0, 94)
-            .addBox(-1.0F, -10.0F, -0.5F, 2.0F, 10.0F, 1.0F), PartPose.offsetAndRotation(-0.7F, 0.0F, 1.5F, 0.22F, 0.0F, -0.1F));
-        crestFour.addOrReplaceChild("crest_tip_four", CubeListBuilder.create().texOffs(0, 94)
-            .addBox(-0.7F, -7.0F, -0.5F, 1.4F, 7.0F, 1.0F), PartPose.offsetAndRotation(0.0F, -9.4F, 0.0F, 0.18F, 0.0F, -0.06F));
-        final PartDefinition crestFive = crest.addOrReplaceChild("crest_shard_five", CubeListBuilder.create().texOffs(16, 94)
-            .addBox(-1.0F, -8.0F, -0.5F, 2.0F, 8.0F, 1.0F), PartPose.offsetAndRotation(0.8F, 0.0F, 2.8F, 0.34F, 0.0F, 0.12F));
-        crestFive.addOrReplaceChild("crest_tip_five", CubeListBuilder.create().texOffs(16, 94)
-            .addBox(-0.7F, -6.0F, -0.5F, 1.4F, 6.0F, 1.0F), PartPose.offsetAndRotation(0.0F, -7.4F, 0.0F, 0.28F, 0.0F, 0.08F));
+        final PartDefinition crest = neck.addOrReplaceChild("broken_crest", CubeListBuilder.create().texOffs(192, 0)
+            .addBox(-1.0F, -7.0F, -1.0F, 2.0F, 7.0F, 2.0F), PartPose.offset(0.0F, -0.44F, 2.2F));
+        for (int i = 0; i < 5; ++i) {
+            final float length = 0.62F - 0.055F * i - 0.085F * (i % 2);
+            final PartDefinition shard = crest.addOrReplaceChild("shard_" + i,
+                CubeListBuilder.create().texOffs(0, 64)
+                    .addBox(-1.0F, -9.0F, -0.5F, 2.0F, 9.0F, 1.0F),
+                new PartPose(0.0F, -6.5F + i * 1.46F, 0.18F, -1.26F - i * 0.067F,
+                    0.0F, 0.0F, 0.81F, length, 1.56F));
+            shard.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(64, 64)
+                .addBox(-0.5F, -2.0F, -0.5F, 1.0F, 2.0F, 1.0F),
+                new PartPose(0.0F, -8.7F, 0.0F, -0.04F, 0.0F, 0.0F, 1.0F, 1.0F, 0.62F));
+        }
 
-        final PartDefinition lf = root.addOrReplaceChild("left_front_pillar", CubeListBuilder.create().texOffs(0, 48)
-            .addBox(-1.0F, 0.0F, -1.6F, 3.0F, 6.0F, 3.0F), PartPose.offset(3.5F, 13.0F, -5.0F));
-        final PartDefinition lff = lf.addOrReplaceChild("left_front_fetlock", CubeListBuilder.create().texOffs(22, 48)
-            .addBox(-0.7F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offset(0.0F, 5.0F, 0.0F));
-        lff.addOrReplaceChild("left_front_cloven", CubeListBuilder.create().texOffs(40, 48)
-            .addBox(-1.2F, 0.0F, -2.8F, 3.0F, 2.0F, 4.0F), PartPose.offset(0.0F, 4.0F, -0.2F));
-        final PartDefinition rf = root.addOrReplaceChild("right_front_pillar", CubeListBuilder.create().texOffs(64, 48)
-            .addBox(-2.0F, 0.0F, -1.6F, 3.0F, 6.0F, 3.0F), PartPose.offset(-3.5F, 13.0F, -5.0F));
-        final PartDefinition rff = rf.addOrReplaceChild("right_front_fetlock", CubeListBuilder.create().texOffs(86, 48)
-            .addBox(-1.3F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offset(0.0F, 5.0F, 0.0F));
-        rff.addOrReplaceChild("right_front_cloven", CubeListBuilder.create().texOffs(104, 48)
-            .addBox(-1.8F, 0.0F, -2.8F, 3.0F, 2.0F, 4.0F), PartPose.offset(0.0F, 4.0F, -0.2F));
-        final PartDefinition lr = root.addOrReplaceChild("left_rear_drive", CubeListBuilder.create().texOffs(0, 70)
-            .addBox(-1.2F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(3.2F, 13.0F, 9.0F));
-        final PartDefinition lrf = lr.addOrReplaceChild("left_rear_fetlock", CubeListBuilder.create().texOffs(26, 70)
-            .addBox(-0.7F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offset(0.0F, 5.0F, 0.4F));
-        lrf.addOrReplaceChild("left_rear_hook", CubeListBuilder.create().texOffs(26, 70)
-            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 2.0F, 3.0F), PartPose.offsetAndRotation(0.3F, 2.0F, 0.8F, -0.7F, 0.0F, 0.0F));
-        lrf.addOrReplaceChild("left_rear_cloven", CubeListBuilder.create().texOffs(42, 70)
-            .addBox(-1.2F, 0.0F, -2.5F, 3.0F, 2.0F, 4.0F), PartPose.offset(0.0F, 4.0F, -0.2F));
-        final PartDefinition rr = root.addOrReplaceChild("right_rear_drive", CubeListBuilder.create().texOffs(68, 70)
-            .addBox(-2.8F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(-3.2F, 13.0F, 9.0F));
-        final PartDefinition rrf = rr.addOrReplaceChild("right_rear_fetlock", CubeListBuilder.create().texOffs(94, 70)
-            .addBox(-1.3F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offset(0.0F, 5.0F, 0.4F));
-        rrf.addOrReplaceChild("right_rear_hook", CubeListBuilder.create().texOffs(94, 70)
-            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 2.0F, 3.0F), PartPose.offsetAndRotation(-0.3F, 2.0F, 0.8F, -0.7F, 0.0F, 0.0F));
-        rrf.addOrReplaceChild("right_rear_cloven", CubeListBuilder.create().texOffs(110, 70)
-            .addBox(-1.8F, 0.0F, -2.5F, 3.0F, 2.0F, 4.0F), PartPose.offset(0.0F, 4.0F, -0.2F));
+        final PartDefinition lf = root.addOrReplaceChild("left_front_pillar", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-1.0F, 0.0F, -1.6F, 3.0F, 6.0F, 3.0F), PartPose.offset(3.11F, 11.44F, -5.74F));
+        final PartDefinition lff = lf.addOrReplaceChild("left_front_fetlock", CubeListBuilder.create().texOffs(128, 0)
+            .addBox(-0.7F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F), PartPose.offset(0.0F, 5.65F, 0.0F));
+        lff.addOrReplaceChild("left_front_cloven", CubeListBuilder.create().texOffs(320, 0)
+            .addBox(-1.2F, 0.0F, -2.8F, 3.0F, 2.0F, 4.0F), PartPose.offset(0.0F, 5.69F, 0.0F));
+        final PartDefinition rf = root.addOrReplaceChild("right_front_pillar", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-2.0F, 0.0F, -1.6F, 3.0F, 6.0F, 3.0F), PartPose.offset(-3.11F, 11.44F, -5.74F));
+        final PartDefinition rff = rf.addOrReplaceChild("right_front_fetlock", CubeListBuilder.create().texOffs(128, 0)
+            .addBox(-1.3F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F), PartPose.offset(0.0F, 5.65F, 0.0F));
+        rff.addOrReplaceChild("right_front_cloven", CubeListBuilder.create().texOffs(320, 0)
+            .addBox(-1.8F, 0.0F, -2.8F, 3.0F, 2.0F, 4.0F), PartPose.offset(0.0F, 5.69F, 0.0F));
+        final PartDefinition lr = root.addOrReplaceChild("left_rear_drive", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-1.2F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(2.94F, 11.44F, 8.2F));
+        final PartDefinition lrf = lr.addOrReplaceChild("left_rear_fetlock", CubeListBuilder.create().texOffs(128, 0)
+            .addBox(-0.7F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F), PartPose.offset(0.0F, 5.65F, 0.0F));
+        lrf.addOrReplaceChild("left_rear_hook", CubeListBuilder.create().texOffs(64, 0)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 2.0F, 3.0F), new PartPose(0.3F, 2.0F, 0.8F, -0.7F, 0.0F, 0.0F, 1.0F, 1.0F, 0.7F));
+        lrf.addOrReplaceChild("left_rear_cloven", CubeListBuilder.create().texOffs(320, 0)
+            .addBox(-1.2F, 0.0F, -2.5F, 3.0F, 2.0F, 4.0F), PartPose.offset(0.0F, 5.69F, 0.0F));
+        final PartDefinition rr = root.addOrReplaceChild("right_rear_drive", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-2.8F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(-2.94F, 11.44F, 8.2F));
+        final PartDefinition rrf = rr.addOrReplaceChild("right_rear_fetlock", CubeListBuilder.create().texOffs(128, 0)
+            .addBox(-1.3F, 0.0F, -1.0F, 2.0F, 6.0F, 2.0F), PartPose.offset(0.0F, 5.65F, 0.0F));
+        rrf.addOrReplaceChild("right_rear_hook", CubeListBuilder.create().texOffs(64, 0)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 2.0F, 3.0F), new PartPose(-0.3F, 2.0F, 0.8F, -0.7F, 0.0F, 0.0F, 1.0F, 1.0F, 0.7F));
+        rrf.addOrReplaceChild("right_rear_cloven", CubeListBuilder.create().texOffs(320, 0)
+            .addBox(-1.8F, 0.0F, -2.5F, 3.0F, 2.0F, 4.0F), PartPose.offset(0.0F, 5.69F, 0.0F));
 
-        final PartDefinition anchor = root.addOrReplaceChild("chain_tail_anchor", CubeListBuilder.create().texOffs(42, 94)
-            .addBox(-0.5F, -1.0F, 0.0F, 1.0F, 2.0F, 3.5F), PartPose.offsetAndRotation(0.0F, 10.0F, 11.0F, 0.38F, 0.0F, 0.0F));
-        final PartDefinition link = anchor.addOrReplaceChild("chain_tail_link", CubeListBuilder.create().texOffs(54, 94)
-            .addBox(-0.5F, -1.0F, 0.0F, 1.0F, 2.0F, 3.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 3.2F, 0.3F, 0.0F, 0.0F));
-        final PartDefinition end = link.addOrReplaceChild("chain_tail_end", CubeListBuilder.create().texOffs(66, 94)
-            .addBox(-0.5F, -0.7F, 0.0F, 1.0F, 1.0F, 2.5F), PartPose.offsetAndRotation(0.0F, 0.0F, 2.8F, 0.24F, 0.0F, 0.0F));
-        final PartDefinition leftBarb = end.addOrReplaceChild("left_ember_barb", CubeListBuilder.create().texOffs(78, 94)
-            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 2.8F), PartPose.offsetAndRotation(0.8F, -0.4F, 2.2F, -0.55F, 0.62F, 0.0F));
-        leftBarb.addOrReplaceChild("left_ember_branch_tip", CubeListBuilder.create().texOffs(78, 94)
-            .addBox(-0.4F, -0.4F, 0.0F, 0.8F, 0.8F, 1.2F), PartPose.offsetAndRotation(0.0F, 0.0F, 2.6F, -0.28F, 0.25F, 0.0F));
-        final PartDefinition centerBarb = end.addOrReplaceChild("center_ember_barb", CubeListBuilder.create().texOffs(92, 94)
-            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 2.8F), PartPose.offsetAndRotation(0.0F, 0.3F, 2.2F, 0.24F, 0.0F, 0.0F));
-        centerBarb.addOrReplaceChild("center_ember_branch_tip", CubeListBuilder.create().texOffs(92, 94)
-            .addBox(-0.4F, -0.4F, 0.0F, 0.8F, 0.8F, 1.2F), PartPose.offsetAndRotation(0.0F, 0.0F, 2.6F, 0.18F, 0.0F, 0.0F));
-        final PartDefinition rightBarb = end.addOrReplaceChild("right_ember_barb", CubeListBuilder.create().texOffs(106, 94)
-            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 2.8F), PartPose.offsetAndRotation(-0.8F, -0.4F, 2.2F, -0.55F, -0.62F, 0.0F));
-        rightBarb.addOrReplaceChild("right_ember_branch_tip", CubeListBuilder.create().texOffs(106, 94)
-            .addBox(-0.4F, -0.4F, 0.0F, 0.8F, 0.8F, 1.2F), PartPose.offsetAndRotation(0.0F, 0.0F, 2.6F, -0.28F, -0.25F, 0.0F));
-        final PartDefinition leftShadow = root.addOrReplaceChild("left_after_shadow", CubeListBuilder.create().texOffs(120, 94)
-            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 4.0F), PartPose.offsetAndRotation(3.2F, 15.0F, 9.0F, -0.4F, 0.35F, 0.0F));
-        leftShadow.addOrReplaceChild("left_after_shadow_tip", CubeListBuilder.create().texOffs(120, 94)
+        final PartDefinition anchor = root.addOrReplaceChild("chain_tail_anchor", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-0.5F, -1.0F, 0.0F, 1.0F, 2.0F, 3.5F), new PartPose(0.0F, 8.24F, 11.0F, -0.18F, 0.0F, 0.0F, 1.88F, 1.47F, 1.26F));
+        final PartDefinition link = anchor.addOrReplaceChild("chain_tail_link", CubeListBuilder.create().texOffs(64, 0)
+            .addBox(-0.5F, -1.0F, 0.0F, 1.0F, 2.0F, 3.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 3.16F, -0.24F, 0.0F, 0.0F));
+        final PartDefinition end = link.addOrReplaceChild("chain_tail_end", CubeListBuilder.create().texOffs(192, 0)
+            .addBox(-0.5F, -0.7F, 0.0F, 1.0F, 1.0F, 2.5F), PartPose.offsetAndRotation(0.0F, 0.0F, 2.8F, 0.22F, 0.0F, 0.0F));
+        final PartDefinition leftBarb = end.addOrReplaceChild("left_ember_barb", CubeListBuilder.create().texOffs(0, 64)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 2.0F, 1.0F), PartPose.offsetAndRotation(0.55F, -0.4F, 2.2F, -0.51F, 0.62F, 0.0F));
+        leftBarb.addOrReplaceChild("left_ember_branch_tip", CubeListBuilder.create().texOffs(64, 64)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 0.9F, -0.18F, 0.0F, 0.0F));
+        final PartDefinition centerBarb = end.addOrReplaceChild("center_ember_barb", CubeListBuilder.create().texOffs(0, 64)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 2.0F, 1.0F), PartPose.offsetAndRotation(0.0F, 0.3F, 2.2F, 0.24F, 0.0F, 0.0F));
+        centerBarb.addOrReplaceChild("center_ember_branch_tip", CubeListBuilder.create().texOffs(64, 64)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 0.9F, -0.18F, 0.0F, 0.0F));
+        final PartDefinition rightBarb = end.addOrReplaceChild("right_ember_barb", CubeListBuilder.create().texOffs(0, 64)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 2.0F, 1.0F), PartPose.offsetAndRotation(-0.55F, -0.4F, 2.2F, -0.51F, -0.62F, 0.0F));
+        rightBarb.addOrReplaceChild("right_ember_branch_tip", CubeListBuilder.create().texOffs(64, 64)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 0.9F, -0.18F, 0.0F, 0.0F));
+        final PartDefinition leftShadow = root.addOrReplaceChild("left_after_shadow", CubeListBuilder.create().texOffs(128, 0)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 4.0F), PartPose.offsetAndRotation(3.0F, 11.92F, 10.54F, -0.54F, 0.35F, 0.0F));
+        leftShadow.addOrReplaceChild("left_after_shadow_tip", CubeListBuilder.create().texOffs(192, 0)
             .addBox(-0.4F, -0.4F, 0.0F, 0.8F, 0.8F, 3.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 3.7F, -0.22F, 0.2F, 0.0F));
-        final PartDefinition rightShadow = root.addOrReplaceChild("right_after_shadow", CubeListBuilder.create().texOffs(134, 94)
-            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 4.0F), PartPose.offsetAndRotation(-3.2F, 15.5F, 9.0F, -0.4F, -0.35F, 0.0F));
-        rightShadow.addOrReplaceChild("right_after_shadow_tip", CubeListBuilder.create().texOffs(134, 94)
+        final PartDefinition rightShadow = root.addOrReplaceChild("right_after_shadow", CubeListBuilder.create().texOffs(128, 0)
+            .addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 4.0F), PartPose.offsetAndRotation(-3.0F, 11.92F, 10.54F, -0.54F, -0.35F, 0.0F));
+        rightShadow.addOrReplaceChild("right_after_shadow_tip", CubeListBuilder.create().texOffs(192, 0)
             .addBox(-0.4F, -0.4F, 0.0F, 0.8F, 0.8F, 3.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 3.7F, -0.22F, -0.2F, 0.0F));
         return LayerDefinition.create(mesh, TEXTURE_WIDTH, TEXTURE_HEIGHT);
     }
 
-    @Override public void setupAnim(final State state) {
+    @Override
+    public void setupAnim(final State state) {
         super.setupAnim(state);
-        skull.yRot += state.yRot * Mth.DEG_TO_RAD; skull.xRot += state.xRot * Mth.DEG_TO_RAD;
-        final float power = switch (state.gait) { case HALT -> 0.0F; case WALK -> 0.5F; case TROT -> 0.72F; case CANTER -> 0.96F; case SPRINT -> 1.22F; };
-        final float phase = state.walkAnimationPos * (0.72F + power * 0.32F); final float stride = state.walkAnimationSpeed * power;
-        leftFront.xRot += Mth.cos(phase) * stride; rightFront.xRot += Mth.cos(phase + Mth.PI) * stride;
-        leftRear.xRot += Mth.cos(phase + Mth.PI) * stride * 0.9F; rightRear.xRot += Mth.cos(phase) * stride * 0.9F;
-        leftFrontFetlock.xRot -= Math.max(0.0F, Mth.sin(phase)) * stride * 0.52F; rightFrontFetlock.xRot -= Math.max(0.0F, -Mth.sin(phase)) * stride * 0.52F;
-        leftRearFetlock.xRot += Mth.sin(phase) * stride * 0.38F; rightRearFetlock.xRot -= Mth.sin(phase) * stride * 0.38F;
+        // The oscillator stays in phase through gait changes. Vary only the reach.
+        final float pace = state.walkAnimationPos * 0.77F;
+        final float drive = Mth.clamp(state.walkAnimationSpeed, 0.0F, 1.0F);
+        final float stride = (3.32F + drive * 0.68F) * drive * (1.0F - state.leap);
+        StridePose.step(leftFront, leftFrontFetlock, leftFrontHoof, pace, stride, 2.0F, true);
+        StridePose.step(rightFront, rightFrontFetlock, rightFrontHoof, pace + Mth.PI, stride, 2.0F, true);
+        StridePose.step(leftRear, leftRearFetlock, leftRearHoof, pace + Mth.PI, stride, 2.0F, false);
+        StridePose.step(rightRear, rightRearFetlock, rightRearHoof, pace, stride, 2.0F, false);
+        leftFront.xRot -= state.leap * 0.52F;
+        rightFront.xRot -= state.leap * 0.46F;
+        leftRear.xRot += state.leap * 0.55F;
+        rightRear.xRot += state.leap * 0.62F;
+
+        final float breath = Mth.sin(state.ageInTicks * 0.12F);
+        final float bend = breath * 0.026F + Mth.sin(pace * 2.0F) * drive * 0.055F
+            - state.warn * 0.4F + state.rest * 0.64F;
+        neck.xRot += bend;
+        neck.yRot += Mth.sin(state.ageInTicks * 0.46F) * 0.16F * state.balk;
+        skull.yRot += Mth.clamp(state.yRot * Mth.DEG_TO_RAD, -0.78F, 0.78F);
+        skull.xRot += Mth.clamp(state.xRot * Mth.DEG_TO_RAD, -0.46F, 0.45F) - bend * 0.35F;
+        jaw.xRot += 0.46F * state.warn + state.rest * (0.1F + 0.08F * Mth.sin(state.ageInTicks * 0.42F));
         crest.zRot += Mth.sin(state.ageInTicks * 0.19F) * 0.06F;
-        tailAnchor.yRot += Mth.sin(state.ageInTicks * 0.21F) * 0.25F; tailLink.yRot -= Mth.sin(state.ageInTicks * 0.17F) * 0.34F; tailEnd.zRot += Mth.cos(state.ageInTicks * 0.23F) * 0.16F;
-        if (state.warning) { neck.xRot -= 0.58F; skull.xRot += 0.28F; jaw.xRot += 0.72F; crest.yScale += 0.3F; leftFront.xRot -= 0.62F; rightFront.xRot -= 0.62F; tailEnd.yScale += 0.32F; }
-        if (state.balking) { neck.yRot += Mth.sin(state.ageInTicks * 0.6F) * 0.18F; }
-        if (state.airborne) { leftFront.xRot -= 0.52F; rightFront.xRot -= 0.52F; leftRear.xRot += 0.58F; rightRear.xRot += 0.58F; }
+        final float swish = state.ageInTicks * 0.17F;
+        tailAnchor.xRot += drive * 0.41F + state.warn * 0.32F;
+        tailAnchor.yRot += Mth.sin(swish) * 0.22F;
+        tailLink.yRot += Mth.sin(swish - 0.72F) * 0.25F;
+        tailEnd.yRot += Mth.sin(swish - 1.35F) * 0.26F;
     }
 
     public static void extractRenderState(final SpectralSteedEntity entity, final State state, final float partialTicks) {
@@ -162,9 +202,17 @@ public final class NightmareModel extends EntityModel<NightmareModel.State> {
         state.resting = entity.presentationResting();
         state.carrying = entity.isVehicle(); state.airborne = !entity.onGround();
         state.warning = entity.presentationWarning();
+        state.warn = WARN.sample(entity, partialTicks, state.warning);
+        state.balk = BALK.sample(entity, partialTicks, state.balking);
+        state.leap = LEAP.sample(entity, partialTicks, state.airborne);
+        state.rest = REST.sample(entity, partialTicks, state.resting);
     }
 
     public static final class State extends LivingEntityRenderState {
+        public float warn;
+        public float balk;
+        public float leap;
+        public float rest;
         public Gait gait = Gait.HALT;
         public int bond, fatigue;
         public boolean balking, resting, carrying, airborne, warning;

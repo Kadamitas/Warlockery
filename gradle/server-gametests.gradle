@@ -1,0 +1,104 @@
+// Native server fixtures form a separate development mod, never part of jar or sourcesJar.
+sourceSets {
+    serverGameTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+configurations {
+    serverGameTestImplementation.extendsFrom implementation
+    serverGameTestRuntimeOnly.extendsFrom runtimeOnly
+    serverGameTestCompileOnly.extendsFrom compileOnly
+    serverGameTestAnnotationProcessor.extendsFrom annotationProcessor
+}
+
+tasks.register('serverGameTestJar', Jar) {
+    group = 'verification'
+    description = 'Builds the optional GameTest development artifact.'
+    archiveClassifier.set('gametests')
+    destinationDirectory.set(layout.buildDirectory.dir('gametest-libs'))
+    // FML modules cannot split package-private fixtures from production classes.
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from sourceSets.serverGameTest.output
+    from sourceSets.main.output
+}
+
+/** Small arenas contain air. The isolation arena only sets bounds and leaves the world intact. */
+@CacheableTask
+abstract class GenerateEmptyGameTestStructure extends DefaultTask {
+    @Input abstract Property<Integer> getStructureSize()
+    @Input abstract Property<Integer> getDataVersion()
+    @Input abstract Property<Boolean> getSparse()
+    @OutputFile abstract RegularFileProperty getOutputFile()
+
+    @TaskAction
+    void generate() {
+        def output = outputFile.get().asFile.toPath()
+        java.nio.file.Files.createDirectories(output.parent)
+        def stream = new java.util.zip.GZIPOutputStream(java.nio.file.Files.newOutputStream(output))
+        new DataOutputStream(stream).withCloseable { data ->
+            int size = structureSize.get()
+            boolean empty = sparse.get()
+            data.writeByte(10)
+            data.writeUTF('')
+            data.writeByte(3)
+            data.writeUTF('DataVersion')
+            data.writeInt(dataVersion.get())
+            GenerateEmptyGameTestStructure.writeIntList(data, 'size', size, size, size)
+            GenerateEmptyGameTestStructure.writeCompoundList(data, 'blocks', empty ? 0 : size * size * size)
+            if (!empty) {
+                for (int y = 0; y < size; y++) {
+                    for (int x = 0; x < size; x++) {
+                        for (int z = 0; z < size; z++) {
+                            GenerateEmptyGameTestStructure.writeIntList(data, 'pos', x, y, z)
+                            data.writeByte(3)
+                            data.writeUTF('state')
+                            data.writeInt(0)
+                            data.writeByte(0)
+                        }
+                    }
+                }
+            }
+            GenerateEmptyGameTestStructure.writeCompoundList(data, 'palette', empty ? 0 : 1)
+            if (!empty) {
+                data.writeByte(8)
+                data.writeUTF('Name')
+                data.writeUTF('minecraft:air')
+                data.writeByte(0)
+            }
+            GenerateEmptyGameTestStructure.writeCompoundList(data, 'entities', 0)
+            data.writeByte(0)
+        }
+    }
+
+    private static void writeIntList(DataOutputStream data, String name, int... values) {
+        data.writeByte(9)
+        data.writeUTF(name)
+        data.writeByte(3)
+        data.writeInt(values.length)
+        values.each { data.writeInt(it) }
+    }
+
+    private static void writeCompoundList(DataOutputStream data, String name, int size) {
+        data.writeByte(9)
+        data.writeUTF(name)
+        data.writeByte(10)
+        data.writeInt(size)
+    }
+}
+
+def structures = layout.buildDirectory.dir('generated/gameTestResources')
+def arena = { String name, int size, int version, boolean sparse ->
+    def generator = tasks.register(name, GenerateEmptyGameTestStructure) {
+        structureSize.set(size)
+        dataVersion.set(version)
+        getSparse().set(sparse)
+        outputFile.set(structures.map { it.file("data/warlockery/structure/empty${size}x${size}x${size}.nbt") })
+    }
+    tasks.named('processServerGameTestResources') { dependsOn generator }
+}
+
+sourceSets.serverGameTest.resources.srcDir structures
+arena('generateEmptyGameTestStructure', 3, 5_023, false)
+arena('generateLargeGameTestStructure', 15, 5_023, false)
+arena('generateIsolationGameTestStructure', 32, 5_023, true)

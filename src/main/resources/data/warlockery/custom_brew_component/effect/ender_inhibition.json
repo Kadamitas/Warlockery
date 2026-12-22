@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_ender_inhibition",
   "role": "effect",
   "capacity_cost": 1,
-  "source_brew": "ender_inhibition"
+  "source_brew": "ender_inhibition",
+  "altar_power": 200
 }

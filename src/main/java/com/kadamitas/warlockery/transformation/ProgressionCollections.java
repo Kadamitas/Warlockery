@@ -28,12 +28,7 @@ final class ProgressionCollections {
         final Map<K, ? extends V> values
     ) {
         Objects.requireNonNull(values, "values");
-        final EnumMap<K, V> copy = new EnumMap<>(keyType);
-        values.forEach((key, value) -> copy.put(
-            Objects.requireNonNull(key, "key"),
-            Objects.requireNonNull(value, "value")
-        ));
-        return Collections.unmodifiableMap(copy);
+        return immutableEnumMap(keyType, values, (_, _) -> true);
     }
 
     static <K extends Enum<K>, V> Map<K, V> immutableEnumMap(

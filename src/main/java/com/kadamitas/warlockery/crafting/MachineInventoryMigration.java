@@ -1,5 +1,7 @@
 package com.kadamitas.warlockery.crafting;
 
+import static com.kadamitas.warlockery.crafting.MachineProfile.INVENTORY_SIZE;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiPredicate;
@@ -10,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 /** Lossless upgrade path from the pre-1.5 shared nine-slot machine layout. */
 public final class MachineInventoryMigration {
     public static final int CURRENT_VERSION = 1;
-    private static final int INVENTORY_SIZE = 9;
 
     private MachineInventoryMigration() {
     }

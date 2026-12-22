@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_raise_dead",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "raise_dead"
+  "source_brew": "raise_dead",
+  "altar_power": 2000
 }

@@ -15,6 +15,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 public final class LegacySiteIndex extends SavedData {
+    private static final int REGION_SIZE = 128;
     private static final Codec<LegacySiteIndex> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.LONG.listOf().optionalFieldOf("circle_centers", List.of()).forGetter(LegacySiteIndex::circleEntries),
         Codec.LONG.listOf().optionalFieldOf("camp_regions", List.of()).forGetter(LegacySiteIndex::campEntries),
@@ -51,6 +52,12 @@ public final class LegacySiteIndex extends SavedData {
 
     public static LegacySiteIndex get(final ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    static long regionKey(final int blockX, final int blockZ) {
+        final int regionX = Math.floorDiv(blockX, REGION_SIZE);
+        final int regionZ = Math.floorDiv(blockZ, REGION_SIZE);
+        return (long) regionX & 0xffffffffL | ((long) regionZ & 0xffffffffL) << 32;
     }
 
     public void registerCircle(final BlockPos center) {

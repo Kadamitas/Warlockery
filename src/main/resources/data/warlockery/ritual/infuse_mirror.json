@@ -2,29 +2,28 @@
   "title": "ritual.warlockery.infuse_mirror.title",
   "description": "ritual.warlockery.infuse_mirror.description",
   "action": "summon_item",
-  "power": 3200,
+  "power": 2000,
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 16
+    "circleglyphritual": 28
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:mirrorblock",
+        "ingredient": "warlockery:brew_hollow_tears",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_infernal_blood",
+        "ingredient": "minecraft:gold_ingot",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "#c:gems/diamond",
+        "ingredient": "minecraft:glass_pane",
         "count": 1,
         "consume": true
       }
@@ -34,8 +33,14 @@
     "raining": false,
     "thundering": false,
     "dimension": "",
-    "minimum_players": 1
+    "minimum_players": 1,
+    "entities": [
+      {
+        "entity": "warlockery:demon",
+        "count": 1,
+        "consume": true
+      }
+    ]
   },
-  "night_only": true,
   "target": "warlockery:mirror"
 }

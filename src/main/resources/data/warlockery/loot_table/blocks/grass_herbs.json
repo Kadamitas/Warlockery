@@ -1,0 +1,113 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:inverted",
+            "term": "minecraft:tool/can_shear"
+          },
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:any_of",
+            "terms": [
+              {
+                "type": "minecraft:match_block",
+                "blocks": "minecraft:short_grass"
+              },
+              {
+                "type": "minecraft:all_of",
+                "terms": [
+                  {
+                    "type": "minecraft:match_block",
+                    "blocks": "minecraft:tall_grass",
+                    "state": {
+                      "half": "lower"
+                    }
+                  },
+                  {
+                    "type": "minecraft:location_check",
+                    "offsetY": 1,
+                    "predicate": {
+                      "block": {
+                        "blocks": "minecraft:tall_grass",
+                        "state": {
+                          "half": "upper"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:all_of",
+                "terms": [
+                  {
+                    "type": "minecraft:match_block",
+                    "blocks": "minecraft:tall_grass",
+                    "state": {
+                      "half": "upper"
+                    }
+                  },
+                  {
+                    "type": "minecraft:location_check",
+                    "offsetY": -1,
+                    "predicate": {
+                      "block": {
+                        "blocks": "minecraft:tall_grass",
+                        "state": {
+                          "half": "lower"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:random_chance",
+            "chance": 0.125
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:seedsmandrake",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:seedsbelladonna",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:seedsartichoke",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:seedssnowbell",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:seedswolfsbane",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:garlic",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

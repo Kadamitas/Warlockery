@@ -1,0 +1,28 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.kadamitas.warlockery.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ImpHarvestMixin",
+    "ImpTouchMixin",
+    "FortuneHurtMixin",
+    "FortuneHarvestMixin",
+    "GuardArmorMixin",
+    "MirrorChatMixin",
+    "CompassDropMixin",
+    "DreamEntityMixin",
+    "SleepingBodyDamageMixin",
+    "VampireVillagerMixin",
+    "VillageReputationMixin"
+  ],
+  "client": [
+    "client.BrewTintRendererMixin",
+    "client.MirrorNameMixin",
+    "client.MirrorSkinMixin",
+    "client.PlayerOutfitMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

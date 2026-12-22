@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_cactus_thorned",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "cactus_thorned"
+  "source_brew": "cactus_thorned",
+  "altar_power": 150
 }

@@ -46,7 +46,7 @@ public record CreatureVisualProfile(
             case DEATH -> profile(0.75F, 2.7F, Archetype.BOSS);
             case DEMON -> profile(0.8F, 2.7F, Archetype.BOSS);
             case FORGEWARDEN, STONEBROKER -> profile(0.8F, 2.7F, Archetype.BOSS);
-            case THORNED_PURSUER -> profile(0.9F, 2.7F, Archetype.BOSS);
+            case THORNED_PURSUER -> profile(1.8F, 5.4F, Archetype.BOSS);
             case EMBERHORN_ARCHFIEND, ABYSSAL_REGENT -> profile(0.9F, 2.7F, Archetype.BOSS);
             case NAAMAH -> profile(0.7F, 2.7F, Archetype.BOSS);
             case IRONBOUND_SENTINEL -> profile(1.0F, 2.7F, Archetype.BOSS);

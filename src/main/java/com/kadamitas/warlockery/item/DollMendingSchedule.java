@@ -41,12 +41,12 @@ public final class DollMendingSchedule {
 
     public synchronized boolean claim(
         final UUID playerId,
-        final DollAbility.RepairTarget target,
+        final DollKind kind,
         final int serverTick
     ) {
         final int cycle = Math.floorDiv(serverTick, INTERVAL_TICKS);
         discardOldClaims(cycle);
-        final Claim claim = new Claim(playerId, target);
+        final Claim claim = new Claim(playerId, kind);
         if (claims.getOrDefault(claim, Integer.MIN_VALUE) == cycle) {
             return false;
         }
@@ -59,10 +59,10 @@ public final class DollMendingSchedule {
             && entry.getValue() != currentCycle - 1);
     }
 
-    private record Claim(UUID playerId, DollAbility.RepairTarget target) {
+    private record Claim(UUID playerId, DollKind kind) {
         private Claim {
             Objects.requireNonNull(playerId, "playerId");
-            Objects.requireNonNull(target, "target");
+            Objects.requireNonNull(kind, "kind");
         }
     }
 }

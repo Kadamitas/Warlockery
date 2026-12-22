@@ -14,6 +14,9 @@ public final class MagicCompatibilityTags {
     public static final TagKey<EntityType<?>> INFERNAL_EXPLOSION_POWER = entity("infernal_sacrifices/explosion");
     public static final TagKey<EntityType<?>> INFERNAL_PROJECTILE_POWER = entity("infernal_sacrifices/projectile");
     public static final TagKey<EntityType<?>> INFERNAL_WEB_POWER = entity("infernal_sacrifices/web");
+    public static final TagKey<EntityType<?>> INFERNAL_GHAST_POWER = entity("infernal_sacrifices/ghast");
+    public static final TagKey<EntityType<?>> INFERNAL_PIGMAN_POWER = entity("infernal_sacrifices/pigman");
+    public static final TagKey<EntityType<?>> INFERNAL_HEALING_POWER = entity("infernal_sacrifices/healing");
     public static final TagKey<EntityType<?>> INFERNAL_FIRE_POWER = entity("infernal_sacrifices/fire");
     public static final TagKey<EntityType<?>> INFERNAL_SPEED_POWER = entity("infernal_sacrifices/speed");
     public static final TagKey<EntityType<?>> INFERNAL_TELEPORT_POWER = entity("infernal_sacrifices/teleport");

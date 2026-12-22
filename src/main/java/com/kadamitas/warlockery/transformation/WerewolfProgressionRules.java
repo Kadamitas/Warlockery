@@ -67,8 +67,8 @@ public final class WerewolfProgressionRules {
         quest(
             5,
             "hunt_the_huntsman",
-            "Hunt the Huntsman",
-            "Sound the altar's Horn of the Hunt and defeat the Horned Huntsman it calls from the wild dark.",
+            "The Wild Hunt",
+            "Sound the Horn of the Hunt and defeat The Wild Hunt in wolf form.",
             List.of(requirement(
                 Metric.HORNED_HUNTSMEN_DEFEATED,
                 1,
@@ -151,6 +151,17 @@ public final class WerewolfProgressionRules {
     );
 
     private WerewolfProgressionRules() {
+    }
+
+    public static boolean forcesWolfForm(
+        final int werewolfLevel,
+        final boolean fullMoonNight,
+        final boolean moonCharm
+    ) {
+        if (werewolfLevel < 0 || werewolfLevel > MAX_LEVEL) {
+            throw new IllegalArgumentException("Werewolf level must be between 0 and 10");
+        }
+        return werewolfLevel >= 1 && fullMoonNight && !moonCharm;
     }
 
     public static List<Quest> quests() {

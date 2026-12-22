@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_floating",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "floating"
+  "source_brew": "floating",
+  "altar_power": 250
 }

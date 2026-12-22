@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_keep_effects",
   "role": "effect",
   "capacity_cost": 8,
-  "source_brew": "keep_effects"
+  "source_brew": "keep_effects",
+  "altar_power": 10000
 }

@@ -2,14 +2,13 @@
   "title": "ritual.warlockery.teleport_waystone.title",
   "description": "ritual.warlockery.teleport_waystone.description",
   "action": "teleport_waystone",
-  "power": 1000,
-  "radius": 6,
+  "power": 0,
+  "radius": 3,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 40,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyph_veil": 8
+    "circleglyph_veil": 16
   },
   "requirements": {
     "ingredients": [
@@ -17,11 +16,6 @@
         "ingredient": "warlockery:ingredient_waystone_bound",
         "count": 1,
         "consume": false
-      },
-      {
-        "ingredient": "#c:ender_pearls",
-        "count": 1,
-        "consume": true
       }
     ],
     "day_only": false,

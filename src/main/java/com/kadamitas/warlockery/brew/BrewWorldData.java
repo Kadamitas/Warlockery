@@ -27,6 +27,8 @@ public final class BrewWorldData extends SavedData {
     );
 
     private final List<TemporaryChange> temporaryChanges;
+    // Per-level and ephemeral. Never persist an entity ID belonging to an individual connection.
+    final BrewVisions visions = new BrewVisions();
 
     public BrewWorldData() {
         temporaryChanges = new ArrayList<>();
@@ -51,7 +53,7 @@ public final class BrewWorldData extends SavedData {
             .distinct()
             .filter(level::isLoaded)
             .filter(pos -> level.getBlockEntity(pos) == null)
-            .limit(Math.clamp(limit, 1, 256))
+            .limit(Math.clamp(limit, 0, 8_192))
             .map(pos -> new Cell(pos.asLong(), level.getBlockState(pos), replacement))
             .filter(cell -> !cell.previous().equals(replacement))
             .filter(cell -> level.setBlockAndUpdate(BlockPos.of(cell.position()), replacement))
@@ -64,6 +66,7 @@ public final class BrewWorldData extends SavedData {
     }
 
     public void tick(final ServerLevel level) {
+        visions.tick(level);
         boolean changed = false;
         final ListIterator<TemporaryChange> iterator = temporaryChanges.listIterator();
         while (iterator.hasNext()) {
@@ -96,7 +99,7 @@ public final class BrewWorldData extends SavedData {
     private static boolean resolveExpiredCell(final ServerLevel level, final Cell cell) {
         final BlockPos position = BlockPos.of(cell.position());
         final boolean loaded = level.isLoaded(position);
-        final BrewWorldRestorationRules.ExpiredCellAction action = BrewWorldRestorationRules.decide(
+        final ExpiredCellAction action = ExpiredCellAction.decide(
             loaded,
             loaded && level.getBlockState(position).equals(cell.replacement())
         );
@@ -123,6 +126,17 @@ public final class BrewWorldData extends SavedData {
 
         public TemporaryChange {
             cells = List.copyOf(cells);
+        }
+    }
+
+    enum ExpiredCellAction {
+        RETAIN, DROP, RESTORE;
+
+        static ExpiredCellAction decide(final boolean loaded, final boolean temporaryStatePresent) {
+            if (!loaded) {
+                return RETAIN;
+            }
+            return temporaryStatePresent ? RESTORE : DROP;
         }
     }
 }

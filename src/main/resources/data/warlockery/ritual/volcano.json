@@ -2,29 +2,33 @@
   "title": "ritual.warlockery.volcano.title",
   "description": "ritual.warlockery.volcano.description",
   "action": "earths_wrath",
-  "power": 3000,
-  "radius": 6,
+  "power": 0,
+  "radius": 8,
   "duration": 1200,
   "amplifier": 0,
   "casting_time": 240,
   "glyphs": {
-    "circleglyphritual": 16,
     "circleglyphinfernal": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#c:buckets/lava",
+        "ingredient": "minecraft:stone",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:magma_block",
-        "count": 4,
+        "ingredient": "minecraft:magma_cream",
+        "count": 1,
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_reek_of_misfortune",
+        "ingredient": "minecraft:golden_sword",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
         "count": 1,
         "consume": true
       }

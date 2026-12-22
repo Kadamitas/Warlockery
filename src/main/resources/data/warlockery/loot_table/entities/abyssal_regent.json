@@ -53,6 +53,15 @@
           }
         ]
       }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:ingredient_brew_soul_torment"
+        }
+      ]
     }
   ],
   "random_sequence": "warlockery:entities/abyssal_regent"

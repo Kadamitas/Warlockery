@@ -1,6 +1,7 @@
 package com.kadamitas.warlockery.block;
 
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
+import com.kadamitas.warlockery.block.entity.AltarSurface;
 import com.kadamitas.warlockery.item.AttunedStoneItem;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
 import com.kadamitas.warlockery.registry.ModSounds;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -54,6 +56,13 @@ public final class AltarBlock extends BaseEntityBlock {
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(NORTH, EAST, SOUTH, WEST);
+    }
+
+    @Override
+    public void setPlacedBy(final Level level, final BlockPos pos, final BlockState state,
+                            final @Nullable LivingEntity placer, final ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.getBlockEntity(pos) instanceof AltarBlockEntity altar) altar.completePlacement();
     }
 
     @Override
@@ -161,14 +170,16 @@ public final class AltarBlock extends BaseEntityBlock {
         final BlockHitResult hitResult
     ) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof AltarBlockEntity altar) {
-            if (player.isShiftKeyDown() && altar.attachmentCount() > 0) {
-                final ItemStack removed = altar.removeLastAttachment();
+            final ItemStack removed = player.isShiftKeyDown()
+                ? AltarSurface.take(altar, hitResult.getLocation()) : ItemStack.EMPTY;
+            if (!removed.isEmpty()) {
+                final Component attachmentName = removed.getHoverName();
                 if (!player.getInventory().add(removed)) {
                     popResource(level, pos.above(), removed);
                 }
                 player.sendOverlayMessage(Component.translatable(
                     "message.warlockery.altar.attachment_removed",
-                    removed.getHoverName()
+                    attachmentName
                 ));
                 level.playSound(null, pos, ModSounds.ALTAR_ATTUNE.get(), SoundSource.BLOCKS, 0.45F, 0.8F);
                 return InteractionResult.SUCCESS;
@@ -181,19 +192,6 @@ public final class AltarBlock extends BaseEntityBlock {
             level.playSound(null, pos, ModSounds.ALTAR_ATTUNE.get(), SoundSource.BLOCKS, 0.4F, 1.0F);
         }
         return InteractionResult.SUCCESS;
-    }
-
-    @Override
-    protected void affectNeighborsAfterRemoval(
-        final BlockState state,
-        final net.minecraft.server.level.ServerLevel level,
-        final BlockPos pos,
-        final boolean moved
-    ) {
-        if (level.getBlockEntity(pos) instanceof AltarBlockEntity altar) {
-            altar.removeAllAttachments().forEach(stack -> popResource(level, pos, stack));
-        }
-        super.affectNeighborsAfterRemoval(state, level, pos, moved);
     }
 
     @Override

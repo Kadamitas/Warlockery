@@ -3,5 +3,5 @@
   "role": "effect",
   "capacity_cost": 4,
   "source_brew": "raise_land",
-  "inverse_brew": "erosion"
+  "altar_power": 2000
 }

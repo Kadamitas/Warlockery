@@ -1,63 +1,57 @@
 package com.kadamitas.warlockery.registry;
 
 import com.kadamitas.warlockery.Warlockery;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverBlock;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverMode;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphBlock;
 import com.kadamitas.warlockery.brew.BrewFactory;
-import com.kadamitas.warlockery.block.ConnectedGlyphBlock;
-import com.kadamitas.warlockery.block.DreamWeaverBlock;
-import com.kadamitas.warlockery.block.DreamWeaverMode;
-import com.kadamitas.warlockery.item.VerdantCatalystItem;
+import com.kadamitas.warlockery.entity.lycan.HunterBoltItem;
+import com.kadamitas.warlockery.item.ArcaneFocusItem;
 import com.kadamitas.warlockery.item.CaneSwordItem;
 import com.kadamitas.warlockery.item.ChalkItem;
-import com.kadamitas.warlockery.item.DollFactory;
+import com.kadamitas.warlockery.item.DollItem;
 import com.kadamitas.warlockery.item.DollKind;
-import com.kadamitas.warlockery.item.GobliniteEquipmentFactory;
-import com.kadamitas.warlockery.item.SilverEquipmentFactory;
-import com.kadamitas.warlockery.item.WeddingRingItem;
-import com.kadamitas.warlockery.item.UtilityItemFactory;
-import com.kadamitas.warlockery.item.SympatheticVialItem;
-import com.kadamitas.warlockery.item.ArcaneFocusItem;
-import com.kadamitas.warlockery.item.ResourceUtilityItemFactory;
-import com.kadamitas.warlockery.item.UtilityDeviceItemFactory;
+import com.kadamitas.warlockery.item.EquipmentFactory;
 import com.kadamitas.warlockery.item.InfusedBrewItem;
 import com.kadamitas.warlockery.item.MoonCharmItem;
 import com.kadamitas.warlockery.item.ParasyticLouseItem;
 import com.kadamitas.warlockery.item.SplittingBoltItem;
-import com.kadamitas.warlockery.magic.MagicPath;
+import com.kadamitas.warlockery.item.SympatheticVialItem;
+import com.kadamitas.warlockery.item.ThornSpearItem;
+import com.kadamitas.warlockery.item.UtilityItemFactory;
+import com.kadamitas.warlockery.item.VerdantCatalystItem;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiFunction;
-import java.util.function.Predicate;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.PlaceOnWaterBlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ToolMaterial;
-import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -95,58 +89,16 @@ public final class ModItems {
         "ingredient_bolt_silver",
         "ingredient_bolt_stake"
     );
-    private static final List<ItemFactoryRule> CATALOG_FACTORY_RULES = List.of(
-        ItemFactoryRule.exact("seedsdreamroot", (id, properties) ->
-            ResourceUtilityItemFactory.create(properties, id)),
-        new ItemFactoryRule(SEED_TO_CROP::containsKey, (id, properties) ->
-            new BlockItem(ModBlocks.ALL.get(SEED_TO_CROP.get(id)).get(), properties)),
-        ItemFactoryRule.exact("sympathetic_vial", (_, properties) -> new SympatheticVialItem(properties)),
-        ItemFactoryRule.exact("arcane_focus", (_, properties) -> new ArcaneFocusItem(properties)),
-        new ItemFactoryRule(DREAM_WEAVER_MODES::containsKey, ModItems::createDreamWeaver),
-        ItemFactoryRule.exact("louse", (_, properties) -> new ParasyticLouseItem(properties)),
-        new ItemFactoryRule(DollFactory::supports, (id, properties) -> DollFactory.create(properties, id)),
-        new ItemFactoryRule(GobliniteEquipmentFactory::supports, (id, properties) ->
-            GobliniteEquipmentFactory.create(properties, id)),
-        new ItemFactoryRule(SilverEquipmentFactory::supports, (id, properties) ->
-            SilverEquipmentFactory.create(properties, id)),
-        ItemFactoryRule.exact("wedding_ring", (_, properties) -> new WeddingRingItem(properties)),
-        new ItemFactoryRule(ResourceUtilityItemFactory::supports, (id, properties) ->
-            ResourceUtilityItemFactory.create(properties, id)),
-        new ItemFactoryRule(UtilityItemFactory::supports, (id, properties) ->
-            UtilityItemFactory.create(properties, id)),
-        new ItemFactoryRule(id -> id.startsWith("chalk"), ModItems::createChalk),
-        ItemFactoryRule.exact("mooncharm", (_, properties) -> new MoonCharmItem(properties))
-    );
-    private static final List<ItemFactoryRule> INGREDIENT_FACTORY_RULES = List.of(
-        ItemFactoryRule.exact("ingredient_brew_soaring", (_, properties) -> new Item(properties)),
-        new ItemFactoryRule(BrewFactory::supportsLegacy, (id, properties) -> BrewFactory.createLegacy(properties, id)),
-        new ItemFactoryRule(UtilityDeviceItemFactory::supports, (id, properties) ->
-            UtilityDeviceItemFactory.create(properties, id)),
-        new ItemFactoryRule(ResourceUtilityItemFactory::supports, (id, properties) ->
-            ResourceUtilityItemFactory.create(properties, id)),
-        new ItemFactoryRule(UtilityItemFactory::supports, (id, properties) ->
-            UtilityItemFactory.create(properties, id)),
-        new ItemFactoryRule(
-            id -> Set.of("ingredient_verdant_catalyst", "ingredient_verdant_catalyst_prime").contains(id),
-            (id, properties) -> new VerdantCatalystItem(properties, id.endsWith("_prime"))
-        ),
-        ItemFactoryRule.exact("ingredient_matriarchs_blood", (_, properties) -> new Item(properties)),
-        ItemFactoryRule.exact("ingredient_brew_grave", (_, properties) -> new InfusedBrewItem(
-            properties,
-            MagicPath.GRAVE,
-            InfusedBrewItem.GRAVE_DURATION
-        )),
-        ItemFactoryRule.exact("ingredient_bolt_splitting", (_, properties) -> new SplittingBoltItem(properties))
-    );
-
     public static final Map<String, DeferredHolder<Item, ? extends Item>> ALL;
 
     static {
         ModBlocks.ALL.forEach((id, block) -> {
             if (!ContentCatalog.CROPS.contains(id)
                 && !ConnectedGlyphBlock.supports(id)
-                && !UtilityDeviceItemFactory.isInternalBlock(id)) {
-                register(id, () -> new BlockItem(block.get(), properties(id)));
+                && !"pentacle".equals(id)) {
+                register(id, () -> "leapinglily".equals(id)
+                    ? new PlaceOnWaterBlockItem(block.get(), properties(id))
+                    : new BlockItem(block.get(), properties(id)));
             }
         });
 
@@ -167,19 +119,56 @@ public final class ModItems {
     }
 
     private static Item createCatalogItem(final String id) {
-        if ("canesword".equals(id)) {
-            return new CaneSwordItem(properties(id));
-        }
         final Item.Properties properties = properties(id);
-        return resolve(CATALOG_FACTORY_RULES, id, properties).orElseGet(() -> new Item(properties));
+        if (BrewFactory.supportsLegacy(id)) {
+            return BrewFactory.createLegacy(properties, id);
+        }
+        if (EquipmentFactory.supports(id)) {
+            return EquipmentFactory.create(id, properties);
+        }
+        if (SEED_TO_CROP.containsKey(id) && !"seedsdreamroot".equals(id)) {
+            final var crop = ModBlocks.ALL.get(SEED_TO_CROP.get(id)).get();
+            return "seedsartichoke".equals(id)
+                ? new PlaceOnWaterBlockItem(crop, properties) : new BlockItem(crop, properties);
+        }
+        if (DREAM_WEAVER_MODES.containsKey(id)) {
+            return createDreamWeaver(id, properties);
+        }
+        if (DollItem.supports(id)) {
+            return DollItem.create(properties, id);
+        }
+        if (id.startsWith("chalk")) {
+            return createChalk(id, properties);
+        }
+        return switch (id) {
+            case "canesword" -> new CaneSwordItem(properties);
+            case "thorn_spear" -> new ThornSpearItem(properties);
+            case "sympathetic_vial" -> new SympatheticVialItem(properties);
+            case "arcane_focus" -> new ArcaneFocusItem(properties);
+            case "louse" -> new ParasyticLouseItem(properties);
+            case "wedding_ring" -> new Item(properties.stacksTo(2));
+            case "mooncharm" -> new MoonCharmItem(properties);
+            default -> UtilityItemFactory.create(id, properties);
+        };
     }
 
     private static Item createIngredient(final String id) {
-        if (ARROW_IDS.contains(id)) {
-            return new ArrowItem(properties(id));
-        }
         final Item.Properties properties = properties(id);
-        return resolve(INGREDIENT_FACTORY_RULES, id, properties).orElseGet(() -> new Item(properties));
+        if (ARROW_IDS.contains(id)) {
+            return new HunterBoltItem(properties);
+        }
+        if (InfusedBrewItem.handles(id)) {
+            return new InfusedBrewItem(properties, id);
+        }
+        if (BrewFactory.supportsLegacy(id)) {
+            return BrewFactory.createLegacy(properties, id);
+        }
+        return switch (id) {
+            case "ingredient_verdant_catalyst", "ingredient_verdant_catalyst_prime" ->
+                new VerdantCatalystItem(properties, id.endsWith("_prime"));
+            case "ingredient_bolt_splitting" -> new SplittingBoltItem(properties);
+            default -> UtilityItemFactory.create(id, properties);
+        };
     }
 
     private static Item createDreamWeaver(final String id, final Item.Properties properties) {
@@ -202,17 +191,6 @@ public final class ModItems {
         return new ChalkItem(properties.durability(64), ModBlocks.ALL.get(glyphId));
     }
 
-    private static Optional<Item> resolve(
-        final List<ItemFactoryRule> rules,
-        final String id,
-        final Item.Properties properties
-    ) {
-        return rules.stream()
-            .filter(rule -> rule.supports(id))
-            .findFirst()
-            .map(rule -> rule.create(id, properties));
-    }
-
     private static void register(final String id, final java.util.function.Supplier<? extends Item> factory) {
         MUTABLE_ITEMS.put(id, REGISTRY.register(id, factory));
     }
@@ -225,13 +203,13 @@ public final class ModItems {
     private static Item.Properties properties(final String id) {
         Item.Properties properties = new Item.Properties().setId(key(id));
         if ("sympathetic_vial".equals(id)) {
-            properties = properties.component(DataComponents.LORE, new ItemLore(java.util.List.of(
+            properties = properties.component(DataComponents.LORE, new ItemLore(List.of(
                 net.minecraft.network.chat.Component.translatable("tooltip.warlockery.sympathetic_vial.empty")
             )));
         } else {
             final Optional<DollKind> dollKind = DollKind.find(id);
             if (dollKind.isPresent()) {
-                properties = properties.component(DataComponents.LORE, new ItemLore(java.util.List.of(
+                properties = properties.component(DataComponents.LORE, new ItemLore(List.of(
                     net.minecraft.network.chat.Component.translatable("tooltip.warlockery.doll.empty"),
                     net.minecraft.network.chat.Component.translatable(dollKind.orElseThrow().descriptionKey())
                 )));
@@ -244,23 +222,23 @@ public final class ModItems {
     }
 
     private static Item.Properties applyEquipmentProperties(final String id, final Item.Properties properties) {
-        if (GobliniteEquipmentFactory.supports(id) || SilverEquipmentFactory.supports(id)) {
+        if (EquipmentFactory.supports(id)) {
             return properties;
         }
         final Item.Properties toolProperties = switch (id) {
             case "ritual_knife", "boline" -> properties.sword(ToolMaterial.IRON, 3.0F, -2.4F);
             case "canesword" -> CaneSwordItem.applyProperties(properties);
             case "deathshand" -> properties.sword(ToolMaterial.DIAMOND, 4.0F, -2.2F);
-            case "thorn_spear" -> properties.spear(
-                ToolMaterial.IRON, 0.95F, 0.95F, 0.6F, 2.5F, 11.0F, 6.75F, 5.1F, 11.25F, 4.6F
-            );
             default -> properties;
         };
 
         final Item.Properties equipmentProperties = armorType(id)
-            .map(type -> toolProperties.humanoidArmor(armorMaterial(id), type))
+            .map(type -> toolProperties.humanoidArmor(EquipmentFactory.withOutfit(id, armorMaterial(id)), type))
             .orElse(toolProperties);
         return switch (id) {
+            // Keep the helmet attributes and sound, but render the wolf bust through the head item layer.
+            case "wolfhead", "hellhound_head" -> equipmentProperties.component(DataComponents.EQUIPPABLE,
+                Equippable.builder(ArmorType.HELMET.getSlot()).setEquipSound(armorMaterial(id).equipSound()).build());
             case "iceslippers" -> enchanted(equipmentProperties, Enchantments.FROST_WALKER, 2);
             case "emberstep_slippers" -> enchanted(equipmentProperties, Enchantments.FIRE_PROTECTION, 4);
             case "seepingshoes" -> enchanted(equipmentProperties, Enchantments.DEPTH_STRIDER, 3);
@@ -321,7 +299,7 @@ public final class ModItems {
 
     private static ArmorMaterial armorMaterial(final String id) {
         if (id.startsWith("werewolf_hunter_")) {
-            return HunterArmorMaterials.forItem(id);
+            return EquipmentFactory.hunterArmor(id);
         }
         if (id.contains("_dawn")) {
             return ArmorMaterials.DIAMOND;
@@ -360,43 +338,15 @@ public final class ModItems {
     }
 
     private static Item.Properties applyBrewProperties(final String id, final Item.Properties properties) {
-        return brewEffect(id).map(effect -> properties
-            .stacksTo(16)
-            .usingConvertsTo(Items.GLASS_BOTTLE)
-            .component(
-                DataComponents.CONSUMABLE,
-                Consumable.builder()
-                    .consumeSeconds(1.6F)
-                    .animation(ItemUseAnimation.DRINK)
-                    .sound(SoundEvents.GENERIC_DRINK)
-                    .hasConsumeParticles(false)
-                    .onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(effect, brewDuration(id), 0)))
-                    .build()
-            ))
-            .orElse(properties);
-    }
-
-    private static Optional<Holder<MobEffect>> brewEffect(final String id) {
-        return Optional.ofNullable(switch (id) {
-            case "ingredient_brew_bats" -> MobEffects.NIGHT_VISION;
-            case "ingredient_brew_depths" -> MobEffects.WATER_BREATHING;
-            case "ingredient_brew_grave", "ingredient_brew_congealed_spirit" -> MobEffects.INVISIBILITY;
-            case "ingredient_brew_love" -> MobEffects.REGENERATION;
-            case "ingredient_brew_raising" -> MobEffects.STRENGTH;
-            case "ingredient_brew_revealing" -> MobEffects.GLOWING;
-            case "ingredient_brew_soaring" -> ModEffects.SOARING;
-            case "ingredient_brew_grotesque" -> MobEffects.RESISTANCE;
-            case "ingredient_brew_murder_of_crows" -> MobEffects.BLINDNESS;
-            case "ingredient_brew_ice", "ingredient_brew_sleep" -> MobEffects.SLOWNESS;
-            case "ingredient_brew_infection", "ingredient_brew_wasting" -> MobEffects.POISON;
-            case "ingredient_brew_soul_anguish", "ingredient_brew_soul_fear", "ingredient_brew_soul_torment" -> MobEffects.WEAKNESS;
-            case "ingredient_brew_soul_hunger" -> MobEffects.HUNGER;
-            default -> null;
-        });
-    }
-
-    private static int brewDuration(final String id) {
-        return "ingredient_brew_soaring".equals(id) ? 20 * 60 * 120 : 20 * 90;
+        if (!"ingredient_brew_murder_of_crows".equals(id)) {
+            return properties;
+        }
+        return properties.stacksTo(16).usingConvertsTo(Items.GLASS_BOTTLE)
+            .component(DataComponents.CONSUMABLE, Consumable.builder()
+                .consumeSeconds(1.6F).animation(ItemUseAnimation.DRINK).sound(SoundEvents.GENERIC_DRINK)
+                .hasConsumeParticles(false)
+                .onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.BLINDNESS, 1_800)))
+                .build());
     }
 
     public static Optional<ItemLike> seedFor(final Block crop) {
@@ -404,25 +354,5 @@ public final class ModItems {
             .filter(entry -> ModBlocks.ALL.get(entry.getValue()).get() == crop)
             .map(entry -> (ItemLike) MUTABLE_ITEMS.get(entry.getKey()).get())
             .findFirst();
-    }
-
-    private record ItemFactoryRule(
-        Predicate<String> selector,
-        BiFunction<String, Item.Properties, Item> factory
-    ) {
-        private static ItemFactoryRule exact(
-            final String id,
-            final BiFunction<String, Item.Properties, Item> factory
-        ) {
-            return new ItemFactoryRule(id::equals, factory);
-        }
-
-        private boolean supports(final String id) {
-            return selector.test(id);
-        }
-
-        private Item create(final String id, final Item.Properties properties) {
-            return factory.apply(id, properties);
-        }
     }
 }

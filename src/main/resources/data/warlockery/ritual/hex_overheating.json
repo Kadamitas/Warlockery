@@ -2,14 +2,13 @@
   "title": "ritual.warlockery.hex_overheating.title",
   "description": "ritual.warlockery.hex_overheating.description",
   "action": "hex",
-  "power": 2200,
+  "power": 2000,
   "radius": 6,
   "duration": 2147483647,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 16
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
@@ -19,13 +18,23 @@
         "consume": false
       },
       {
-        "ingredient": "warlockery:ingredient_foul_fume",
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:blaze_powder",
-        "count": 2,
+        "ingredient": "warlockery:ingredient_infernal_blood",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:blaze_rod",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_grotesque",
+        "count": 1,
         "consume": true
       }
     ],

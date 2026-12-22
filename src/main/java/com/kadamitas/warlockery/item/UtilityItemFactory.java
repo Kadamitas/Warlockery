@@ -1,48 +1,47 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.item.divination.BeastSpeechCharmItem;
+import com.kadamitas.warlockery.item.divination.SeerStoneItem;
+import com.kadamitas.warlockery.item.manual.ManualItem;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
+import com.kadamitas.warlockery.item.replication.ReplicationChargeItem;
+import com.kadamitas.warlockery.item.replication.ReplicationStaffItem;
+import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModEntities;
-import com.kadamitas.warlockery.registry.ContentFactory;
-import com.kadamitas.warlockery.registry.FactoryCatalog;
+import com.kadamitas.warlockery.registry.ModFluids;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
-import net.minecraft.core.component.DataComponents;
+import java.util.function.Function;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SnowballItem;
 
 public final class UtilityItemFactory {
-    private static final FactoryCatalog<Item.Properties, Item> FACTORIES = new FactoryCatalog<>(
-        "utility item",
-        createFactories()
-    );
+    private static final Map<String, Function<Item.Properties, Item>> FACTORIES = createFactories();
 
     private UtilityItemFactory() {
     }
 
-    public static Set<String> ids() {
-        return FACTORIES.ids();
-    }
-
     public static boolean supports(final String id) {
-        return FACTORIES.supports(id);
+        return FACTORIES.containsKey(id);
     }
 
-    public static Item create(final Item.Properties properties, final String id) {
-        return FACTORIES.create(id, properties);
+    public static Item create(final String id, final Item.Properties properties) {
+        return FACTORIES.getOrDefault(id, Item::new).apply(properties);
     }
 
-    private static Map<String, ContentFactory<Item.Properties, Item>> createFactories() {
-        final Map<String, ContentFactory<Item.Properties, Item>> factories = new LinkedHashMap<>();
+    private static Map<String, Function<Item.Properties, Item>> createFactories() {
+        final Map<String, Function<Item.Properties, Item>> factories = new LinkedHashMap<>();
         factories.put("divinerlava", properties -> new FluidDivinerItem(properties.durability(128), FluidTags.LAVA, "lava"));
         factories.put("divinerwater", properties -> new FluidDivinerItem(properties.durability(128), FluidTags.WATER, "water"));
         factories.put("boline", BolineItem::new);
         factories.put("biomenote", BiomeNoteItem::new);
         factories.put("playercompass", PlayerCompassItem::new);
         factories.put("shelfcompass", ShelfCompassItem::new);
-        factories.put("brewbag", properties -> new BrewSatchelItem(
-            properties.stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)
-        ));
+        factories.put("brewbag", BrewSatchelItem::new);
         factories.put("hornofthehunt", properties -> new SummoningFocusItem(
             properties,
             () -> ModEntities.ALL.get("thorned_pursuer").get(),
@@ -62,13 +61,14 @@ public final class UtilityItemFactory {
         factories.put("mysticbranch", ArcaneFocusItem::new);
         factories.put("sungrenade", SunGrenadeItem::new);
         factories.put("deathshand", HandOfDeathItem::new);
-        factories.put("hedge_crones_hat", HedgeCroneHatItem::new);
+        factories.put("hedge_crones_hat", Item::new);
         factories.put("spectralstone", SpectralStoneItem::new);
         factories.put("ingredient_necro_stone", NecromanticFocusItem::new);
         factories.put("ingredient_waystone", properties -> new WaystoneItem(properties, WaystoneItem.Kind.BASE));
         factories.put("ingredient_waystone_bound", properties -> new WaystoneItem(properties, WaystoneItem.Kind.POSITION));
         factories.put("ingredient_waystone_creature_bound", properties -> new WaystoneItem(properties, WaystoneItem.Kind.CREATURE));
         factories.put("ingredient_seer_stone", SeerStoneItem::new);
+        factories.put("ingredient_contract_torment", TormentContractItem::new);
         factories.put("bitingbelt", BitingBeltItem::new);
         factories.put("glassgoblet", BloodGobletItem::new);
         factories.put("beast_speech_charm", properties -> new BeastSpeechCharmItem(properties, false));
@@ -81,6 +81,49 @@ public final class UtilityItemFactory {
         factories.put("universal_antidote", UniversalAntidoteItem::new);
         factories.put("ingredient_warm_blood", WarmBloodItem::new);
         factories.put("wolftoken", ProgressionTokenItem::new);
+
+        factories.put("ingredient_annointing_paste", AnointingPasteItem::new);
+        factories.put("ingredient_chalice_full", p -> new FilledChaliceItem(ModBlocks.ALL.get("chalice").get(), p));
+        factories.put("ingredient_pentacle", p -> new BlockItem(ModBlocks.ALL.get("pentacle").get(), p));
+        factories.put("circletalisman", properties -> new CircleTalismanItem(properties.stacksTo(1)));
+        factories.put("bucketbrew", BrewBucketItem::new);
+        factories.put("bucketerosionbrew", properties -> new BucketItem(
+            ModFluids.EROSION_SOURCE.get(),
+            properties.stacksTo(1).craftRemainder(Items.BUCKET)
+        ));
+        factories.put("bucketspirit", properties -> new BucketItem(
+            ModFluids.SPIRIT_SOURCE.get(),
+            properties.stacksTo(1).craftRemainder(Items.BUCKET)
+        ));
+        factories.put("buckethollowtears", properties -> new BucketItem(
+            ModFluids.HOLLOW_TEARS_SOURCE.get(),
+            properties.stacksTo(1).craftRemainder(Items.BUCKET)
+        ));
+        factories.put("mutator", MutatingSprigItem::new);
+        factories.put("seedsdreamroot", properties ->
+            new MinedrakeBulbItem(ModBlocks.ALL.get("dreamroot").get(), properties));
+        factories.put("ingredient_apple_wormy", properties ->
+            new ResourceFoodItem(properties, ResourceFoodItem.Profile.WORMY_APPLE));
+        factories.put("ingredient_artichoke", WaterArtichokeGlobeItem::new);
+        factories.put("ingredient_attuned_stone", properties -> new AttunedStoneItem(properties, false));
+        factories.put("ingredient_attuned_stone_charged", properties -> new AttunedStoneItem(properties, true));
+        factories.put("ingredient_bat_ball", properties -> new BatBallItem(properties.stacksTo(1)));
+        factories.put("ingredient_berries_rowan", properties ->
+            new ResourceFoodItem(properties, ResourceFoodItem.Profile.ROWAN_BERRIES));
+        factories.put("ingredient_bone_needle", BoneNeedleItem::new);
+        factories.put("ingredient_creeper_heart", CreeperHeartItem::new);
+        factories.put("ingredient_graveyard_dust", GraveyardDustItem::new);
+        factories.put("ingredient_icy_needle", IcyNeedleItem::new);
+        factories.put("ingredient_purified_milk", PurifiedMilkItem::new);
+        factories.put("ingredient_bramble_colossus_seed", TreefydSeedItem::new);
+        factories.put("ingredient_rock", SnowballItem::new);
+        factories.put("ingredient_redstone_soup", RedstoneSoupItem::new);
+        factories.put("ingredient_sleeping_apple", NightmareAppleItem::new);
+        factories.put("ingredient_subdued_spirit", properties -> new VillageSpiritItem(properties, true));
+        factories.put("ingredient_subdued_spirit_village", properties ->
+            new VillageSpiritItem(properties.stacksTo(1), false));
+        factories.put("ingredient_wolfsbane", WolfsbaneItem::new);
+
         ManualProfile.ids().forEach(id -> factories.put(
             id,
             properties -> new ManualItem(properties, ManualProfile.find(id).orElseThrow())

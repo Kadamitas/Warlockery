@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/handheld",
     "textures":  {
-                     "layer0":  "warlockery:item/delvealloypickaxe"
+                     "layer0":  "warlockery:item/goblinite_pickaxe"
                  }
 }

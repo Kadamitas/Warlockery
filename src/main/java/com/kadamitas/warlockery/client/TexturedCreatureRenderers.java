@@ -2,17 +2,16 @@ package com.kadamitas.warlockery.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.entity.BansheeEntity;
-import com.kadamitas.warlockery.entity.EntEntity;
+import com.kadamitas.warlockery.entity.spirit.BansheeEntity;
+import com.kadamitas.warlockery.entity.plant.EntEntity;
 import com.kadamitas.warlockery.entity.ArcaneMob;
-import com.kadamitas.warlockery.entity.GoblinLifecycleRules;
-import com.kadamitas.warlockery.entity.NamiEntity;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
+import com.kadamitas.warlockery.entity.goblin.AbstractGoblinMerchantEntity;
+import com.kadamitas.warlockery.entity.court.NamiEntity;
+import com.kadamitas.warlockery.client.model.NamiModel;
+import com.kadamitas.warlockery.client.model.PoseBlend;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
@@ -35,6 +34,10 @@ final class TexturedCreatureRenderers {
         final net.minecraft.world.entity.EntityType<?> type,
         final CreatureModelProfile profile
     ) {
+        if (profile.variant() == CreatureModelProfile.Variant.GLASS_DOPPELGANGER) {
+            event.registerEntityRenderer((net.minecraft.world.entity.EntityType) type, GlassDoppelgangerRenderer::new);
+            return;
+        }
         event.registerEntityRenderer(
             (net.minecraft.world.entity.EntityType) type,
             context -> new Arcane(context, profile)
@@ -52,29 +55,28 @@ final class TexturedCreatureRenderers {
         );
     }
 
-    static final class Nami extends SkinnedHumanoid<NamiEntity> {
+    static final class Nami extends HumanoidMobRenderer<NamiEntity, NamiModel.State, NamiModel> {
+        private final Identifier skin = texture("nami");
+        private final PoseBlend water = new PoseBlend(7.0F);
+
         Nami(final EntityRendererProvider.Context context) {
-            super(context, "nami", 0.4F);
-        }
-    }
-
-    private abstract static class SkinnedHumanoid<T extends Mob>
-        extends HumanoidMobRenderer<T, HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
-        private final Identifier texture;
-
-        SkinnedHumanoid(final EntityRendererProvider.Context context, final String textureName, final float shadow) {
-            super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM)), shadow);
-            texture = texture(textureName);
+            super(context, new NamiModel(NamiModel.createBodyLayer().bakeRoot()), 0.4F);
         }
 
         @Override
-        public Identifier getTextureLocation(final HumanoidRenderState state) {
-            return texture;
+        public Identifier getTextureLocation(final NamiModel.State state) {
+            return skin;
         }
 
         @Override
-        public HumanoidRenderState createRenderState() {
-            return new HumanoidRenderState();
+        public NamiModel.State createRenderState() {
+            return new NamiModel.State();
+        }
+
+        @Override
+        public void extractRenderState(final NamiEntity entity, final NamiModel.State state, final float partialTicks) {
+            super.extractRenderState(entity, state, partialTicks);
+            state.water = water.sample(entity, partialTicks, entity.isInWater());
         }
     }
 
@@ -124,18 +126,18 @@ final class TexturedCreatureRenderers {
                 : state.hobgoblinAssaultVariant
                     ? 0xFF76964F
                     : -1;
-            state.hexBatRoosting = entity instanceof com.kadamitas.warlockery.entity.HexBatEntity bat
+            state.hexBatRoosting = entity instanceof com.kadamitas.warlockery.entity.wildlife.HexBatEntity bat
                 && bat.isRoosting();
-            state.hexBatSwooping = entity instanceof com.kadamitas.warlockery.entity.HexBatEntity bat
+            state.hexBatSwooping = entity instanceof com.kadamitas.warlockery.entity.wildlife.HexBatEntity bat
                 && bat.isSwooping();
-            if (entity instanceof com.kadamitas.warlockery.entity.HedgeCroneEntity crone) {
+            if (entity instanceof com.kadamitas.warlockery.entity.coven.HedgeCroneEntity crone) {
                 state.hedgeCroneActivity = crone.presentationActivity();
                 state.hedgeCroneWardPrepared = crone.presentationWardPrepared();
             } else {
                 state.hedgeCroneActivity = null;
                 state.hedgeCroneWardPrepared = false;
             }
-            if (entity instanceof com.kadamitas.warlockery.entity.CircleMageEntity mage) {
+            if (entity instanceof com.kadamitas.warlockery.entity.coven.CircleMageEntity mage) {
                 state.circleMageActivity = mage.presentationActivity();
                 state.circleMageFocusPrepared = mage.presentationFocusPrepared();
             } else {
@@ -156,9 +158,9 @@ final class TexturedCreatureRenderers {
             }
             if (hasBabyModel && state.isBaby) {
                 poseStack.scale(
-                    GoblinLifecycleRules.BABY_RENDER_SCALE,
-                    GoblinLifecycleRules.BABY_RENDER_SCALE,
-                    GoblinLifecycleRules.BABY_RENDER_SCALE
+                    AbstractGoblinMerchantEntity.BABY_RENDER_SCALE,
+                    AbstractGoblinMerchantEntity.BABY_RENDER_SCALE,
+                    AbstractGoblinMerchantEntity.BABY_RENDER_SCALE
                 );
             }
         }
@@ -168,7 +170,7 @@ final class TexturedCreatureRenderers {
             final float radius = super.getShadowRadius(state);
             final float variantRadius = state.hobgoblinAssaultVariant ? radius * 0.68F : radius;
             return hasBabyModel && state.isBaby
-                ? variantRadius * GoblinLifecycleRules.BABY_RENDER_SCALE
+                ? variantRadius * AbstractGoblinMerchantEntity.BABY_RENDER_SCALE
                 : variantRadius;
         }
     }
@@ -178,11 +180,11 @@ final class TexturedCreatureRenderers {
         private boolean hobgoblinAssaultVariant;
         boolean hexBatRoosting;
         boolean hexBatSwooping;
-        com.kadamitas.warlockery.entity.BansheeRules.Mode bansheeActivity;
+        com.kadamitas.warlockery.entity.spirit.BansheeRules.Mode bansheeActivity;
         int bansheePulseSequence;
-        com.kadamitas.warlockery.entity.HedgeCroneRules.Mode hedgeCroneActivity;
+        com.kadamitas.warlockery.entity.coven.HedgeCroneRules.Mode hedgeCroneActivity;
         boolean hedgeCroneWardPrepared;
-        com.kadamitas.warlockery.entity.CircleMageRules.Mode circleMageActivity;
+        com.kadamitas.warlockery.entity.coven.CircleMageRules.Mode circleMageActivity;
         boolean circleMageFocusPrepared;
     }
 }

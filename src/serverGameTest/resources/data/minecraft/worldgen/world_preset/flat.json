@@ -60,6 +60,36 @@
         },
         "settings": "minecraft:overworld"
       }
+    },
+    "warlockery:mirror": {
+      "type": "warlockery:mirror",
+      "generator": {
+        "type": "minecraft:flat",
+        "settings": {
+          "biome": "minecraft:the_void",
+          "features": false,
+          "lakes": false,
+          "layers": [
+            { "block": "minecraft:air", "height": 1 }
+          ],
+          "structure_overrides": []
+        }
+      }
+    },
+    "warlockery:abyss": {
+      "type": "warlockery:abyss",
+      "generator": {
+        "type": "minecraft:flat",
+        "settings": {
+          "biome": "minecraft:the_void",
+          "features": false,
+          "lakes": false,
+          "layers": [
+            { "block": "minecraft:air", "height": 1 }
+          ],
+          "structure_overrides": []
+        }
+      }
     }
   }
 }

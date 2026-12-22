@@ -1,8 +1,6 @@
 {
-  "parent": "warlockery:block/spinningwheel",
+  "parent": "warlockery:block/spinningwheel_frame",
   "textures": {
-    "particle": "warlockery:block/spinningwheel",
-    "wood": "warlockery:block/spinningwheel",
     "thread": "warlockery:block/spinningwheel_thread_active"
   }
 }

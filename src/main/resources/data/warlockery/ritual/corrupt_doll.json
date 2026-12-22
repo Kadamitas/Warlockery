@@ -8,8 +8,7 @@
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 16
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
@@ -19,12 +18,22 @@
         "consume": false
       },
       {
-        "ingredient": "warlockery:doll",
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_refined_evil",
+        "ingredient": "warlockery:hex_guard_doll",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:blaze_powder",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_spectral_dust",
         "count": 1,
         "consume": true
       }

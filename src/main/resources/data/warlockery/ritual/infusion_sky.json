@@ -8,8 +8,8 @@
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyph_veil": 16
+    "circleglyph_veil": 28,
+    "circleglyphritual": 40
   },
   "requirements": {
     "ingredients": [

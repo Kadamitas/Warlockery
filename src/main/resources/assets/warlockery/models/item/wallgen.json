@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/wallgen"
+                     "layer0":  "warlockery:item/wall_generator"
                  }
 }

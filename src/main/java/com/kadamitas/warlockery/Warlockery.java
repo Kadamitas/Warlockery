@@ -1,57 +1,66 @@
 package com.kadamitas.warlockery;
 
-import com.kadamitas.warlockery.block.ConnectedGlyphChunkRefresh;
-import com.kadamitas.warlockery.registry.ModBlockEntities;
-import com.kadamitas.warlockery.registry.ModBlocks;
-import com.kadamitas.warlockery.registry.ModCreativeTabs;
-import com.kadamitas.warlockery.registry.ModChunkTickets;
-import com.kadamitas.warlockery.registry.ModItems;
-import com.kadamitas.warlockery.registry.ModMenus;
-import com.kadamitas.warlockery.registry.ModVillagers;
-import com.kadamitas.warlockery.registry.ModEntities;
-import com.kadamitas.warlockery.registry.ModSounds;
-import com.kadamitas.warlockery.registry.ModFluids;
-import com.kadamitas.warlockery.registry.ModEffects;
-import com.kadamitas.warlockery.crafting.MachineRecipeManager;
+import com.kadamitas.warlockery.entity.EntityPresence;
+import com.kadamitas.warlockery.block.BoundStatueData;
+import com.kadamitas.warlockery.block.MirrorDisguise;
+import com.kadamitas.warlockery.block.StatueWardData;
+import com.kadamitas.warlockery.block.VoidBrambleOwnershipData;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverRuntime;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphChunkRefresh;
 import com.kadamitas.warlockery.brew.BrewPersistentRuntime;
-import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
 import com.kadamitas.warlockery.brew.custom.CustomBrewDefinitionManager;
 import com.kadamitas.warlockery.brew.custom.CustomBrewRuntime;
+import com.kadamitas.warlockery.compat.neoforge.WarlockeryCapabilities;
+import com.kadamitas.warlockery.config.WarlockeryConfig;
+import com.kadamitas.warlockery.crafting.MachineRecipeManager;
+import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
+import com.kadamitas.warlockery.entity.CreatureCombat;
+import com.kadamitas.warlockery.item.divination.FortuneEncounters;
+import com.kadamitas.warlockery.item.divination.Fortunes;
 import com.kadamitas.warlockery.item.DollItem;
 import com.kadamitas.warlockery.item.EquipmentSetEffects;
-import com.kadamitas.warlockery.item.InfernalPactEffects;
-import com.kadamitas.warlockery.item.ResourceInteractionEvents;
-import com.kadamitas.warlockery.item.FlyingBroomItem;
 import com.kadamitas.warlockery.item.FancifulCharmRuntime;
-import com.kadamitas.warlockery.item.ParasyticLouseItem;
-import com.kadamitas.warlockery.item.SeerCovenRuntime;
+import com.kadamitas.warlockery.item.FlyingBroomItem;
+import com.kadamitas.warlockery.item.InfernalPactEffects;
+import com.kadamitas.warlockery.item.HandOfDeathItem;
+import com.kadamitas.warlockery.item.HomewardSlippersItem;
+import com.kadamitas.warlockery.item.ResourceInteractionEvents;
+import com.kadamitas.warlockery.item.divination.SeerCovenRuntime;
+import com.kadamitas.warlockery.magic.ImpContractRuntime;
 import com.kadamitas.warlockery.magic.MagicPathRuntime;
-import com.kadamitas.warlockery.magic.SymbolMagicRuntime;
-import com.kadamitas.warlockery.block.DreamWeaverRuntime;
-import com.kadamitas.warlockery.block.BoundStatueData;
-import com.kadamitas.warlockery.compat.neoforge.WarlockeryCapabilities;
-import com.kadamitas.warlockery.block.VoidBrambleOwnershipData;
-import com.kadamitas.warlockery.block.StatueWardData;
+import com.kadamitas.warlockery.magic.BranchDomination;
+import com.kadamitas.warlockery.magic.BranchSouls;
 import com.kadamitas.warlockery.network.ModNetwork;
+import com.kadamitas.warlockery.registry.ModBlockEntities;
+import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.registry.ModChunkTickets;
+import com.kadamitas.warlockery.registry.ModCreativeTabs;
+import com.kadamitas.warlockery.registry.ModRecipeSerializers;
+import com.kadamitas.warlockery.registry.ModEffects;
+import com.kadamitas.warlockery.registry.ModEntities;
+import com.kadamitas.warlockery.registry.ModFluids;
+import com.kadamitas.warlockery.registry.ModItems;
+import com.kadamitas.warlockery.registry.ModMenus;
+import com.kadamitas.warlockery.registry.ModSounds;
+import com.kadamitas.warlockery.registry.ModVillagers;
+import com.kadamitas.warlockery.ritual.HellRiftData;
+import com.kadamitas.warlockery.ritual.PriorIncarnationRuntime;
+import com.kadamitas.warlockery.ritual.RitualEclipseData;
 import com.kadamitas.warlockery.ritual.RitualManager;
 import com.kadamitas.warlockery.ritual.RitualSessionData;
-import com.kadamitas.warlockery.ritual.RitualEclipseData;
-import com.kadamitas.warlockery.ritual.HellRiftData;
 import com.kadamitas.warlockery.ritual.RitualWardData;
-import com.kadamitas.warlockery.ritual.PriorIncarnationRuntime;
 import com.kadamitas.warlockery.ritual.hex.HexRuntime;
 import com.kadamitas.warlockery.ritual.hex.HexState;
 import com.kadamitas.warlockery.ritual.marriage.MarriageRuntime;
 import com.kadamitas.warlockery.transformation.SupernaturalProgressionRuntime;
-import com.kadamitas.warlockery.entity.CreatureCombat;
 import com.kadamitas.warlockery.world.CreatureWorldIntegration;
-import com.kadamitas.warlockery.world.WarlockVillagerFarming;
-import com.kadamitas.warlockery.world.VillageGuardRuntime;
 import com.kadamitas.warlockery.world.VillageAssaultRuntime;
-import com.kadamitas.warlockery.config.WarlockeryConfig;
+import com.kadamitas.warlockery.world.VillageGuardRuntime;
+import com.kadamitas.warlockery.world.WarlockVillagerFarming;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -59,9 +68,10 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
@@ -94,7 +104,9 @@ public final class Warlockery {
         ModMenus.REGISTRY.register(modBus);
         ModBlockEntities.REGISTRY.register(modBus);
         ModChunkTickets.REGISTRY.register(modBus);
+        MirrorDisguise.ATTACHMENTS.register(modBus);
         ModCreativeTabs.REGISTRY.register(modBus);
+        ModRecipeSerializers.REGISTRY.register(modBus);
         modBus.addListener(ModEntities::registerAttributes);
         modBus.addListener(ModEntities::registerSpawnPlacements);
         modBus.addListener(WarlockeryCapabilities::register);
@@ -103,6 +115,7 @@ public final class Warlockery {
             com.kadamitas.warlockery.command.WarlockeryTestCommands.register(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent event) ->
             ModNetwork.queueRecipeViewerCatalog(event.getPlayerList().getServer(), event.getRelevantPlayers().toList()));
+        EntityPresence.registerEvents();
         BrewPersistentRuntime.registerEvents();
         SpiritWorldRuntime.registerEvents();
         MagicPathRuntime.registerEvents();
@@ -110,7 +123,7 @@ public final class Warlockery {
         SupernaturalProgressionRuntime.registerEvents();
         VillageGuardRuntime.registerEvents();
         VillageAssaultRuntime.registerEvents();
-        com.kadamitas.warlockery.entity.EntRuntime.registerEvents();
+        com.kadamitas.warlockery.entity.plant.EntRuntime.registerEvents();
         NeoForge.EVENT_BUS.addListener(VoidBrambleOwnershipData::handleBreak);
         NeoForge.EVENT_BUS.addListener((AddServerReloadListenersEvent event) -> {
             event.addListener(Identifier.fromNamespaceAndPath(MOD_ID, "rituals"), RitualManager.INSTANCE);
@@ -120,10 +133,15 @@ public final class Warlockery {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load event) -> {
             if (event.getLevel() instanceof ServerLevel level) {
                 ConnectedGlyphChunkRefresh.queue(level, event.getChunk().getPos());
+                if (event.isNewChunk()) {
+                    com.kadamitas.warlockery.world.WildernessSites.queue(level, event.getChunk().getPos());
+                    com.kadamitas.warlockery.dream.DreamSites.queue(level, event.getChunk().getPos());
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
             if (event.getLevel() instanceof ServerLevel level) {
+                BranchSouls.tick(level);
                 ConnectedGlyphChunkRefresh.tick(level);
                 RitualSessionData.get(level).tick(level);
                 RitualWardData.get(level).tick(level);
@@ -138,30 +156,52 @@ public final class Warlockery {
             EquipmentSetEffects.tick(event.getEntity());
             InfernalPactEffects.tick(event.getEntity());
             MarriageRuntime.tick(event.getEntity());
+            if (event.getEntity() instanceof ServerPlayer player) {
+                ImpContractRuntime.tick(player);
+                Fortunes.tick(player);
+            }
         });
+        NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> EquipmentSetEffects.applyOffensiveEquipment(event));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> CreatureCombat.handleDamage(event));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> EquipmentSetEffects.handleDamage(event));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> FancifulCharmRuntime.handleDamage(event));
-        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> ParasyticLouseItem.handleDamage(event));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) -> {
+            if (HandOfDeathItem.attack(event.getEntity(), event.getTarget())) event.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.ServerChatEvent event) ->
+            HomewardSlippersItem.chant(event.getPlayer(), event.getRawText()));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> RitualWardData.handleDamage(event));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DollItem::handleDamage);
         NeoForge.EVENT_BUS.addListener((LivingGetProjectileEvent event) -> EquipmentSetEffects.handleGetProjectile(event));
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent event) -> EquipmentSetEffects.handleEntityJoinLevel(event));
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent event) -> SeerCovenRuntime.handleDeath(event));
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent event) -> FlyingBroomItem.handleDeath(event));
+        NeoForge.EVENT_BUS.addListener((EntityTickEvent.Pre event) -> {
+            if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living
+                    && living.level() instanceof ServerLevel level) {
+                BranchDomination.tick(level, living);
+                FortuneEncounters.tick(level, living);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && event.getNewAboutToBeSetTarget() != null
+                    && BranchDomination.protects(mob, event.getNewAboutToBeSetTarget())) event.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener((EntityTickEvent.Post event) -> HexRuntime.tick(event));
         NeoForge.EVENT_BUS.addListener((EntityTickEvent.Post event) -> WarlockVillagerFarming.handleTick(event));
         NeoForge.EVENT_BUS.addListener((LivingEntityUseItemEvent.Finish event) -> CustomBrewRuntime.handleFinishUse(event));
         NeoForge.EVENT_BUS.addListener((LivingDropsEvent event) -> ResourceInteractionEvents.handleDrops(event));
         NeoForge.EVENT_BUS.addListener((LivingDropsEvent event) -> HexRuntime.handleDrops(event));
         NeoForge.EVENT_BUS.addListener((LivingDropsEvent event) -> PriorIncarnationRuntime.handleDrops(event));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PriorIncarnationRuntime::handleExpiration);
         NeoForge.EVENT_BUS.addListener((ProjectileImpactEvent event) -> ResourceInteractionEvents.handleProjectileImpact(event));
-        NeoForge.EVENT_BUS.addListener((ProjectileImpactEvent event) -> SymbolMagicRuntime.handleProjectileImpact(event));
         NeoForge.EVENT_BUS.addListener((PlayerWakeUpEvent event) -> DreamWeaverRuntime.handleWake(event));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone event) -> HexState.copyAfterClone(event));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone event) -> Fortunes.copyAfterClone(event.getOriginal(), event.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> FlyingBroomItem.handleLogin(event));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> MirrorDisguise.migrate(event.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> FlyingBroomItem.handleLogout(event));
-        LOGGER.info("Loading Warlockery 1.5.6 for Minecraft 26.3 with NeoForge 26.3.0.7-beta");
+        LOGGER.info("Loading Warlockery for Minecraft 26.3 on NeoForge");
     }
 
 }

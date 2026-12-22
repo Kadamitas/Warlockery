@@ -9,6 +9,10 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 
 public final class ToadRainHex {
+    private static final int EXPLOSION_DELAY_TICKS = 40;
+
+    public enum ToadRole { POISONOUS, EXPLOSIVE }
+
     private ToadRainHex() {
     }
 
@@ -21,7 +25,7 @@ public final class ToadRainHex {
     ) {
         final int safeCount = Math.clamp(count, 1, 16);
         final int safeRadius = Math.clamp(radius, 2, 16);
-        final int[] roles = new int[ToadRainRules.ToadRole.values().length];
+        final int[] roles = new int[ToadRole.values().length];
         final int spawned = (int) IntStream.range(0, safeCount)
             .filter(index -> spawn(level, center, safeRadius, safeCount, durationTicks, index, roles))
             .count();
@@ -57,14 +61,14 @@ public final class ToadRainHex {
             toad.discard();
             return false;
         }
-        final ToadRainRules.ToadRole role = ToadRainRules.roleFor(index);
+        final ToadRole role = index % 2 == 0 ? ToadRole.POISONOUS : ToadRole.EXPLOSIVE;
         final long gameTime = level.getGameTime();
         HexEntityMarkers.markToad(
             toad,
             role,
-            gameTime + Math.max(ToadRainRules.EXPLOSION_DELAY_TICKS + 1, durationTicks),
-            role == ToadRainRules.ToadRole.EXPLOSIVE
-                ? gameTime + ToadRainRules.EXPLOSION_DELAY_TICKS + index % 20
+            gameTime + Math.max(EXPLOSION_DELAY_TICKS + 1, durationTicks),
+            role == ToadRole.EXPLOSIVE
+                ? gameTime + EXPLOSION_DELAY_TICKS + index % 20
                 : Long.MAX_VALUE
         );
         final boolean added = level.addFreshEntity(toad);

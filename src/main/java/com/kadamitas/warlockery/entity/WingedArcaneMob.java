@@ -1,5 +1,8 @@
 package com.kadamitas.warlockery.entity;
 
+import com.kadamitas.warlockery.entity.behavior.AmbientActivityRuntime;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehavior;
+import com.kadamitas.warlockery.entity.behavior.TacticalCombatRuntime;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -16,15 +19,13 @@ import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-public abstract class WingedArcaneMob extends Monster implements ArcaneCreature, RangedAttackMob {
-    private final CreatureKind kind;
+public abstract class WingedArcaneMob extends ArcaneMonster implements RangedAttackMob {
     private final CreatureBehavior behavior;
 
     protected WingedArcaneMob(
@@ -32,9 +33,8 @@ public abstract class WingedArcaneMob extends Monster implements ArcaneCreature,
         final Level level,
         final CreatureKind kind
     ) {
-        super(type, level);
-        this.kind = kind;
-        this.behavior = CreatureBehaviorFactory.create(kind);
+        super(type, level, kind);
+        this.behavior = CreatureBehavior.forKind(kind);
         this.moveControl = new FlyingMoveControl<>(this, 20, true);
         setNoGravity(true);
     }
@@ -77,15 +77,7 @@ public abstract class WingedArcaneMob extends Monster implements ArcaneCreature,
 
     @Override
     protected PathNavigation createNavigation(final Level level) {
-        final FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
-        navigation.setCanOpenDoors(false);
-        navigation.setCanFloat(true);
-        return navigation;
-    }
-
-    @Override
-    public CreatureKind creatureKind() {
-        return kind;
+        return ArcaneCreature.flightNavigation(this, level);
     }
 
     @Override
@@ -97,8 +89,8 @@ public abstract class WingedArcaneMob extends Monster implements ArcaneCreature,
         }
         behavior.tick(this, level);
         customWingedAiStep(level);
-        TacticalCombatRuntime.tick(this, level, kind);
-        AmbientActivityRuntime.tick(this, level, kind);
+        TacticalCombatRuntime.tick(this, level, creatureKind());
+        AmbientActivityRuntime.tick(this, level, creatureKind());
     }
 
     protected boolean ownsSpecializedWingedAi() {

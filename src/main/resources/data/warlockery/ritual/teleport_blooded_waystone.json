@@ -1,0 +1,21 @@
+{
+  "title": "ritual.warlockery.teleport_blooded_waystone.title",
+  "description": "ritual.warlockery.teleport_blooded_waystone.description",
+  "action": "teleport_waystone",
+  "target": "warlockery:ingredient_waystone_creature_bound",
+  "power": 0,
+  "radius": 3,
+  "casting_time": 40,
+  "glyphs": {
+    "circleglyph_veil": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_waystone_creature_bound",
+        "count": 1,
+        "consume": false
+      }
+    ]
+  }
+}

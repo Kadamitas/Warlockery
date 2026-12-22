@@ -17,6 +17,10 @@ public final class HexEntityMarkers {
     private HexEntityMarkers() {
     }
 
+    static boolean hasMarker(final CompoundTag data) {
+        return data.contains(THREAT_KIND) || data.contains(TOAD_ROLE);
+    }
+
     public static void markThreat(
         final Entity entity,
         final HexKind kind,
@@ -49,7 +53,7 @@ public final class HexEntityMarkers {
 
     public static void markToad(
         final Entity entity,
-        final ToadRainRules.ToadRole role,
+        final ToadRainHex.ToadRole role,
         final long expiration,
         final long detonation
     ) {
@@ -67,7 +71,7 @@ public final class HexEntityMarkers {
         }
         try {
             return Optional.of(new ToadMarker(
-                ToadRainRules.ToadRole.valueOf(role.toUpperCase(Locale.ROOT)),
+                ToadRainHex.ToadRole.valueOf(role.toUpperCase(Locale.ROOT)),
                 data.getLongOr(TOAD_EXPIRATION, 0L),
                 data.getLongOr(TOAD_DETONATION, Long.MAX_VALUE)
             ));
@@ -83,6 +87,6 @@ public final class HexEntityMarkers {
     public record ThreatMarker(HexKind kind, UUID targetId, long expiration) {
     }
 
-    public record ToadMarker(ToadRainRules.ToadRole role, long expiration, long detonation) {
+    public record ToadMarker(ToadRainHex.ToadRole role, long expiration, long detonation) {
     }
 }

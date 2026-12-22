@@ -1,140 +1,207 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.brew.BrewItem;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
-import java.util.Optional;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.BundleItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 
-public final class BrewSatchelItem extends BundleItem {
+/** Eight fixed pockets around the empty center of the vanilla three-by-three grid. */
+public final class BrewSatchelItem extends Item {
+    private static final int[] CLOCKWISE = {1, 2, 5, 8, 7, 6, 3, 0};
+    private static final Map<ServerPlayer, Draw> ACTIVE = new WeakHashMap<>();
+
     public BrewSatchelItem(final Properties properties) {
-        super(properties);
+        super(properties.stacksTo(1));
     }
 
     @Override
-    public boolean overrideStackedOnOther(
-        final ItemStack self,
-        final Slot slot,
-        final ClickAction action,
-        final Player player
-    ) {
-        return action != ClickAction.PRIMARY || slot.getItem().isEmpty() || slot.getItem().is(WarlockeryTags.Items.BREWS)
-            ? super.overrideStackedOnOther(self, slot, action, player)
-            : false;
+    public boolean canFitInsideContainerItems() {
+        return false;
     }
 
-    @Override
-    public boolean overrideOtherStackedOnMe(
-        final ItemStack self,
-        final ItemStack other,
-        final Slot slot,
-        final ClickAction action,
-        final Player player,
-        final SlotAccess carried
-    ) {
-        return other.isEmpty() || other.is(WarlockeryTags.Items.BREWS)
-            ? super.overrideOtherStackedOnMe(self, other, slot, action, player, carried)
-            : false;
+    static boolean throwable(final ItemStack stack) {
+        return stack.is(WarlockeryTags.Items.BREWS) && stack.getItem() instanceof ProjectileItem
+            && (!(stack.getItem() instanceof BrewItem brew) || brew.canThrowFromBag(stack));
+    }
+
+    static int direction(final float yaw, final float pitch) {
+        final float dx = Mth.wrapDegrees(yaw);
+        if (Math.abs(dx) >= 3.5F && Math.abs(pitch) >= 3.5F) {
+            return (pitch < 0 ? 0 : 6) + (dx > 0 ? 2 : 0);
+        }
+        if (Math.abs(pitch) >= 7) return pitch < 0 ? 1 : 7;
+        if (Math.abs(dx) >= 7) return dx > 0 ? 5 : 3;
+        return -1;
+    }
+
+    private static SimpleContainer pockets(final ItemStack bag) {
+        final SimpleContainer result = new SimpleContainer(9) {
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                save(bag, this);
+            }
+        };
+        bag.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(result.getItems());
+        return result;
+    }
+
+    private static void save(final ItemStack bag, final SimpleContainer contents) {
+        bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents.getItems()));
+    }
+
+    private static void unpackLegacy(final ServerPlayer player, final ItemStack bag) {
+        final BundleContents bundle = bag.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle == null) return;
+        final SimpleContainer contents = pockets(bag);
+        final var old = bundle.itemCopies().iterator();
+        for (int index : CLOCKWISE) {
+            if (old.hasNext() && contents.getItem(index).isEmpty()) contents.setItem(index, old.next());
+        }
+        bag.remove(DataComponents.BUNDLE_CONTENTS);
+        save(bag, contents);
+        // A pre-upgrade bundle may hold more than eight distinct stacks.
+        old.forEachRemaining(stack -> player.getInventory().placeItemBackInInventory(
+            stack, net.minecraft.util.Prediction.SERVER_ONLY));
     }
 
     @Override
     public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
-        final ItemStack satchel = player.getItemInHand(hand);
-        final BundleContents contents = satchel.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
-        final Optional<ItemStack> selected = selected(contents);
-        final BrewSatchelRules.Diagnostic diagnostic = BrewSatchelRules.diagnose(
-            selected.isPresent(),
-            selected.filter(stack -> stack.is(WarlockeryTags.Items.BREWS)).isPresent(),
-            selected.filter(stack -> stack.getItem() instanceof ProjectileItem).isPresent()
-        );
-        if (diagnostic == BrewSatchelRules.Diagnostic.EMPTY) {
-            if (!level.isClientSide()) {
-                player.sendOverlayMessage(Component.translatable("message.warlockery.brew_satchel.empty"));
+        final ItemStack bag = player.getItemInHand(hand);
+        if (player instanceof ServerPlayer server) {
+            ACTIVE.remove(server);
+            unpackLegacy(server, bag);
+            if (player.isShiftKeyDown()) {
+                server.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
+                    new BagMenu(id, inventory, hand, bag, pockets(bag)), bag.getHoverName()));
+            } else {
+                ACTIVE.put(server, new Draw(hand, player.getYRot(), player.getXRot(), -1));
             }
-            return InteractionResult.FAIL;
         }
-        if (diagnostic == BrewSatchelRules.Diagnostic.INVALID_BREW) {
-            if (!level.isClientSide()) {
-                player.sendOverlayMessage(Component.translatable("message.warlockery.brew_satchel.invalid"));
-            }
-            return InteractionResult.FAIL;
-        }
-        if (level instanceof ServerLevel serverLevel) {
-            final ItemStack brew = extractOne(satchel).orElseThrow();
-            final ProjectileItem projectileItem = (ProjectileItem) brew.getItem();
-            final Projectile projectile = projectileItem.asProjectile(
-                serverLevel,
-                player.position(),
-                brew,
-                player.getDirection()
-            );
-            projectile.setOwner(player);
-            Projectile.spawnProjectile(
-                projectile,
-                serverLevel,
-                brew,
-                launched -> launched.shootFromRotation(player, player.getXRot(), player.getYRot(), -20.0F, 0.5F, 1.0F)
-            );
-            serverLevel.playSound(
-                null,
-                player.getX(),
-                player.getY(),
-                player.getZ(),
-                SoundEvents.SPLASH_POTION_THROW,
-                SoundSource.PLAYERS,
-                0.5F,
-                0.8F + serverLevel.getRandom().nextFloat() * 0.4F
-            );
-            player.awardStat(Stats.ITEM_USED.get(this));
-            player.sendOverlayMessage(Component.translatable("message.warlockery.brew_satchel.thrown"));
-        }
+        if (!player.isShiftKeyDown()) player.startUsingItem(hand);
         return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void onUseTick(
-        final Level level,
-        final LivingEntity livingEntity,
-        final ItemStack itemStack,
-        final int ticksRemaining
-    ) {
+    public int getUseDuration(final ItemStack stack, final LivingEntity user) {
+        return 36_000;
     }
 
-    private static Optional<ItemStack> selected(final BundleContents contents) {
-        final var selected = contents.getSelectedItem();
-        return selected == null
-            ? contents.itemCopies().findFirst()
-            : Optional.of(selected.create());
+    private record Draw(InteractionHand hand, float yaw, float pitch, int slot) {}
+
+    @Override
+    public void onUseTick(final Level level, final LivingEntity user, final ItemStack bag, final int remaining) {
+        if (!(user instanceof ServerPlayer player)) return;
+        final Draw draw = ACTIVE.get(player);
+        if (draw == null || draw.slot() >= 0 || player.getItemInHand(draw.hand()) != bag) return;
+        final int slot = direction(player.getYRot() - draw.yaw(), player.getXRot() - draw.pitch());
+        if (slot < 0) return;
+        final ItemStack chosen = pockets(bag).getItem(slot);
+        final boolean ready = throwable(chosen);
+        ACTIVE.put(player, new Draw(draw.hand(), player.getYRot(), player.getXRot(), ready ? slot : -1));
+        player.sendOverlayMessage(ready ? chosen.getHoverName() : Component.translatable(chosen.isEmpty()
+            ? "message.warlockery.brew_satchel.empty" : "message.warlockery.brew_satchel.invalid"));
     }
 
-    private static Optional<ItemStack> extractOne(final ItemStack satchel) {
-        final BundleContents contents = satchel.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
-        final BundleContents.Mutable mutable = contents.asMutable();
-        final ItemStack selected = mutable.removeOne();
-        if (selected == null) {
-            return Optional.empty();
+    @Override
+    public boolean releaseUsing(final ItemStack bag, final Level level, final LivingEntity user, final int remaining) {
+        if (!(user instanceof ServerPlayer player)) return false;
+        onUseTick(level, user, bag, remaining);
+        final Draw draw = ACTIVE.remove(player);
+        if (draw == null || player.isShiftKeyDown() || draw.slot() < 0
+            || player.getItemInHand(draw.hand()) != bag || player.getUseItem() != bag) return false;
+        final SimpleContainer contents = pockets(bag);
+        final ItemStack chosen = contents.getItem(draw.slot());
+        if (!throwable(chosen)) return false;
+        final ItemStack brew = chosen.copyWithCount(1);
+        final Projectile projectile = ((ProjectileItem) brew.getItem()).asProjectile(
+            player.level(), player.getEyePosition().add(0, -0.1, 0), brew, player.getDirection());
+        projectile.setOwner(player);
+        Projectile.spawnProjectile(projectile, player.level(), brew, launched ->
+            launched.shootFromRotation(player, player.getXRot(), player.getYRot(), -20.0F, 0.5F, 1.0F));
+        if (!player.hasInfiniteMaterials()) {
+            chosen.shrink(1);
+            save(bag, contents);
         }
-        final ItemStack projectile = selected.split(1);
-        if (!selected.isEmpty()) {
-            mutable.tryInsert(selected);
+        level.playSound(null, player.blockPosition(), SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS,
+            0.5F, 0.8F + player.getRandom().nextFloat() * 0.4F);
+        player.awardStat(Stats.ITEM_USED.get(this));
+        return true;
+    }
+
+    private static final class BagMenu extends DispenserMenu {
+        private final ItemStack bag;
+        private final InteractionHand hand;
+
+        BagMenu(final int id, final Inventory inventory, final InteractionHand hand,
+                final ItemStack bag, final SimpleContainer contents) {
+            super(id, inventory, contents);
+            this.bag = bag;
+            this.hand = hand;
         }
-        satchel.set(DataComponents.BUNDLE_CONTENTS, mutable.toImmutable());
-        return Optional.of(projectile);
+
+        @Override
+        protected void add3x3GridSlots(final Container contents, final int x, final int y) {
+            for (int i = 0; i < 9; i++) {
+                final boolean pocket = i != 4;
+                addSlot(new Slot(contents, i, x + i % 3 * 18, y + i / 3 * 18) {
+                    @Override
+                    public boolean mayPlace(final ItemStack stack) {
+                        return pocket && throwable(stack);
+                    }
+
+                    @Override
+                    public boolean isActive() {
+                        return pocket;
+                    }
+                });
+            }
+        }
+
+        @Override
+        public boolean stillValid(final Player player) {
+            return player.getItemInHand(hand) == bag && super.stillValid(player);
+        }
+
+        @Override
+        public void clicked(final int index, final int button, final ContainerInput input, final Player player) {
+            if (!stillValid(player) || index == 4
+                || index >= 0 && index < slots.size() && slots.get(index).getItem() == bag
+                || input == ContainerInput.SWAP && button == (hand == InteractionHand.OFF_HAND
+                    ? 40 : player.getInventory().getSelectedSlot())) return;
+            super.clicked(index, button, input, player);
+        }
+
+        @Override
+        public ItemStack quickMoveStack(final Player player, final int index) {
+            if (!stillValid(player) || index >= 9 && !throwable(slots.get(index).getItem())) return ItemStack.EMPTY;
+            return super.quickMoveStack(player, index);
+        }
     }
 }

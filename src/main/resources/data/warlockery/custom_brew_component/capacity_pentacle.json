@@ -1,5 +1,7 @@
 {
   "ingredient": "#warlockery:custom_brew/capacity/pentacle",
   "role": "capacity",
-  "value": 19
+  "value": 6,
+  "threshold": 16,
+  "altar_power": 1000
 }

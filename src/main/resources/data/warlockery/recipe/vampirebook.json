@@ -7,8 +7,8 @@
     "WGW"
   ],
   "key": {
-    "W": "#c:crops/nether_wart",
-    "S": "#c:nether_stars",
+    "W": "minecraft:kelp",
+    "S": "minecraft:prismarine_shard",
     "B": "#warlockery:manual_reagents/books",
     "G": "#warlockery:manual_reagents/garlic"
   },

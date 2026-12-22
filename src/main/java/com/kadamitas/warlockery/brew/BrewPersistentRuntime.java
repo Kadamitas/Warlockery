@@ -1,63 +1,38 @@
 package com.kadamitas.warlockery.brew;
 
-import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.brew.custom.CustomBrewCloudRuntime;
+import com.kadamitas.warlockery.block.MagicBlockProtection;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.brew.custom.CustomBrewTriggerData;
-import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
-import com.kadamitas.warlockery.registry.WarlockeryTags;
-import com.kadamitas.warlockery.ritual.hex.OverheatingRules;
-import com.kadamitas.warlockery.ritual.hex.SinkingRules;
-import com.kadamitas.warlockery.transformation.SupernaturalState;
-import java.util.List;
+import com.kadamitas.warlockery.entity.BoundedEntityQuery;
+import com.kadamitas.warlockery.network.ModNetwork;
+import com.kadamitas.warlockery.ritual.hex.HexRuntime;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 public final class BrewPersistentRuntime {
-    private static final Identifier RESIZING_MODIFIER_ID = Identifier.fromNamespaceAndPath(
-        Warlockery.MOD_ID, "brew_resizing"
-    );
-    private static final AttributeModifier RESIZING_MODIFIER = new AttributeModifier(
-        RESIZING_MODIFIER_ID,
-        -0.5,
-        AttributeModifier.Operation.ADD_MULTIPLIED_BASE
-    );
-    private static final ThreadLocal<Boolean> REFLECTING_DAMAGE = ThreadLocal.withInitial(() -> false);
     private static boolean registered;
 
     private BrewPersistentRuntime() {
@@ -68,13 +43,17 @@ public final class BrewPersistentRuntime {
             return;
         }
         registered = true;
+        BrewFortuneDrops.registerEvents();
         NeoForge.EVENT_BUS.addListener(BrewPersistentRuntime::handleDamage);
         NeoForge.EVENT_BUS.addListener(BrewPersistentRuntime::tick);
         NeoForge.EVENT_BUS.addListener(BrewPersistentRuntime::handleDrops);
         NeoForge.EVENT_BUS.addListener(BrewPersistentRuntime::handleDeath);
-        NeoForge.EVENT_BUS.addListener(BrewPersistentRuntime::handleProjectileImpact);
         NeoForge.EVENT_BUS.addListener(BrewPersistentRuntime::handleClone);
         NeoForge.EVENT_BUS.addListener(CustomBrewTriggerData::handleBlockUse);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) ->
+            BrewRitualDelivery.onItemUse(event.getEntity(), event.getItemStack()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) ->
+            BrewRitualDelivery.onItemUse(event.getEntity(), event.getItemStack()));
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
             if (event.getLevel() instanceof ServerLevel level) {
                 BrewWorldData.get(level).tick(level);
@@ -93,14 +72,22 @@ public final class BrewPersistentRuntime {
         if (!(target.level() instanceof ServerLevel level)) {
             return;
         }
-        BrewMarkerState.removeExpired(target);
-        CustomBrewCloudRuntime.tick(level, target);
-        tickResizing(target);
-        if (BrewMarkerState.isActive(target, BrewMarkerKind.SINKING)) {
-            tickSinking(target);
+        FixedBrewRuntime.tick(level, target);
+        final boolean hasMarkers = BrewMarkerState.removeExpired(target);
+        BrewAdvancedActions.tick(level, target);
+        if (!hasMarkers) {
+            return;
         }
-        if (BrewMarkerState.isActive(target, BrewMarkerKind.ATTRACT_ARROWS) && target.tickCount % 2 == 0) {
-            tickArrowAttraction(level, target);
+        BrewVitality.tick(level, target);
+        BrewGrowthActions.tick(level, target);
+        BrewDefenses.tick(level, target);
+        tickSwimming(level, target);
+        final int snowTicks = BrewMarkerState.remainingTicks(target, BrewMarkerKind.SNOW_TRAIL);
+        if (snowTicks > 0 && snowTicks % 10 == 0) {
+            tickSnowTrail(level, target);
+        }
+        if (BrewMarkerState.isActive(target, BrewMarkerKind.SINKING) && HexRuntime.tickSinking(target)) {
+            target.syncVelocity = true;
         }
         if (BrewMarkerState.isActive(target, BrewMarkerKind.CURSED_LEAPING)) {
             tickCursedLeaping(target);
@@ -112,19 +99,13 @@ public final class BrewPersistentRuntime {
         if (target.tickCount % 20 != 0) {
             return;
         }
-        tickAbsorbedMagic(target);
         tickErosion(target);
-        tickGasImmunity(level, target);
-        tickIllFitting(target);
-        tickGruesPrey(level, target);
-        tickOverheating(level, target);
+        if (BrewMarkerState.isActive(target, BrewMarkerKind.OVERHEATING)) {
+            HexRuntime.tickOverheating(level, target);
+        }
         tickSleeping(level, target);
-        tickSnowTrail(level, target);
         tickDepths(level, target);
-        tickTint(level, target);
-        tickWerewolfLock(target);
-        tickSunlightCurse(level, target);
-        tickMoonshine(target);
+        tickTint(target);
         if (target.tickCount % 40 == 0) {
             tickContagion(level, target, BrewMarkerKind.DISEASE);
             tickContagion(level, target, BrewMarkerKind.INFECTION);
@@ -133,94 +114,33 @@ public final class BrewPersistentRuntime {
 
     public static void handleDamage(final LivingDamageEvent.Pre event) {
         final LivingEntity target = event.getEntity();
-        if (BrewMarkerState.isActive(target, BrewMarkerKind.MOONSHINE)) {
-            event.setNewDamage(BrewMarkerRules.moonshineDamage(event.getNewDamage()));
-        }
-        final Entity source = event.getSource().getEntity();
-        if (source instanceof LivingEntity attacker && attacker != target && event.getNewDamage() > 0.0F) {
-            if (BrewMarkerState.isActive(attacker, BrewMarkerKind.POISON_WEAPON)) {
-                target.addEffect(new MobEffectInstance(MobEffects.POISON, 160, 1));
-            }
-            if (BrewMarkerState.isActive(target, BrewMarkerKind.REPEL_ATTACKER)) {
-                attacker.addDeltaMovement(BrewPhysics.radialVelocity(
-                    target.position(), attacker.position(), 1.25, false
-                ));
-                attacker.syncVelocity = true;
-            }
-            reflectDamage(target, attacker, event.getNewDamage());
-        }
-        if (event.getNewDamage() > 0.0F
-            && BrewMarkerState.isActive(target, BrewMarkerKind.ABSORB_MAGIC)
-            && event.getSource().is(BrewCompatibilityTags.DamageTypes.MAGICAL)) {
-            final float absorbed = BrewMarkerRules.absorbedDamage(event.getNewDamage());
-            BrewMarkerState.addAbsorbedMagic(target, absorbed);
-            event.setNewDamage(event.getNewDamage() - absorbed);
-        }
-        if (event.getNewDamage() > 0.0F && BrewMarkerState.isActive(target, BrewMarkerKind.VOLATILITY)) {
-            BrewMarkerState.remove(target, BrewMarkerKind.VOLATILITY);
-            if (target.level() instanceof ServerLevel level) {
-                level.explode(
-                    target,
-                    target.getX(),
-                    target.getY(),
-                    target.getZ(),
-                    2.5F,
-                    false,
-                    Level.ExplosionInteraction.NONE
-                );
-            }
-        }
-    }
-
-    public static void handleProjectileImpact(final ProjectileImpactEvent event) {
-        if (!(event.getProjectile() instanceof AbstractArrow arrow)
-            || !(event.getRayTraceResult() instanceof EntityHitResult hit)
-            || !(hit.getEntity() instanceof LivingEntity target)
-            || !BrewMarkerState.isActive(target, BrewMarkerKind.REFLECT_ARROWS)
-            || !(arrow.level() instanceof ServerLevel)) {
-            return;
-        }
-        Vec3 reflected = arrow.getDeltaMovement().scale(-1.1);
-        if (reflected.lengthSqr() < 1.0E-6) {
-            reflected = target.getLookAngle().scale(0.8);
-        }
-        arrow.setOwner(target);
-        arrow.setDeltaMovement(reflected);
-        arrow.setPos(hit.getLocation().add(reflected.normalize().scale(0.2)));
-        arrow.needsSync = true;
-        event.setCanceled(true);
+        event.setNewDamage(BrewDefenses.damage(target, event.getSource(), event.getNewDamage()));
     }
 
     public static void cancelTeleport(final EntityTeleportEvent event) {
         if (event.getEntity() instanceof LivingEntity target
-            && BrewMarkerState.isActive(target, BrewMarkerKind.ENDER_INHIBITION)) {
+            && (target.level().dimension().equals(com.kadamitas.warlockery.item.AbyssalBanishment.DIMENSION)
+                || BrewMarkerState.isActive(target, BrewMarkerKind.ENDER_INHIBITION))) {
             event.setCanceled(true);
         }
     }
 
     public static void handleDeath(final LivingDeathEvent event) {
         final LivingEntity target = event.getEntity();
-        if (BrewMarkerState.isActive(target, BrewMarkerKind.KEEP_EFFECTS)) {
-            BrewMarkerState.storeEffects(target, List.copyOf(target.getActiveEffects()));
-        }
-        if (target instanceof Animal animal
-            && BrewMarkerState.isActive(animal, BrewMarkerKind.REINCARNATE)
-            && animal.level() instanceof ServerLevel level) {
-            reincarnate(level, animal);
+        final DamageSource source = event.getSource();
+        BrewInheritance.snapshot(target);
+        if (target.level() instanceof ServerLevel level && BrewMarkerState.isActive(target, BrewMarkerKind.REINCARNATE)) {
+            BrewAdvancedActions.reincarnate(level, target, source);
         }
     }
 
     public static void handleDrops(final LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof Player player)
-            || !BrewMarkerState.isActive(player, BrewMarkerKind.KEEP_INVENTORY)
-            || event.getDrops().isEmpty()) {
+        if (!(event.getEntity() instanceof Player) && (event.getEntity().entityTags().contains(BrewAdvancedStatus.RAISED)
+            || event.getEntity().entityTags().contains(CreatureBehaviorState.NO_DROPS))) {
+            event.getDrops().clear();
             return;
         }
-        BrewMarkerState.storeItems(
-            player,
-            event.getDrops().stream().map(ItemEntity::getItem).map(ItemStack::copy).toList()
-        );
-        event.getDrops().clear();
+        BrewInheritance.capture(event.getEntity(), event.getDrops());
     }
 
     public static void handleClone(final PlayerEvent.Clone event) {
@@ -228,119 +148,36 @@ public final class BrewPersistentRuntime {
             BrewMarkerState.copyActive(event.getOriginal(), event.getEntity());
             return;
         }
-        BrewMarkerState.savedEffects(event.getOriginal()).stream()
-            .map(MobEffectInstance::new)
-            .forEach(event.getEntity()::addEffect);
-        if (!(event.getEntity().level() instanceof ServerLevel level)) {
-            return;
-        }
-        BrewMarkerState.savedItems(event.getOriginal()).stream().map(ItemStack::copy).forEach(stack -> {
-            event.getEntity().getInventory().add(stack);
-            if (!stack.isEmpty()) {
-                event.getEntity().spawnAtLocation(level, stack, 0.25F);
-            }
-        });
+        BrewInheritance.restore(event.getOriginal(), event.getEntity());
     }
 
-    private static void tickResizing(final LivingEntity target) {
-        final var scale = target.getAttribute(Attributes.SCALE);
-        if (scale == null) {
+    private static void tickSwimming(final ServerLevel level, final LivingEntity target) {
+        if (!BrewMarkerState.isActive(target, BrewMarkerKind.SWIM_BOOST) || !target.isInWater()) {
             return;
         }
-        if (BrewMarkerState.isActive(target, BrewMarkerKind.RESIZING)) {
-            scale.addOrUpdateTransientModifier(RESIZING_MODIFIER);
+        final boolean paralyzed = BrewMarkerState.isActive(target, BrewMarkerKind.PARALYSIS);
+        final double factor;
+        if (target instanceof ServerPlayer player && player.getLastClientInput().forward() && !paralyzed) {
+            factor = 1.24;
+        } else if (!(target instanceof Player) && paralyzed && level.getGameTime() % 10 == 3) {
+            factor = 1.15 + 0.03 * BrewMarkerState.strength(target, BrewMarkerKind.SWIM_BOOST);
         } else {
-            scale.removeModifier(RESIZING_MODIFIER_ID);
-        }
-    }
-
-    private static void tickSinking(final LivingEntity target) {
-        if (!SinkingRules.shouldSink(com.kadamitas.warlockery.ritual.hex.SinkingFluidContact.height(target))) {
             return;
         }
-        target.setSwimming(false);
-        target.setSprinting(false);
-        target.setDeltaMovement(SinkingRules.burden(target.getDeltaMovement()));
+        target.setDeltaMovement(target.getDeltaMovement().multiply(factor, 1.0, factor));
         target.syncVelocity = true;
-    }
-
-    private static void tickArrowAttraction(final ServerLevel level, final LivingEntity target) {
-        final AABB area = target.getBoundingBox().inflate(8.0, 6.0, 8.0);
-        level.getEntitiesOfClass(
-            AbstractArrow.class,
-            area,
-            arrow -> arrow.isAlive() && arrow.getOwner() != target
-        ).stream().limit(24).forEach(arrow -> {
-            final Vec3 toTarget = target.getEyePosition().subtract(arrow.position());
-            if (toTarget.lengthSqr() < 1.0E-6) {
-                return;
-            }
-            final double speed = Math.clamp(arrow.getDeltaMovement().length(), 0.4, 3.0);
-            arrow.setDeltaMovement(arrow.getDeltaMovement().lerp(toTarget.normalize().scale(speed), 0.18));
-            arrow.needsSync = true;
-        });
-    }
-
-    private static void tickGasImmunity(final ServerLevel level, final LivingEntity target) {
-        if (!BrewMarkerState.isActive(target, BrewMarkerKind.BREW_GAS_IMMUNITY)) {
-            return;
-        }
-        final BlockPos feet = target.blockPosition();
-        final BlockPos eyes = BlockPos.containing(target.getEyePosition());
-        if (!level.getBlockState(feet).is(BrewCompatibilityTags.Blocks.GASES)
-            && !level.getBlockState(eyes).is(BrewCompatibilityTags.Blocks.GASES)) {
-            return;
-        }
-        List.copyOf(target.getActiveEffects()).stream()
-            .filter(effect -> !effect.getEffect().value().isBeneficial())
-            .forEach(effect -> target.removeEffect(effect.getEffect()));
-    }
-
-    private static void tickMoonshine(final LivingEntity target) {
-        if (target instanceof Player player && BrewMarkerState.isActive(target, BrewMarkerKind.MOONSHINE)) {
-            player.causeFoodExhaustion(BrewMarkerRules.moonshineExhaustion());
-        }
-    }
-
-    private static void tickIllFitting(final LivingEntity target) {
-        if (!BrewMarkerState.isActive(target, BrewMarkerKind.ILL_FITTING)) {
-            return;
-        }
-        final int armorPieces = (int) EquipmentSlot.VALUES.stream()
-            .filter(EquipmentSlot::isArmor)
-            .map(target::getItemBySlot)
-            .filter(stack -> !stack.isEmpty())
-            .count();
-        if (armorPieces == 0) {
-            return;
-        }
-        final int amplifier = Math.min(3, armorPieces - 1);
-        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, amplifier, true, false, true));
-        target.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 40, amplifier, true, false, true));
-    }
-
-    private static void tickAbsorbedMagic(final LivingEntity target) {
-        if (!(target instanceof Player player)
-            || !BrewMarkerState.isActive(target, BrewMarkerKind.ABSORB_MAGIC)) {
-            return;
-        }
-        MagicPathState.selected(player).ifPresent(path -> {
-            final int missing = path.maximumReserve() - MagicPathState.reserve(player, path);
-            final int transferred = BrewMarkerState.consumeAbsorbedMagic(player, Math.min(4, missing));
-            if (transferred > 0) {
-                MagicPathState.recharge(player, path, transferred);
-            }
-        });
     }
 
     private static void tickErosion(final LivingEntity target) {
         if (!BrewMarkerState.isActive(target, BrewMarkerKind.EROSION)) {
             return;
         }
-        EquipmentSlot.VALUES.stream()
-            .map(slot -> java.util.Map.entry(slot, target.getItemBySlot(slot)))
-            .filter(entry -> entry.getValue().isDamageableItem())
-            .forEach(entry -> entry.getValue().hurtAndBreak(1, target, entry.getKey()));
+        for (final EquipmentSlot slot : EquipmentSlot.VALUES) {
+            final ItemStack stack = target.getItemBySlot(slot);
+            if (stack.isDamageableItem()) {
+                stack.hurtAndBreak(1, target, slot);
+            }
+        }
     }
 
     private static void tickCursedLeaping(final LivingEntity target) {
@@ -365,12 +202,12 @@ public final class BrewPersistentRuntime {
         if (!BrewMarkerState.isActive(subject, BrewMarkerKind.GROTESQUE)) {
             return;
         }
-        level.getEntitiesOfClass(
-            Mob.class,
-            subject.getBoundingBox().inflate(10.0),
+        BoundedEntityQuery.collect(
+            level, Mob.class, subject.getBoundingBox().inflate(10.0),
             mob -> mob != subject && mob.isAlive()
-                && !mob.typeHolder().is(BrewCompatibilityTags.EntityTypes.GROTESQUE_IMMUNE)
-        ).stream().limit(48).forEach(mob -> flee(mob, subject.position(), 1.25));
+                && !mob.typeHolder().is(BrewCompatibilityTags.GROTESQUE_IMMUNE),
+            48
+        ).forEach(mob -> flee(mob, subject.position(), 1.25));
     }
 
     private static void flee(final Mob mob, final Vec3 threat, final double speed) {
@@ -381,33 +218,6 @@ public final class BrewPersistentRuntime {
         final Vec3 destination = mob.position().add(direction.normalize().scale(10.0));
         mob.setTarget(null);
         mob.getNavigation().moveTo(destination.x, mob.getY(), destination.z, speed);
-    }
-
-    private static void tickGruesPrey(final ServerLevel level, final LivingEntity target) {
-        if (!BrewMarkerState.isActive(target, BrewMarkerKind.GRUES_PREY)
-            || !BrewRules.isDarkEnoughForGrue(level.getMaxLocalRawBrightness(target.blockPosition()))) {
-            return;
-        }
-        target.hurtServer(level, target.damageSources().magic(), 2.0F);
-        target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, true, true, true));
-        target.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0, true, true, true));
-    }
-
-    private static void tickOverheating(final ServerLevel level, final LivingEntity target) {
-        if (!BrewMarkerState.isActive(target, BrewMarkerKind.OVERHEATING)) {
-            return;
-        }
-        final var biome = level.getBiome(target.blockPosition());
-        if (!OverheatingRules.shouldBurn(
-            biome.is(WarlockeryTags.Biomes.OVERHEATING),
-            biome.value().getBaseTemperature(),
-            target.isInWaterOrRain(),
-            target.hasEffect(MobEffects.FIRE_RESISTANCE)
-        )) {
-            return;
-        }
-        target.igniteForSeconds(3.0F);
-        target.hurtServer(level, target.damageSources().onFire(), 1.0F);
     }
 
     private static void tickSleeping(final ServerLevel level, final LivingEntity target) {
@@ -422,16 +232,22 @@ public final class BrewPersistentRuntime {
     }
 
     private static void tickSnowTrail(final ServerLevel level, final LivingEntity target) {
-        if (!BrewMarkerState.isActive(target, BrewMarkerKind.SNOW_TRAIL)) {
-            return;
+        for (int index = 0; index < 4; index++) {
+            final BlockPos pos = BlockPos.containing(
+                target.getX() + (index % 2 == 0 ? -0.25 : 0.25), target.getY(),
+                target.getZ() + (index < 2 ? -0.25 : 0.25)
+            );
+            final var snow = Blocks.SNOW.defaultBlockState();
+            if (level.isLoaded(pos) && level.isEmptyBlock(pos) && level.getBiome(pos).value().getBaseTemperature() < 1.6F
+                && snow.canSurvive(level, pos) && MagicBlockProtection.mayReplace(level, pos, target)) {
+                level.setBlockAndUpdate(pos, snow);
+            }
         }
-        final BlockPos center = target.blockPosition();
-        BlockPos.betweenClosedStream(center.offset(-1, -1, -1), center.offset(1, 0, 1))
-            .filter(level::isLoaded)
-            .filter(pos -> level.getBlockState(pos).canBeReplaced())
-            .filter(pos -> Blocks.SNOW.defaultBlockState().canSurvive(level, pos))
-            .limit(9)
-            .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.SNOW.defaultBlockState()));
+        if (target.getType() == EntityTypes.SNOW_GOLEM && level.getRandom().nextInt(20) == 0) {
+            level.explode(target, target.getX(), target.getY(), target.getZ(), 3.0F, Level.ExplosionInteraction.NONE);
+            BrewTerrainRuntime.coverWithSnow(level, target.blockPosition(), 8, target);
+            target.discard();
+        }
     }
 
     private static void tickDepths(final ServerLevel level, final LivingEntity target) {
@@ -439,56 +255,23 @@ public final class BrewPersistentRuntime {
             return;
         }
         final var marker = BrewMarkerState.data(target, BrewMarkerKind.DEPTHS).orElseThrow();
-        final var breath = DepthsBreathingRules.tick(
-            target.getFluidHeight(FluidTags.WATER) > target.getBbHeight() * 0.75,
-            target.getMaxAirSupply(), target.getAirSupply(), marker.getIntOr("depths_air", target.getAirSupply()));
-        marker.putInt("depths_air", breath.air());
-        target.setAirSupply(breath.air());
-        if (breath.drowning()) {
+        final boolean submerged = target.getFluidHeight(FluidTags.WATER) > target.getBbHeight() * 0.75;
+        final int current = target.getAirSupply();
+        final int remaining = submerged ? target.getMaxAirSupply()
+            : Math.min(current, marker.getIntOr("depths_air", current)) - 40;
+        final int air = submerged ? remaining : Math.max(0, remaining);
+        marker.putInt("depths_air", air);
+        target.setAirSupply(air);
+        if (!submerged && remaining <= -20) {
             target.hurtServer(level, target.damageSources().drown(), 2.0F);
         }
     }
 
-    private static void tickTint(final ServerLevel level, final LivingEntity target) {
-        if (BrewMarkerState.isActive(target, BrewMarkerKind.TINT_SKIN)) {
-            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, true, false, true));
-            level.sendParticles(
-                new DustParticleOptions(BrewMarkerState.color(target, BrewMarkerKind.TINT_SKIN, 0x7FBAB4), 0.75F),
-                target.getX(),
-                target.getY() + target.getBbHeight() * 0.5,
-                target.getZ(),
-                8,
-                target.getBbWidth() * 0.55,
-                target.getBbHeight() * 0.45,
-                target.getBbWidth() * 0.55,
-                0.01
-            );
+    private static void tickTint(final LivingEntity target) {
+        final int ticks = BrewMarkerState.remainingTicks(target, BrewMarkerKind.TINT_SKIN);
+        if (ticks > 0) {
+            ModNetwork.broadcastBrewTint(target, BrewMarkerState.color(target, BrewMarkerKind.TINT_SKIN, 0x7FBAB4), ticks);
         }
-    }
-
-    private static void tickWerewolfLock(final LivingEntity target) {
-        if (!(target instanceof Player player)
-            || !BrewMarkerState.isActive(player, BrewMarkerKind.WEREWOLF_LOCK)) {
-            return;
-        }
-        BrewMarkerState.lockedForm(player)
-            .filter(form -> SupernaturalState.getForm(player) != form)
-            .ifPresent(form -> SupernaturalState.setForm(player, form));
-    }
-
-    private static void tickSunlightCurse(final ServerLevel level, final LivingEntity target) {
-        if (!BrewMarkerState.isActive(target, BrewMarkerKind.SUNLIGHT_CURSE)
-            || !target.typeHolder().is(EntityTypeTags.SENSITIVE_TO_SMITE)
-            || target.hasEffect(MobEffects.FIRE_RESISTANCE)
-            || !level.canSeeSky(target.blockPosition())) {
-            return;
-        }
-        final long time = Math.floorMod(level.getOverworldClockTime(), 24_000L);
-        if (time >= 13_000L) {
-            return;
-        }
-        target.igniteForSeconds(4.0F);
-        target.hurtServer(level, target.damageSources().onFire(), 1.0F);
     }
 
     private static void tickContagion(
@@ -496,55 +279,20 @@ public final class BrewPersistentRuntime {
         final LivingEntity carrier,
         final BrewMarkerKind kind
     ) {
-        if (!BrewMarkerState.isActive(carrier, kind)) {
+        final int remaining = BrewMarkerState.remainingTicks(carrier, kind);
+        if (remaining <= 0) {
             return;
         }
-        final int duration = Math.max(100, BrewMarkerState.remainingTicks(carrier, kind) / 2);
-        level.getEntitiesOfClass(
-            LivingEntity.class,
-            carrier.getBoundingBox().inflate(kind == BrewMarkerKind.DISEASE ? 3.5 : 2.5),
-            target -> target != carrier && target.isAlive() && !BrewMarkerState.isActive(target, kind)
-        ).stream().limit(BrewMarkerRules.contagionLimit(kind)).forEach(target -> {
+        final int duration = Math.max(100, remaining / 2);
+        final boolean disease = kind == BrewMarkerKind.DISEASE;
+        BoundedEntityQuery.collect(
+            level, LivingEntity.class, carrier.getBoundingBox().inflate(disease ? 3.5 : 2.5),
+            target -> target != carrier && target.isAlive() && !BrewMarkerState.isActive(target, kind),
+            disease ? 8 : 4
+        ).forEach(target -> {
             BrewMarkerState.apply(target, kind, duration);
-            target.addEffect(new MobEffectInstance(MobEffects.POISON, 240, kind == BrewMarkerKind.DISEASE ? 1 : 0));
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, kind == BrewMarkerKind.DISEASE ? 1 : 0));
+            target.addEffect(new MobEffectInstance(MobEffects.POISON, 240, disease ? 1 : 0));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, disease ? 1 : 0));
         });
-    }
-
-    private static void reflectDamage(
-        final LivingEntity target,
-        final LivingEntity attacker,
-        final float incomingDamage
-    ) {
-        if (REFLECTING_DAMAGE.get()
-            || !BrewMarkerState.isActive(target, BrewMarkerKind.REFLECT_DAMAGE)
-            || !(target.level() instanceof ServerLevel level)) {
-            return;
-        }
-        REFLECTING_DAMAGE.set(true);
-        try {
-            attacker.hurtServer(
-                level,
-                target.damageSources().thorns(target),
-                Math.clamp(incomingDamage * 0.5F, 0.5F, 8.0F)
-            );
-        } finally {
-            REFLECTING_DAMAGE.set(false);
-        }
-    }
-
-    private static void reincarnate(final ServerLevel level, final Animal original) {
-        BrewMarkerState.remove(original, BrewMarkerKind.REINCARNATE);
-        BuiltInRegistries.ENTITY_TYPE.getRandomElementOf(
-            BrewCompatibilityTags.EntityTypes.REINCARNATION_CANDIDATES,
-            level.getRandom()
-        ).map(holder -> holder.value().create(level, EntitySpawnReason.EVENT))
-            .filter(Animal.class::isInstance)
-            .map(Animal.class::cast)
-            .ifPresent(replacement -> {
-                replacement.snapTo(original.getX(), original.getY(), original.getZ());
-                replacement.setCustomName(original.getCustomName());
-                level.addFreshEntity(replacement);
-            });
     }
 }

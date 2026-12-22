@@ -68,45 +68,6 @@ function New-LycanMountAtlas {
     }
 }
 
-$werewolfRegions = @(
-    @(0,0,30,15), @(32,0,22,10), @(56,0,8,7), @(66,0,8,7), @(76,0,24,8),
-    @(0,18,38,18), @(40,18,26,13), @(68,18,32,13),
-    @(0,40,16,12), @(18,40,20,15), @(40,40,22,10),
-    @(64,40,16,12), @(82,40,20,15), @(104,40,22,10),
-    @(0,58,20,13), @(22,58,16,12), @(40,58,26,12),
-    @(68,58,20,13), @(90,58,16,12), @(108,58,26,12),
-    @(0,74,12,11), @(14,74,10,11), @(26,74,8,8), @(36,74,16,9), @(54,74,16,9)
-)
-New-LycanMountAtlas -FileName 'werewolf.png' -Width 192 -Height 192 `
-    -Palette @('#58616A', '#252B32', '#87929B', '#A25D4B') -Regions $werewolfRegions -Details {
-        param($atlas, $colors)
-        Set-AtlasRectangle -Atlas $atlas -X 10 -Y 23 -Width 2 -Height 11 -Color $colors[3]
-        Set-AtlasRectangle -Atlas $atlas -X 12 -Y 25 -Width 2 -Height 9 -Color $colors[3]
-        Set-AtlasPixel -Atlas $atlas -X 9 -Y 6 -Color (Convert-LycanMountColor '#D9B45A')
-        Set-AtlasPixel -Atlas $atlas -X 20 -Y 6 -Color (Convert-LycanMountColor '#D9B45A')
-    }
-
-$feralRegions = @(
-    @(0,0,28,14), @(30,0,24,11), @(56,0,8,9), @(66,0,8,9), @(76,0,18,10),
-    @(96,0,14,9), @(112,0,14,9),
-    @(0,18,28,18), @(30,18,22,13), @(54,18,24,12),
-    @(80,18,14,10), @(96,18,12,11), @(110,18,10,9),
-    @(0,40,12,14), @(14,40,16,15), @(32,40,18,11),
-    @(52,40,12,14), @(66,40,16,15), @(84,40,18,11),
-    @(0,58,16,14), @(18,58,12,13), @(32,58,24,11),
-    @(58,58,16,14), @(76,58,12,13), @(90,58,24,11),
-    @(0,76,12,11), @(14,76,10,10), @(26,76,8,9), @(36,76,12,8), @(50,76,10,9)
-)
-New-LycanMountAtlas -FileName 'feral_lycan.png' -Width 192 -Height 160 `
-    -Palette @('#756E63', '#242526', '#B8AE97', '#3B2723') -Regions $feralRegions -Details {
-        param($atlas, $colors)
-        Set-AtlasRectangle -Atlas $atlas -X 4 -Y 23 -Width 8 -Height 3 -Color $colors[1]
-        Set-AtlasRectangle -Atlas $atlas -X 18 -Y 28 -Width 7 -Height 3 -Color $colors[2]
-        Set-AtlasRectangle -Atlas $atlas -X 34 -Y 43 -Width 3 -Height 8 -Color $colors[3]
-        Set-AtlasPixel -Atlas $atlas -X 8 -Y 6 -Color (Convert-LycanMountColor '#E7D26A')
-        Set-AtlasPixel -Atlas $atlas -X 19 -Y 6 -Color (Convert-LycanMountColor '#E7D26A')
-    }
-
 $hellhoundRegions = @(
     @(0,0,34,16), @(36,0,28,11), @(66,0,24,9), @(92,0,12,10), @(106,0,12,10),
     @(120,0,10,9), @(132,0,10,9),
@@ -176,4 +137,4 @@ New-LycanMountAtlas -FileName 'nightmare.png' -Width 256 -Height 224 `
         Set-AtlasPixel -Atlas $atlas -X 26 -Y 8 -Color $ember
     }
 
-Write-Output 'Generated five transparent, independently mapped lycan, canid, and occult-mount atlases.'
+Write-Output 'Generated Hellhound, Pale Steed and Nightmare atlases. The dedicated Werewolf and Feral Lycan atlases are unchanged.'

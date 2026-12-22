@@ -122,6 +122,20 @@ record MachineRecipeCatalog(
             fluid = fluid == null ? Optional.empty() : fluid;
         }
 
+        boolean matchesRole(final int slot, final ItemStack stack) {
+            // The first input is primary. Keep duplicates in later positions for recipes using it twice.
+            final var matchers = allocationPlan.matchers();
+            if (slot == 0) {
+                return matchers.getFirst().test(stack);
+            }
+            for (int index = 1; index < matchers.size(); index++) {
+                if (matchers.get(index).test(stack)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static PreparedRecipe create(
             final Map.Entry<Identifier, MachineRecipeDefinition> entry
         ) {

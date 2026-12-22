@@ -6,17 +6,12 @@
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 120,
   "glyphs": {
-    "circleglyphritual": 8
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
-      {
-        "ingredient": "warlockery:circletalisman",
-        "count": 1,
-        "consume": false
-      },
       {
         "ingredient": "warlockery:ingredient_waystone_bound",
         "count": 1,
@@ -25,7 +20,22 @@
       {
         "ingredient": "warlockery:ingredient_waystone",
         "count": 1,
-        "consume": false
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_ender_dew",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_quicklime",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
       }
     ],
     "day_only": false,
@@ -34,5 +44,6 @@
     "thundering": false,
     "dimension": "",
     "minimum_players": 1
-  }
+  },
+  "count": 2
 }

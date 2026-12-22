@@ -1,0 +1,33 @@
+{
+  "title": "ritual.warlockery.guarding.title",
+  "description": "ritual.warlockery.guarding.description",
+  "action": "summon_entity",
+  "target": "warlockery:ironbound_sentinel",
+  "power": 3200,
+  "radius": 6,
+  "casting_time": 160,
+  "glyphs": {
+    "circleglyph_veil": 40,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:iron_block",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:shield",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_focused_will",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  }
+}

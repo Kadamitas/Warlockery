@@ -2,20 +2,28 @@
   "title": "ritual.warlockery.glyph_to_the_veil.title",
   "description": "ritual.warlockery.glyph_to_the_veil.description",
   "action": "glyph_transform",
-  "power": 900,
+  "power": 1000,
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
-  "glyphs": {
-    "circleglyphritual": 8
-  },
+  "casting_time": 90,
+  "glyphs": {},
   "requirements": {
     "ingredients": [
       {
         "ingredient": "warlockery:chalk_veil",
         "count": 1,
         "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_gypsum",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ritual_knife",
+        "count": 1,
+        "consume": false
       }
     ],
     "day_only": false,

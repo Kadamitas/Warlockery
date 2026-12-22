@@ -6,18 +6,20 @@ import com.kadamitas.warlockery.crafting.MachineDisplay;
 import com.kadamitas.warlockery.crafting.MachineProfile;
 import com.kadamitas.warlockery.crafting.MachineRecipeManager;
 import com.kadamitas.warlockery.crafting.MachineStatus;
-import com.kadamitas.warlockery.crafting.MachineUiState;
+import com.kadamitas.warlockery.diagnostic.DiagnosticChecklist;
 import com.kadamitas.warlockery.brew.custom.CustomBrewCauldronState;
 import com.kadamitas.warlockery.util.ItemDisplayNames;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
@@ -25,8 +27,16 @@ import org.jspecify.annotations.Nullable;
 
 public final class MachineOverlayRenderer
     implements BlockEntityRenderer<MagicMachineBlockEntity, MachineOverlayRenderer.State> {
+    private final SpinningWheelDrive drive = new SpinningWheelDrive();
+    private final SpinningWheelFibre yarn = new SpinningWheelFibre();
+    private final VesselContents vessel = new VesselContents();
+    private final DistilleryContents still = new DistilleryContents();
+    private final FireboxContents firebox = new FireboxContents();
+
+    private final ItemModelResolver itemModels;
 
     public MachineOverlayRenderer(final BlockEntityRendererProvider.Context context) {
+        itemModels = context.itemModelResolver();
     }
 
     @Override
@@ -43,7 +53,23 @@ public final class MachineOverlayRenderer
         final ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
     ) {
         BlockEntityRenderer.super.extractRenderState(machine, state, partialTicks, cameraPosition, breakProgress);
-        state.lines = createLines(
+        state.kind = machine.machineKind();
+        switch (state.kind) {
+            case "spinningwheel" -> {
+                state.angle = drive.sample(machine, partialTicks);
+                state.fibre = SpinningWheelFibre.Fibre.forBatch(machine.getMachineDisplay());
+                state.wound = machine.getMachineDisplay().progressPercent();
+            }
+            case "distillery" -> still.extract(machine, state.still, partialTicks);
+            case "cauldron", "kettle", "silvervat" -> vessel.extract(machine, state.vessel, partialTicks);
+            case "brazier", "alchemical_oven" -> firebox.extract(machine, state.firebox, partialTicks);
+        }
+        state.ingredients.extract(machine, itemModels);
+        state.lines = Minecraft.getInstance().gui.hud.isHidden()
+            || Minecraft.getInstance().gui.screen() instanceof MachineScreen
+            || Minecraft.getInstance().gui.screen() instanceof DollShelfScreen
+            || cameraPosition.distanceToSqr(Vec3.atCenterOf(machine.getBlockPos())) > 24 * 24
+            ? List.of() : createLines(
             machine.machineProfile(),
             machine.getMachineDisplay(),
             machine.getCustomBrewState(),
@@ -58,6 +84,17 @@ public final class MachineOverlayRenderer
         final SubmitNodeCollector submitNodeCollector,
         final CameraRenderState camera
     ) {
+        final int light = state.lightCoords;
+        switch (state.kind) {
+            case "spinningwheel" -> {
+                drive.submit(state.angle, poseStack, submitNodeCollector, light);
+                yarn.submit(state.fibre, state.wound, state.angle, poseStack, submitNodeCollector, light);
+            }
+            case "distillery" -> still.submit(state.still, poseStack, submitNodeCollector, light);
+            case "cauldron", "kettle", "silvervat" -> vessel.submit(state.vessel, poseStack, submitNodeCollector, light);
+            case "brazier", "alchemical_oven" -> firebox.submit(state.firebox, poseStack, submitNodeCollector, light);
+        }
+        state.ingredients.submit(poseStack, submitNodeCollector, light);
         if (state.lines.isEmpty()) {
             return;
         }
@@ -78,7 +115,13 @@ public final class MachineOverlayRenderer
 
     @Override
     public int getViewDistance() {
-        return 24;
+        return 64;
+    }
+
+    @Override
+    public boolean shouldRender(final MagicMachineBlockEntity machine, final Vec3 cameraPosition) {
+        final int distance = "spinningwheel".equals(machine.machineKind()) ? getViewDistance() : 24;
+        return cameraPosition.closerThan(Vec3.atCenterOf(machine.getBlockPos()), distance);
     }
 
     private static List<Component> createLines(
@@ -125,9 +168,8 @@ public final class MachineOverlayRenderer
                 joinWrong(diagnostic.wrong())
             ).withColor(0xFF5555));
         }
-        final MachineUiState uiState = MachineUiState.from(profile, diagnostic, display.status());
-        if (uiState.showGreenCheck()) {
-            lines.add(Component.translatable("overlay.warlockery.all_conditions_met").withColor(uiState.checklist().color()));
+        if (diagnostic.showGreenCheck(profile, display.status())) {
+            lines.add(Component.translatable("overlay.warlockery.all_conditions_met").withColor(DiagnosticChecklist.COMPLETE_COLOR));
         }
         final Component status = switch (display.status()) {
             case PROCESSING -> Component.translatable(
@@ -218,7 +260,7 @@ public final class MachineOverlayRenderer
         if (circles.ritualWeight() > 0 || circles.infernalWeight() > 0) {
             lines.add(Component.translatable(
                 "overlay.warlockery.cauldron.chalk.influence",
-                formatMultiplier(circles.potencyMultiplier()),
+                formatMultiplier((float) circles.ritualPowerMultiplier()),
                 Math.round(circles.stability() * 100.0F),
                 Math.round(circles.mishapRisk() * 100.0F)
             ).withColor(circles.riskDelta() > 0.0F ? 0xFF8855 : 0x55FFAA));
@@ -265,6 +307,14 @@ public final class MachineOverlayRenderer
     }
 
     public static final class State extends BlockEntityRenderState {
+        private String kind = "";
+        private final MachineIngredients ingredients = new MachineIngredients();
+        private final VesselContents.State vessel = new VesselContents.State();
+        private final DistilleryContents.State still = new DistilleryContents.State();
+        private final FireboxContents.State firebox = new FireboxContents.State();
+        private float angle;
+        private SpinningWheelFibre.Fibre fibre;
+        private int wound;
         private List<Component> lines = List.of();
     }
 }

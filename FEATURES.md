@@ -21,7 +21,7 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Portable Rite of Binding: Circle**: Refreshes a circle talisman for use away from a permanent altar.
 - **Rite of Binding: Circle Talisman**: Pulls the prepared circle into a talisman for portable rites.
 - **Rite of Binding: Familiar**: Strengthens and protects a familiar standing in the circle.
-- **Rite of Binding: Fetish**: Consumes distinct spectral beings and writes the resulting protective mode into a bound Scarecrow.
+- **Rite of Binding: Fetish**: Bind spirits for Spectres or one Iron Golem for a Sentinel.
 - **Rite of Binding: Spectral Creatures**: Condenses spectral creatures into a refreshed Spectral Stone.
 - **Rite of Binding: Statue**: Copies a sympathetic player imprint into a Hobgoblin Patron statue so offerings bless that bound player.
 - **Rite of Binding: Blooded Waystone**: Creates a waystone bound through a creature sympathetic imprint.
@@ -62,11 +62,12 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Rite of Fertility**: Accelerates nearby crops, saplings, and flowers.
 - **Rite of the Forest**: Grows surrounding saplings and spreads mature woodland.
 - **Fortification of the Corpse**: Grants nearby undead temporary health, resistance, and strength.
-- **Rite of Glyphic Transformation: Infernal**: Transforms the outer glyphs into infernal chalk.
+- **Rite of Glyphic Transformation: Underdepth**: Recolors the outer ring with Underdepth Chalk.
 - **Rite of Glyphic Transformation: Ritual**: Transforms the outer glyphs into ritual chalk.
 - **Rite of Glyphic Transformation: the Veil**: Transforms the outer glyphs into Veil Chalk.
 - **Hex of Hell on Earth**: Unleashes a horde of the dead in the Overworld at night.
 - **Graveyard Mist**: Fills the circle with ash that restores and conceals undead while hindering the living.
+- **Rite of Guarding** summons an Ironbound Sentinel to defend the circle against hostile mobs. Offer a block of iron, a shield and Focused Will with 3,200 altar power.
 - **Rite of Icy Expansion**: Builds a hollow sphere of packed ice around the circle.
 - **Rite of Imprisonment**: Cripples movement inside the circle so captured foes cannot escape.
 - **Rite of Infusion: Brew of the Grave**: Combines tagged Congealed Spirit and Graveyard Dust into a lasting grave attunement brew.
@@ -78,7 +79,7 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Rite of Infusion: Seer Stone**: Infuses a stone for communication among a coven.
 - **Rite of Infusion: Earth**: Infuses those in the circle with the endurance of stone.
 - **Rite of Infusion: the Veil**: Infuses those in the circle with otherworldly speed.
-- **Rite of Infusion: Infernal**: Infuses those in the circle with protection from flame.
+- **Rite of Tidal Infusion** grants access to creature gifts such as the Guardian beam and Elder Guardian whirlpool through the Arcane Focus.
 - **Rite of Infusion: Light**: Infuses those in the circle with radiant sight.
 - **Rite of Infusion: Sky**: Infuses those in the circle with the grace of flight.
 - **Rite of Manifestation**: Temporarily manifests spirit walkers as visible, mobile ghosts.
@@ -98,9 +99,9 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Portable Rite of Sky's Wrath**: Calls a focused thunderstorm from a circle talisman.
 - **Rite of Sky's Wrath**: Calls a violent thunderstorm over the area.
 - **Audience of Naamah**: Summons Naamah, whose dropped blood must be offered to her for vampire initiation.
-- **Rite of Summoning: Demon**: Calls a Warlockery demon from the infernal realm.
+- **Rite of Summoning: Reef Demon**: Calls a Reef Demon.
 - **Rite of Summoning: Familiar**: Summons a cat familiar to aid the warlock.
-- **Rite of Summoning: Imp**: Calls a flame imp that can be bound through infernal contracts.
+- **Rite of Summoning: Nymph**: Calls a Nymph that can be bound through infernal contracts.
 - **Rite of Summoning: Banshee**: Calls a banshee from beyond the veil.
 - **Rite of Summoning: Poltergeist**: Calls a Poltergeist needed by the greater Rite of Binding.
 - **Rite of Summoning: Echo Shade**: Releases the hostile Echo Shade held within an infused mirror.
@@ -109,9 +110,9 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Rite of Summoning: Wither**: Calls forth a Wither and requires a clear inner circle.
 - **Rite of Calling: Lost Soul**: Calls a Lost Soul that can be bound with a tagged spirit vessel.
 - **Rite of Infestation: Parasytic Louse**: Calls a louse that can store and redirect potion effects.
-- **Rite of Challenge: Forgewarden**: Calls a combat-ready goblin patron that strengthens nearby goblins.
-- **Rite of Challenge: Stonebroker**: Calls an armored goblin patron for combat, worship, and blessings.
-- **Rite of the Bloodied Effigy**: Consumes four bloodied wicker bundles at the cardinal points to summon the Thorned Pursuer.
+- **Rite of Challenge: Anvilbeak**: Calls a dark brown hobgoblin armed with a great hammer. He strengthens nearby goblins.
+- **Rite of Challenge: Quillshot**: Calls a dark green goblin archer for combat, worship, and blessings. Sidestep the line of sparks before the heavy shot. Up close, take cover from a fan of three arrows.
+- **Rite of the Bloodied Effigy**: Consumes four bloodied wicker bundles at the cardinal points to summon The Wild Hunt. Leave six blocks of headroom on solid ground near the effigy.
 - **Rite of Transposition: Creature**: Summons the creature or player identified by a bound sympathetic imprint.
 - **Rite of Transposition: Waystone**: Teleports the caster to a bound waystone in the same dimension.
 - **Rite of Transposition: Ore**: Draws ore from the rock below and deposits it at the circle.
@@ -141,9 +142,9 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 ### Ritual and sympathetic tools
 
 - **Arcane Focus**: Opens the circle ritual browser and controls the active infusion path on blocks, creatures, or the wielder.
-- **Mystic Branch**: Provides direct click-based spell control without gesture recognition.
+- **Mystic Branch**: Recognizes 105 gestures across 31 spells. Draw the strokes in sequence, including repeated directions.
 - **Ritual Chalk**: Draws the standard glyphs used by most circle rites.
-- **Infernal Chalk**: Draws infernal glyphs for demon, fire, and Nether rites.
+- **Underdepth Chalk**: Draws blue Underdepth Glyphs for demon, fire, and Nether rites.
 - **Veil Chalk**: Draws glyphs used by spirit, concealment, and otherworld rites.
 - **Circle Talisman**: Captures a prepared chalk layout and restores it at a clear destination.
 - **Attuned Stone**: Stores portable altar power and transfers charge to or from a nearby altar.
@@ -173,7 +174,7 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 - **Spectral Stone**: Stores captured spectral creatures for binding and necromancy rites.
 - **Necromantic Stone**: Commands tagged undead and supports advanced necromantic interactions.
 - **Infernal Mirror**: Holds an Echo Shade and releases it through its summoning rite.
-- **Horn of the Hunt**: Rewards completed werewolf progression and summons the Thorned Pursuer.
+- **Horn of the Hunt**: Use the Wolf Altar with an empty hand at level 4 to receive the horn. Sound it in open ground to summon The Wild Hunt.
 - **Soul of Torment**: Banishes a non-player target into the generated Abyss dimension.
 - **Infernal Animus**: Binds a tagged demon to the wielder's combat commands.
 
@@ -210,7 +211,7 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 - **Vampire cure**: Bind a sympathetic imprint to the vampire and complete Rite of Hexbreaking: Vampirism.
 - **Werewolf capture**: Arm a Silver Werewolf Trap beside a Wolf Altar, keep an adult sheep within eight blocks, and wait for a full-moon night until the trap display shows a green check.
 - **Werewolf initiation**: Complete Hex of the Wolf on a bound mortal during its listed moon and coven conditions.
-- **Wolf Altar progression**: Complete full-moon Wolf Altar trials with the required head and offering; reaching level ten awards the Horn of the Hunt.
+- **Wolf Altar progression**: Advance through ten trials. Defeat The Wild Hunt in wolf form to unlock the upright wolfman form at level 5. When the hunter sounds his horn, up to six black wolves join him if there’s room.
 - **Werewolf cure**: Bind a sympathetic imprint to the werewolf and complete Rite of Hexbreaking: Lycanthropy.
 - **Marriage**: Stand with another unmarried player or an unmarried Nami inside the prepared golden circle and complete the Rite of Handfasting.
 - **Nami marriage**: A married Nami claims one of fifteen world-unique names, follows her spouse, casts harmless-to-terrain combat magic, and returns to the spouse's bed at one health when defeated. Naamah can never marry.

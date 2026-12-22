@@ -1,6 +1,9 @@
 license="MIT"
 issueTrackerURL="https://github.com/Kadamitas/Warlockery/issues"
 
+[[mixins]]
+config="warlockery.mixins.json"
+
 [[mods]]
 modId="warlockery"
 rrv_client="com.kadamitas.warlockery.compat.rrv.WarlockeryRrvPlugin"

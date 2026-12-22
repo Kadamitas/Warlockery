@@ -1,7 +1,60 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "warlockery:block/daylightcollector"
-                          }
-                 }
+  "multipart": [
+    {
+      "when": {
+        "power": "0"
+      },
+      "apply": {
+        "model": "warlockery:block/daylightcollector"
+      }
+    },
+    {
+      "when": {
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "warlockery:block/daylightcollector_charged"
+      }
+    },
+    {
+      "when": {
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "warlockery:block/daylightcollector_cell_1"
+      }
+    },
+    {
+      "when": {
+        "power": "4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "warlockery:block/daylightcollector_cell_2"
+      }
+    },
+    {
+      "when": {
+        "power": "7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "warlockery:block/daylightcollector_cell_3"
+      }
+    },
+    {
+      "when": {
+        "power": "10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "warlockery:block/daylightcollector_cell_4"
+      }
+    },
+    {
+      "when": {
+        "power": "13|14|15"
+      },
+      "apply": {
+        "model": "warlockery:block/daylightcollector_cell_5"
+      }
+    }
+  ]
 }

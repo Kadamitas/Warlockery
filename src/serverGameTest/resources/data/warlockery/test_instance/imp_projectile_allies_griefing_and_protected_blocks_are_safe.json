@@ -4,7 +4,7 @@
   "environment": {
     "type": "warlockery:isolated",
     "id": "imp_projectile_allies_griefing_and_protected_blocks_are_safe",
-    "delegate": "warlockery:imp_isolated"
+    "delegate": "warlockery:empty"
   },
   "structure": "warlockery:empty32x32x32",
   "max_ticks": 400

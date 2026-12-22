@@ -8,22 +8,27 @@
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 8
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:circletalisman",
-        "count": 1,
-        "consume": false
-      },
-      {
         "ingredient": "warlockery:ingredient_waystone",
         "count": 1,
-        "consume": false
+        "consume": true
       },
       {
         "ingredient": "warlockery:ingredient_ender_dew",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_ash_wood",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
         "count": 1,
         "consume": true
       }

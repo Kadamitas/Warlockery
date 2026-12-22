@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "warlockery:ingredient_odd_porkchop_raw",
+  "result": {
+    "id": "warlockery:ingredient_odd_porkchop_cooked"
+  },
+  "experience": 0.0,
+  "cookingtime": 200
+}

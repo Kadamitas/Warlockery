@@ -1,6 +1,5 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.transformation.SupernaturalForm;
 import com.kadamitas.warlockery.transformation.SupernaturalProgression;
 import com.kadamitas.warlockery.transformation.SupernaturalState;
 import net.minecraft.ChatFormatting;
@@ -22,10 +21,10 @@ public final class ProgressionTokenItem extends Item {
         final SupernaturalProgression.Path path = vampire
             ? SupernaturalProgression.Path.VAMPIRE
             : SupernaturalProgression.Path.WEREWOLF;
-        final int next = ProgressionTokenRules.next(SupernaturalProgression.level(player, path));
-        final UtilityDecision decision = ProgressionTokenRules.diagnose(player.hasInfiniteMaterials(), next);
-        if (!decision.success()) {
-            show(player, decision, next, vampire);
+        final int current = SupernaturalProgression.level(player, path);
+        final int next = current >= SupernaturalProgression.MAX_LEVEL ? 0 : current + 1;
+        if (!player.hasInfiniteMaterials()) {
+            show(player, UtilityDecision.failure("creative_required"), next, vampire);
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide()) {
@@ -43,7 +42,7 @@ public final class ProgressionTokenItem extends Item {
                     SupernaturalProgression.maximumResource(path, next)
                 );
             }
-            show(player, decision, next, vampire);
+            show(player, UtilityDecision.success(next == 0 ? "cleared" : "level_changed"), next, vampire);
         }
         return InteractionResult.SUCCESS;
     }

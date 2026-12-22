@@ -1,6 +1,8 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.entity.guard.VillageGuardEntity;
 import com.kadamitas.warlockery.transformation.SupernaturalForm;
+import com.kadamitas.warlockery.transformation.SupernaturalProgressionRuntime;
 import com.kadamitas.warlockery.transformation.SupernaturalState;
 import com.kadamitas.warlockery.transformation.SupernaturalProgression;
 import com.kadamitas.warlockery.transformation.SupernaturalPower;
@@ -39,6 +41,17 @@ public final class BloodGobletItem extends Item {
             }
             return InteractionResult.SUCCESS;
         }
+        // In the watch, the contents of a filled goblet suffice. Its owner only matters for advancement.
+        if (target instanceof VillageGuardEntity) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                if (!SupernaturalProgressionRuntime.tryCreateVampire(serverPlayer, target, stack)) {
+                    show(player, UtilityDecision.failure("creation_conditions"));
+                    return InteractionResult.CONSUME;
+                }
+                show(player, UtilityDecision.success("converted"));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (SupernaturalState.getForm(player) != SupernaturalForm.VAMPIRE) {
             show(player, UtilityDecision.failure("vampire_required"));
             return InteractionResult.CONSUME;
@@ -50,8 +63,7 @@ public final class BloodGobletItem extends Item {
                 return InteractionResult.CONSUME;
             }
             if (SupernaturalProgression.resource(player, SupernaturalProgression.Path.VAMPIRE) < 125
-                || !com.kadamitas.warlockery.transformation.SupernaturalProgressionRuntime
-                    .tryCreateVampire(serverPlayer, target, stack)) {
+                || !SupernaturalProgressionRuntime.tryCreateVampire(serverPlayer, target, stack)) {
                 show(player, UtilityDecision.failure("creation_conditions"));
                 return InteractionResult.CONSUME;
             }
@@ -64,9 +76,9 @@ public final class BloodGobletItem extends Item {
     @Override
     public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
         final ItemStack stack = player.getItemInHand(hand);
-        if (!BloodGobletState.isFull(stack)
-            && player.isShiftKeyDown()
-            && SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE) {
+        final boolean full = BloodGobletState.isFull(stack);
+        final boolean vampire = SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE;
+        if (!full && player.isShiftKeyDown() && vampire) {
             if (!level.isClientSide()) {
                 player.setHealth(Math.max(1.0F, player.getHealth() - 2.0F));
                 SympatheticBinding.from(player).write(stack);
@@ -75,19 +87,15 @@ public final class BloodGobletItem extends Item {
             }
             return InteractionResult.SUCCESS;
         }
-        final UtilityDecision decision = BloodGobletRules.drink(
-            BloodGobletState.isFull(stack),
-            SupernaturalState.getForm(player)
-        );
-        if (!decision.success()) {
-            show(player, decision);
+        if (!full || !vampire) {
+            show(player, UtilityDecision.failure(full ? "initiation_required" : "empty"));
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide()) {
             player.heal(6.0F);
             SupernaturalState.addReserve(player, 30);
             BloodGobletState.setFull(stack, false);
-            show(player, decision);
+            show(player, UtilityDecision.success("consumed"));
         }
         return InteractionResult.SUCCESS;
     }

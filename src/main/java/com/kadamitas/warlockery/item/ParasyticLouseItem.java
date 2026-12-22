@@ -1,6 +1,6 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.registry.ModEntities;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,7 +26,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 public final class ParasyticLouseItem extends Item {
     private static final String EFFECT = "WarlockeryLouseEffect";
@@ -95,46 +95,37 @@ public final class ParasyticLouseItem extends Item {
         )));
     }
 
-    public static void handleDamage(final LivingDamageEvent.Pre event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) {
-            return;
-        }
+    static boolean discharge(final Player wearer, final LivingEntity attacker) {
+        ItemStack fallback = ItemStack.EMPTY;
         for (int slot = 0; slot < 9; slot++) {
-            final ItemStack stack = player.getInventory().getItem(slot);
-            if (!(stack.getItem() instanceof ParasyticLouseItem)) {
-                continue;
-            }
-            final Optional<CreatureBehaviorState.StoredEffect> stored = storedEffect(stack);
-            if (stored.isEmpty()) {
-                continue;
-            }
-            final LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity living ? living : null;
-            final var effect = BuiltInRegistries.MOB_EFFECT.get(stored.orElseThrow().effectId());
-            if (effect.isEmpty()) {
+            final ItemStack stack = wearer.getInventory().getItem(slot);
+            if (!(stack.getItem() instanceof ParasyticLouseItem)) continue;
+            final var stored = storedEffect(stack).orElse(null);
+            if (stored == null) continue;
+            final var holder = BuiltInRegistries.MOB_EFFECT.get(stored.effectId()).orElse(null);
+            if (holder == null) {
                 clearEffect(stack);
-                return;
+                continue;
             }
-            final ParasyticLouseRules.InjectionTarget injectionTarget = ParasyticLouseRules.target(
-                true,
-                effect.orElseThrow().value().isBeneficial(),
-                attacker != null
-            );
-            final LivingEntity target = switch (injectionTarget) {
-                case WEARER -> player;
-                case ATTACKER -> attacker;
-                case NONE -> null;
-            };
-            if (target == null) {
-                return;
+            final var effect = new MobEffectInstance(holder, stored.durationTicks(), stored.amplifier());
+            if (BitingBeltItem.aggressive(effect)) {
+                attacker.addEffect(effect);
+            } else if (holder == MobEffects.REGENERATION) {
+                wearer.addEffect(effect);
+            } else {
+                if (fallback.isEmpty()) fallback = stack;
+                continue;
             }
-            target.addEffect(new MobEffectInstance(
-                effect.orElseThrow(),
-                stored.orElseThrow().durationTicks(),
-                stored.orElseThrow().amplifier()
-            ));
             clearEffect(stack);
-            return;
+            return true;
         }
+        // A non-combat potion is still lost on a bite, but only after the belt has had its turn.
+        final boolean belt = BitingBeltItem.discharge(wearer, attacker, false);
+        if (!fallback.isEmpty()) {
+            clearEffect(fallback);
+            return true;
+        }
+        return belt || BitingBeltItem.discharge(wearer, attacker, true);
     }
 
     static void storeEffect(final ItemStack stack, final MobEffectInstance effect) {

@@ -72,10 +72,26 @@ Delete a development world before retesting world generation changes. Keep test 
 | `src/main/resources/data/warlockery/tags` | Mod-specific extension tags |
 | `src/main/resources/data/c/tags` | Common cross-mod material tags |
 | `src/main/resources/data/minecraft/tags` | Vanilla behavior integration |
-| `src/test/java/com/kadamitas/warlockery` | JUnit tests |
+| `src/test/java/com/kadamitas/warlockery` | JUnit rules, codecs and resource checks, grouped by feature |
+| `src/serverGameTest` | Server scenarios, registrations in `registry/ModGameTests.java`, and data under `resources/data/warlockery` |
+| `src/assetTools/java` | Optional creature texture tooling, built separately with `assetToolsClasses` and run with `bakeCreatureTextures` |
+| `gradle/server-gametests.gradle` | Server test source set and generated arena structures under `build/generated/gameTestResources` |
+| `gradle/release.gradle` | Release bundles and checksums |
+| `gradle/verification.gradle` | JUnit configuration and production JAR checks |
 | `tools` | Asset and content generation utilities |
 
 The entry point is `Warlockery.java`. Registry classes live under `registry`, while larger gameplay systems are divided into packages such as `ritual`, `brew`, `crafting`, `entity`, `item`, and `transformation`. Client-only screens and renderers belong under `client` and must not be referenced from dedicated-server code.
+
+### Finding gameplay code
+
+- Look in `item/manual` for book navigation and saved reading progress, `item/replication` for replication tools and `item/divination` for seer interactions.
+- Blocks keep their state and rules together under `block/glyph`, `block/dreamweaver`, `block/fetish` and `block/trap`.
+- Look under `entity` for base mob types, combat and shared entity queries. `entity/behavior` covers hazards, tactics, ambient activities and block read limits.
+- Goblins and hobgoblins share `entity/goblin`. Quillshot and Anvilbeak both use `GoblinPatronEntity`. The cat, owl and toad use `entity/familiar/AnimalFamiliarMob`. Spectral mounts and familiars live in `entity/spectral` and spirits in `entity/spirit`.
+- `registry/WarlockeryTags` defines creature, ambient and contact hazard tags. `entity/behavior/RouteRequest` handles navigation retries and reuses active paths to the same block.
+- Start at `BrewRuntime` for impact dispatch, `VillageAssaultRuntime` for raids and `SupernaturalProgressionRuntime` for player progression. Their package helpers handle individual effects and actions.
+- `util/DataParsing` reads saved UUIDs, enum names and positions. Use `positionIfPresent` when every packed position is valid and `storedPosition` when the save format reserves `Long.MIN_VALUE` for an absent position.
+- `crafting/MachineProfile` defines which slots accept items and which faces expose inputs, fuel and outputs. `crafting/MachineProfiles` maps registered blocks to those profiles.
 
 ## Adding game content
 
@@ -117,7 +133,9 @@ The available material, equipment, creature, machine, and guide-book extension p
 
 ## Server configuration
 
-Warlockery creates `warlockery-server.toml` in a world's `serverconfig` directory. Server owners can enable or disable hobgoblin settlements, settlement fortifications, village assaults, silver hunts, and automatic silver equipment for pillagers. The same file controls event chances, check intervals, and the multiplier used for time between village assaults. New worlds use the gameplay defaults defined in `WarlockeryConfig`.
+Warlockery creates `warlockery-server.toml` in a world's `serverconfig` directory. Server owners can enable or disable Hobgoblin caravan encounters, village fortifications, village assaults, silver hunts, and automatic silver equipment for pillagers. The same file controls event chances, check intervals, and the multiplier used for time between village assaults. New worlds use the gameplay defaults defined in `WarlockeryConfig`.
+
+Existing worlds keep their buildings. The keys `enableHobgoblinEnclaves`, `hobgoblinEnclaveAttemptIntervalTicks` and `hobgoblinEnclaveChance` now control visits by travelling caravans. Their temporary shelters use the normal camp rules.
 
 Keep server configuration with the world or modpack configuration. Do not place it in a resource pack or data pack.
 
@@ -138,6 +156,7 @@ My Warlockery Pack/
         entity/
         item/
         gui/
+      items/
       models/
         block/
         item/
@@ -159,23 +178,29 @@ For Minecraft 26.3, a minimal `pack.mcmeta` is:
 
 Copy only the assets being replaced and keep their paths and file names identical to the originals in `src/main/resources/assets/warlockery`. Put the custom pack above other packs that replace the same asset. Preserve a texture's companion `.png.mcmeta` file when replacing an animated texture. A pack that introduces custom OGG files must also supply matching entries in `assets/warlockery/sounds.json`. Resource packs can replace creature textures, but creature geometry implemented in Java requires a code-level renderer or model integration.
 
+Tinted brews share the bottle model at `assets/warlockery/models/item/brew_splash.json`. To replace just one bottle, copy that brew's item definition into your pack and keep its tint settings. For example, in `assets/warlockery/items/brew_heal.json` set `model.model` to `warlockery:item/brew_heal` and supply `assets/warlockery/models/item/brew_heal.json`. Packs that already supply a per-brew model need the corresponding item definition to select it.
+
 ## Tests
 
-Run all JUnit tests with:
+Start with the affected class or package. These examples run the scan rules and the ritual suite separately.
 
 ```powershell
-.\gradlew.bat test --parallel --max-workers=24
+.\gradlew.bat test --tests '*ScanEnvelopeCoverageTest' --parallel --max-workers=24
+.\gradlew.bat test --tests 'com.kadamitas.warlockery.ritual.*' --parallel --max-workers=24
 ```
 
-HTML reports are written to `build/reports/tests/test`. Machine-readable results are written to `build/test-results/test`.
+Run the smallest relevant test while iterating. Use JUnit for decisions, serialization and data contracts. Prefer a representative boundary case or a concrete regression over a test for each catalog entry. Check behavior directly. Avoid matching snippets of Java source to verify gameplay. `PackagedRitualDataTest` uses `JsonFixtureLoader` to decode and validate the shipped ritual definitions.
 
-Run NeoForge GameTests after changing world interactions, entities, item use, capabilities, networking, rituals, or machines:
+Use server GameTests for behavior that needs a live registry, level, entity, inventory or tick loop. Each registration needs a matching `test_instance/<id>.json` with a unique isolation ID. Scenarios with no environment setup can share the `warlockery:empty` delegate. Keep structures free of entities so batch cleanup cannot discard actors from the next scenario.
+
+The first command runs JUnit, compiles the server scenarios, and checks both release JARs for development files. The second launches the server suite.
 
 ```powershell
+.\gradlew.bat check --parallel --max-workers=24
 .\gradlew.bat runGameTestServer --parallel --max-workers=24
 ```
 
-Keep small rules and serialization tests in JUnit. Use GameTests when the behavior needs a real level, registry access, ticking, entities, inventories, or block entities.
+JUnit writes HTML to `build/reports/tests/test` and XML to `build/test-results/test`. Check `run/logs/latest.log` for the server completion count and any failed scenarios.
 
 ## Troubleshooting
 

@@ -1,62 +1,54 @@
 package com.kadamitas.warlockery.crafting;
 
+import com.kadamitas.warlockery.config.WarlockeryConfig;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public final class MachineUpgradeRules {
-    private static final int MAX_RANK = 4;
+    private MachineUpgradeRules() {}
 
-    private MachineUpgradeRules() {
-    }
+    public enum Funnel { NONE, BASIC, FILTERED }
 
-    public static Upgrade around(
-        final LevelReader level,
-        final BlockPos machinePos,
-        final MachineProfile profile
-    ) {
-        if (!"alchemical_oven".equals(profile.recipeType())) {
-            return Upgrade.NONE;
+    public record Upgrade(int cookTicks, int capturePercent) {
+        public boolean captures(final double roll) {
+            return roll <= capturePercent / 100.0;
         }
-        return combine(Arrays.stream(Direction.values()).mapToInt(direction -> {
-            final var state = level.getBlockState(machinePos.relative(direction));
-            if (state.is(WarlockeryTags.Blocks.FILTERED_FUME_FUNNELS)) {
-                return 2;
-            }
-            return state.is(WarlockeryTags.Blocks.FUME_FUNNELS) ? 1 : 0;
-        }));
     }
 
-    public static Upgrade combine(final IntStream ranks) {
-        final int rank = Math.clamp(ranks.filter(value -> value > 0).sum(), 0, MAX_RANK);
-        return rank == 0 ? Upgrade.NONE : new Upgrade(1 + rank, rank);
+    public static Upgrade around(final LevelReader level, final BlockPos pos, final BlockState oven) {
+        final Direction facing = oven.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        final Direction right = facing.getClockWise();
+        return combine(
+            funnel(level.getBlockState(pos.relative(right.getOpposite())), facing),
+            funnel(level.getBlockState(pos.relative(right)), facing),
+            funnel(level.getBlockState(pos.above()), facing),
+            WarlockeryConfig.doubleFumeFilterChance()
+        );
     }
 
-    public static List<ItemStack> enhanceOutputs(final List<ItemStack> outputs, final Upgrade upgrade) {
-        if (upgrade.extraFumes() == 0) {
-            return List.copyOf(outputs);
-        }
-        return outputs.stream().map(stack -> {
-            final ItemStack enhanced = stack.copy();
-            if (enhanced.is(WarlockeryTags.Items.ALCHEMICAL_FUMES)) {
-                enhanced.grow(upgrade.extraFumes());
-            }
-            return enhanced;
-        }).toList();
+    public static Funnel funnel(final BlockState state, final Direction facing) {
+        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+            && state.getValue(BlockStateProperties.HORIZONTAL_FACING) != facing) return Funnel.NONE;
+        if (state.is(WarlockeryTags.Blocks.FILTERED_FUME_FUNNELS)) return Funnel.FILTERED;
+        return state.is(WarlockeryTags.Blocks.FUME_FUNNELS) ? Funnel.BASIC : Funnel.NONE;
     }
 
-    public record Upgrade(int progressPerTick, int extraFumes) {
-        public static final Upgrade NONE = new Upgrade(1, 0);
+    // All three vents draw heat. Only the side vents condense an additional share of the smoke.
+    public static Upgrade combine(final Funnel left, final Funnel right, final Funnel top, final boolean doubleFilter) {
+        final int count = (left == Funnel.NONE ? 0 : 1) + (right == Funnel.NONE ? 0 : 1) + (top == Funnel.NONE ? 0 : 1);
+        final int chance = 30 + contribution(left, doubleFilter) + contribution(right, doubleFilter);
+        return new Upgrade(180 - 20 * count, Math.min(100, chance));
+    }
 
-        public Upgrade {
-            if (progressPerTick < 1 || extraFumes < 0) {
-                throw new IllegalArgumentException("Invalid machine upgrade");
-            }
-        }
+    private static int contribution(final Funnel funnel, final boolean doubleFilter) {
+        return switch (funnel) {
+            case NONE -> 0;
+            case BASIC -> 25;
+            case FILTERED -> doubleFilter ? 80 : 30;
+        };
     }
 }

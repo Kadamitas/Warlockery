@@ -2,6 +2,7 @@ package com.kadamitas.warlockery.block;
 
 import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.magic.BranchWorship;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashMap;
@@ -58,13 +59,22 @@ public final class BoundStatueData extends SavedData {
     }
 
     public void tick(final ServerLevel level) {
-        if (level.getGameTime() % 200L != 0L) {
+        if (level.getGameTime() % 100L != 0L) {
             return;
         }
         final boolean removed = bindings.entrySet().removeIf(entry -> {
             final BlockPos pos = BlockPos.of(entry.getKey());
-            return level.isLoaded(pos) && (!(level.getBlockState(pos).getBlock() instanceof StatueBlock statue)
-                || statue.profile().effect() != StatueProfile.Effect.PATRON_BLESSING);
+            if (!level.isLoaded(pos)) {
+                return false;
+            }
+            if (!(level.getBlockState(pos).getBlock() instanceof StatueBlock statue)
+                || statue.profile().effect() != StatueProfile.Effect.PATRON_BLESSING) {
+                return true;
+            }
+            entry.getValue().binding().filter(binding -> binding.targetType().isEmpty()
+                || binding.targetType().equals("minecraft:player"))
+                .ifPresent(binding -> BranchWorship.pulse(level, pos, binding.targetId()));
+            return false;
         });
         if (removed) {
             setDirty();

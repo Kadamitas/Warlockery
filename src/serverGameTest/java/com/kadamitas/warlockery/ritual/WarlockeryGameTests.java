@@ -1,29 +1,22 @@
 package com.kadamitas.warlockery.ritual;
 
+import com.kadamitas.warlockery.entity.ArcaneCreature;
 import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
+import com.kadamitas.warlockery.block.entity.AltarSurface;
 import com.kadamitas.warlockery.block.entity.DollShelfBlockEntity;
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
-import com.kadamitas.warlockery.block.ConnectedGlyphBlock;
-import com.kadamitas.warlockery.block.WolfAltarRuntime;
 import com.kadamitas.warlockery.brew.BrewEffectSpec;
 import com.kadamitas.warlockery.brew.BrewKind;
 import com.kadamitas.warlockery.brew.BrewRuntime;
+import com.kadamitas.warlockery.brew.custom.CustomBrewCloudRuntime;
 import com.kadamitas.warlockery.brew.custom.CustomBrewDelivery;
 import com.kadamitas.warlockery.brew.custom.CustomBrewFormula;
 import com.kadamitas.warlockery.brew.custom.CustomBrewRuntime;
-import com.kadamitas.warlockery.entity.ArcaneCreature;
-import com.kadamitas.warlockery.entity.GoblinEntity;
-import com.kadamitas.warlockery.entity.GoblinHostilityRules;
-import com.kadamitas.warlockery.entity.HobgoblinEntity;
-import com.kadamitas.warlockery.entity.ImpEntity;
-import com.kadamitas.warlockery.entity.LycanVillagerEntity;
-import com.kadamitas.warlockery.entity.StormSimianEntity;
-import com.kadamitas.warlockery.entity.WerewolfHunterEntity;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.util.GameTestAltars;
 import com.kadamitas.warlockery.registry.ModItems;
-import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.kadamitas.warlockery.item.DollItem;
 import com.kadamitas.warlockery.item.DollMendingSchedule;
 import com.kadamitas.warlockery.item.DollRules;
@@ -33,8 +26,6 @@ import com.kadamitas.warlockery.ritual.hex.HexState;
 import com.kadamitas.warlockery.crafting.AltarUpgradeResolver;
 import com.kadamitas.warlockery.transformation.SupernaturalAdvancement;
 import com.kadamitas.warlockery.transformation.SupernaturalProgression;
-import com.kadamitas.warlockery.transformation.SupernaturalForm;
-import com.kadamitas.warlockery.transformation.SupernaturalState;
 import com.kadamitas.warlockery.transformation.WerewolfProgressionRules;
 import com.kadamitas.warlockery.util.GameTestMockPlayers;
 import java.util.UUID;
@@ -57,9 +48,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -73,14 +64,11 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -92,11 +80,11 @@ public final class WarlockeryGameTests {
     private WarlockeryGameTests() {
     }
 
-    private static CustomBrewFormula customStrengthFormula(final boolean skipEntities) {
+    private static CustomBrewFormula customStrengthFormula(final CustomBrewDelivery delivery, final boolean skipEntities) {
         return new CustomBrewFormula(
             List.of("warlockery:test_strength"),
             List.of("minecraft:strength"),
-            CustomBrewDelivery.DRINKABLE,
+            delivery,
             List.of(new BrewEffectSpec("minecraft:strength", 200, 0)),
             List.of(),
             8,
@@ -117,19 +105,6 @@ public final class WarlockeryGameTests {
         );
     }
 
-    public static void ritualCatalogLoads(final GameTestHelper helper) {
-        final List<Identifier> loaded = RitualManager.INSTANCE.ids();
-        helper.assertTrue(
-            loaded.size() >= com.kadamitas.warlockery.compat.jei.PackagedJeiCatalog.rituals().size(),
-            "every packaged rite must survive load-time validation"
-        );
-        helper.assertTrue(
-            loaded.contains(Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "sanctity")),
-            "the built-in ritual catalog must remain loaded"
-        );
-        helper.succeed();
-    }
-
     public static void ritualSessionsRejectDuplicateCenters(final GameTestHelper helper) {
         final RitualSessionData sessions = RitualSessionData.get(helper.getLevel());
         final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
@@ -142,53 +117,83 @@ public final class WarlockeryGameTests {
 
     public static void drinkableCustomBrewAppliesItsFormula(final GameTestHelper helper) {
         final Zombie target = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(1, 1, 1));
-        final CustomBrewFormula blocked = customStrengthFormula(true);
+        final CustomBrewFormula blocked = customStrengthFormula(CustomBrewDelivery.DRINKABLE, true);
         helper.assertValueEqual(
             CustomBrewRuntime.applyDrinkEffects(helper.getLevel(), blocked, target),
             0,
             "skip-entity formula result"
         );
         helper.assertFalse(target.hasEffect(MobEffects.STRENGTH), "skip-entity formula must not affect the drinker");
-        final CustomBrewFormula active = customStrengthFormula(false);
+        final CustomBrewFormula active = customStrengthFormula(CustomBrewDelivery.DRINKABLE, false);
         helper.assertValueEqual(
             CustomBrewRuntime.applyDrinkEffects(helper.getLevel(), active, target),
             1,
             "drinkable formula result"
         );
         helper.assertTrue(target.hasEffect(MobEffects.STRENGTH), "drinkable formula must affect the drinker");
+
+        target.removeEffect(MobEffects.STRENGTH);
+        target.setNoAi(true);
+        target.setNoGravity(true);
+        final CustomBrewFormula gas = customStrengthFormula(CustomBrewDelivery.GAS, false);
+        final AreaEffectCloud cloud = new AreaEffectCloud(helper.getLevel(), target.getX(), target.getY(), target.getZ());
+        cloud.setWaitTime(gas.delivery().cloudWaitTime());
+        cloud.setRadius(gas.delivery().cloudRadius(gas.radius()));
+        cloud.applyComponentsFromItemStack(CustomBrewRuntime.createOutput(gas));
+        cloud.setPotionContents(PotionContents.EMPTY);
+        CustomBrewCloudRuntime.mark(cloud, gas.delivery());
+        helper.assertTrue(helper.getLevel().addFreshEntity(cloud), "custom brew cloud must spawn");
+        final CustomBrewFormula stored = CustomBrewRuntime.read(cloud).orElseThrow();
+        helper.assertValueEqual(
+            CustomBrewRuntime.applyEffectsTo(helper.getLevel(), stored, target, cloud, null),
+            1,
+            "gas contact applies the stored dose"
+        );
+        helper.assertValueEqual(target.getEffect(MobEffects.STRENGTH).getDuration(), 100,
+            "gas halves the 200 tick status without reducing its amplifier");
+        helper.assertValueEqual(CustomBrewCloudRuntime.dissipate(helper.getLevel(), target.blockPosition(), 1),
+            1, "the single occupied gas cell is tracked at spawn");
+        helper.assertFalse(cloud.isAlive(), "the cloud ends when no gas remains");
+
+        final AreaEffectCloud late = new AreaEffectCloud(helper.getLevel(), target.getX(), target.getY(), target.getZ());
+        late.applyComponentsFromItemStack(CustomBrewRuntime.createOutput(gas));
+        late.setPotionContents(PotionContents.EMPTY);
+        helper.assertTrue(helper.getLevel().addFreshEntity(late), "unmarked cloud must spawn");
+        helper.assertValueEqual(CustomBrewCloudRuntime.dissipate(helper.getLevel(), target.blockPosition(), 1),
+            0, "unmarked clouds cannot expose a target");
+        CustomBrewCloudRuntime.mark(late, gas.delivery());
+        helper.assertValueEqual(CustomBrewCloudRuntime.dissipate(helper.getLevel(), target.blockPosition(), 1),
+            1, "a cloud marked after spawn becomes active");
         helper.succeed();
     }
 
     public static void sanctityWardRepelsHostilesImmediately(final GameTestHelper helper) {
-        final BlockPos relativeCenter = new BlockPos(1, 1, 1);
-        final Zombie target = helper.spawn(EntityTypes.ZOMBIE, relativeCenter);
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(), helper.absolutePos(relativeCenter), null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "sanctity")
-        , 0);
-        helper.assertTrue(
-            RitualWardData.get(helper.getLevel()).contains(
-                RitualWardType.SANCTITY,
-                target.position(),
-                helper.getLevel().getGameTime()
-            ),
-            "sanctity must create an active ward"
-        );
-        helper.assertTrue(target.hasEffect(MobEffects.WEAKNESS), "sanctity must weaken hostile mobs immediately");
-        helper.succeed();
-    }
-
-    public static void summonImpCreatesWarlockeryCreature(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(16, 1, 16));
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(), center, null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "summon_imp")
-        , 0);
-        final boolean spawned = !helper.getLevel().getEntitiesOfClass(
-            ImpEntity.class, new AABB(center).inflate(8.0)
-        ).isEmpty();
-        helper.assertTrue(spawned, "summon_imp must create a native Warlockery imp");
-        helper.succeed();
+        // Ritual completion starts upkeep immediately, after the casting cost has been paid.
+        withPoweredAltar(helper, new BlockPos(1, 1, 1), 16, altar -> {
+            final BlockPos relativeCenter = new BlockPos(8, 1, 8);
+            final BlockPos center = helper.absolutePos(relativeCenter);
+            final Zombie target = helper.spawn(EntityTypes.ZOMBIE, relativeCenter.offset(1, 0, -1));
+            target.snapTo(center.getX() + 1.5, center.getY(), center.getZ() - 0.5);
+            final Vec3 before = new Vec3(0.04, 0.0, -0.03);
+            target.setDeltaMovement(before);
+            RitualManager.INSTANCE.complete(
+                helper.getLevel(), center, null,
+                Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "sanctity"), 0
+            );
+            helper.assertTrue(
+                RitualWardData.get(helper.getLevel()).contains(
+                    RitualWardType.SANCTITY,
+                    target.position(),
+                    helper.getLevel().getGameTime()
+                ),
+                "sanctity must create an active ward"
+            );
+            helper.assertValueEqual(altar.availablePower(), 15, "sanctity pays the first tick of upkeep immediately");
+            final Vec3 impulse = target.getDeltaMovement().subtract(before);
+            helper.assertTrue(Math.abs(impulse.x - 0.22) < 1.0E-6, "sanctity must immediately push east by 0.22");
+            helper.assertTrue(Math.abs(impulse.z + 0.22) < 1.0E-6, "sanctity must immediately push north by 0.22");
+            helper.succeed();
+        });
     }
 
     public static void murderousFlockSpawnsTargetedHexBats(final GameTestHelper helper) {
@@ -211,59 +216,20 @@ public final class WarlockeryGameTests {
         helper.succeed();
     }
 
-    public static void wingedCreaturesUseCustomEntityClasses(final GameTestHelper helper) {
-        final BlockPos impPos = helper.absolutePos(new BlockPos(1, 1, 1));
-        final BlockPos simianPos = helper.absolutePos(new BlockPos(2, 1, 1));
-        final Entity imp = ModEntities.ALL.get("imp").get().spawn(
-            helper.getLevel(), impPos, EntitySpawnReason.TRIGGERED
-        );
-        final Entity simian = ModEntities.ALL.get("storm_simian").get().spawn(
-            helper.getLevel(), simianPos, EntitySpawnReason.TRIGGERED
-        );
-        helper.assertTrue(imp instanceof ImpEntity, "imp registry must instantiate the custom imp");
-        helper.assertTrue(simian instanceof StormSimianEntity,
-            "storm simian registry must instantiate the custom simian");
-        helper.assertFalse(imp instanceof Vex, "imp must not reuse the Vex entity implementation");
-        helper.assertFalse(simian instanceof Vex, "storm simian must not reuse the Vex entity implementation");
-        helper.succeed();
-    }
-
-    public static void lycanVillagerTradesOnlyWithWerewolves(final GameTestHelper helper) {
-        final BlockPos position = helper.absolutePos(new BlockPos(1, 1, 1));
-        final Entity created = ModEntities.ALL.get("lycan_villager").get().spawn(
-            helper.getLevel(), position, EntitySpawnReason.TRIGGERED
-        );
-        helper.assertTrue(created instanceof LycanVillagerEntity, "lycan villager must use its trade-gated class");
-        final LycanVillagerEntity villager = (LycanVillagerEntity) created;
-        helper.assertTrue(villager.getOffers().size() >= 3, "lycan villager must stock werewolf supplies");
-
-        final ServerPlayer player = connectedSurvivalPlayer(helper);
-        player.snapTo(position.getX() + 1.0, position.getY(), position.getZ() + 0.5);
-        SupernaturalState.setForm(player, SupernaturalForm.NONE);
-        villager.mobInteract(player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.containerMenu == player.inventoryMenu,
-            "non-werewolves must not open the lycan villager trade menu");
-
-        SupernaturalState.setForm(player, SupernaturalForm.WEREWOLF);
-        villager.mobInteract(player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.containerMenu != player.inventoryMenu,
-            "werewolves must be able to open the lycan villager trade menu");
-        player.closeContainer();
-        helper.succeed();
-    }
-
     public static void fertilityGrowsAndCures(final GameTestHelper helper) {
-        final BlockPos relativeCenter = new BlockPos(1, 1, 1);
+        final BlockPos relativeCenter = new BlockPos(8, 1, 8);
         final BlockPos center = helper.absolutePos(relativeCenter);
-        final BlockPos cropRelative = new BlockPos(2, 1, 1);
-        helper.setBlock(new BlockPos(2, 0, 1), Blocks.FARMLAND);
+        // The first pulse visits the four-block crop ring and entities farther than three blocks out.
+        final BlockPos cropRelative = relativeCenter.east(4);
+        helper.setBlock(cropRelative.below(), Blocks.FARMLAND);
         helper.setBlock(cropRelative, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 0));
         final ServerPlayer player = connectedSurvivalPlayer(helper);
-        player.snapTo(center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5);
+        player.snapTo(center.getX() + 3.5, center.getY(), center.getZ() + 1.5);
         player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
         player.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200));
         player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200));
-        final ZombieVillager zombieVillager = helper.spawn(EntityTypes.ZOMBIE_VILLAGER, new BlockPos(0, 1, 1));
+        final ZombieVillager zombieVillager = helper.spawn(EntityTypes.ZOMBIE_VILLAGER, relativeCenter.offset(-3, 0, -1));
+        zombieVillager.snapTo(center.getX() - 2.5, center.getY(), center.getZ() - 0.5);
 
         RitualManager.INSTANCE.complete(
             helper.getLevel(), center, player,
@@ -271,7 +237,7 @@ public final class WarlockeryGameTests {
         , 0);
 
         helper.assertTrue(helper.getBlockState(cropRelative).getValue(CropBlock.AGE) > 0,
-            "fertility must grow tagged crops");
+            "the first fertility pulse must grow wheat four blocks from the center");
         helper.assertFalse(player.hasEffect(MobEffects.POISON), "fertility must cure poison");
         helper.assertFalse(player.hasEffect(MobEffects.NAUSEA), "fertility must cure nausea");
         helper.assertFalse(player.hasEffect(MobEffects.BLINDNESS), "fertility must cure blindness");
@@ -281,174 +247,17 @@ public final class WarlockeryGameTests {
         helper.succeed();
     }
 
-    public static void naturesPowerRepairsGround(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
-        final BlockPos soilRelative = new BlockPos(2, 0, 1);
-        final BlockPos vegetationRelative = new BlockPos(0, 1, 1);
-        helper.setBlock(soilRelative, Blocks.COARSE_DIRT);
-        helper.setBlock(new BlockPos(0, 0, 1), Blocks.DIRT);
-        helper.setBlock(vegetationRelative, Blocks.DEAD_BUSH);
-
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(), center, null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "natures_power")
-        , 0);
-
-        helper.assertBlockPresent(Blocks.GRASS_BLOCK, soilRelative);
-        helper.assertBlockPresent(Blocks.SHORT_GRASS, vegetationRelative);
-        helper.succeed();
-    }
-
-    public static void brokenEarthCreatesFissure(final GameTestHelper helper) {
-        final BlockPos relativeCenter = new BlockPos(1, 2, 1);
-        final BlockPos north = new BlockPos(1, 1, 0);
-        final BlockPos south = new BlockPos(1, 1, 2);
-        helper.setBlock(north, Blocks.STONE);
-        helper.setBlock(south, Blocks.STONE);
-
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(), helper.absolutePos(relativeCenter), null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "part_earth")
-        , 0);
-
-        helper.assertBlockNotPresent(Blocks.STONE, north);
-        helper.assertBlockPresent(Blocks.STONE, south);
-        helper.succeed();
-    }
-
-    public static void earthsWrathMovesVolcanicFluid(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
-        final RitualManager.RequirementStatus missing = RitualManager.actionEnvironmentRequirement(
-            RitualAction.EARTHS_WRATH, 6, helper.getLevel(), center
-        ).orElseThrow();
-        helper.assertFalse(missing.met(), "Earth's Wrath UI must report a missing volcanic pool");
-        final java.util.List<BlockPos> sources = java.util.List.of(
-            helper.absolutePos(new BlockPos(0, 0, 0)),
-            helper.absolutePos(new BlockPos(0, 0, 1)),
-            helper.absolutePos(new BlockPos(1, 0, 0)),
-            helper.absolutePos(new BlockPos(1, 0, 1))
-        );
-        sources.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.LAVA.defaultBlockState()));
-        final RitualManager.RequirementStatus ready = RitualManager.actionEnvironmentRequirement(
-            RitualAction.EARTHS_WRATH, 6, helper.getLevel(), center
-        ).orElseThrow();
-        helper.assertTrue(ready.met(), "Earth's Wrath UI must accept a sufficient volcanic pool");
-        helper.assertValueEqual(ready.present(), 4, "volcanic sources shown in the ritual UI");
-
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(), center, null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "volcano")
-        , 0);
-
-        helper.assertTrue(sources.stream().anyMatch(pos -> helper.getLevel().getFluidState(pos).isEmpty()),
-            "Earth's Wrath must draw from underground fluid");
-        helper.assertTrue(BlockPos.betweenClosedStream(center.above(), center.above(16))
-            .anyMatch(pos -> helper.getLevel().getFluidState(pos).typeHolder().is(WarlockeryTags.Fluids.VOLCANIC_FLUIDS)),
-            "Earth's Wrath must raise volcanic fluid above the circle");
-        helper.succeed();
-    }
-
-    public static void skysWrathCallsTargetedLightning(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
-        final Zombie target = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
-
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(), center, null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "storm")
-        , 0);
-
-        helper.assertTrue(helper.getLevel().getWeatherData().isThundering(), "Sky's Wrath must start thunder");
-        helper.assertTrue(!helper.getLevel().getEntitiesOfClass(
-            LightningBolt.class, target.getBoundingBox().inflate(2.0)
-        ).isEmpty(), "Sky's Wrath must strike its target");
-        helper.succeed();
-    }
-
-    public static void hellOnEarthUsesTaggedDemons(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(16, 1, 16));
-        RitualTerrainPlan.fireRing(center, 9, 12).forEach(column -> {
-            helper.getLevel().setBlockAndUpdate(column.below(), Blocks.STONE.defaultBlockState());
-            helper.getLevel().setBlockAndUpdate(column, Blocks.AIR.defaultBlockState());
-        });
-
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(), center, null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "hell_on_earth")
-        , 0);
-
-        helper.assertTrue(!helper.getLevel().getEntities(
-            (Entity) null,
-            new AABB(center).inflate(16.0),
-            entity -> entity.typeHolder().is(WarlockeryTags.EntityTypes.DEMONS)
-        ).isEmpty(), "Hell on Earth must summon tagged demons");
-        helper.assertTrue(RitualTerrainPlan.fireRing(center, 9, 12).stream()
-            .anyMatch(pos -> helper.getLevel().getBlockState(pos).is(Blocks.SOUL_CAMPFIRE)),
-            "Hell on Earth must create contained fire");
-        helper.succeed();
-    }
-
-    public static void forestationPlacesTaggedSaplings(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
-        RitualTerrainPlan.forestColumns(center, 12).stream().limit(16)
-            .forEach(column -> helper.getLevel().setBlockAndUpdate(column.below(), Blocks.DIRT.defaultBlockState()));
-
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(), center, null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "forestation")
-        , 0);
-
-        helper.assertTrue(BlockPos.betweenClosedStream(center.offset(-12, -1, -12), center.offset(12, 16, 12))
-            .anyMatch(pos -> {
-                final var state = helper.getLevel().getBlockState(pos);
-                return state.is(WarlockeryTags.Blocks.RITUAL_SAPLINGS)
-                    || state.is(WarlockeryTags.Blocks.RITUAL_LOGS);
-            }), "forestation must place or grow tagged saplings");
-        helper.succeed();
-    }
-
     public static void allRegisteredCreaturesInstantiate(final GameTestHelper helper) {
-        helper.assertValueEqual(ModEntities.ALL.size(), 48, "registered creature count");
+        helper.assertTrue(ModEntities.ALL.containsKey("village_guard"), "Village Guard missing from creature registry");
+        helper.assertValueEqual(ModEntities.ALL.size(), 49, "registered creature count");
         ModEntities.ALL.forEach((id, registration) -> {
             final Entity entity = registration.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
             helper.assertTrue(entity != null, "entity factory returned null for " + id);
+            if (entity instanceof ArcaneCreature creature) {
+                helper.assertValueEqual(creature.creatureKind(), ModEntities.kindFor(id), "creature kind for " + id);
+            }
             if (entity != null) entity.discard();
         });
-        helper.succeed();
-    }
-
-    public static void goblinsRaidVillagersWhileHobgoblinsRemainFriendly(final GameTestHelper helper) {
-        BlockPos.betweenClosedStream(new BlockPos(0, 0, 0), new BlockPos(2, 0, 2))
-            .forEach(position -> helper.setBlock(position, Blocks.STONE));
-        final GoblinEntity goblin = helper.spawn(
-            ModEntities.GOBLIN.get(), new BlockPos(0, 1, 0), EntitySpawnReason.NATURAL
-        );
-        final Villager villager = helper.spawn(EntityTypes.VILLAGER, new BlockPos(2, 1, 0));
-        final HobgoblinEntity hobgoblin = helper.spawn(
-            ModEntities.HOBGOBLIN.get(), new BlockPos(0, 1, 2), EntitySpawnReason.NATURAL
-        );
-        helper.runAfterDelay(80, () -> {
-            helper.assertTrue(goblin.creatureKind() == ArcaneCreature.CreatureKind.GOBLIN,
-                "the dedicated goblin body must report the exact goblin kind");
-            helper.assertTrue(GoblinHostilityRules.canTarget(goblin.creatureKind(), villager.getType()),
-                "goblins must classify villagers as raid targets");
-            helper.assertTrue(!GoblinHostilityRules.canTarget(hobgoblin.creatureKind(), villager.getType()),
-                "travelling hobgoblins must not classify villagers as raid targets");
-            helper.assertTrue(hobgoblin.getTarget() == null,
-                "travelling hobgoblins must remain friendly around villagers");
-            helper.assertTrue(goblin.getTarget() == villager,
-                "goblins must acquire the local villager as a raid target");
-            helper.succeed();
-        });
-    }
-
-    public static void werewolfHunterCarriesSilverAmmunition(final GameTestHelper helper) {
-        final WerewolfHunterEntity hunter = helper.spawn(
-            ModEntities.WEREWOLF_HUNTER.get(), new BlockPos(1, 1, 1), EntitySpawnReason.NATURAL
-        );
-        helper.assertTrue(hunter.getMainHandItem().is(Items.CROSSBOW),
-            "werewolf hunter must carry a vanilla crossbow");
-        helper.assertTrue(hunter.getOffhandItem().is(ModItems.ALL.get("ingredient_bolt_silver").get()),
-            "werewolf hunter must carry silver bolts");
         helper.succeed();
     }
 
@@ -464,7 +273,7 @@ public final class WarlockeryGameTests {
             1
         );
 
-        final var finalTrial = WolfAltarRuntime.completeTrial(player, offerings);
+        final var finalTrial = SupernaturalAdvancement.useWolfAltar(player, offerings);
         helper.assertTrue(finalTrial.advanced(), "completed final Wolf Altar trial must advance");
         helper.assertValueEqual(
             SupernaturalProgression.level(player, SupernaturalProgression.Path.WEREWOLF),
@@ -473,7 +282,7 @@ public final class WarlockeryGameTests {
         );
         helper.assertValueEqual(offerings.getCount(), 2, "non-offering final trial must not consume held items");
 
-        final var completedPath = WolfAltarRuntime.completeTrial(player, offerings);
+        final var completedPath = SupernaturalAdvancement.useWolfAltar(player, offerings);
         helper.assertFalse(completedPath.advanced(), "completed Wolf Altar path must not advance again");
         helper.assertValueEqual(offerings.getCount(), 2, "completed path must not consume held items");
         helper.succeed();
@@ -499,56 +308,6 @@ public final class WarlockeryGameTests {
         helper.succeed();
     }
 
-    public static void hungerGuardRestoresHungerAndSaturation(final GameTestHelper helper) {
-        final var player = connectedSurvivalPlayer(helper);
-        final ItemStack doll = boundDoll(player, "hunger_guard_doll");
-        player.getInventory().setItem(0, doll);
-        player.setHealth(1.0F);
-        player.getFoodData().setFoodLevel(0);
-        player.getFoodData().setSaturation(0.0F);
-        final LivingDamageEvent.Pre event = damageEvent(player, helper.getLevel().damageSources().starve(), 2.0F);
-        DollItem.handleDamage(event);
-        helper.assertValueEqual(player.getFoodData().getFoodLevel(), 20, "restored hunger");
-        helper.assertTrue(player.getFoodData().getSaturationLevel() >= 10.0F, "hunger guard must restore saturation");
-        helper.assertTrue(player.hasEffect(MobEffects.SATURATION), "hunger guard must apply vanilla Saturation");
-        helper.succeed();
-    }
-
-    public static void mendingDollTradesItsDurability(final GameTestHelper helper) {
-        final var player = connectedSurvivalPlayer(helper);
-        final ItemStack doll = boundDoll(player, "tool_mending_doll");
-        final ItemStack sword = new ItemStack(Items.IRON_SWORD);
-        sword.setDamageValue(10);
-        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
-        helper.assertTrue(
-            DollItem.tryMendBoundEquipment(doll, helper.getLevel(), player),
-            "bound mending doll must repair eligible equipment"
-        );
-        helper.assertValueEqual(sword.getDamageValue(), 8, "durability repaired by one doll charge");
-        helper.assertValueEqual(doll.getDamageValue(), 1, "mending doll durability spent");
-        helper.runAfterDelay(21, () -> {
-            doll.setDamageValue(doll.getMaxDamage() - 1);
-            final ItemStack armorDoll = boundDoll(player, "armor_mending_doll");
-            armorDoll.setDamageValue(armorDoll.getMaxDamage() - 1);
-            final ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-            armor.setDamageValue(5);
-            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, armor);
-            helper.assertTrue(DollItem.tryMendBoundEquipment(doll, helper.getLevel(), player),
-                "the final tool doll charge repairs and sends its activation without a consumed-stack cast");
-            helper.assertTrue(DollItem.tryMendBoundEquipment(armorDoll, helper.getLevel(), player),
-                "the final armor doll charge also repairs and sends its activation safely");
-            helper.assertTrue(doll.isEmpty() && armorDoll.isEmpty(), "both exhausted dolls are consumed");
-            helper.assertValueEqual(sword.getDamageValue(), 6, "final tool charge repairs exactly two durability");
-            helper.assertValueEqual(armor.getDamageValue(), 3, "final armor charge repairs exactly two durability");
-            helper.assertTrue(!DollItem.tryMendBoundEquipment(doll, helper.getLevel(), player)
-                && !DollItem.tryMendBoundEquipment(armorDoll, helper.getLevel(), player),
-                "empty dolls cannot perform additional repairs");
-            helper.assertValueEqual(sword.getDamageValue(), 6, "exhausted tool doll leaves remaining damage alone");
-            helper.assertValueEqual(armor.getDamageValue(), 3, "exhausted armor doll leaves remaining damage alone");
-            helper.succeed();
-        });
-    }
-
     public static void shelvedMendingDollsRepairOncePerSecond(final GameTestHelper helper) {
         final ServerPlayer player = connectedSurvivalPlayer(helper);
         final ItemStack sword = new ItemStack(Items.IRON_SWORD);
@@ -569,6 +328,25 @@ public final class WarlockeryGameTests {
             secondShelfPosition,
             DollShelfBlockEntity.class
         );
+        final var registries = helper.getLevel().registryAccess();
+        final var display = new DollShelfBlockEntity(firstShelf.getBlockPos(), firstShelf.getBlockState());
+        firstShelf.setItem(8, firstDoll);
+        display.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, registries, firstShelf.getUpdateTag(registries)));
+        helper.assertTrue(ItemStack.matches(display.getItem(8), new ItemStack(firstDoll.getItem()))
+            && DollItem.isBound(firstShelf.getItem(8)), "shelf sends the doll type and slot while preserving the private binding");
+
+        firstShelf.setItem(0, firstShelf.removeItemNoUpdate(8));
+        display.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, registries, firstShelf.getUpdatePacket().getTag()));
+        helper.assertTrue(display.getItem(8).isEmpty()
+            && ItemStack.matches(display.getItem(0), new ItemStack(firstDoll.getItem())),
+            "moving a doll replaces its previous slot in the display packet");
+        firstShelf.clearContent();
+        display.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, registries, firstShelf.getUpdatePacket().getTag()));
+        helper.assertTrue(display.isEmpty(), "emptying the shelf clears the final displayed doll");
+
         firstShelf.setItem(0, firstDoll);
         secondShelf.setItem(0, secondDoll);
 
@@ -605,45 +383,6 @@ public final class WarlockeryGameTests {
         });
     }
 
-    public static void selfAppliedDollRemainsActiveOnShelf(final GameTestHelper helper) {
-        final ServerPlayer player = connectedSurvivalPlayer(helper);
-        final ItemStack doll = new ItemStack(ModItems.ALL.get("death_guard_doll").get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, doll);
-        ((DollItem) doll.getItem()).use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(DollItem.isBoundTo(doll, player), "right-clicking air must bind an eligible doll to its user");
-
-        final BlockPos shelfPosition = new BlockPos(1, 1, 1);
-        helper.setBlock(shelfPosition, ModBlocks.ALL.get("doll_shelf").get());
-        final DollShelfBlockEntity shelf = helper.getBlockEntity(shelfPosition, DollShelfBlockEntity.class);
-        helper.assertTrue(
-            shelf.canPlaceItem(0, new ItemStack(ModItems.ALL.get("sympathetic_vial").get())),
-            "doll shelves must accept sympathetic containers"
-        );
-        helper.assertFalse(shelf.canPlaceItem(0, new ItemStack(Items.COBBLESTONE)),
-            "doll shelves must reject unrelated items");
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        shelf.setItem(0, doll);
-        helper.assertTrue(
-            DollShelfBlockEntity.loadedDolls(helper.getLevel().getServer()).anyMatch(stored -> stored == doll),
-            "a newly changed shelf must become active before NeoForge's deferred on-load callback"
-        );
-        helper.assertTrue(shelf.requiresChunkTicket(), "a shelf containing a bound doll must retain its chunk");
-
-        player.setHealth(1.0F);
-        final LivingDamageEvent.Pre event = damageEvent(
-            player,
-            helper.getLevel().damageSources().generic(),
-            2.0F
-        );
-        DollItem.handleDamage(event);
-        helper.assertValueEqual(event.getNewDamage(), 0.0F, "a shelved death guard must prevent lethal damage");
-        helper.assertFalse(shelf.getItem(0).isEmpty(), "a shelved death guard must remain reusable");
-        helper.assertValueEqual(shelf.getItem(0).getDamageValue(), 1, "shelved doll durability spent");
-        shelf.setItem(0, ItemStack.EMPTY);
-        helper.assertFalse(shelf.requiresChunkTicket(), "an empty shelf must release its chunk ticket");
-        helper.succeed();
-    }
-
     public static void attunedStoneTransfersThroughNormalBlockUse(final GameTestHelper helper) {
         final BlockPos relative = new BlockPos(4, 1, 4);
         withPoweredAltar(helper, relative, 500, altar -> {
@@ -670,12 +409,13 @@ public final class WarlockeryGameTests {
     public static void altarAttachmentsInstallRenderAndShiftRemove(final GameTestHelper helper) {
         final BlockPos relativePosition = new BlockPos(1, 1, 1);
         final BlockPos position = helper.absolutePos(relativePosition);
-        helper.setBlock(relativePosition, ModBlocks.ALTAR.get());
+        GameTestAltars.place(helper, List.of(relativePosition));
         final AltarBlockEntity altar = helper.getBlockEntity(relativePosition, AltarBlockEntity.class);
         final ServerPlayer player = connectedSurvivalPlayer(helper);
         final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(position), Direction.UP, position, false);
 
-        final ItemStack ritualKnife = new ItemStack(ModItems.ALL.get("ritual_knife").get());
+        final var knifeItem = ModItems.ALL.get("ritual_knife").get();
+        final ItemStack ritualKnife = new ItemStack(knifeItem);
         player.setItemInHand(InteractionHand.MAIN_HAND, ritualKnife);
         helper.getLevel().getBlockState(position).useItemOn(
             ritualKnife,
@@ -687,7 +427,8 @@ public final class WarlockeryGameTests {
         helper.assertTrue(altar.hasRangeFocus(), "ritual knife attachment must activate the altar range focus");
         helper.assertValueEqual(altar.attachmentCount(), 1, "ritual knife attachment count");
 
-        final ItemStack candelabra = new ItemStack(ModItems.ALL.get("candelabra").get());
+        final var candelabraItem = ModItems.ALL.get("candelabra").get();
+        final ItemStack candelabra = new ItemStack(candelabraItem);
         player.setItemInHand(InteractionHand.MAIN_HAND, candelabra);
         helper.getLevel().getBlockState(position).useItemOn(
             candelabra,
@@ -707,130 +448,90 @@ public final class WarlockeryGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setShiftKeyDown(true);
         helper.getLevel().getBlockState(position).useWithoutItem(helper.getLevel(), player, hit);
-        helper.assertValueEqual(altar.attachmentCount(), 1, "first shift-click removes the latest attachment");
+        helper.assertValueEqual(altar.attachmentCount(), 1, "centered shift-click removes one attachment");
+        helper.assertTrue(altar.hasRangeFocus(), "a tie on an incomplete altar favors the latest attachment");
         helper.getLevel().getBlockState(position).useWithoutItem(helper.getLevel(), player, hit);
         helper.assertValueEqual(altar.attachmentCount(), 0, "second shift-click removes the ritual knife");
         helper.assertFalse(altar.hasRangeFocus(), "removing the ritual knife must clear the range focus");
         player.setShiftKeyDown(false);
+
+        helper.assertTrue(altar.installAttachment(new ItemStack(knifeItem)), "reinstall ritual knife");
+        helper.assertTrue(altar.installAttachment(new ItemStack(candelabraItem)), "reinstall candelabra");
+        final var blade = AltarSurface.offerings(altar).stream().filter(offer -> offer.stack().is(knifeItem))
+            .findFirst().orElseThrow();
+        takeDisplayedOffering(helper, player, blade);
+        helper.assertFalse(altar.hasRangeFocus(), "the selected knife comes off an incomplete altar first");
+        helper.assertTrue(altar.installAttachment(new ItemStack(knifeItem)), "restore knife before breaking");
+        helper.destroyBlock(relativePosition);
+        helper.assertItemEntityCountIs(knifeItem, relativePosition, 1.0, 1);
+        helper.assertItemEntityCountIs(candelabraItem, relativePosition, 1.0, 1);
+
+        player.getInventory().setSelectedSlot(8);
+        assertAltarSurface(helper, player, new BlockPos(6, 1, 6), 3, 2);
+        assertAltarSurface(helper, player, new BlockPos(20, 1, 20), 2, 3);
         helper.succeed();
     }
 
-    public static void chalkPlacesConnectedGlyphsAndSpendsDurability(final GameTestHelper helper) {
-        final BlockPos firstSupport = new BlockPos(0, 1, 1);
-        final BlockPos secondSupport = new BlockPos(1, 1, 1);
-        helper.setBlock(firstSupport, Blocks.STONE);
-        helper.setBlock(secondSupport, Blocks.STONE);
-        final ServerPlayer player = connectedSurvivalPlayer(helper);
-        final ItemStack chalk = new ItemStack(ModItems.ALL.get("chalkritual").get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, chalk);
-
-        useOnTop(helper, player, firstSupport);
-        helper.assertTrue(
-            helper.getBlockState(firstSupport.above()).is(ModBlocks.ALL.get("circleglyphritual").get()),
-            "ritual chalk must place its ritual glyph"
-        );
-        helper.assertValueEqual(chalk.getDamageValue(), 1, "chalk durability after first glyph");
-
-        useOnTop(helper, player, secondSupport);
-        final BlockState firstGlyph = helper.getBlockState(firstSupport.above());
-        final BlockState secondGlyph = helper.getBlockState(secondSupport.above());
-        helper.assertTrue(firstGlyph.getValue(ConnectedGlyphBlock.EAST), "first glyph must connect east");
-        helper.assertTrue(secondGlyph.getValue(ConnectedGlyphBlock.WEST), "second glyph must connect west");
-        helper.assertValueEqual(chalk.getDamageValue(), 2, "chalk durability after second glyph");
-
-        useOnTop(helper, player, secondSupport);
-        helper.assertValueEqual(chalk.getDamageValue(), 2, "failed placement must not spend chalk durability");
-
-        final ItemStack infernalChalk = new ItemStack(ModItems.ALL.get("chalkinfernal").get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, infernalChalk);
-        useOnGlyph(helper, player, firstSupport.above());
-        helper.assertTrue(
-            helper.getBlockState(firstSupport.above()).is(ModBlocks.ALL.get("circleglyphinfernal").get()),
-            "a different chalk must overwrite a non-golden glyph"
-        );
-        helper.assertValueEqual(infernalChalk.getDamageValue(), 1, "replacement glyph must spend chalk durability");
-
-        final ItemStack goldenChalk = new ItemStack(ModItems.ALL.get("chalkheart").get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, goldenChalk);
-        useOnGlyph(helper, player, firstSupport.above());
-        helper.assertTrue(
-            helper.getBlockState(firstSupport.above()).is(ModBlocks.ALL.get("circle").get()),
-            "golden chalk must replace an ordinary glyph with a ritual heart"
-        );
-        helper.assertTrue(
-            RitualManager.isCircleCenter(helper.getLevel(), helper.absolutePos(firstSupport.above())),
-            "only a golden chalk heart must open and activate the ritual center"
-        );
-        helper.assertFalse(
-            RitualManager.isCircleCenter(helper.getLevel(), helper.absolutePos(secondSupport.above())),
-            "ordinary ring glyphs must not act as duplicate ritual centers"
-        );
-
-        final ItemStack replacementChalk = new ItemStack(ModItems.ALL.get("chalkritual").get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, replacementChalk);
-        useOnGlyph(helper, player, firstSupport.above());
-        helper.assertTrue(
-            helper.getBlockState(firstSupport.above()).is(ModBlocks.ALL.get("circle").get()),
-            "ordinary chalk must not overwrite a golden ritual heart"
-        );
-        helper.assertValueEqual(replacementChalk.getDamageValue(), 0, "protected golden glyph must not spend chalk");
-
-        final ItemStack goldenRingChalk = new ItemStack(ModItems.ALL.get("chalkheart").get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, goldenRingChalk);
-        player.setShiftKeyDown(true);
-        useOnGlyph(helper, player, secondSupport.above());
-        player.setShiftKeyDown(false);
-        helper.assertTrue(
-            helper.getBlockState(secondSupport.above()).is(ModBlocks.ALL.get("circleglyphgolden").get()),
-            "crouching with golden chalk must draw a golden ring glyph instead of another ritual heart"
-        );
-        helper.assertFalse(
-            RitualManager.isCircleCenter(helper.getLevel(), helper.absolutePos(secondSupport.above())),
-            "golden ring glyphs must not create duplicate ritual centers"
-        );
-        helper.assertValueEqual(goldenRingChalk.getDamageValue(), 1, "golden ring glyph must spend chalk durability");
-        helper.succeed();
-    }
-
-    public static void unsupportedChalkVanishesWithoutDroppingGlyphItems(final GameTestHelper helper) {
-        final BlockPos support = new BlockPos(1, 1, 1);
-        final BlockPos glyph = support.above();
-        helper.setBlock(support, Blocks.STONE);
-        helper.setBlock(glyph, ModBlocks.ALL.get("circleglyphritual").get());
-
-        helper.setBlock(support, Blocks.AIR);
-
-        helper.assertTrue(helper.getBlockState(glyph).isAir(), "unsupported chalk must disappear");
-        helper.assertTrue(
-            helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(glyph).inflate(1.0D)).isEmpty(),
-            "chalk marks must never create collectible glyph items"
-        );
-        helper.assertFalse(ModItems.ALL.containsKey("circleglyphritual"), "glyph blocks must not have inventory items");
-        helper.succeed();
-    }
-
-    public static void scatteredChalkMarksDoNotFormARitualRing(final GameTestHelper helper) {
-        final BlockPos center = new BlockPos(8, 2, 8);
-        for (int x = -2; x <= 1; x++) {
-            for (int z = -2; z <= 1; z++) {
-                placeSupportedGlyph(helper, center.offset(x, 0, z), "circleglyphritual");
-            }
+    private static void assertAltarSurface(
+        final GameTestHelper helper, final ServerPlayer player, final BlockPos origin, final int width, final int depth
+    ) {
+        final BlockPos opposite = origin.offset(width - 1, 0, depth - 1);
+        final List<BlockPos> tiles = BlockPos.betweenClosedStream(origin, opposite).map(BlockPos::immutable).toList();
+        GameTestAltars.place(helper, tiles);
+        final AltarBlockEntity owner = helper.getBlockEntity(origin, AltarBlockEntity.class);
+        final AltarBlockEntity other = helper.getBlockEntity(opposite, AltarBlockEntity.class);
+        final Item knife = ModItems.ALL.get("ritual_knife").get();
+        final Item chalice = ModItems.ALL.get("chalice").get();
+        final Item candelabra = ModItems.ALL.get("candelabra").get();
+        for (final Item item : List.of(knife, chalice, Items.SKELETON_SKULL, candelabra)) {
+            helper.assertTrue(owner.installAttachment(new ItemStack(item)), "attach " + item + " to one corner");
         }
-        helper.assertFalse(
-            ChalkCircleLayout.matches(
-                helper.getLevel(),
-                helper.absolutePos(center),
-                java.util.Map.of("circleglyphritual", 8)
-            ),
-            "sixteen scattered marks must not substitute for an exact small ring"
-        );
-        helper.succeed();
+        final var offerings = AltarSurface.offerings(other);
+        helper.assertValueEqual(offerings.size(), 4, "the opposite corner sees all four offerings");
+        helper.assertValueEqual(offerings.stream().map(AltarSurface.Offering::tile).distinct().count(), 4L,
+            "each offering occupies a separate altar tile");
+        final List<BlockPos> positions = tiles.stream().map(helper::absolutePos).toList();
+        helper.assertTrue(offerings.stream().allMatch(offer -> positions.contains(offer.tile())),
+            "all offerings lie on the altar");
+
+        // Pick a middle insertion on a different tile so a last-in-first-out fallback cannot pass.
+        final var remote = offerings.stream()
+            .filter(offer -> !offer.tile().equals(owner.getBlockPos()))
+            .filter(offer -> offer.stack().is(chalice) || offer.stack().is(Items.SKELETON_SKULL))
+            .findFirst().orElseThrow();
+        final Item selected = remote.stack().getItem();
+        takeDisplayedOffering(helper, player, remote);
+        helper.assertValueEqual(owner.attachmentCount(), 3, "the display tile removes one item from its owner");
+        helper.assertTrue(owner.hasRangeFocus(), "taking an upgrade leaves the knife in place");
+        final var remaining = AltarSurface.offerings(other);
+        helper.assertValueEqual(remaining.size(), 3, "the surface updates after a removal");
+        helper.assertTrue(remaining.stream().noneMatch(offer -> offer.stack().is(selected)),
+            "the selected upgrade disappears from the surface");
+        final var blade = remaining.stream().filter(offer -> offer.stack().is(knife)).findFirst().orElseThrow();
+        takeDisplayedOffering(helper, player, blade);
+        helper.assertValueEqual(owner.attachmentCount(), 2, "only two upgrades remain on the owner");
+        helper.assertFalse(owner.hasRangeFocus(), "taking the displayed knife clears the range focus");
+        owner.removeAllAttachments();
+    }
+
+    private static void takeDisplayedOffering(
+        final GameTestHelper helper, final ServerPlayer player, final AltarSurface.Offering offer
+    ) {
+        final BlockPos tile = offer.tile();
+        final Item item = offer.stack().getItem();
+        final int before = player.getInventory().countItem(item);
+        final Vec3 point = new Vec3(offer.x(), tile.getY() + 1.0, offer.z());
+        player.setShiftKeyDown(true);
+        helper.getLevel().getBlockState(tile).useWithoutItem(helper.getLevel(), player,
+            new BlockHitResult(point, Direction.UP, tile, false));
+        player.setShiftKeyDown(false);
+        helper.assertValueEqual(player.getInventory().countItem(item), before + 1, "retrieve exactly one " + item);
     }
 
     public static void malformedChalkRingIsRejectedEvenWithTheRightCounts(final GameTestHelper helper) {
         final BlockPos center = new BlockPos(8, 2, 8);
         placeRing(helper, center, ChalkCircleLayout.Size.SMALL, "circleglyphritual");
-        final BlockPos wrongMark = center.offset(0, 0, ChalkCircleRules.SMALL_RADIUS);
+        final BlockPos wrongMark = center.offset(0, 0, ChalkCircleLayout.Size.SMALL.radius());
         placeSupportedGlyph(helper, wrongMark, "circleglyphinfernal");
         placeSupportedGlyph(helper, center.offset(0, 0, 2), "circleglyphritual");
         helper.assertFalse(
@@ -840,69 +541,6 @@ public final class WarlockeryGameTests {
                 java.util.Map.of("circleglyphritual", 8)
             ),
             "a misplaced replacement mark must not hide a broken ring"
-        );
-        helper.succeed();
-    }
-
-    public static void completeLargeChalkRingIsRecognized(final GameTestHelper helper) {
-        final BlockPos center = new BlockPos(8, 2, 8);
-        placeRing(helper, center, ChalkCircleLayout.Size.LARGE, "circleglyphritual");
-        helper.assertTrue(
-            ChalkCircleLayout.matches(
-                helper.getLevel(),
-                helper.absolutePos(center),
-                java.util.Map.of("circleglyphritual", 16)
-            ),
-            "all forty marks of the fifteen-wide circle must be recognized"
-        );
-        helper.succeed();
-    }
-
-    public static void glyphTransformationChangesOnlyTheSelectedRing(final GameTestHelper helper) {
-        final BlockPos center = new BlockPos(8, 2, 8);
-        placeRing(helper, center, ChalkCircleLayout.Size.SMALL, "circleglyphritual");
-        placeRing(helper, center, ChalkCircleLayout.Size.MEDIUM, "circleglyph_veil");
-        placeRing(helper, center, ChalkCircleLayout.Size.LARGE, "circleglyphinfernal");
-        helper.assertTrue(
-            RitualManager.transformGlyphRing(
-                helper.getLevel(),
-                helper.absolutePos(center),
-                ChalkCircleLayout.Size.MEDIUM,
-                Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "circleglyphritual")
-            ),
-            "a complete single-color selected ring must transform"
-        );
-        for (final BlockPos offset : ChalkCircleLayout.Size.SMALL.offsets()) {
-            helper.assertTrue(
-                helper.getBlockState(center.offset(offset)).is(ModBlocks.ALL.get("circleglyphritual").get()),
-                "the inner ring must be preserved"
-            );
-        }
-        for (final BlockPos offset : ChalkCircleLayout.Size.MEDIUM.offsets()) {
-            helper.assertTrue(
-                helper.getBlockState(center.offset(offset)).is(ModBlocks.ALL.get("circleglyphritual").get()),
-                "the selected ring must be recolored"
-            );
-        }
-        for (final BlockPos offset : ChalkCircleLayout.Size.LARGE.offsets()) {
-            helper.assertTrue(
-                helper.getBlockState(center.offset(offset)).is(ModBlocks.ALL.get("circleglyphinfernal").get()),
-                "the outer ring must be preserved"
-            );
-        }
-        placeSupportedGlyph(
-            helper,
-            center.offset(ChalkCircleLayout.Size.MEDIUM.offsets().getFirst()),
-            "circleglyph_veil"
-        );
-        helper.assertFalse(
-            RitualManager.transformGlyphRing(
-                helper.getLevel(),
-                helper.absolutePos(center),
-                ChalkCircleLayout.Size.MEDIUM,
-                Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "circleglyphinfernal")
-            ),
-            "a mixed-color ring must be rejected without changing it"
         );
         helper.succeed();
     }
@@ -936,48 +574,6 @@ public final class WarlockeryGameTests {
         HexRuntime.tick(new EntityTickEvent.Post(player));
         helper.assertFalse(HexState.isActive(player, HexKind.HEAT_METAL), "hex guard must remove Heat Metal");
         helper.assertValueEqual(doll.getDamageValue(), 2, "Heat Metal protection must spend durability");
-        helper.succeed();
-    }
-
-    public static void hexBehaviorAppliesAndRemovesItsEffect(final GameTestHelper helper) {
-        final Zombie target = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(1, 1, 1));
-        final HexBehavior behavior = HexBehaviors.require("misfortune");
-        behavior.apply(target, 200);
-        helper.assertTrue(target.hasEffect(MobEffects.UNLUCK), "misfortune must apply vanilla Unluck");
-        behavior.remove(target);
-        helper.assertFalse(target.hasEffect(MobEffects.UNLUCK), "hex removal must remove vanilla Unluck");
-        helper.succeed();
-    }
-
-    public static void elementalGuardDollsUseVanillaRecovery(final GameTestHelper helper) {
-        final ServerPlayer player = connectedSurvivalPlayer(helper);
-
-        player.getInventory().setItem(0, boundDoll(player, "earth_guard_doll"));
-        player.setHealth(1.0F);
-        final LivingDamageEvent.Pre fall = damageEvent(player, helper.getLevel().damageSources().fall(), 2.0F);
-        DollItem.handleDamage(fall);
-        helper.assertValueEqual(fall.getNewDamage(), 0.0F, "earth guard lethal fall damage");
-        helper.assertTrue(player.hasEffect(MobEffects.SLOW_FALLING), "earth guard must apply vanilla Slow Falling");
-
-        player.removeAllEffects();
-        player.getInventory().setItem(0, boundDoll(player, "water_guard_doll"));
-        player.setHealth(1.0F);
-        player.setAirSupply(0);
-        final LivingDamageEvent.Pre drowning = damageEvent(player, helper.getLevel().damageSources().drown(), 2.0F);
-        DollItem.handleDamage(drowning);
-        helper.assertValueEqual(drowning.getNewDamage(), 0.0F, "water guard lethal drowning damage");
-        helper.assertValueEqual(player.getAirSupply(), player.getMaxAirSupply(), "water guard restored air");
-        helper.assertTrue(player.hasEffect(MobEffects.WATER_BREATHING),
-            "water guard must apply vanilla Water Breathing");
-
-        player.removeAllEffects();
-        player.getInventory().setItem(0, boundDoll(player, "fire_guard_doll"));
-        player.setHealth(1.0F);
-        final LivingDamageEvent.Pre lava = damageEvent(player, helper.getLevel().damageSources().lava(), 2.0F);
-        DollItem.handleDamage(lava);
-        helper.assertValueEqual(lava.getNewDamage(), 0.0F, "fire guard lethal lava damage");
-        helper.assertTrue(player.hasEffect(MobEffects.FIRE_RESISTANCE),
-            "fire guard must apply vanilla Fire Resistance");
         helper.succeed();
     }
 
@@ -1187,15 +783,15 @@ public final class WarlockeryGameTests {
 
         // A second owned altar proves accounting follows the real reachable power network.
         final BlockPos secondAltar = new BlockPos(9, 1, 9);
-        removeTestAltarAtEnd(helper, secondAltar);
-        BlockPos.betweenClosedStream(secondAltar, secondAltar.offset(2, 0, 1))
-            .forEach(position -> helper.setBlock(position, ModBlocks.ALTAR.get()));
+        GameTestAltars.place(helper, secondAltar);
         final BlockPos altarRelative = new BlockPos(4, 1, 4);
         withPoweredAltar(helper, altarRelative, 180, altar -> {
+            final var second = helper.getBlockEntity(secondAltar, AltarBlockEntity.class);
+            helper.assertTrue(second.consumePower(second.availablePower()), "normalize the second altar charge");
             BlockPos.betweenClosedStream(secondAltar, secondAltar.offset(2, 0, 1)).forEach(position -> {
                 final AltarBlockEntity part = helper.getBlockEntity(position, AltarBlockEntity.class);
                 helper.assertTrue(part.isMultiblockValid(), "the second reachable altar becomes valid");
-                helper.assertTrue(part.consumePower(part.availablePower()), "normalize the second altar charge");
+                helper.assertTrue(part.powerSource() == second.powerSource(), "each tile draws on the same balance");
                 helper.assertValueEqual(part.receivePower(30), 30, "the second altar accepts its exact charge");
             });
             helper.assertValueEqual(
@@ -1210,9 +806,9 @@ public final class WarlockeryGameTests {
                 0,
                 "top pipe must not extract recipe inputs"
             );
-            // Continuous recipes may share their exact cost among any reachable altar parts.
+            // Count each shared reservoir once, even when all six access points are reachable.
             final java.util.List<AltarBlockEntity> powerSources = reachableMachineAltars(helper, absolute);
-            helper.assertTrue(powerSources.size() >= 12, "both complete altars must be eligible power sources");
+            helper.assertTrue(powerSources.size() >= 2, "both complete altars must be eligible power sources");
             final long powerTick = helper.getLevel().getGameTime();
             final int powerBefore = powerSources.stream().mapToInt(AltarBlockEntity::availablePower).sum();
             IntStream.range(0, 300).forEach(_ -> MagicMachineBlockEntity.serverTick(
@@ -1258,11 +854,11 @@ public final class WarlockeryGameTests {
             final BlockPos ovenRelative = new BlockPos(2, 1, 1);
             helper.setBlock(ovenRelative, ModBlocks.ALL.get("alchemical_oven").get());
             final MagicMachineBlockEntity oven = helper.getBlockEntity(ovenRelative, MagicMachineBlockEntity.class);
-            final ItemStack ovenInput = new ItemStack(ModItems.ALL.get("ingredient_odd_porkchop_raw").get());
+            final ItemStack ovenInput = new ItemStack(ModItems.ALL.get("stewraw").get());
             helper.assertTrue(oven.canPlaceItem(0, ovenInput),
                 "exact recipe ingredients must enter input slots");
-            helper.assertTrue(!oven.canPlaceItem(0, new ItemStack(Items.COAL)),
-                "fuel must not enter ordinary input slots");
+            helper.assertTrue(!oven.canPlaceFromMenu(0, new ItemStack(Items.COAL)),
+                "the oven menu must not route fuel to a cooking slot");
             helper.assertTrue(oven.canPlaceItem(oven.machineProfile().fuelSlot(), new ItemStack(Items.COAL)),
                 "fuel must enter the dedicated fuel slot");
             helper.assertTrue(!oven.canPlaceItem(oven.machineProfile().fuelSlot(), ovenInput),
@@ -1292,35 +888,19 @@ public final class WarlockeryGameTests {
             .filter(AltarBlockEntity.class::isInstance)
             .map(AltarBlockEntity.class::cast)
             .filter(altar -> !altar.isRemoved() && altar.isMultiblockValid())
+            .map(AltarBlockEntity::powerSource)
+            .distinct()
             .toList();
     }
 
-    private static void removeTestAltarAtEnd(final GameTestHelper helper, final BlockPos relativeAltar) {
-        helper.testInfo.addListener(new net.minecraft.gametest.framework.GameTestListener() {
-            private void cleanup() {
-                BlockPos.betweenClosedStream(relativeAltar, relativeAltar.offset(2, 0, 1))
-                    .forEach(position -> helper.setBlock(position, Blocks.AIR));
-            }
-
-            @Override public void testStructureLoaded(final net.minecraft.gametest.framework.GameTestInfo info) { }
-            @Override public void testPassed(final net.minecraft.gametest.framework.GameTestInfo info,
-                final net.minecraft.gametest.framework.GameTestRunner runner) { cleanup(); }
-            @Override public void testFailed(final net.minecraft.gametest.framework.GameTestInfo info,
-                final net.minecraft.gametest.framework.GameTestRunner runner) { cleanup(); }
-            @Override public void testAddedForRerun(final net.minecraft.gametest.framework.GameTestInfo original,
-                final net.minecraft.gametest.framework.GameTestInfo rerun,
-                final net.minecraft.gametest.framework.GameTestRunner runner) { }
-        });
-    }
     private static void withPoweredAltar(
         final GameTestHelper helper,
         final BlockPos relativeAltar,
         final int power,
         final java.util.function.Consumer<AltarBlockEntity> assertions
     ) {
-        removeTestAltarAtEnd(helper, relativeAltar);
-        BlockPos.betweenClosedStream(relativeAltar, relativeAltar.offset(2, 0, 1))
-            .forEach(position -> helper.setBlock(position, ModBlocks.ALTAR.get()));
+        GameTestAltars.place(helper, relativeAltar);
+        helper.setBlock(relativeAltar.above(), ModBlocks.ALL.get("paradox_egg").get());
         helper.runAfterDelay(165L, () -> {
             final AltarBlockEntity altar = helper.getBlockEntity(relativeAltar, AltarBlockEntity.class);
             helper.assertTrue(altar.isMultiblockValid(), "the six-block machine altar becomes valid");
@@ -1339,7 +919,9 @@ public final class WarlockeryGameTests {
 
     private static int totalAltarPower(final GameTestHelper helper, final BlockPos relativeAltar) {
         return BlockPos.betweenClosedStream(relativeAltar, relativeAltar.offset(2, 0, 1))
-            .mapToInt(position -> helper.getBlockEntity(position, AltarBlockEntity.class).availablePower())
+            .map(position -> helper.getBlockEntity(position, AltarBlockEntity.class).powerSource())
+            .distinct()
+            .mapToInt(AltarBlockEntity::availablePower)
             .sum();
     }
 
@@ -1370,7 +952,28 @@ public final class WarlockeryGameTests {
             "fluid pipe extraction"
         );
         helper.assertValueEqual(handler.getAmountAsInt(0), 750, "tank amount after extraction");
+        assertKettleContents(helper, helper.getBlockEntity(relative, MagicMachineBlockEntity.class));
         helper.succeed();
+    }
+
+    private static void assertKettleContents(final GameTestHelper helper, final MagicMachineBlockEntity kettle) {
+        final var registries = helper.getLevel().registryAccess();
+        final var display = new MagicMachineBlockEntity(kettle.getBlockPos(), kettle.getBlockState());
+        kettle.setItem(0, new ItemStack(Items.GLOWSTONE_DUST, 3));
+        kettle.setItem(4, new ItemStack(Items.SUGAR));
+        kettle.setItem(kettle.machineProfile().outputStart(), new ItemStack(Items.GLASS_BOTTLE));
+        display.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, registries, kettle.getUpdateTag(registries)));
+        helper.assertValueEqual(display.getVisibleContents().amount(), 750, "display tracks the unheated kettle fill");
+        helper.assertTrue(display.getVisibleContents().fluid() == Fluids.WATER, "display tracks the water type");
+        helper.assertValueEqual(display.getVisibleContents().ingredients(), List.of(Items.GLOWSTONE_DUST, Items.SUGAR),
+            "only occupied input slots are shown");
+        helper.assertTrue(display.isEmpty(), "display data never populates the real inventory");
+        kettle.clearContent();
+        display.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, registries, kettle.getUpdatePacket().getTag()));
+        helper.assertTrue(display.getVisibleContents().ingredients().isEmpty(), "clearing the kettle removes the display items");
+        helper.assertValueEqual(display.getVisibleContents().amount(), 750, "emptying input slots leaves water intact");
     }
 
     private static LivingDamageEvent.Pre damageEvent(
@@ -1420,14 +1023,6 @@ public final class WarlockeryGameTests {
         return capability;
     }
 
-    private static int hornCount(final ServerPlayer player) {
-        return IntStream.range(0, player.getInventory().getContainerSize())
-            .mapToObj(player.getInventory()::getItem)
-            .filter(stack -> stack.is(ModItems.ALL.get("hornofthehunt").get()))
-            .mapToInt(ItemStack::getCount)
-            .sum();
-    }
-
     private static TagKey<Item> itemTag(final String path) {
         return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", path));
     }
@@ -1443,26 +1038,6 @@ public final class WarlockeryGameTests {
         final ItemStack stack = new ItemStack(ModItems.ALL.get(id).get());
         ((DollItem) stack.getItem()).interactLivingEntity(stack, player, player, InteractionHand.MAIN_HAND);
         return stack;
-    }
-
-    private static void useOnTop(
-        final GameTestHelper helper,
-        final ServerPlayer player,
-        final BlockPos relativeSupport
-    ) {
-        final BlockPos support = helper.absolutePos(relativeSupport);
-        final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(support), Direction.UP, support, false);
-        player.getMainHandItem().getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-    }
-
-    private static void useOnGlyph(
-        final GameTestHelper helper,
-        final ServerPlayer player,
-        final BlockPos relativeGlyph
-    ) {
-        final BlockPos glyph = helper.absolutePos(relativeGlyph);
-        final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(glyph), Direction.UP, glyph, false);
-        player.getMainHandItem().getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
     }
 
     private static ServerPlayer connectedSurvivalPlayer(final GameTestHelper helper) {

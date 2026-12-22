@@ -1,6 +1,7 @@
 {
   "ingredient": "warlockery:brew_fear",
   "role": "effect",
-  "capacity_cost": 4,
-  "source_brew": "fear"
+  "capacity_cost": 2,
+  "source_brew": "fear",
+  "altar_power": 500
 }

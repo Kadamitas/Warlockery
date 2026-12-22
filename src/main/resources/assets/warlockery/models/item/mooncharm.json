@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/mooncharm"
+                     "layer0":  "warlockery:item/moon_charm"
                  }
 }

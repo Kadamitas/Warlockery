@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "minecraft:block/redstone_block",
+    "ruby": "minecraft:block/redstone_block",
+    "scarlet": "minecraft:block/red_wool"
+  },
+  "elements": [
+    {"from":[6.315,11.655,5.295],"to":[7.605,12.285,5.565],"rotation":{"origin":[6.96,11.97,5.43],"axis":"z","angle":-22.5},"light_emission":14,"faces":{"north":{"texture":"#ruby","uv":[6,4,10,8]},"east":{"texture":"#ruby","uv":[6,4,10,8]},"south":{"texture":"#ruby","uv":[6,4,10,8]},"west":{"texture":"#ruby","uv":[6,4,10,8]},"up":{"texture":"#ruby","uv":[6,4,10,8]},"down":{"texture":"#ruby","uv":[6,4,10,8]}}},
+    {"from":[8.395,11.655,5.295],"to":[9.685,12.285,5.565],"rotation":{"origin":[9.04,11.97,5.43],"axis":"z","angle":22.5},"light_emission":14,"faces":{"north":{"texture":"#ruby","uv":[6,4,10,8]},"east":{"texture":"#ruby","uv":[6,4,10,8]},"south":{"texture":"#ruby","uv":[6,4,10,8]},"west":{"texture":"#ruby","uv":[6,4,10,8]},"up":{"texture":"#ruby","uv":[6,4,10,8]},"down":{"texture":"#ruby","uv":[6,4,10,8]}}},
+    {"from":[7.485,6.395,5.335],"to":[8.515,7.425,5.465],"rotation":{"origin":[8,6.91,5.4],"axis":"z","angle":45},"light_emission":14,"faces":{"north":{"texture":"#ruby","uv":[4,3,8,7]},"east":{"texture":"#ruby","uv":[4,3,8,7]},"south":{"texture":"#ruby","uv":[4,3,8,7]},"west":{"texture":"#ruby","uv":[4,3,8,7]},"up":{"texture":"#ruby","uv":[4,3,8,7]},"down":{"texture":"#ruby","uv":[4,3,8,7]}}}
+  ]
+}

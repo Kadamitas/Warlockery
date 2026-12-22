@@ -2,23 +2,38 @@
   "title": "ritual.warlockery.transpose_ore.title",
   "description": "ritual.warlockery.transpose_ore.description",
   "action": "transpose_ore",
-  "power": 1400,
+  "power": 0,
   "radius": 8,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 110,
   "glyphs": {
-    "circleglyphritual": 12
+    "circleglyph_veil": 40
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#c:raw_materials/iron",
+        "ingredient": "minecraft:ender_pearl",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_ender_dew",
+        "ingredient": "minecraft:iron_ingot",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:blaze_powder",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_diamond_vapour",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
         "count": 1,
         "consume": true
       }

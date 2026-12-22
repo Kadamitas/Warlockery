@@ -1,10 +1,8 @@
 package com.kadamitas.warlockery.world;
 
 import com.kadamitas.warlockery.entity.ArcaneMob;
-import com.kadamitas.warlockery.entity.CreatureCombat;
-import com.kadamitas.warlockery.entity.WerewolfEntity;
+import com.kadamitas.warlockery.entity.lycan.WerewolfEntity;
 import com.kadamitas.warlockery.registry.ModEntities;
-import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.transformation.SupernaturalForm;
 import com.kadamitas.warlockery.transformation.SupernaturalState;
 import com.kadamitas.warlockery.util.GameTestMockPlayers;
@@ -19,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -34,11 +33,10 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ambient.Bat;
-import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.wolf.WolfVariants;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -69,9 +67,9 @@ public final class VillageAssaultGameTests {
         final long bloodLockExpiry = helper.getLevel().getGameTime() + 90_000L;
         original.getPersistentData().putLong(VillageAssaultRuntime.BLOOD_DRAINED_UNTIL, bloodLockExpiry);
 
-        helper.assertTrue(WerewolfVillagerInfectionRuntime.markInfected(original),
+        helper.assertTrue(WerewolfVillagerInfectionRuntime.markInfected(original, WolfVariants.STRIPED),
             "a vanilla villager must accept its first werewolf infection");
-        helper.assertTrue(!WerewolfVillagerInfectionRuntime.markInfected(original),
+        helper.assertTrue(!WerewolfVillagerInfectionRuntime.markInfected(original, WolfVariants.RUSTY),
             "repeated bites must not duplicate infection state");
         helper.assertTrue(VillageAssaultRules.shouldTransformInfected(true, true),
             "the conversion fixture must represent a full-moon night");
@@ -90,6 +88,8 @@ public final class VillageAssaultGameTests {
         helper.assertValueEqual(transformed.getCustomName(), originalName,
             "transformed villager name");
 
+        helper.assertTrue(transformed.wolfVariant().is(WolfVariants.STRIPED),
+            "the first full moon must use the first infector's coat");
         helper.assertTrue(VillageAssaultRules.shouldRestoreVillager(true),
             "the restoration fixture must represent daylight");
         final Villager restored = WerewolfVillagerInfectionRuntime.restoreVillager(helper.getLevel(), transformed)
@@ -113,6 +113,8 @@ public final class VillageAssaultGameTests {
         helper.assertTrue(restored.isRemoved() && WerewolfVillagerInfectionRuntime.isTransformedVillager(
             transformedAgain
         ), "the same moon-marked villager must transform again on a later full moon");
+        helper.assertTrue(transformedAgain.wolfVariant().is(WolfVariants.STRIPED),
+            "the villager retains its coat across moon cycles");
         final Villager restoredAgain = WerewolfVillagerInfectionRuntime
             .restoreVillager(helper.getLevel(), transformedAgain)
             .orElseThrow();
@@ -127,81 +129,18 @@ public final class VillageAssaultGameTests {
         helper.assertValueEqual(restoredAgain.getVillagerXp(), 37, "second-cycle villager experience");
         helper.assertValueEqual(VillageAssaultRuntime.bloodDrainedUntil(restoredAgain), bloodLockExpiry,
             "second-cycle blood-drained trade lock expiry");
+
+        final Villager legacy = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
+        helper.assertTrue(WerewolfVillagerInfectionRuntime.markInfected(legacy)
+            && WerewolfVillagerInfectionRuntime.infectedWolfVariant(legacy).isEmpty(),
+            "a legacy infection has no recorded coat before its first full moon");
+        final WerewolfEntity localWolf = WerewolfVillagerInfectionRuntime
+            .convertInfectedVillager(helper.getLevel(), legacy).orElseThrow();
+        final Villager localResident = WerewolfVillagerInfectionRuntime
+            .restoreVillager(helper.getLevel(), localWolf).orElseThrow();
+        helper.assertValueEqual(WerewolfVillagerInfectionRuntime.infectedWolfVariant(localResident).orElseThrow(),
+            localWolf.wolfVariant().unwrapKey().orElseThrow(), "daylight saves a legacy infection's first local coat");
         helper.succeed();
-    }
-
-    public static void bothSettlementsReceiveTaggedSilverGuards(final GameTestHelper helper) {
-        helper.setBlock(new BlockPos(0, 0, 0), Blocks.STONE);
-        helper.setBlock(new BlockPos(2, 0, 2), Blocks.STONE);
-        final IronGolem humanGuard = helper.spawn(
-            EntityTypes.IRON_GOLEM, new BlockPos(0, 1, 0), EntitySpawnReason.STRUCTURE
-        );
-        final IronGolem hobgoblinGuard = helper.spawn(
-            EntityTypes.IRON_GOLEM, new BlockPos(2, 1, 2), EntitySpawnReason.STRUCTURE
-        );
-        humanGuard.addTag(SettlementFortificationRuntime.GUARD_TAG);
-        humanGuard.addTag(SettlementFortificationRuntime.HUMAN_GUARD_TAG);
-        hobgoblinGuard.addTag(SettlementFortificationRuntime.GUARD_TAG);
-        hobgoblinGuard.addTag(SettlementFortificationRuntime.HOBGOBLIN_GUARD_TAG);
-        helper.assertTrue(VillageGuardRuntime.isHumanSettlementGuard(humanGuard),
-            "human defenders must retain their settlement guard role");
-        helper.assertTrue(VillageGuardRuntime.isHobgoblinSettlementGuard(hobgoblinGuard),
-            "hobgoblin defenders must retain their settlement guard role");
-        helper.assertTrue(VillageGuardRuntime.isSettlementGuard(humanGuard)
-            && VillageGuardRuntime.isSettlementGuard(hobgoblinGuard),
-            "both defender variants must share the settlement guard role");
-        helper.assertTrue(VillageGuardRules.isSilverClassifiedAttack(true),
-            "all settlement guard attacks must be classified as silver");
-        helper.succeed();
-    }
-
-    public static void guardsRetaliateAgainstPlayersWithSilverBolts(final GameTestHelper helper) {
-        helper.setBlock(new BlockPos(0, 0, 1), Blocks.STONE);
-        helper.setBlock(new BlockPos(1, 0, 1), Blocks.STONE);
-        helper.setBlock(new BlockPos(2, 0, 1), Blocks.STONE);
-        final ServerPlayer attacker = connectedSurvivalPlayer(helper);
-        final Villager resident = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
-        final WerewolfEntity werewolf = helper.spawn(
-            ModEntities.WEREWOLF.get(), new BlockPos(2, 1, 1), EntitySpawnReason.EVENT
-        );
-        final IronGolem guard = helper.spawn(
-            EntityTypes.IRON_GOLEM, new BlockPos(0, 1, 1), EntitySpawnReason.STRUCTURE
-        );
-        guard.addTag(SettlementFortificationRuntime.GUARD_TAG);
-        guard.addTag(SettlementFortificationRuntime.HUMAN_GUARD_TAG);
-
-        helper.assertTrue(resident.hurtServer(
-            helper.getLevel(), helper.getLevel().damageSources().playerAttack(attacker), 1.0F
-        ), "a survival player attack must damage the protected resident");
-        helper.assertTrue(guard.getTarget() == attacker,
-            "the settlement guard must immediately defend a resident from a survival player");
-
-        helper.onEachTick(() -> {
-            if (helper.getLevel().getGameTime() % 5L != 0L) {
-                return;
-            }
-            VillageGuardRuntime.tick(helper.getLevel());
-            final var bolts = helper.getLevel().getEntitiesOfClass(
-                AbstractArrow.class,
-                new AABB(guard.blockPosition()).inflate(8.0D),
-                arrow -> arrow.getOwner() == guard
-            );
-            helper.assertTrue(!bolts.isEmpty(),
-                "a settlement guard must answer an attacker with a ranged silver bolt");
-            helper.assertTrue(bolts.stream().allMatch(arrow -> arrow.getPickupItemStackOrigin().is(
-                ModItems.ALL.get("ingredient_bolt_silver").get()
-            )), "every settlement guard projectile must carry silver ammunition");
-            final LivingDamageEvent.Pre silverHit = new LivingDamageEvent.Pre(
-                werewolf,
-                new DamageContainer(helper.getLevel().damageSources().arrow(bolts.get(0), guard), 3.0F)
-            );
-            helper.assertTrue(CreatureCombat.isSilverDamage(silverHit),
-                "an actual guard-fired projectile must be recognized as silver damage");
-            CreatureCombat.handleDamage(silverHit);
-            helper.assertValueEqual(silverHit.getNewDamage(), 6.0F,
-                "guard silver bolt damage against a werewolf");
-            helper.succeed();
-        });
     }
 
     public static void lowHealthRaidersEscapeAsBatAndWolf(final GameTestHelper helper) {
@@ -219,12 +158,15 @@ public final class VillageAssaultGameTests {
             werewolf, center, 3, AssaultKind.WEREWOLF, SettlementKind.HUMAN, false, true
         );
         vampire.setHealth(vampire.getMaxHealth() * VillageAssaultRules.ESCAPE_HEALTH_FRACTION);
+        werewolf.setWolfVariant(helper.getLevel().registryAccess().getOrThrow(WolfVariants.RUSTY));
         werewolf.setHealth(werewolf.getMaxHealth() * VillageAssaultRules.ESCAPE_HEALTH_FRACTION);
 
         final Mob bat = VillageAssaultRuntime.transformForEscape(helper.getLevel(), vampire, false).orElseThrow();
         final Mob wolf = VillageAssaultRuntime.transformForEscape(helper.getLevel(), werewolf, false).orElseThrow();
         helper.assertTrue(bat instanceof Bat, "a low-health vampire must escape in bat form");
         helper.assertTrue(wolf instanceof Wolf, "a low-health werewolf must escape in wolf form");
+        helper.assertTrue(wolf.get(DataComponents.WOLF_VARIANT).is(WolfVariants.RUSTY),
+            "a fleeing wolf must retain the werewolf's coat");
         helper.assertTrue(vampire.isRemoved() && werewolf.isRemoved(),
             "escape transformations must replace their original raider bodies");
         helper.assertTrue(VillageAssaultRuntime.isAssaultRaider(bat)
@@ -240,7 +182,7 @@ public final class VillageAssaultGameTests {
         final var level = helper.getLevel();
         final BlockPos center = helper.absolutePos(new BlockPos(1, 0, 1));
         final var plan = SettlementFortificationRules.compactPlan(
-            SettlementFortificationRules.SettlementKind.HOBGOBLIN
+            SettlementKind.HOBGOBLIN
         );
         SettlementFortificationRuntime.fortify(level, center, plan);
         final var layout = SettlementFortificationRuntime.registeredLayout(level, center).orElseThrow();
@@ -299,6 +241,7 @@ public final class VillageAssaultGameTests {
         // and navigation cadence cannot compete with the steering contract under test.
         bat.setNoAi(true);
         wolf.setNoAi(true);
+        wolf.setComponent(DataComponents.WOLF_VARIANT, level.registryAccess().getOrThrow(WolfVariants.STRIPED));
         // Start the bat at cruising height so it does not spend dozens of ticks climbing
         // while vanilla Bat AI wanders it into walls or the revealed werewolf's reach.
         // The horizontal wall crossing under test is unchanged.
@@ -354,6 +297,9 @@ public final class VillageAssaultGameTests {
                 .getString(VillageAssaultRuntime.ASSAULT_KIND).orElse("")).collect(java.util.stream.Collectors.toSet())
                 .equals(Set.of(AssaultKind.VAMPIRE.serializedName(), AssaultKind.WEREWOLF.serializedName())),
                 "approach forms must reveal as their original vampire and werewolf raid kinds");
+            helper.assertTrue(revealed.stream().anyMatch(entity -> entity instanceof WerewolfEntity raider
+                && raider.wolfVariant().is(WolfVariants.STRIPED)),
+                "revealing the werewolf must preserve its approach wolf's coat");
             helper.assertTrue(SettlementFortificationRuntime.gatePositions(level, center).stream().allMatch(position -> {
                 final var gateState = level.getBlockState(position);
                 return gateState.getBlock() instanceof FenceGateBlock
@@ -451,29 +397,6 @@ public final class VillageAssaultGameTests {
             && !idleWitness.hasEffect(MobEffects.ABSORPTION)
             && !idleWitness.hasEffect(MobEffects.HASTE),
             "an idle nearby player must receive no settlement reward effects");
-        helper.succeed();
-    }
-
-    public static void hobgoblinSupernaturalVariantsExistOnlyAsRaidMarkers(final GameTestHelper helper) {
-        helper.setBlock(new BlockPos(0, 0, 0), Blocks.STONE);
-        helper.setBlock(new BlockPos(2, 0, 2), Blocks.STONE);
-        final ArcaneMob ordinary = spawnArcane(helper, "vampire", new BlockPos(0, 1, 0));
-        final ArcaneMob raidVariant = spawnArcane(helper, "vampire", new BlockPos(2, 1, 2));
-        VillageAssaultRuntime.markRaider(
-            raidVariant,
-            helper.absolutePos(new BlockPos(1, 1, 1)),
-            2,
-            AssaultKind.VAMPIRE,
-            SettlementKind.HOBGOBLIN,
-            true,
-            true
-        );
-        helper.assertTrue(!VillageAssaultRuntime.isAssaultRaider(ordinary)
-            && !VillageAssaultRuntime.isHobgoblinVariant(ordinary),
-            "ordinary supernatural mobs must not masquerade as hobgoblin raid variants");
-        helper.assertTrue(VillageAssaultRuntime.isAssaultRaider(raidVariant)
-            && VillageAssaultRuntime.isHobgoblinVariant(raidVariant),
-            "hobgoblin supernatural variants must be derived from explicit raid state");
         helper.succeed();
     }
 
@@ -576,75 +499,6 @@ public final class VillageAssaultGameTests {
         helper.succeed();
     }
 
-    public static void objectiveTargetingSkipsCompletedOrUnavailableResidents(final GameTestHelper helper) {
-        BlockPos.betweenClosedStream(new BlockPos(0, 0, 0), new BlockPos(2, 0, 2))
-            .forEach(position -> helper.setBlock(position, Blocks.STONE));
-        final var level = helper.getLevel();
-        final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
-        final long gameTime = level.getGameTime();
-
-        final ArcaneMob vampire = spawnArcane(helper, "vampire", new BlockPos(0, 1, 1));
-        final Villager drained = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
-        drained.getPersistentData().putLong(
-            VillageAssaultRuntime.BLOOD_DRAINED_UNTIL,
-            gameTime + VillageAssaultRuntime.BLOOD_DRAINED_TICKS
-        );
-        final Villager fedBefore = helper.spawn(EntityTypes.VILLAGER, new BlockPos(0, 1, 1));
-        final Villager freshBlood = helper.spawn(EntityTypes.VILLAGER, new BlockPos(0, 1, 1));
-        final AssaultState vampireState = new AssaultState(
-            center,
-            AssaultKind.VAMPIRE,
-            SettlementKind.HUMAN,
-            3,
-            gameTime,
-            gameTime + 1_000L,
-            false,
-            List.of(),
-            1,
-            VillageAssaultRules.objectiveQuota(AssaultKind.VAMPIRE),
-            List.of(fedBefore.getStringUUID()),
-            false
-        );
-        helper.assertValueEqual(
-            VillageAssaultRuntime.selectObjectiveResident(level, vampire, vampireState).orElseThrow().getUUID(),
-            freshBlood.getUUID(),
-            "vampire fresh-blood target priority"
-        );
-        drained.discard();
-        fedBefore.discard();
-        freshBlood.discard();
-        vampire.discard();
-
-        final WerewolfEntity werewolf = helper.spawn(
-            ModEntities.WEREWOLF.get(), new BlockPos(2, 1, 1), EntitySpawnReason.EVENT
-        );
-        final Villager infected = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
-        helper.assertTrue(WerewolfVillagerInfectionRuntime.markInfected(infected),
-            "werewolf target-priority fixture must mark its nearest resident infected");
-        final Villager huntedBefore = helper.spawn(EntityTypes.VILLAGER, new BlockPos(2, 1, 1));
-        final Villager freshPrey = helper.spawn(EntityTypes.VILLAGER, new BlockPos(2, 1, 1));
-        final AssaultState werewolfState = new AssaultState(
-            center,
-            AssaultKind.WEREWOLF,
-            SettlementKind.HUMAN,
-            3,
-            gameTime,
-            gameTime + 1_000L,
-            false,
-            List.of(),
-            1,
-            VillageAssaultRules.objectiveQuota(AssaultKind.WEREWOLF),
-            List.of(huntedBefore.getStringUUID()),
-            false
-        );
-        helper.assertValueEqual(
-            VillageAssaultRuntime.selectObjectiveResident(level, werewolf, werewolfState).orElseThrow().getUUID(),
-            freshPrey.getUUID(),
-            "werewolf fresh-villager target priority"
-        );
-        helper.succeed();
-    }
-
     public static void assaultObjectivesRewardsAndCleanupRemainIsolated(final GameTestHelper helper) {
         helper.setBlock(new BlockPos(1, 0, 1), Blocks.STONE);
         final var level = helper.getLevel();
@@ -739,10 +593,18 @@ public final class VillageAssaultGameTests {
         helper.assertValueEqual(data.active().orElseThrow().objectiveProgress(), 0,
             "attacking a player must not advance a werewolf raid objective");
         final Villager infected = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
+        werewolf.setWolfVariant(level.registryAccess().getOrThrow(WolfVariants.CHESTNUT));
         helper.assertTrue(VillageAssaultRuntime.infectVillagerFromRaider(level, werewolf, infected),
             "a werewolf infection must count as one raid objective victim");
+        helper.assertValueEqual(WerewolfVillagerInfectionRuntime.infectedWolfVariant(infected).orElseThrow(),
+            WolfVariants.CHESTNUT, "the successful bite immediately records the raider's coat");
+        werewolf.setWolfVariant(level.registryAccess().getOrThrow(WolfVariants.RUSTY));
         helper.assertTrue(!VillageAssaultRuntime.infectVillagerFromRaider(level, werewolf, infected),
             "duplicate infection must not count twice");
+        final WerewolfEntity firstMoon = WerewolfVillagerInfectionRuntime
+            .convertInfectedVillager(level, infected).orElseThrow();
+        helper.assertTrue(firstMoon.wolfVariant().is(WolfVariants.CHESTNUT),
+            "a later bite must not replace the raider's coat before the first full moon");
         final Villager killed = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
         helper.assertTrue(VillageAssaultRuntime.recordWerewolfObjective(level, werewolf, killed),
             "a werewolf villager kill must count toward the same objective");

@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.world;
 
+import com.kadamitas.warlockery.world.VillageAssaultRules.SettlementKind;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -17,6 +18,9 @@ import net.minecraft.world.level.block.StairBlock;
 public final class SettlementFortificationRules {
     public static final int MIN_HUMAN_RADIUS = 16;
     public static final int MAX_HUMAN_RADIUS = 44;
+    // Older square plans keep their original limits. Surveyed villages can be long and off-centre.
+    static final int MAX_DISTRICT_REACH = 192;
+    public static final int SURVEY_MARGIN = 14;
     public static final int HUMAN_BUILDING_MARGIN = 9;
     public static final int MAX_TERRAIN_RELIEF = 6;
     public static final int MAX_DECK_RISE = 8;
@@ -29,14 +33,19 @@ public final class SettlementFortificationRules {
     }
 
     public static LayoutPlan plan(final SettlementKind kind) {
-        final int radius = kind == SettlementKind.HUMAN ? HUMAN_RADIUS : HOBGOBLIN_RADIUS;
-        return plan(kind, radius);
+        return plan(kind, defaultRadius(kind));
+    }
+
+    static int defaultRadius(final SettlementKind kind) {
+        return kind == SettlementKind.HUMAN ? HUMAN_RADIUS : HOBGOBLIN_RADIUS;
+    }
+
+    static int boundedRadius(final SettlementKind kind, final int radius) {
+        return kind == SettlementKind.HUMAN ? Math.clamp(radius, MIN_HUMAN_RADIUS, MAX_HUMAN_RADIUS) : radius;
     }
 
     public static LayoutPlan plan(final SettlementKind kind, final int radius) {
-        final int boundedRadius = kind == SettlementKind.HUMAN
-            ? Math.clamp(radius, MIN_HUMAN_RADIUS, MAX_HUMAN_RADIUS)
-            : radius;
+        final int boundedRadius = boundedRadius(kind, radius);
         return new LayoutPlan(
             kind,
             boundedRadius,
@@ -75,6 +84,23 @@ public final class SettlementFortificationRules {
         return deckY - centerSurfaceY <= MAX_DECK_RISE
             ? OptionalInt.of(deckY)
             : OptionalInt.empty();
+    }
+
+    /** Lowest cyclic deck at or above the terrain with at most one block of rise per step.
+     * Two laps in each direction let rises propagate across all four corners.
+     */
+    static int[] walkHeights(final int[] elevations) {
+        final int[] heights = elevations.clone();
+        final int count = heights.length;
+        for (int i = 0; i < count * 2; i++) {
+            final int n = i % count;
+            heights[n] = Math.max(heights[n], heights[(n + count - 1) % count] - 1);
+        }
+        for (int i = count * 2 - 1; i >= 0; i--) {
+            final int n = i % count;
+            heights[n] = Math.max(heights[n], heights[(n + 1) % count] - 1);
+        }
+        return heights;
     }
 
     public static List<Offset> gateApproachOffsets(final LayoutPlan plan) {
@@ -173,7 +199,7 @@ public final class SettlementFortificationRules {
         return List.copyOf(result);
     }
 
-    private static List<GatePlacement> gates(final int radius) {
+    static List<GatePlacement> gates(final int radius) {
         return List.of(
             new GatePlacement(new Offset(-1, -radius), Direction.NORTH),
             new GatePlacement(new Offset(0, -radius), Direction.NORTH),
@@ -215,7 +241,7 @@ public final class SettlementFortificationRules {
         return List.copyOf(result);
     }
 
-    private static List<Offset> patrolWaypoints(final int radius) {
+    static List<Offset> patrolWaypoints(final int radius) {
         final int deck = radius - 2;
         return List.of(
             new Offset(0, -deck),
@@ -237,11 +263,6 @@ public final class SettlementFortificationRules {
             new Offset(0, deck),
             new Offset(-deck, 0)
         ).subList(0, count);
-    }
-
-    public enum SettlementKind {
-        HUMAN,
-        HOBGOBLIN
     }
 
     public record Offset(int x, int z) {

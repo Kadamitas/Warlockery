@@ -1,15 +1,21 @@
 package com.kadamitas.warlockery.block;
 
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
+import com.kadamitas.warlockery.brew.BrewItem;
+import com.kadamitas.warlockery.brew.BrewKind;
+import com.kadamitas.warlockery.brew.KettleBrewing;
+import com.kadamitas.warlockery.brew.custom.CauldronBatch;
+import com.kadamitas.warlockery.brew.custom.CustomBrewRuntime;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.context.UseOnContext;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
-import com.kadamitas.warlockery.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -36,7 +42,7 @@ import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import org.jspecify.annotations.Nullable;
 
-public final class MagicMachineBlock extends BaseEntityBlock {
+public class MagicMachineBlock extends BaseEntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     public MagicMachineBlock(final BlockBehaviour.Properties properties) {
@@ -72,6 +78,45 @@ public final class MagicMachineBlock extends BaseEntityBlock {
     ) {
         if (!(level.getBlockEntity(pos) instanceof MagicMachineBlockEntity machine)) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
+        }
+        final boolean cauldron = "cauldron".equals(machine.machineKind());
+        final boolean kettle = "kettle".equals(machine.machineKind());
+        // Falling through to a generic tank would discard the paid ingredients as plain colored water.
+        if (!cauldron && CauldronBatch.isBrewBucket(itemStack)) return InteractionResult.FAIL;
+        if ((cauldron || kettle) && itemStack.getItem() instanceof BrewItem brew && brew.kind() == BrewKind.ENDLESS_WATER
+            && CustomBrewRuntime.read(itemStack).isEmpty()) {
+            return brew.useOn(new UseOnContext(player, hand, hitResult));
+        }
+        if (kettle && itemStack.is(Items.GLASS_BOTTLE)) {
+            if (level.isClientSide()) return InteractionResult.SUCCESS;
+            if (level instanceof ServerLevel server && player instanceof ServerPlayer brewer) {
+                final ItemStack result = KettleBrewing.draw(server, machine, brewer);
+                if (!result.isEmpty()) {
+                    player.setItemInHand(hand, ItemUtils.createFilledResult(itemStack, player, result));
+                    return InteractionResult.SUCCESS_SERVER;
+                }
+            }
+        }
+        if (cauldron) {
+            if (CauldronBatch.isBrewBucket(itemStack) || itemStack.is(Items.BUCKET) && machine.hasMixedBrew()) {
+                if (level.isClientSide()) return InteractionResult.SUCCESS;
+                if (!(player instanceof ServerPlayer brewer)) return InteractionResult.FAIL;
+                final ItemStack result = machine.transferBrewBucket(brewer, itemStack);
+                if (result.isEmpty()) return InteractionResult.FAIL;
+                player.setItemInHand(hand, ItemUtils.createFilledResult(itemStack, player, result));
+                return InteractionResult.SUCCESS_SERVER;
+            }
+            if (itemStack.is(Items.GLASS_BOTTLE)) {
+                if (level.isClientSide()) return InteractionResult.SUCCESS;
+                if (player instanceof ServerPlayer brewer) {
+                    final ItemStack output = machine.bottleBrew(brewer);
+                    if (!output.isEmpty()) {
+                        // Block use does not apply the held-stack transformation returned by item use.
+                        player.setItemInHand(hand, ItemUtils.createFilledResult(itemStack, player, output));
+                        return InteractionResult.SUCCESS_SERVER;
+                    }
+                }
+            }
         }
         if ("brazier".equals(machine.machineKind())) {
             return useBrazier(itemStack, level, player, hand, machine);
@@ -150,7 +195,7 @@ public final class MagicMachineBlock extends BaseEntityBlock {
     ) {
         if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof MagicMachineBlockEntity machine) {
             player.openMenu(machine);
-            level.playSound(null, pos, ModSounds.MACHINE_OPEN.get(), SoundSource.BLOCKS, 0.45F, 1.0F);
+            machine.playOpenSound(level);
             player.awardStat(Stats.INTERACT_WITH_FURNACE);
         }
         return InteractionResult.SUCCESS;
@@ -164,17 +209,37 @@ public final class MagicMachineBlock extends BaseEntityBlock {
         final double x = pos.getX() + 0.5D;
         final double y = pos.getY() + 0.85D;
         final double z = pos.getZ() + 0.5D;
-        if (level.getBlockEntity(pos) instanceof MagicMachineBlockEntity machine
-            && "spinningwheel".equals(machine.machineKind())) {
-            for (int index = 0; index < 3; index++) {
-                final double angle = (level.getGameTime() + index * 7) * 0.25D;
-                level.addParticle(ParticleTypes.ENCHANT, x + Math.cos(angle) * 0.35D, y, z + Math.sin(angle) * 0.35D, 0, 0, 0);
+        if (!(level.getBlockEntity(pos) instanceof MagicMachineBlockEntity machine)) return;
+        final double base = pos.getY();
+        switch (machine.machineKind()) {
+            case "spinningwheel" -> { /* The moving drive and thread show activity. */ }
+            case "kettle" -> {
+                level.addParticle(ParticleTypes.WHITE_SMOKE, x + 0.42, base + 0.7, z, 0.012, 0.024, 0);
+                level.addParticle(ParticleTypes.BUBBLE_POP, x - 0.06, base + 0.635,
+                    z + (random.nextBoolean() ? 0.125 : -0.125), 0, 0.01, 0);
             }
-            return;
-        }
-        level.addParticle(ParticleTypes.SMOKE, x, y, z, 0, 0.025D, 0);
-        if (random.nextBoolean()) {
-            level.addParticle(ParticleTypes.FLAME, x, y - 0.1D, z, 0, 0.012D, 0);
+            case "cauldron", "silvervat" -> {
+                final boolean vat = "silvervat".equals(machine.machineKind());
+                final double surface = base + (vat ? 0.825 : 0.7625);
+                final double px = x + (random.nextDouble() - 0.5) * 0.46;
+                final double pz = z + (random.nextDouble() - 0.5) * 0.46;
+                level.addParticle(ParticleTypes.BUBBLE_POP, px, surface, pz, 0, 0.024, 0);
+                if (random.nextBoolean()) {
+                    level.addParticle(vat ? ParticleTypes.WHITE_SMOKE : ParticleTypes.WITCH, px, surface, pz, 0, 0.02, 0);
+                }
+            }
+            case "distillery" -> {
+                level.addParticle(ParticleTypes.WHITE_SMOKE, x - 0.18, base + 1.0, z + 0.06, 0, 0.018, 0);
+            }
+            default -> {
+                level.addParticle(ParticleTypes.SMOKE, x, y, z, 0, 0.025D, 0);
+                if (random.nextBoolean()) {
+                    final boolean oven = "alchemical_oven".equals(machine.machineKind());
+                    final var facing = oven ? state.getValue(BlockStateProperties.HORIZONTAL_FACING) : null;
+                    level.addParticle(ParticleTypes.FLAME, x + (oven ? facing.getStepX() * 0.48 : 0),
+                        oven ? base + 0.44 : y - 0.1, z + (oven ? facing.getStepZ() * 0.48 : 0), 0, 0.012, 0);
+                }
+            }
         }
     }
 
@@ -190,7 +255,11 @@ public final class MagicMachineBlock extends BaseEntityBlock {
         final BlockPos pos,
         final net.minecraft.core.Direction direction
     ) {
-        return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
+        final BlockEntity entity = level.getBlockEntity(pos);
+        if (entity instanceof MagicMachineBlockEntity machine && "cauldron".equals(machine.machineKind())) {
+            return machine.cauldronSignal();
+        }
+        return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(entity);
     }
 
     @Override

@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.kadamitas.warlockery.block.DreamWeaverMode;
-import com.kadamitas.warlockery.block.FetishMode;
-import com.kadamitas.warlockery.block.PlantMinePayload;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverMode;
+import com.kadamitas.warlockery.block.fetish.FetishMode;
+import com.kadamitas.warlockery.block.trap.PlantMinePayload;
 import com.kadamitas.warlockery.brew.custom.CustomBrewDelivery;
 import com.kadamitas.warlockery.brew.custom.CustomBrewFailure;
 import com.kadamitas.warlockery.crafting.MachineProfiles;
-import com.kadamitas.warlockery.entity.EntEntity;
+import com.kadamitas.warlockery.entity.plant.EntEntity;
 import com.kadamitas.warlockery.item.DollHexAction;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.SymbolSpell;
@@ -103,7 +103,8 @@ final class LocalizationIntegrityTest {
         ).forEach(id -> assertKey("item.warlockery." + id));
         assertDynamicAssetKeys(ASSETS.resolve("blockstates"), "block.warlockery.");
         assertItemAssetKeys();
-        registeredEntityIds().forEach(id -> {
+        Set.of("broom", "branch_bolt", "poltergeist_debris").forEach(id -> assertKey("entity.warlockery." + id));
+        registeredMobIds().forEach(id -> {
             assertKey("entity.warlockery." + id);
             assertKey("item.warlockery." + id + "_spawn_egg");
         });
@@ -255,14 +256,16 @@ final class LocalizationIntegrityTest {
         }
     }
 
-    private static Set<String> registeredEntityIds() {
+    private static Set<String> registeredMobIds() {
         final String source = read(JAVA.resolve("com/kadamitas/warlockery/registry/ModEntities.java"));
-        final Pattern pattern = Pattern.compile("(?:Map\\.entry|register|hobgoblin)\\(\"([a-z0-9_]+)\"");
+        // Only the local register helper populates the spawn egg map. Direct registry calls
+        // also include projectiles and vehicles, which need entity names only.
+        final Pattern pattern = Pattern.compile("(?:Map\\.entry|(?<!\\.)register|hobgoblin)\\(\"([a-z0-9_]+)\"");
         return pattern.matcher(source).results().map(result -> result.group(1)).collect(Collectors.toUnmodifiableSet());
     }
 
     private static Set<String> goblinProfessionIds() {
-        final String source = read(JAVA.resolve("com/kadamitas/warlockery/entity/GoblinProfession.java"));
+        final String source = read(JAVA.resolve("com/kadamitas/warlockery/entity/goblin/GoblinProfession.java"));
         final Pattern pattern = Pattern.compile("[A-Z_]+\\(\"([a-z_]+)\", Blocks\\.");
         final Set<String> ids = pattern.matcher(source).results()
             .map(result -> result.group(1))
