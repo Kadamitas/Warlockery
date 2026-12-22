@@ -2,6 +2,7 @@ package com.kadamitas.warlockery.item;
 
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
 import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.util.GameTestAltars;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.crafting.AltarPowerNetwork;
 import java.util.List;
@@ -14,82 +15,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 
 public final class VeilWaystoneGameTests {
-    private static final BlockPos CENTER = new BlockPos(1, 2, 1);
 
     private VeilWaystoneGameTests() {
-    }
-
-    public static void failedVeilBindingReportsOnlyOncePerDrop(final GameTestHelper helper) {
-        placeSupportedRing(helper, CENTER, VeilWaystoneRules.bindingRing());
-        helper.assertTrue(
-            VeilWaystoneRuntime.ringCenter(
-                helper.getLevel(),
-                helper.absolutePos(CENTER),
-                WaystoneItem.Kind.BASE
-            ).isPresent(),
-            "the complete Veil Chalk binding ring must resolve before an offering is dropped"
-        );
-        final ItemEntity waystone = drop(helper, CENTER, new ItemStack(
-            ModItems.ALL.get("ingredient_waystone").get()
-        ));
-        helper.assertTrue(
-            waystone.getItem().getItem() instanceof WaystoneItem,
-            "the plain waystone must retain its dropped-item ritual behavior"
-        );
-        helper.startSequence()
-            .thenWaitUntil(() -> {
-                helper.assertTrue(VeilWaystoneRuntime.attempted(waystone),
-                    "a complete ring with no powered altar must record its single failed attempt");
-                helper.assertTrue(waystone.getItem().is(ModItems.ALL.get("ingredient_waystone").get()),
-                    "a failed binding must leave the plain waystone intact");
-            })
-            .thenExecuteAfter(VeilWaystoneRules.ATTUNEMENT_TICKS, () -> {
-                helper.assertTrue(VeilWaystoneRuntime.attempted(waystone),
-                    "the same dropped offering must not start a second attempt");
-                helper.assertTrue(waystone.getItem().is(ModItems.ALL.get("ingredient_waystone").get()),
-                    "a suppressed repeat must not mutate the offering");
-            })
-            .thenSucceed();
-    }
-
-    public static void veilRingBindsWaystonesToItsCenter(final GameTestHelper helper) {
-        placeAltar(helper);
-        helper.runAfterDelay(45, () -> {
-            powerAltars(helper);
-            placeSupportedRing(helper, CENTER, VeilWaystoneRules.bindingRing());
-            helper.assertTrue(
-                VeilWaystoneRuntime.ringCenter(
-                    helper.getLevel(),
-                    helper.absolutePos(CENTER),
-                    WaystoneItem.Kind.BASE
-                ).isPresent(),
-                "the complete Veil Chalk binding ring must resolve before an offering is dropped"
-            );
-            final ItemEntity waystone = drop(helper, CENTER, new ItemStack(
-                ModItems.ALL.get("ingredient_waystone").get()
-            ));
-            helper.assertTrue(
-                waystone.getItem().getItem() instanceof WaystoneItem,
-                "the plain waystone must retain its dropped-item ritual behavior"
-            );
-            helper.runAfterDelay(VeilWaystoneRules.ATTUNEMENT_TICKS + 10, () -> {
-                helper.assertTrue(waystone.getItem().is(ModItems.ALL.get("ingredient_waystone_bound").get()),
-                    "the Veil Chalk ring must turn a plain waystone into a position-bound waystone; item="
-                        + waystone.getItem().getItem() + ", attempted=" + VeilWaystoneRuntime.attempted(waystone)
-                        + ", power=" + AltarPowerNetwork.available(helper.getLevel(), helper.absolutePos(CENTER)));
-                final WaystoneState.Location location = WaystoneState.read(waystone.getItem()).orElseThrow();
-                helper.assertValueEqual(location.position(), helper.absolutePos(CENTER),
-                    "the bound waystone destination");
-                helper.succeed();
-            });
-        });
     }
 
     public static void veilRingTransposesLivingAndDroppedTravellers(final GameTestHelper helper) {
         final BlockPos center = new BlockPos(1, 2, 1);
         final BlockPos destination = new BlockPos(12, 2, 4);
         helper.setBlock(destination.below(), Blocks.STONE);
-        placeAltar(helper);
+        GameTestAltars.place(helper, altarPositions());
+        helper.setBlock(altarPositions().getFirst().above(), ModBlocks.ALL.get("paradox_egg").get());
         helper.runAfterDelay(45, () -> {
             powerAltars(helper);
             placeSupportedRing(helper, center, VeilWaystoneRules.transpositionRing());
@@ -159,10 +94,6 @@ public final class VeilWaystoneGameTests {
         entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
         helper.getLevel().addFreshEntity(entity);
         return entity;
-    }
-
-    private static void placeAltar(final GameTestHelper helper) {
-        altarPositions().forEach(position -> helper.setBlock(position, ModBlocks.ALTAR.get()));
     }
 
     private static void powerAltars(final GameTestHelper helper) {

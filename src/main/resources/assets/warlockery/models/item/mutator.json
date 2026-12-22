@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/mutator"
+                     "layer0":  "warlockery:item/mutating_sprig"
                  }
 }

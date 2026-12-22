@@ -2,18 +2,28 @@
   "title": "ritual.warlockery.cook_food.title",
   "description": "ritual.warlockery.cook_food.description",
   "action": "cook",
-  "power": 600,
+  "power": 1000,
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 12
+    "circleglyphinfernal": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#minecraft:coals",
+        "ingredient": "minecraft:blaze_rod",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_ash_wood",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:coal",
         "count": 1,
         "consume": true
       }

@@ -25,15 +25,9 @@ public final class WolfsbaneItem extends Item {
         final LivingEntity target,
         final InteractionHand hand
     ) {
-        final SupernaturalForm form = target instanceof Player targetPlayer
-            ? SupernaturalState.getForm(targetPlayer)
-            : SupernaturalForm.NONE;
-        final WolfsbaneRules.Diagnostic diagnostic = WolfsbaneRules.diagnose(
-            target.typeHolder().is(WarlockeryTags.EntityTypes.WEREWOLVES),
-            form
-        );
         if (!player.level().isClientSide()) {
-            final boolean detected = diagnostic == WolfsbaneRules.Diagnostic.LYCANTHROPY_DETECTED;
+            final boolean detected = target.typeHolder().is(WarlockeryTags.EntityTypes.WEREWOLVES)
+                || target instanceof Player targetPlayer && SupernaturalState.getForm(targetPlayer) == SupernaturalForm.WEREWOLF;
             player.sendOverlayMessage(Component.translatable(detected
                 ? "message.warlockery.wolfsbane.detected"
                 : "message.warlockery.wolfsbane.clear"));

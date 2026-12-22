@@ -1,7 +1,8 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.spirit.SpectreEntity;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -29,13 +30,13 @@ public final class SpectralStoneItem extends Item {
         final InteractionHand hand
     ) {
         final SpectralStoneState state = SpectralStoneState.read(stack);
-        final UtilityDecision decision = NecromancyRules.spectralStone(
-            target.typeHolder().is(WarlockeryTags.EntityTypes.SPECTRAL),
-            state.captured().size(),
-            SpectralStoneState.CAPACITY
-        );
-        if (!decision.success()) {
-            show(player, decision);
+        if (!target.typeHolder().is(WarlockeryTags.EntityTypes.SPECTRAL)
+            || target instanceof SpectreEntity spectre && spectre.isDefender()) {
+            show(player, UtilityDecision.failure("not_spectral"));
+            return InteractionResult.CONSUME;
+        }
+        if (state.captured().size() >= SpectralStoneState.CAPACITY) {
+            show(player, UtilityDecision.failure("full"));
             return InteractionResult.CONSUME;
         }
         final var targetType = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
@@ -46,7 +47,7 @@ public final class SpectralStoneItem extends Item {
         if (!player.level().isClientSide()) {
             state.with(targetType).write(stack);
             target.discard();
-            show(player, decision);
+            show(player, UtilityDecision.success("captured"));
         }
         return InteractionResult.SUCCESS;
     }

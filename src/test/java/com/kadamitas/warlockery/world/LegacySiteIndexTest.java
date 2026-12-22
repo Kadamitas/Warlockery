@@ -24,7 +24,7 @@ final class LegacySiteIndexTest {
     @Test
     void indexesCampsAndVillageDiscoveryRegions() {
         final LegacySiteIndex index = new LegacySiteIndex();
-        final long region = LegacyStructureRules.regionKey(180, -20);
+        final long region = LegacySiteIndex.regionKey(180, -20);
 
         assertFalse(index.containsCamp(region));
         assertFalse(index.scannedVillageRegion(region));

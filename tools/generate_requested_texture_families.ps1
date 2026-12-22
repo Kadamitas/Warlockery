@@ -329,5 +329,3 @@ New-AsciiSprite $leapingLily @{
     y = '#f5d365'
     s = '#4d7137'
 } (Join-Path $itemRoot 'leapinglily.png')
-
-Copy-Item -LiteralPath (Join-Path $itemRoot 'ingredient_broom.png') -Destination (Join-Path $itemRoot 'ingredient_broom_enchanted.png') -Force

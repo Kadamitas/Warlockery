@@ -1,7 +1,49 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "warlockery:block/coffinblock"
-                          }
-                 }
+  "variants": {
+    "facing=north,part=single": {
+      "model": "warlockery:block/coffinblock"
+    },
+    "facing=east,part=single": {
+      "model": "warlockery:block/coffinblock",
+      "y": 90
+    },
+    "facing=south,part=single": {
+      "model": "warlockery:block/coffinblock",
+      "y": 180
+    },
+    "facing=west,part=single": {
+      "model": "warlockery:block/coffinblock",
+      "y": 270
+    },
+    "facing=north,part=head": {
+      "model": "warlockery:block/coffinblock_head"
+    },
+    "facing=east,part=head": {
+      "model": "warlockery:block/coffinblock_head",
+      "y": 90
+    },
+    "facing=south,part=head": {
+      "model": "warlockery:block/coffinblock_head",
+      "y": 180
+    },
+    "facing=west,part=head": {
+      "model": "warlockery:block/coffinblock_head",
+      "y": 270
+    },
+    "facing=north,part=foot": {
+      "model": "warlockery:block/coffinblock_foot"
+    },
+    "facing=east,part=foot": {
+      "model": "warlockery:block/coffinblock_foot",
+      "y": 90
+    },
+    "facing=south,part=foot": {
+      "model": "warlockery:block/coffinblock_foot",
+      "y": 180
+    },
+    "facing=west,part=foot": {
+      "model": "warlockery:block/coffinblock_foot",
+      "y": 270
+    }
+  }
 }

@@ -1,0 +1,46 @@
+{
+  "title": "ritual.warlockery.forestation_alder.title",
+  "description": "ritual.warlockery.forestation_alder.description",
+  "action": "forestation",
+  "power": 4000,
+  "radius": 20,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:alder_sapling",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:wickerbundle",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_brew_sprouting",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_heartwood_splinter",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "count": 60,
+  "target": "warlockery:alder_sapling",
+  "relocatable": true
+}

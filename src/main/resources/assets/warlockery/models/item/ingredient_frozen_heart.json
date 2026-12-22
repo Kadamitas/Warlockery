@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_frozen_heart"
+                     "layer0":  "warlockery:item/frozen_heart"
                  }
 }

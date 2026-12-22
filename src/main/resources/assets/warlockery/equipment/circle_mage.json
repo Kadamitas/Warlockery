@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [{"texture": "warlockery:circle_mage"}],
+    "humanoid_baby": [{"texture": "warlockery:circle_mage"}]
+  }
+}

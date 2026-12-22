@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_door_rowan"
+                     "layer0":  "warlockery:item/rowan_wood_door_ingredient"
                  }
 }

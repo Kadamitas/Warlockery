@@ -156,11 +156,11 @@ Get-ChildItem -LiteralPath $blockModelRoot -File -Filter *.json | ForEach-Object
 }
 
 Write-SculptedModel 'altar' ([ordered]@{
-    particle = 'warlockery:block/altar_stone'
-    stone = 'warlockery:block/altar_stone'
-    rune = 'warlockery:block/altar_rune'
+    particle = 'warlockery:block/wolfaltar'
+    stone = 'warlockery:block/wolfaltar'
+    rune = 'warlockery:block/wolfaltar_rune'
     wood = 'warlockery:block/altar_wood'
-    wax = 'warlockery:block/altar_wax'
+    wax = 'warlockery:block/candelabra_wax'
 }) @(
     (Cube-Element @(0, 0, 0) @(16, 2, 16) '#stone'),
     (Cube-Element @(1, 2, 1) @(15, 4, 15) '#rune'),
@@ -671,19 +671,17 @@ Write-Json (Join-Path $blockModelRoot 'hex_sapling.json') ([ordered]@{
     textures = [ordered]@{ cross = 'warlockery:block/hex_sapling' }
 })
 
-Write-GeneratedItem 'ingredient_brew_hitchcock' 'warlockery:item/brew_splash_bottle'
 Write-Json (Join-Path $itemDefinitionRoot 'ingredient_brew_hitchcock.json') ([ordered]@{
     model = [ordered]@{
         type = 'minecraft:model'
-        model = 'warlockery:item/ingredient_brew_hitchcock'
+        model = 'warlockery:item/brew_splash'
         tints = @([ordered]@{ type = 'minecraft:constant'; value = 2433326 })
     }
 })
-Write-GeneratedItem 'brew_murderous_flock' 'warlockery:item/brew_splash_bottle'
 Write-Json (Join-Path $itemDefinitionRoot 'brew_murderous_flock.json') ([ordered]@{
     model = [ordered]@{
         type = 'minecraft:model'
-        model = 'warlockery:item/brew_murderous_flock'
+        model = 'warlockery:item/brew_splash'
         tints = @([ordered]@{ type = 'minecraft:potion'; default = -14412241 })
     }
 })
@@ -694,14 +692,10 @@ Get-ChildItem -LiteralPath $itemDefinitionRoot -File -Filter '*.json' | ForEach-
             Write-GeneratedItem $_.BaseName
         } elseif (Test-SculptedModel $_.BaseName) {
             Write-BlockItem $_.BaseName
-        } else {
+        } elseif (Test-Path -LiteralPath (Join-Path $assetRoot "textures/item/$($_.BaseName).png")) {
             Write-GeneratedItem $_.BaseName
         }
     }
 }
 
-Get-ChildItem -LiteralPath $itemModelRoot -File -Filter '*_spawn_egg.json' | ForEach-Object {
-    Write-GeneratedItem $_.BaseName
-}
-
-Write-Host 'Generated sculpted block forms, held block models, and palette-ready spawn egg models.'
+Write-Host 'Generated sculpted block forms and held block models.'

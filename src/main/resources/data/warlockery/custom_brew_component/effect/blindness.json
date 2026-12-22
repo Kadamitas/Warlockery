@@ -3,5 +3,5 @@
   "role": "effect",
   "capacity_cost": 4,
   "source_brew": "blindness",
-  "inverse_brew": "night_vision"
+  "altar_power": 1000
 }

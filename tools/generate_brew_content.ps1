@@ -98,13 +98,9 @@ foreach ($brew in $brews) {
     $definition = [ordered]@{
         model = [ordered]@{
             type = 'minecraft:model'
-            model = "warlockery:item/$itemId"
+            model = 'warlockery:item/brew_splash'
             tints = @([ordered]@{ type = 'minecraft:potion'; default = [int]$signedColor })
         }
-    }
-    $model = [ordered]@{
-        parent = 'minecraft:item/generated'
-        textures = [ordered]@{ layer0 = 'warlockery:item/brew_splash_bottle' }
     }
     $recipe = [ordered]@{
         machine = 'kettle'
@@ -117,7 +113,6 @@ foreach ($brew in $brews) {
         processing_time = 200
     }
     Write-Json (Join-Path $assets "items/$itemId.json") $definition
-    Write-Json (Join-Path $assets "models/item/$itemId.json") $model
     Write-Json (Join-Path $data "warlockery/warlockery_machine/kettle_$itemId.json") $recipe
 }
 

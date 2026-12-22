@@ -1,0 +1,15 @@
+{
+  "machine": "alchemical_oven",
+  "inputs": [
+    {
+      "ingredient": "minecraft:acacia_sapling"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_ash_wood"
+    }
+  ],
+  "processing_time": 180,
+  "requires_fuel": true
+}

@@ -3,31 +3,30 @@ package com.kadamitas.warlockery.world;
 import com.kadamitas.warlockery.config.WarlockeryConfig;
 import com.kadamitas.warlockery.entity.ArcaneCreature;
 import com.kadamitas.warlockery.entity.ArcaneMob;
-import com.kadamitas.warlockery.entity.GoblinEntity;
-import com.kadamitas.warlockery.entity.LycanPackRuntime;
-import com.kadamitas.warlockery.entity.VampireCourtEntity;
-import com.kadamitas.warlockery.entity.VampireCourtRules;
-import com.kadamitas.warlockery.entity.VampireCourtRuntime;
-import com.kadamitas.warlockery.entity.WerewolfEntity;
-import com.kadamitas.warlockery.registry.ModEntities;
-import com.kadamitas.warlockery.transformation.VampireProgressionRules;
-import com.kadamitas.warlockery.transformation.WerewolfProgressionRules;
-import com.kadamitas.warlockery.util.DataParsing;
+import com.kadamitas.warlockery.entity.BoundedEntityQuery;
+import com.kadamitas.warlockery.entity.goblin.GoblinEntity;
+import com.kadamitas.warlockery.entity.goblin.GoblinVillageHomes;
+import com.kadamitas.warlockery.entity.lycan.LycanPackRuntime;
+import com.kadamitas.warlockery.entity.vampire.VampireCourtEntity;
+import com.kadamitas.warlockery.entity.vampire.VampireCourtRules;
+import com.kadamitas.warlockery.entity.vampire.VampireCourtRuntime;
+import com.kadamitas.warlockery.entity.lycan.WerewolfEntity;
 import com.kadamitas.warlockery.world.VillageAssaultData.AssaultState;
 import com.kadamitas.warlockery.world.VillageAssaultRules.AssaultKind;
-import com.kadamitas.warlockery.world.VillageAssaultRules.DefenseReward;
-import com.kadamitas.warlockery.world.VillageAssaultRules.RewardTheme;
 import com.kadamitas.warlockery.world.VillageAssaultRules.SettlementKind;
-import java.util.Comparator;
+import com.kadamitas.warlockery.world.VillageAssaultTargets.SettlementTarget;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -39,10 +38,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.MoonPhase;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -63,10 +62,9 @@ public final class VillageAssaultRuntime {
     public static final long BLOOD_DRAINED_TICKS = 72_000L;
     private static final String ESCAPED_FORM = "WarlockeryAssaultEscapeForm";
     private static final String ESCAPE_EXPIRES = "WarlockeryAssaultEscapeExpires";
-    private static final String APPROACH_FORM = "WarlockeryAssaultApproachForm";
+    static final String APPROACH_FORM = "WarlockeryAssaultApproachForm";
     static final String APPROACH_REVEAL_POSITION = "WarlockeryAssaultApproachRevealPosition";
     private static final double ASSAULT_SEARCH_RADIUS = 192.0;
-    private static final double TARGET_SEARCH_RADIUS = 64.0;
 
     private VillageAssaultRuntime() {
     }
@@ -93,12 +91,8 @@ public final class VillageAssaultRuntime {
         }
         return matchingAssault(VillageAssaultData.get(level), member, AssaultKind.VAMPIRE)
             .filter(state -> !state.raidersRetreating())
-            .filter(state -> eligibleObjectiveResident(state, villager))
-            .filter(state -> VillageAssaultRules.isFreshObjectiveTarget(
-                state.kind(), villager.getStringUUID(), Set.copyOf(state.objectiveVictims()),
-                isBloodDrained(villager, level.getGameTime()),
-                villager instanceof Villager human && WerewolfVillagerInfectionRuntime.isInfected(human)
-            )).isPresent();
+            .filter(state -> VillageAssaultTargets.freshObjective(level, state, villager))
+            .isPresent();
     }
 
     public static boolean protectsFromPreyDrive(final LivingEntity target) {
@@ -107,17 +101,8 @@ public final class VillageAssaultRuntime {
         }
         return VillageAssaultData.get(level).active().map(state -> {
             final boolean objectiveResident = target instanceof AbstractVillager resident
-                && eligibleObjectiveResident(state, resident)
-                && VillageAssaultRules.isFreshObjectiveTarget(
-                    state.kind(),
-                    target.getStringUUID(),
-                    Set.copyOf(state.objectiveVictims()),
-                    isBloodDrained(resident, level.getGameTime()),
-                    target instanceof Villager villager && WerewolfVillagerInfectionRuntime.isInfected(villager)
-                );
-            final boolean withinObjectiveArea = new AABB(state.center())
-                .inflate(TARGET_SEARCH_RADIUS, 20.0, TARGET_SEARCH_RADIUS)
-                .contains(target.position());
+                && VillageAssaultTargets.freshObjective(level, state, resident);
+            final boolean withinObjectiveArea = VillageAssaultTargets.objectiveArea(state).contains(target.position());
             return protectsPreyTarget(
                 state, target.getStringUUID(), objectiveResident, withinObjectiveArea
             );
@@ -140,23 +125,20 @@ public final class VillageAssaultRuntime {
         final ServerLevel level = player.level();
         if (player.isSpectator()) return Optional.of("Leave spectator mode before starting a settlement assault.");
         if (!WarlockeryConfig.villageAssaults()) return Optional.of("Village assaults are disabled in the server configuration.");
-        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
             return Optional.of("Settlement assaults require a difficulty above Peaceful.");
         }
         final VillageAssaultData data = VillageAssaultData.get(level);
         if (data.active().isPresent()) return Optional.of("A settlement assault is already active in this dimension.");
-        final Optional<SettlementTarget> target = humanVillageCenter(level, player.blockPosition())
-            .map(center -> new SettlementTarget(center, SettlementKind.HUMAN))
-            .or(() -> hobgoblinSettlementCenter(level, player.blockPosition())
-                .map(center -> new SettlementTarget(center, SettlementKind.HOBGOBLIN)));
-        if (target.isEmpty()) return Optional.of("Stand in an inhabited village or near an inhabited registered settlement first.");
+        final Optional<SettlementTarget> target = VillageAssaultTargets.near(level, player.blockPosition());
+        if (target.isEmpty()) return Optional.of("Stand in or near an inhabited human village first.");
         final SettlementTarget settlement = target.orElseThrow();
         if (!level.hasChunkAt(settlement.center()) || !level.getWorldBorder().isWithinBounds(settlement.center())) {
             return Optional.of("The settlement center must be loaded and inside the world border.");
         }
         if (!VillageAssaultRules.allowedAt(kind, settlement.kind(), isNight(level), isFullMoon(level, settlement.center()))) {
             return Optional.of(switch (kind) {
-                case GOBLIN -> "Goblin raids target inhabited human villages, not hobgoblin settlements.";
+                case GOBLIN -> "Goblin raids require an inhabited human village.";
                 case VAMPIRE -> "Vampire attacks require night (time 13000 through 23000).";
                 case WEREWOLF -> "Werewolf attacks require night (time 13000 through 23000) and a full moon.";
             });
@@ -173,10 +155,7 @@ public final class VillageAssaultRuntime {
         }
         final VillageAssaultData data = VillageAssaultData.get(level);
         if (!WarlockeryConfig.villageAssaults()) {
-            data.active().ifPresent(state -> {
-                clearRaidMarkers(level, state.center());
-                data.finish(gameTime, level.getRandom().nextLong(), WarlockeryConfig.villageAssaultFrequency());
-            });
+            data.active().ifPresent(state -> finishAssault(level, data, state, gameTime));
             return;
         }
         if (data.active().isPresent()) {
@@ -187,32 +166,25 @@ public final class VillageAssaultRuntime {
             data.scheduleNext(gameTime, level.getRandom().nextLong(), WarlockeryConfig.villageAssaultFrequency());
             return;
         }
-        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || gameTime < data.nextAttempt()) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL || gameTime < data.nextAttempt()) {
             return;
         }
-        final Optional<SettlementTarget> target = settlementTarget(level);
+        final Optional<SettlementTarget> target = VillageAssaultTargets.nearRandomPlayer(level);
         data.scheduleNext(gameTime, level.getRandom().nextLong(), WarlockeryConfig.villageAssaultFrequency());
         if (target.isEmpty()) {
             return;
         }
+        final SettlementTarget settlement = target.orElseThrow();
         final boolean night = isNight(level);
-        final boolean fullMoon = isFullMoon(level, target.orElseThrow().center());
+        final boolean fullMoon = isFullMoon(level, settlement.center());
         if (!VillageAssaultRules.canStart(
-            level.getDifficulty(),
-            target.orElseThrow().kind(),
-            false,
-            gameTime,
-            gameTime,
-            night,
-            fullMoon
+            level.getDifficulty(), settlement.kind(), false, gameTime, gameTime, night, fullMoon
         )) {
             return;
         }
-        final List<AssaultKind> eligible = VillageAssaultRules.eligibleKinds(
-            target.orElseThrow().kind(), night, fullMoon
-        );
+        final List<AssaultKind> eligible = VillageAssaultRules.eligibleKinds(settlement.kind(), night, fullMoon);
         final AssaultKind kind = eligible.get(level.getRandom().nextInt(eligible.size()));
-        data.begin(target.orElseThrow().center(), kind, target.orElseThrow().kind(), gameTime);
+        data.begin(settlement.center(), kind, settlement.kind(), gameTime);
     }
 
     public static void markRaider(
@@ -232,11 +204,11 @@ public final class VillageAssaultRuntime {
         marker.putInt(ASSAULT_WAVE, wave);
         marker.putBoolean(ASSAULT_LEADER, leader);
         marker.putBoolean(HOBGOBLIN_VARIANT, hobgoblinVariant);
-        raider.setPersistenceRequired();
+        // Goblins derive persistence from current raid duty or an actual home.
+        if (!(raider instanceof GoblinEntity)) raider.setPersistenceRequired();
         if (raider instanceof ArcaneMob arcane) {
             arcane.setHobgoblinAssaultVariant(hobgoblinVariant);
         }
-        // Body-level execution only: every strategic contract above this line is unchanged.
         if (raider instanceof GoblinEntity exactGoblin && kind == AssaultKind.GOBLIN) {
             exactGoblin.joinVillageAssault(center, wave, leader);
         }
@@ -309,27 +281,7 @@ public final class VillageAssaultRuntime {
         final SettlementKind settlement,
         final int radius
     ) {
-        final int size = VillageAssaultRules.waveSize(kind, wave);
-        final int direction = level.getRandom().nextInt(8);
-        final BlockPos entry = entryPoint(level, center, radius, direction);
-        final int stepX = Integer.signum(entry.getZ() - center.getZ());
-        final int stepZ = -Integer.signum(entry.getX() - center.getX());
-        final java.util.LinkedHashSet<String> memberIds = new java.util.LinkedHashSet<>();
-        int spawned = 0;
-        for (int index = 0; index < size; index++) {
-            final int offset = index - size / 2;
-            final BlockPos position = surface(level, entry.offset(stepX * offset * 2, 0, stepZ * offset * 2));
-            final Mob raider = kind == AssaultKind.GOBLIN
-                ? spawnRaidMember(level, position, center, wave, kind, settlement, spawned == 0)
-                : spawnApproachMember(level, position, center, wave, kind, settlement, spawned == 0);
-            if (raider == null) {
-                continue;
-            }
-            memberIds.add(raider.getStringUUID());
-            spawned++;
-        }
-        registerRaidMembers(level, center, memberIds);
-        return spawned;
+        return new VillageAssaultWave(level, center, wave, kind, settlement).spawn(radius);
     }
 
     static int spawnCompactWave(
@@ -339,27 +291,7 @@ public final class VillageAssaultRuntime {
         final AssaultKind kind,
         final SettlementKind settlement
     ) {
-        final int size = VillageAssaultRules.waveSize(kind, wave);
-        final java.util.LinkedHashSet<String> memberIds = new java.util.LinkedHashSet<>();
-        int spawned = 0;
-        for (int index = 0; index < size; index++) {
-            final BlockPos position = center.offset(index % 3 - 1, 0, index / 3 % 3 - 1);
-            final Mob raider = spawnRaidMember(
-                level,
-                position,
-                center,
-                wave,
-                kind,
-                settlement,
-                spawned == 0
-            );
-            if (raider != null) {
-                memberIds.add(raider.getStringUUID());
-                spawned++;
-            }
-        }
-        registerRaidMembers(level, center, memberIds);
-        return spawned;
+        return new VillageAssaultWave(level, center, wave, kind, settlement).spawnCompact();
     }
 
     static Mob spawnApproachMember(
@@ -371,29 +303,7 @@ public final class VillageAssaultRuntime {
         final SettlementKind settlement,
         final boolean leader
     ) {
-        final Mob approach = switch (kind) {
-            case VAMPIRE -> EntityTypes.BAT.spawn(level, position, EntitySpawnReason.PATROL);
-            case WEREWOLF -> EntityTypes.WOLF.spawn(level, position, EntitySpawnReason.PATROL);
-            case GOBLIN -> null;
-        };
-        if (approach == null) {
-            return null;
-        }
-        markRaider(
-            approach,
-            center,
-            wave,
-            kind,
-            settlement,
-            settlement == SettlementKind.HOBGOBLIN,
-            leader
-        );
-        approach.getPersistentData().putBoolean(APPROACH_FORM, true);
-        if (approach instanceof Bat bat) {
-            bat.setResting(false);
-        }
-        registerRaidMembers(level, center, Set.of(approach.getStringUUID()));
-        return approach;
+        return new VillageAssaultWave(level, center, wave, kind, settlement).spawnApproachMember(position, leader);
     }
 
     static Mob spawnRaidMember(
@@ -405,22 +315,7 @@ public final class VillageAssaultRuntime {
         final SettlementKind settlement,
         final boolean leader
     ) {
-        final Mob raider = spawnRaider(level, position, kind, leader);
-        if (raider == null) {
-            return null;
-        }
-        markRaider(
-            raider,
-            center,
-            wave,
-            kind,
-            settlement,
-            settlement == SettlementKind.HOBGOBLIN && kind != AssaultKind.GOBLIN,
-            leader
-        );
-        applyNpcPowers(raider, kind, wave);
-        registerRaidMembers(level, center, Set.of(raider.getStringUUID()));
-        return raider;
+        return new VillageAssaultWave(level, center, wave, kind, settlement).spawnRaidMember(position, leader);
     }
 
     static Optional<? extends Mob> transformForEscape(
@@ -435,11 +330,9 @@ public final class VillageAssaultRuntime {
         )) {
             return Optional.empty();
         }
-        final Mob escaped = switch (kind) {
-            case VAMPIRE -> EntityTypes.BAT.spawn(level, raider.blockPosition(), EntitySpawnReason.CONVERSION);
-            case WEREWOLF -> EntityTypes.WOLF.spawn(level, raider.blockPosition(), EntitySpawnReason.CONVERSION);
-            case GOBLIN -> null;
-        };
+        final Mob escaped = VillageAssaultWave.spawnAnimalForm(
+            level, raider.blockPosition(), kind, EntitySpawnReason.CONVERSION
+        );
         if (escaped == null) {
             return Optional.empty();
         }
@@ -465,7 +358,7 @@ public final class VillageAssaultRuntime {
 
     public static void beginMemberRetreat(final ServerLevel level, final Mob raider) {
         if (isAssaultRaider(raider) && transformForEscape(level, raider, true).isEmpty()) {
-            navigateAway(raider, BlockPos.of(raider.getPersistentData().getLongOr(ASSAULT_CENTER, 0L)));
+            navigateAway(raider);
         }
     }
 
@@ -492,7 +385,7 @@ public final class VillageAssaultRuntime {
             return Optional.empty();
         }
         final boolean leader = approach.getPersistentData().getBooleanOr(ASSAULT_LEADER, false);
-        final Mob revealed = spawnRaider(level, approach.blockPosition(), kind, leader);
+        final Mob revealed = VillageAssaultWave.spawnRaider(level, approach.blockPosition(), kind, leader);
         if (revealed == null) {
             return Optional.empty();
         }
@@ -514,7 +407,7 @@ public final class VillageAssaultRuntime {
             leader
         );
         revealed.getPersistentData().putLong(APPROACH_REVEAL_POSITION, approach.blockPosition().asLong());
-        applyNpcPowers(revealed, kind, wave);
+        VillageAssaultPowers.apply(revealed, kind, wave);
         replaceRaidMember(level, approach, revealed);
         approach.discard();
         if (kind == AssaultKind.VAMPIRE) {
@@ -556,7 +449,7 @@ public final class VillageAssaultRuntime {
         final VillageAssaultData data = VillageAssaultData.get(level);
         final Optional<AssaultState> active = matchingAssault(data, vampire, AssaultKind.VAMPIRE)
             .filter(state -> !state.raidersRetreating());
-        if (active.isEmpty() || !eligibleObjectiveResident(active.orElseThrow(), victim)) {
+        if (active.isEmpty() || !VillageAssaultTargets.eligibleObjectiveResident(active.orElseThrow(), victim)) {
             return new FeedResult(0.0F, false, bloodDrainedUntil(victim), false);
         }
         final AssaultState before = active.orElseThrow();
@@ -569,9 +462,7 @@ public final class VillageAssaultRuntime {
         victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 1));
         victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 600, 0));
         vampire.heal(6.0F);
-        if (vampire instanceof VampireCourtEntity leader) {
-            VampireCourtRuntime.afterAssaultFeed(leader, level.getGameTime());
-        }
+        VampireCourtRuntime.afterAssaultFeed(vampire, level.getGameTime());
         final AssaultState updated = recorded.objectiveSatisfied()
             ? recorded.beginRaiderRetreat(level.getGameTime())
             : recorded;
@@ -588,10 +479,13 @@ public final class VillageAssaultRuntime {
             AssaultKind.WEREWOLF,
             victim.getType() == EntityTypes.VILLAGER,
             false
-        ) || matchingAssault(VillageAssaultData.get(level), werewolf, AssaultKind.WEREWOLF).isEmpty()) {
+        ) || !(victim instanceof Villager human)
+            || matchingAssault(VillageAssaultData.get(level), werewolf, AssaultKind.WEREWOLF)
+                .filter(state -> VillageAssaultTargets.eligibleObjectiveResident(state, human)).isEmpty()) {
             return false;
         }
-        if (!(victim instanceof Villager human) || !WerewolfVillagerInfectionRuntime.markInfected(human)) {
+        final var coat = raiderCoat(werewolf).flatMap(Holder::unwrapKey);
+        if (coat.isEmpty() || !WerewolfVillagerInfectionRuntime.markInfected(human, coat.orElseThrow())) {
             return false;
         }
         return recordWerewolfObjective(level, werewolf, victim);
@@ -604,7 +498,7 @@ public final class VillageAssaultRuntime {
     ) {
         final VillageAssaultData data = VillageAssaultData.get(level);
         final Optional<AssaultState> active = matchingAssault(data, werewolf, AssaultKind.WEREWOLF);
-        if (active.isEmpty() || !eligibleObjectiveResident(active.orElseThrow(), victim)) {
+        if (active.isEmpty() || !VillageAssaultTargets.eligibleObjectiveResident(active.orElseThrow(), victim)) {
             return false;
         }
         final AssaultState before = active.orElseThrow();
@@ -618,6 +512,33 @@ public final class VillageAssaultRuntime {
         return true;
     }
 
+    /** Resolve a capture only from an actual kill, never from the periodic missing-residents check. */
+    public static void onGoblinKill(final ServerLevel level, final GoblinEntity attacker, final LivingEntity victim) {
+        if (victim.getType() != EntityTypes.VILLAGER || !WarlockeryConfig.villageAssaults()
+            || level.getDifficulty() == Difficulty.PEACEFUL) return;
+        final VillageAssaultData data = VillageAssaultData.get(level);
+        final var active = matchingAssault(data, attacker, AssaultKind.GOBLIN);
+        if (active.isEmpty()) return;
+        final AssaultState state = active.get();
+        final long now = level.getGameTime();
+        if (state.settlement() != SettlementKind.HUMAN || !state.awaitingClear()
+            || state.wave() != attacker.assaultWave() || now >= state.expiresAt()
+            || !state.raiderIds().contains(attacker.getStringUUID()) || !level.isLoaded(state.center())
+            || !VillageAssaultTargets.objectiveArea(state).intersects(victim.getBoundingBox())
+            || VillageAssaultTargets.settlementPresent(level, state)) return;
+
+        final List<GoblinEntity> settlers = activeRaiders(level, state.center()).stream()
+            .filter(GoblinEntity.class::isInstance).map(GoblinEntity.class::cast)
+            .filter(goblin -> goblin.assaultWave() == state.wave() && !goblin.isBaby()
+                && goblin.assaultCenter().filter(state.center()::equals).isPresent()
+                && state.raiderIds().contains(goblin.getStringUUID())
+                && VillageAssaultTargets.objectiveArea(state).intersects(goblin.getBoundingBox()))
+            .toList();
+        if (!settlers.contains(attacker)) return;
+        finishAssault(level, data, state, now);
+        GoblinVillageHomes.settle(level, state.center(), victim.blockPosition(), settlers);
+    }
+
     static void completeDefense(
         final ServerLevel level,
         final VillageAssaultData data,
@@ -625,58 +546,53 @@ public final class VillageAssaultRuntime {
         final long gameTime
     ) {
         applyDefenseReward(level, state);
+        finishAssault(level, data, state, gameTime);
+    }
+
+    private static void finishAssault(
+        final ServerLevel level,
+        final VillageAssaultData data,
+        final AssaultState state,
+        final long gameTime
+    ) {
         clearRaidMarkers(level, state.center());
         data.finish(gameTime, level.getRandom().nextLong(), WarlockeryConfig.villageAssaultFrequency());
     }
 
     static void applyDefenseReward(final ServerLevel level, final AssaultState state) {
-        final DefenseReward reward = VillageAssaultRules.reward(state.kind(), state.settlement(), state.wave());
-        if (!reward.complete() || state.raidersRetreating()) {
-            return;
-        }
-        state.participants().stream()
-            .map(DataParsing::uuid)
-            .flatMap(Optional::stream)
-            .map(level.getServer().getPlayerList()::getPlayer)
-            .filter(java.util.Objects::nonNull)
-            .forEach(player -> applyReward(player, level, reward, state));
-        level.getEntitiesOfClass(
-            LivingEntity.class,
-            new AABB(state.center()).inflate(72.0, 24.0, 72.0),
-            VillageAssaultRuntime::isSilverGuard
-        ).forEach(guard -> guard.heal(guard.getMaxHealth()));
+        VillageAssaultDefense.rewardDefenders(level, state);
     }
 
     private static void tickActive(
         final ServerLevel level,
         final VillageAssaultData data,
-        final AssaultState initialState,
+        final AssaultState state,
         final long gameTime
     ) {
-        final AssaultState state = initialState;
-        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL
+        if (level.getDifficulty() == Difficulty.PEACEFUL
             || gameTime >= state.expiresAt()
-            || !settlementPresent(level, state)) {
-            clearRaidMarkers(level, state.center());
-            data.finish(gameTime, level.getRandom().nextLong(), WarlockeryConfig.villageAssaultFrequency());
+            || !VillageAssaultTargets.settlementPresent(level, state)) {
+            finishAssault(level, data, state, gameTime);
             return;
         }
         final List<Entity> raiders = activeRaiders(level, state.center());
         final AssaultState reconciled = data.active().orElse(state).addRaiders(
-            raiders.stream().map(Entity::getStringUUID).collect(java.util.stream.Collectors.toSet())
+            raiders.stream().map(Entity::getStringUUID).collect(Collectors.toSet())
         );
         if (reconciled != data.active().orElse(state)) {
             data.update(reconciled);
         }
-        for (final Entity entity : List.copyOf(raiders)) {
+        for (final Entity entity : raiders) {
             tickRaider(level, reconciled, entity, gameTime);
         }
-        reconcileApproachGates(level, reconciled);
+        // A raider may have just changed form. Check the current wolves after all transitions.
+        SettlementFortificationRuntime.setGatesOpen(
+            level, reconciled.center(), hasWolfPassage(level, reconciled.center(), null)
+        );
         final AssaultState current = data.active().orElse(state);
         if (current.raidersRetreating()) {
             if (current.raiderIds().isEmpty() || gameTime >= current.nextWaveTime()) {
-                clearRaidMarkers(level, current.center());
-                data.finish(gameTime, level.getRandom().nextLong(), WarlockeryConfig.villageAssaultFrequency());
+                finishAssault(level, data, current, gameTime);
             }
             return;
         }
@@ -703,7 +619,7 @@ public final class VillageAssaultRuntime {
             SettlementFortificationRuntime.approachRadius(
                 level,
                 current.center(),
-                fortificationKind(current.settlement())
+                current.settlement()
             ) + 8
         );
         final int spawned = spawnWave(
@@ -755,7 +671,7 @@ public final class VillageAssaultRuntime {
         }
         if (state.raidersRetreating()) {
             if (transformForEscape(level, raider, true).isEmpty()) {
-                navigateAway(raider, state.center());
+                navigateAway(raider);
             }
             return;
         }
@@ -763,7 +679,7 @@ public final class VillageAssaultRuntime {
             return;
         }
         coordinate(raider, level, state);
-        applyNpcPowers(raider, state.kind(), Math.max(1, state.wave()));
+        VillageAssaultPowers.apply(raider, state.kind(), Math.max(1, state.wave()));
     }
 
     static void tickApproachForm(
@@ -851,14 +767,13 @@ public final class VillageAssaultRuntime {
         final int radius = SettlementFortificationRuntime.approachRadius(
             level,
             state.center(),
-            fortificationKind(state.settlement())
+            state.settlement()
         ) + 10;
         final Vec3 away = escapeDirection(escaped).normalize();
-        return surface(level, state.center().offset(
-            (int) Math.round(away.x * radius),
-            0,
-            (int) Math.round(away.z * radius)
-        ));
+        final BlockPos outside = state.center().offset(
+            (int) Math.round(away.x * radius), 0, (int) Math.round(away.z * radius)
+        );
+        return level.hasChunkAt(outside) ? VillageAssaultWave.surface(level, outside) : escaped.blockPosition();
     }
 
     private static void coordinate(
@@ -883,8 +798,6 @@ public final class VillageAssaultRuntime {
         if (state.kind() == AssaultKind.WEREWOLF
             && raider instanceof WerewolfEntity werewolf
             && LycanPackRuntime.exactWerewolf(werewolf)) {
-            // F04 owns the pack-pressure contract and it is typed on the human Villager; a
-            // non-Villager objective simply supplies no pressure target rather than widening F04.
             LycanPackRuntime.coordinateAssaultPressure(
                 level, werewolf,
                 victim.filter(Villager.class::isInstance).map(Villager.class::cast).orElse(null),
@@ -919,7 +832,7 @@ public final class VillageAssaultRuntime {
             VillageAssaultData.get(level), raider, AssaultKind.VAMPIRE
         );
         if (!(raider instanceof VampireCourtEntity courtMember)
-            || active.isEmpty() || !eligibleObjectiveResident(active.orElseThrow(), objective)
+            || active.isEmpty() || !VillageAssaultTargets.eligibleObjectiveResident(active.orElseThrow(), objective)
             || !mayUseVampireObjective(
                 raider.getPersistentData().getBooleanOr(ASSAULT_LEADER, false),
                 courtMember.creatureKind() == ArcaneCreature.CreatureKind.VAMPIRE
@@ -942,142 +855,16 @@ public final class VillageAssaultRuntime {
         )) {
             return Optional.empty();
         }
-        return switch (state.settlement()) {
-            case HUMAN -> level.getEntitiesOfClass(
-                Villager.class,
-                new AABB(state.center()).inflate(TARGET_SEARCH_RADIUS, 20.0, TARGET_SEARCH_RADIUS),
-                candidate -> candidate.isAlive()
-                    && candidate.getType() == EntityTypes.VILLAGER
-                    && VillageAssaultRules.isFreshObjectiveTarget(
-                        state.kind(),
-                        candidate.getStringUUID(),
-                        Set.copyOf(state.objectiveVictims()),
-                        isBloodDrained(candidate, level.getGameTime()),
-                        WerewolfVillagerInfectionRuntime.isInfected(candidate)
-                    )
-            ).stream()
-                .map(AbstractVillager.class::cast)
-                .min(Comparator.comparingDouble(raider::distanceToSqr));
-            case HOBGOBLIN -> level.getEntitiesOfClass(
-                AbstractVillager.class,
-                new AABB(state.center()).inflate(TARGET_SEARCH_RADIUS, 20.0, TARGET_SEARCH_RADIUS),
-                candidate -> candidate.isAlive()
-                    && candidate instanceof ArcaneCreature resident
-                    && resident.creatureKind() == ArcaneCreature.CreatureKind.HOBGOBLIN
-                    && !isAssaultRaider(candidate)
-                    && VillageAssaultRules.isFreshObjectiveTarget(
-                        state.kind(),
-                        candidate.getStringUUID(),
-                        Set.copyOf(state.objectiveVictims()),
-                        isBloodDrained(candidate, level.getGameTime()),
-                        false
-                    )
-            ).stream()
-                .map(AbstractVillager.class::cast)
-                .min(Comparator.comparingDouble(raider::distanceToSqr));
-        };
-    }
-
-    private static void applyNpcPowers(
-        final Mob raider,
-        final AssaultKind kind,
-        final int wave
-    ) {
-        final var profile = VillageAssaultRules.npcPowers(kind, wave);
-        if (kind == AssaultKind.VAMPIRE) {
-            final Set<VampireProgressionRules.Ability> powers = profile.vampireAbilities();
-            final boolean leader = raider.getPersistentData().getBooleanOr(ASSAULT_LEADER, false)
-                && raider instanceof VampireCourtEntity court
-                && court.creatureKind() == ArcaneCreature.CreatureKind.VAMPIRE;
-            if (!leader) {
-                if (powers.contains(VampireProgressionRules.Ability.SPEED)) {
-                    raider.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 1, false, false));
-                }
-                if (powers.contains(VampireProgressionRules.Ability.SUPERNATURAL_RESILIENCE)) {
-                    raider.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 60, 0, false, false));
-                }
-                return;
-            }
-            if (powers.contains(VampireProgressionRules.Ability.POISON_AND_DISEASE_IMMUNITY)) {
-                raider.removeEffect(MobEffects.POISON);
-                raider.removeEffect(MobEffects.NAUSEA);
-                raider.removeEffect(MobEffects.HUNGER);
-            }
-            if (powers.contains(VampireProgressionRules.Ability.SPEED)) {
-                raider.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 1, false, false));
-            }
-            if (powers.contains(VampireProgressionRules.Ability.SUPERNATURAL_RESILIENCE)) {
-                raider.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 60, 0, false, false));
-            }
-            if (powers.contains(VampireProgressionRules.Ability.RESIST_SUN)) {
-                raider.clearFire();
-            }
-            if (powers.contains(VampireProgressionRules.Ability.NIGHT_VISION)) {
-                raider.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 240, 0, false, false));
-            }
-            if (powers.contains(VampireProgressionRules.Ability.TRANSFIX)
-                && raider.getTarget() != null && raider.distanceToSqr(raider.getTarget()) < 36.0) {
-                raider.getTarget().addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 45, 1));
-            }
-            if (powers.contains(VampireProgressionRules.Ability.MESMERIZE)
-                && raider.getTarget() != null && raider.distanceToSqr(raider.getTarget()) < 64.0) {
-                raider.getTarget().addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 1));
-            }
-            if (powers.contains(VampireProgressionRules.Ability.TELEPORT)
-                && raider.getTarget() != null
-                && raider.tickCount % 100 == Math.floorMod(raider.getId(), 100)
-                && raider.distanceToSqr(raider.getTarget()) > 36.0) {
-                final Vec3 target = raider.getTarget().position();
-                raider.randomTeleport(
-                    target.x + raider.getRandom().nextIntBetweenInclusive(-3, 3),
-                    target.y,
-                    target.z + raider.getRandom().nextIntBetweenInclusive(-3, 3),
-                    true
-                );
-            }
-            if (powers.contains(VampireProgressionRules.Ability.BAT_SWARM)
-                && raider.getTarget() != null && raider.distanceToSqr(raider.getTarget()) < 100.0) {
-                raider.getTarget().addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0));
-            }
-            return;
-        }
-        if (kind != AssaultKind.WEREWOLF) {
-            return;
-        }
-        final Set<WerewolfProgressionRules.Ability> powers = profile.werewolfAbilities();
-        if (powers.contains(WerewolfProgressionRules.Ability.POISON_AND_DISEASE_IMMUNITY)) {
-            raider.removeEffect(MobEffects.POISON);
-            raider.removeEffect(MobEffects.NAUSEA);
-            raider.removeEffect(MobEffects.HUNGER);
-        }
-        if (powers.contains(WerewolfProgressionRules.Ability.SUPERNATURAL_RESILIENCE)) {
-            raider.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 60, 0, false, false));
-        }
-        if (powers.contains(WerewolfProgressionRules.Ability.FEAST)) {
-            raider.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, false, false));
-        }
-        if (powers.contains(WerewolfProgressionRules.Ability.CHARGE_ATTACK)) {
-            raider.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 1, false, false));
-        }
-        if (powers.contains(WerewolfProgressionRules.Ability.PACK_HOWL)) {
-            raider.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 60, 0, false, false));
-        }
-        if (powers.contains(WerewolfProgressionRules.Ability.ARMOR_RENDING)
-            && raider.getTarget() != null && raider.distanceToSqr(raider.getTarget()) < 16.0) {
-            raider.getTarget().addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
-        }
-        if (powers.contains(WerewolfProgressionRules.Ability.STUN_HOWL)
-            && raider.getTarget() != null
-            && raider.tickCount % 100 == Math.floorMod(raider.getId(), 100)) {
-            raider.getTarget().addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 3));
-        }
+        return VillageAssaultTargets.nearestObjective(level, state, raider);
     }
 
     public static void handleDamage(final LivingDamageEvent event) {
         if (event.getAmount() <= 0.0F) {
             return;
         }
-        recordParticipantContribution(event);
+        if (event.getSource().getEntity() instanceof ServerPlayer player) {
+            VillageAssaultDefense.recordContribution(player, event.getEntity());
+        }
         if (!(event.getSource().getEntity() instanceof Mob raider)
             || !isAssaultRaider(raider)) {
             return;
@@ -1093,7 +880,7 @@ public final class VillageAssaultRuntime {
             event.setAmount(0.0F);
             return;
         }
-        applySupernaturalAttackPower(event, raider);
+        VillageAssaultPowers.applyAttack(event, raider, assaultKind(raider).orElse(AssaultKind.GOBLIN));
         if (!(event.getEntity() instanceof AbstractVillager victim)
             || !(victim.level() instanceof ServerLevel level)) {
             return;
@@ -1107,36 +894,6 @@ public final class VillageAssaultRuntime {
             && victim.getType() == EntityTypes.VILLAGER
             && level.getRandom().nextInt(8) == 0) {
             infectVillagerFromRaider(level, raider, victim);
-        }
-    }
-
-    private static void applySupernaturalAttackPower(
-        final LivingDamageEvent event,
-        final Mob raider
-    ) {
-        final AssaultKind kind = assaultKind(raider).orElse(AssaultKind.GOBLIN);
-        final int wave = Math.clamp(raider.getPersistentData().getIntOr(ASSAULT_WAVE, 1), 1,
-            VillageAssaultRules.WAVE_COUNT);
-        final var profile = VillageAssaultRules.npcPowers(kind, wave);
-        if (kind == AssaultKind.VAMPIRE
-            && raider.getPersistentData().getBooleanOr(ASSAULT_LEADER, false)
-            && raider instanceof VampireCourtEntity court
-            && court.creatureKind() == ArcaneCreature.CreatureKind.VAMPIRE
-            && profile.vampireAbilities().contains(VampireProgressionRules.Ability.KNOCKBACK)) {
-            final Vec3 push = event.getEntity().position().subtract(raider.position()).multiply(1.0, 0.0, 1.0);
-            if (push.lengthSqr() > 1.0E-4) {
-                final Vec3 normalized = push.normalize().scale(0.65);
-                event.getEntity().push(normalized.x, 0.2, normalized.z);
-            }
-        }
-        if (kind == AssaultKind.WEREWOLF
-            && profile.werewolfAbilities().contains(WerewolfProgressionRules.Ability.ARMOR_RENDING)) {
-            event.setAmount(event.getAmount() * 1.25F);
-        }
-        if (kind == AssaultKind.WEREWOLF
-            && profile.werewolfAbilities().contains(WerewolfProgressionRules.Ability.CHARGE_ATTACK)
-            && raider.getDeltaMovement().horizontalDistanceSqr() > 0.12) {
-            event.setAmount(event.getAmount() + 2.0F);
         }
     }
 
@@ -1220,80 +977,6 @@ public final class VillageAssaultRuntime {
                 == state.center().asLong());
     }
 
-    private static boolean eligibleObjectiveResident(
-        final AssaultState state,
-        final AbstractVillager resident
-    ) {
-        // The one species gate for every objective path. Widening the chain to AbstractVillager
-        // admits no new species by itself: a Wandering Trader is an AbstractVillager too and is
-        // rejected by both arms. The HOBGOBLIN arm deliberately no longer names a concrete class,
-        // because a concrete-class test here is exactly what silently matches nothing once the
-        // exact species moves to its own dedicated body.
-        return switch (state.settlement()) {
-            case HUMAN -> resident.getType() == EntityTypes.VILLAGER;
-            case HOBGOBLIN -> resident instanceof ArcaneCreature hobgoblin
-                && hobgoblin.creatureKind() == ArcaneCreature.CreatureKind.HOBGOBLIN
-                && !isAssaultRaider(resident);
-        };
-    }
-
-    private static void recordParticipantContribution(final LivingDamageEvent event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
-            || !isAssaultRaider(event.getEntity())
-            || !(player.level() instanceof ServerLevel level)) {
-            return;
-        }
-        final long center = event.getEntity().getPersistentData().getLongOr(
-            ASSAULT_CENTER,
-            Long.MIN_VALUE
-        );
-        final VillageAssaultData data = VillageAssaultData.get(level);
-        data.active()
-            .filter(state -> state.center().asLong() == center)
-            .map(state -> state.addParticipants(Set.of(player.getStringUUID())))
-            .filter(updated -> data.active().orElseThrow() != updated)
-            .ifPresent(data::update);
-    }
-
-    private static void applyReward(
-        final ServerPlayer player,
-        final ServerLevel level,
-        final DefenseReward reward,
-        final AssaultState state
-    ) {
-        player.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, reward.villageFavorTicks(), 0));
-        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, reward.absorptionTicks(), 1));
-        player.addEffect(new MobEffectInstance(
-            reward.theme() == RewardTheme.INDUSTRY ? MobEffects.HASTE
-                : reward.theme() == RewardTheme.DAWNWARD ? MobEffects.REGENERATION
-                    : MobEffects.SPEED,
-            reward.signatureBoonTicks(),
-            reward.signatureAmplifier()
-        ));
-        player.getPersistentData().putLong("WarlockerySettlementFavorUntil",
-            level.getGameTime() + reward.villageFavorTicks());
-        player.getPersistentData().putString("WarlockerySettlementFavor",
-            state.settlement().serializedName());
-        player.sendSystemMessage(Component.translatable("message.warlockery.village.assault_defended")
-            .withStyle(ChatFormatting.GOLD));
-    }
-
-    private static Mob spawnRaider(
-        final ServerLevel level,
-        final BlockPos position,
-        final AssaultKind kind,
-        final boolean leader
-    ) {
-        final Entity entity = switch (kind) {
-            case GOBLIN -> ModEntities.GOBLIN.get().spawn(level, position, EntitySpawnReason.PATROL);
-            case VAMPIRE -> ModEntities.ALL.get(vampireRaiderId(leader)).get().spawn(
-                level, position, EntitySpawnReason.PATROL
-            );
-            case WEREWOLF -> ModEntities.WEREWOLF.get().spawn(level, position, EntitySpawnReason.PATROL);
-        };
-        return entity instanceof Mob mob ? mob : null;
-    }
-
     static String vampireRaiderId(final boolean leader) {
         return leader ? "vampire" : "blood_thrall";
     }
@@ -1307,12 +990,13 @@ public final class VillageAssaultRuntime {
         final BlockPos center,
         final int wave
     ) {
-        final List<VampireCourtEntity> members = activeRaiders(level, center).stream()
-            .filter(VampireCourtEntity.class::isInstance)
-            .map(VampireCourtEntity.class::cast)
-            .filter(member -> member.getPersistentData().getIntOr(ASSAULT_WAVE, -1) == wave)
-            .limit(com.kadamitas.warlockery.entity.VampireCourtRules.MAX_COURT_MEMBERS)
-            .toList();
+        final long packedCenter = center.asLong();
+        final List<VampireCourtEntity> members = BoundedEntityQuery.collect(
+            level, VampireCourtEntity.class, assaultArea(center),
+            member -> activeRaiderAt(member, packedCenter)
+                && member.getPersistentData().getIntOr(ASSAULT_WAVE, -1) == wave,
+            VampireCourtRules.MAX_COURT_MEMBERS
+        );
         final Optional<VampireCourtEntity> leader = members.stream()
             .filter(member -> member.creatureKind() == ArcaneCreature.CreatureKind.VAMPIRE)
             .filter(member -> member.getPersistentData().getBooleanOr(ASSAULT_LEADER, false))
@@ -1329,30 +1013,24 @@ public final class VillageAssaultRuntime {
             .map(AssaultKind::fromSerializedName);
     }
 
-    private static List<Entity> activeRaiders(final ServerLevel level, final BlockPos center) {
-        return level.getEntities(
-            (Entity) null,
-            new AABB(center).inflate(ASSAULT_SEARCH_RADIUS, 80.0, ASSAULT_SEARCH_RADIUS),
-            entity -> entity.isAlive()
-                && isAssaultRaider(entity)
-                && entity.getPersistentData().getLongOr(ASSAULT_CENTER, Long.MIN_VALUE) == center.asLong()
-        );
+    private static AABB assaultArea(final BlockPos center) {
+        return new AABB(center).inflate(ASSAULT_SEARCH_RADIUS, 80.0, ASSAULT_SEARCH_RADIUS);
     }
 
-    private static void registerRaidMembers(
-        final ServerLevel level,
-        final BlockPos center,
-        final Set<String> memberIds
-    ) {
-        if (memberIds.isEmpty()) {
-            return;
-        }
-        final VillageAssaultData data = VillageAssaultData.get(level);
-        data.active()
-            .filter(state -> state.center().equals(center))
-            .map(state -> state.addRaiders(memberIds))
-            .filter(updated -> data.active().orElseThrow() != updated)
-            .ifPresent(data::update);
+    private static boolean activeRaiderAt(final Entity entity, final long center) {
+        return entity.isAlive() && isAssaultRaider(entity)
+            && entity.getPersistentData().getLongOr(ASSAULT_CENTER, Long.MIN_VALUE) == center;
+    }
+
+    private static List<Entity> activeRaiders(final ServerLevel level, final BlockPos center) {
+        final long packedCenter = center.asLong();
+        return level.getEntities((Entity) null, assaultArea(center), entity -> activeRaiderAt(entity, packedCenter));
+    }
+
+    private static Optional<Holder<WolfVariant>> raiderCoat(final Entity entity) {
+        return entity instanceof WerewolfEntity raider
+            ? Optional.of(raider.wolfVariant())
+            : Optional.ofNullable(entity.get(DataComponents.WOLF_VARIANT));
     }
 
     private static void replaceRaidMember(
@@ -1360,6 +1038,11 @@ public final class VillageAssaultRuntime {
         final Entity previous,
         final Entity replacement
     ) {
+        if (replacement instanceof WerewolfEntity raider) {
+            raiderCoat(previous).ifPresent(raider::setWolfVariant);
+        } else if (replacement instanceof Wolf wolf) {
+            raiderCoat(previous).ifPresent(coat -> wolf.setComponent(DataComponents.WOLF_VARIANT, coat));
+        }
         final VillageAssaultData data = VillageAssaultData.get(level);
         data.active()
             .filter(state -> state.center().asLong() == previous.getPersistentData().getLongOr(
@@ -1418,34 +1101,17 @@ public final class VillageAssaultRuntime {
         final AssaultState state,
         final Entity excluded
     ) {
-        final boolean anotherWolfPassage = activeRaiders(level, state.center()).stream()
-            .filter(entity -> entity != excluded && entity.isAlive())
-            .anyMatch(entity -> entity instanceof Wolf
-                && (entity.getPersistentData().getBooleanOr(APPROACH_FORM, false)
-                    || entity.getPersistentData().getBooleanOr(ESCAPED_FORM, false)));
-        if (!anotherWolfPassage) {
+        if (!hasWolfPassage(level, state.center(), excluded)) {
             SettlementFortificationRuntime.setGatesOpen(level, state.center(), false);
         }
     }
 
-    private static void reconcileApproachGates(
-        final ServerLevel level,
-        final AssaultState state
-    ) {
-        final boolean hasWolfPassage = activeRaiders(level, state.center()).stream()
-            .anyMatch(entity -> entity.isAlive()
-                && entity instanceof Wolf
-                && (entity.getPersistentData().getBooleanOr(APPROACH_FORM, false)
-                    || entity.getPersistentData().getBooleanOr(ESCAPED_FORM, false)));
-        SettlementFortificationRuntime.setGatesOpen(level, state.center(), hasWolfPassage);
-    }
-
-    private static SettlementFortificationRules.SettlementKind fortificationKind(
-        final SettlementKind kind
-    ) {
-        return kind == SettlementKind.HUMAN
-            ? SettlementFortificationRules.SettlementKind.HUMAN
-            : SettlementFortificationRules.SettlementKind.HOBGOBLIN;
+    private static boolean hasWolfPassage(final ServerLevel level, final BlockPos center, final Entity excluded) {
+        final long packedCenter = center.asLong();
+        return BoundedEntityQuery.any(level, Wolf.class, assaultArea(center), wolf ->
+            wolf != excluded && activeRaiderAt(wolf, packedCenter)
+                && (wolf.getPersistentData().getBooleanOr(APPROACH_FORM, false)
+                    || wolf.getPersistentData().getBooleanOr(ESCAPED_FORM, false)));
     }
 
     private static double horizontalDistanceSqr(final Entity entity, final BlockPos position) {
@@ -1484,135 +1150,13 @@ public final class VillageAssaultRuntime {
         return away.lengthSqr() < 1.0E-4 ? new Vec3(0.4, 0.0, 0.0) : away.normalize().scale(0.55);
     }
 
-    private static void navigateAway(final Mob raider, final BlockPos center) {
+    private static void navigateAway(final Mob raider) {
         final Vec3 direction = escapeDirection(raider);
         raider.getNavigation().moveTo(
             raider.getX() + direction.x * 32.0,
             raider.getY(),
             raider.getZ() + direction.z * 32.0,
             1.3
-        );
-    }
-
-    private static boolean settlementPresent(final ServerLevel level, final AssaultState state) {
-        final AABB bounds = new AABB(state.center()).inflate(64.0, 24.0, 64.0);
-        return switch (state.settlement()) {
-            case HUMAN -> !level.getEntitiesOfClass(
-                Villager.class,
-                bounds,
-                villager -> villager.isAlive() && villager.getType() == EntityTypes.VILLAGER
-            ).isEmpty();
-            case HOBGOBLIN -> !level.getEntitiesOfClass(
-                AbstractVillager.class,
-                bounds,
-                hobgoblin -> hobgoblin.isAlive()
-                    && hobgoblin instanceof ArcaneCreature resident
-                    && resident.creatureKind() == ArcaneCreature.CreatureKind.HOBGOBLIN
-            ).isEmpty();
-        };
-    }
-
-    private static Optional<SettlementTarget> settlementTarget(final ServerLevel level) {
-        final List<ServerPlayer> players = level.players().stream()
-            .filter(player -> !player.isSpectator())
-            .toList();
-        if (players.isEmpty()) {
-            return Optional.empty();
-        }
-        final ServerPlayer start = players.get(level.getRandom().nextInt(players.size()));
-        final Optional<BlockPos> human = humanVillageCenter(level, start.blockPosition());
-        if (human.isPresent()) {
-            return human.map(center -> new SettlementTarget(center, SettlementKind.HUMAN));
-        }
-        return hobgoblinSettlementCenter(level, start.blockPosition())
-            .map(center -> new SettlementTarget(center, SettlementKind.HOBGOBLIN));
-    }
-
-    private static Optional<BlockPos> humanVillageCenter(final ServerLevel level, final BlockPos origin) {
-        final Optional<BlockPos> registered = SettlementFortificationRuntime.findRegisteredCenter(
-            level,
-            origin,
-            SettlementFortificationRules.SettlementKind.HUMAN,
-            96.0
-        ).filter(center -> !level.getEntitiesOfClass(
-            Villager.class,
-            new AABB(center).inflate(64.0, 24.0, 64.0),
-            villager -> villager.isAlive() && villager.getType() == EntityTypes.VILLAGER
-        ).isEmpty());
-        if (registered.isPresent()) {
-            return registered;
-        }
-        if (!level.isVillage(origin)) {
-            return Optional.empty();
-        }
-        final AABB bounds = new AABB(origin).inflate(48.0, 16.0, 48.0);
-        if (level.getEntitiesOfClass(
-            Villager.class,
-            bounds,
-            villager -> villager.isAlive() && villager.getType() == EntityTypes.VILLAGER
-        ).isEmpty()) {
-            return Optional.empty();
-        }
-        return SectionPos.cube(SectionPos.of(origin), 2)
-            .filter(level::isVillage)
-            .map(SectionPos::center)
-            .min(Comparator.comparingDouble(origin::distSqr));
-    }
-
-    private static Optional<BlockPos> hobgoblinSettlementCenter(
-        final ServerLevel level,
-        final BlockPos origin
-    ) {
-        final Optional<BlockPos> registered = SettlementFortificationRuntime.findRegisteredCenter(
-            level,
-            origin,
-            SettlementFortificationRules.SettlementKind.HOBGOBLIN,
-            96.0
-        );
-        if (registered.isEmpty()) {
-            return Optional.empty();
-        }
-        final List<AbstractVillager> residents = level.getEntitiesOfClass(
-            AbstractVillager.class,
-            new AABB(registered.orElseThrow()).inflate(56.0, 20.0, 56.0),
-            hobgoblin -> hobgoblin.isAlive()
-                && hobgoblin instanceof ArcaneCreature resident
-                && resident.creatureKind() == ArcaneCreature.CreatureKind.HOBGOBLIN
-                && !isAssaultRaider(hobgoblin)
-        );
-        if (residents.size() < 2) {
-            return Optional.empty();
-        }
-        return registered;
-    }
-
-    private static BlockPos entryPoint(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius,
-        final int initialDirection
-    ) {
-        BlockPos fallback = center;
-        for (int attempt = 0; attempt < 8; attempt++) {
-            final double angle = (initialDirection + attempt) * Math.PI / 4.0;
-            final BlockPos candidate = surface(level, center.offset(
-                (int) Math.round(Math.cos(angle) * radius),
-                0,
-                (int) Math.round(Math.sin(angle) * radius)
-            ));
-            fallback = candidate;
-            if (level.isPositionEntityTicking(candidate) && !level.isVillage(candidate)) {
-                return candidate;
-            }
-        }
-        return fallback;
-    }
-
-    private static BlockPos surface(final ServerLevel level, final BlockPos position) {
-        return new BlockPos(
-            position.getX(),
-            level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, position.getX(), position.getZ()),
-            position.getZ()
         );
     }
 
@@ -1634,11 +1178,5 @@ public final class VillageAssaultRuntime {
         long tradeLockExpiresAt,
         boolean retreatStarted
     ) {
-    }
-
-    private record SettlementTarget(BlockPos center, SettlementKind kind) {
-        private SettlementTarget {
-            center = center.immutable();
-        }
     }
 }

@@ -1,0 +1,145 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "warlockery:item/seawolf_skin",
+    "coat": "warlockery:item/seawolf_skin"
+  },
+  "display": {
+    "head": {
+      "translation": [
+        0,
+        3.19,
+        -4.26
+      ],
+      "scale": [
+        1.52,
+        1.52,
+        1.52
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "on_shelf": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        -0.9,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.32,
+        0.32,
+        0.32
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        46,
+        36,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.38,
+        0.38,
+        0.38
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        46,
+        36,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.38,
+        0.38,
+        0.38
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        166,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.43,
+        0.43,
+        0.43
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        166,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.43,
+        0.43,
+        0.43
+      ]
+    }
+  },
+  "elements": [
+    {"from":[2.4,1,5.9],"to":[13.6,10.8,15.7],"faces":{"north":{"uv":[1.1666667,7,2.5,14],"texture":"#coat"},"east":{"uv":[0,7,1.1666667,14],"texture":"#coat"},"south":{"uv":[3.6666667,7,5,14],"texture":"#coat"},"west":{"uv":[2.5,7,3.6666667,14],"texture":"#coat"},"up":{"uv":[2.5,7,1.1666667,0],"texture":"#coat"},"down":{"uv":[3.8333333,0,2.5,7],"texture":"#coat"}}},
+    {"from":[5.2,3.8,0.3],"to":[10.8,6.6,5.9],"faces":{"north":{"uv":[6,4,6.6666667,6],"texture":"#coat"},"east":{"uv":[5.3333333,4,6,6],"texture":"#coat"},"west":{"uv":[6.6666667,4,7.3333333,6],"texture":"#coat"},"up":{"uv":[6.6666667,4,6,0],"texture":"#coat"},"down":{"uv":[7.3333333,0,6.6666667,4],"texture":"#coat"}}},
+    {"from":[5.235,2.491,0.335],"to":[10.765,3.821,5.865],"faces":{"north":{"uv":[9,4,9.6666667,5],"texture":"#coat"},"east":{"uv":[8.3333333,4,9,5],"texture":"#coat"},"south":{"uv":[10.3333333,4,11,5],"texture":"#coat"},"west":{"uv":[9.6666667,4,10.3333333,5],"texture":"#coat"},"down":{"uv":[10.3333333,0,9.6666667,4],"texture":"#coat"}}},
+    {"from":[10.8,10.674,10.1],"to":[13.6,14.874,12.9],"rotation":{"origin":[12.2,10.674,11.5],"x":7.4484513,"y":0,"z":-5.1566202},"faces":{"north":{"uv":[11.6666667,2,12,5],"texture":"#coat"},"east":{"uv":[11.3333333,2,11.6666667,5],"texture":"#coat"},"south":{"uv":[12.3333333,2,12.6666667,5],"texture":"#coat"},"west":{"uv":[12,2,12.3333333,5],"texture":"#coat"},"up":{"uv":[12,2,11.6666667,0],"texture":"#coat"},"down":{"uv":[12.3333333,0,12,2],"texture":"#coat"}}},
+    {"from":[12.9,2.4,8.7],"to":[14.3,6.6,15.7],"rotation":{"origin":[13.6,4.5,8.7],"x":-8.5943669,"y":17.9908748,"z":0},"faces":{"north":{"uv":[13.8333333,5,14,8],"texture":"#coat"},"east":{"uv":[13,5,13.8333333,8],"texture":"#coat"},"south":{"uv":[14.8333333,5,15,8],"texture":"#coat"},"west":{"uv":[14,5,14.8333333,8],"texture":"#coat"},"up":{"uv":[14,5,13.8333333,0],"texture":"#coat"},"down":{"uv":[14.1666667,0,14,5],"texture":"#coat"}}},
+    {"from":[2.4,10.674,10.1],"to":[5.2,14.874,12.9],"rotation":{"origin":[3.8,10.674,11.5],"x":7.4484513,"y":0,"z":5.1566202},"faces":{"north":{"uv":[11.6666667,2,12,5],"texture":"#coat"},"east":{"uv":[11.3333333,2,11.6666667,5],"texture":"#coat"},"south":{"uv":[12.3333333,2,12.6666667,5],"texture":"#coat"},"west":{"uv":[12,2,12.3333333,5],"texture":"#coat"},"up":{"uv":[12,2,11.6666667,0],"texture":"#coat"},"down":{"uv":[12.3333333,0,12,2],"texture":"#coat"}}},
+    {"from":[1.7,2.4,8.7],"to":[3.1,6.6,15.7],"rotation":{"origin":[2.4,4.5,8.7],"x":-8.5943669,"y":-17.9908748,"z":0},"faces":{"north":{"uv":[13.8333333,5,14,8],"texture":"#coat"},"east":{"uv":[13,5,13.8333333,8],"texture":"#coat"},"south":{"uv":[14.8333333,5,15,8],"texture":"#coat"},"west":{"uv":[14,5,14.8333333,8],"texture":"#coat"},"up":{"uv":[14,5,13.8333333,0],"texture":"#coat"},"down":{"uv":[14.1666667,0,14,5],"texture":"#coat"}}}
+  ]
+}

@@ -3,9 +3,13 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.kadamitas.warlockery.brew.BrewFactory;
 import com.kadamitas.warlockery.brew.BrewKind;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.magic.BranchGestures;
+import com.kadamitas.warlockery.magic.SymbolSpell;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.ritual.ChalkCircleLayout;
+import com.kadamitas.warlockery.ritual.RitualDefinition;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
@@ -15,7 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -81,6 +84,9 @@ final class ManualArticleCatalog {
     }
 
     static Article article(final ManualProfile manual, final String section) {
+        if (section.startsWith("sign_")) {
+            return branchSign(manual, section);
+        }
         if (section.startsWith("crafting_")) {
             return crafting(section.substring("crafting_".length()));
         }
@@ -88,8 +94,7 @@ final class ManualArticleCatalog {
             return ritual(section.substring(RITUAL_PREFIX.length()));
         }
         if (section.startsWith(BREW_PREFIX)) {
-            final Article article = brew(section.substring(BREW_PREFIX.length()));
-            return new Article(ManualBookLinks.append(article.body(), manual, section), article.glyphs(), article.pictograms());
+            return brew(section.substring(BREW_PREFIX.length()));
         }
         if (section.startsWith(BIOME_PREFIX)) {
             return biome(section.substring(BIOME_PREFIX.length()));
@@ -99,34 +104,36 @@ final class ManualArticleCatalog {
             return new Article(ManualBookLinks.append(article.body(), manual, section), article.glyphs(), article.pictograms());
         }
         final MutableComponent text = Component.translatable(manual.translatedSectionKey(section));
-        if ("ingredient_book_distilling".equals(manual.id()) && "power".equals(section)) {
-            return new Article(Component.translatable("manual.warlockery.onboarding.altar"), Map.of(),
-                List.of(picture("warlockery:altar", 6)));
-        }
-        final String guidance = switch (manual.id() + "/" + section) {
-            case "ingredient_book_oven/preamble" -> "first_steps";
-            case "ingredient_book_distilling/inputs" -> "distillery";
-            case "ingredient_book_circle_magic/power" -> "altar";
-            case "ingredient_book_circle_magic/ritual_ui" -> "cast";
-            case "ingredient_book_herbology/preamble", "ingredient_book_herbology/plant_belladonna",
-                "ingredient_book_herbology/plant_mandrake" -> "seeds";
-            default -> "";
-        };
-        if (!guidance.isEmpty()) text.append("\n\n").append(Component.translatable("manual.warlockery.onboarding." + guidance));
-        if ("preamble".equals(section) && !"ingredient_vbook_page".equals(manual.id())) {
-            text.append("\n\n").append(crafting(manual.id()).body());
+        if ("preamble".equals(section) && "vampirebook".equals(manual.id())) {
+            // Keep all nine page unlocks intact. Help belongs on the first unlocked page.
+            text.append("\n\n").append(heading("manual.warlockery.trouble.title"))
+                .append("\n").append(Component.translatable(manual.translatedSectionKey("trouble")));
         }
         return new Article(
             ManualBookLinks.append(text, manual, section),
-            Map.of(),
+            "ingredient_book_circle_magic".equals(manual.id()) && "chalk".equals(section)
+                ? Map.of("circleglyphritual", 16 + 28 + 40) : Map.of(),
             manualPictograms(manual, section)
         );
     }
 
-    private static Article crafting(final String id) {
+    static JsonObject craftingData(final String id) {
         final String recipeId = id.equals("ingredient_soft_clay_jar") ? "ingredient_clay_jar_soft" : id;
-        final JsonObject recipe = resource("/data/warlockery/recipe/" + recipeId + ".json");
+        return resource("/data/warlockery/recipe/" + recipeId + ".json");
+    }
+
+    private static Article crafting(final String id) {
+        final JsonObject recipe = craftingData(id);
         final MutableComponent body = Component.translatable("manual.warlockery.crafting.intro").copy();
+        if ("ingredient_sleeping_apple".equals(id)) {
+            body.append("\n\n").append(Component.translatable("manual.warlockery.crafting.nightmare_warning"));
+        }
+        if (id.startsWith("werewolf_hunter_") && (id.endsWith("_silvered") || id.endsWith("_dawn"))) {
+            body.append("\n\n").append(Component.translatable("manual.warlockery.infusions.upgrade"));
+        }
+        if (id.equals("divinerwater")) {
+            body.append("\n\n").append(Component.translatable("manual.warlockery.start.water"));
+        }
         final String type = recipe.get("type").getAsString();
         final Map<String, Integer> amounts = new LinkedHashMap<>();
         if ("minecraft:crafting_shaped".equals(type)) {
@@ -152,8 +159,8 @@ final class ManualArticleCatalog {
         } else if ("minecraft:crafting_shapeless".equals(type)) {
             body.append("\n\n").append(Component.translatable("manual.warlockery.crafting.shapeless"));
             recipe.getAsJsonArray("ingredients").forEach(value -> amounts.merge(value.getAsString(), 1, Integer::sum));
-        } else if ("minecraft:smelting".equals(type)) {
-            body.append("\n\n").append(Component.translatable("manual.warlockery.crafting.smelting"));
+        } else if ("minecraft:smelting".equals(type) || "minecraft:blasting".equals(type)) {
+            body.append("\n\n").append(Component.translatable("manual.warlockery.crafting." + type.substring("minecraft:".length())));
             amounts.put(recipe.get("ingredient").getAsString(), 1);
         } else {
             throw new IllegalArgumentException("Unsupported manual crafting type: " + type);
@@ -168,11 +175,22 @@ final class ManualArticleCatalog {
             "manual.warlockery.machine_recipe.produces", count, ingredientName(output))));
         final java.util.ArrayList<Pictogram> pictures = new java.util.ArrayList<>();
         pictures.add(picture(output, count));
-        amounts.forEach((ingredient, amount) -> pictures.add(picture(representativeItem(ingredient), amount)));
+        amounts.forEach((ingredient, amount) -> pictures.add(new Pictogram(representativeItem(ingredient), amount,
+            ingredient.equals("#warlockery:utility_reagents/water_bottles"))));
         return new Article(body, Map.of(), List.copyOf(pictures));
     }
 
     private static Component craftingIngredientName(final String ingredient) {
+        final String family = switch (ingredient) {
+            case "#minecraft:small_flowers" -> "flower";
+            case "#c:stones" -> "stone";
+            case "#minecraft:coals" -> "coal";
+            case "#warlockery:utility_reagents/water_bottles" -> "water";
+            case "#minecraft:saplings" -> "sapling";
+            case "#minecraft:wool" -> "wool";
+            default -> null;
+        };
+        if (family != null) return Component.translatable("manual.warlockery.ingredient." + family);
         final String example = representativeItem(ingredient);
         return ingredientName(ingredient.startsWith("#") && !"minecraft:paper".equals(example)
             ? example : ingredient);
@@ -185,8 +203,12 @@ final class ManualArticleCatalog {
         ), Map.of(), List.of());
     }
 
+    static JsonObject machineData(final String id) {
+        return resource("/data/warlockery/warlockery_machine/" + id + ".json");
+    }
+
     private static Article machineRecipe(final String id) {
-        final JsonObject recipe = resource("/data/warlockery/warlockery_machine/" + id + ".json");
+        final JsonObject recipe = machineData(id);
         final MutableComponent body = Component.translatable(
             "manual.warlockery.machine_recipe.entry",
             machineName(recipe.get("machine").getAsString())
@@ -196,7 +218,6 @@ final class ManualArticleCatalog {
         final java.util.List<Component> workings = new java.util.ArrayList<>();
         com.kadamitas.warlockery.crafting.MachineProfiles.forRecipeType(recipe.get("machine").getAsString()).ifPresent(profile -> {
             if (profile.requiresExternalHeat()) workings.add(Component.translatable("manual.warlockery.machine_recipe.heat"));
-            if (profile.hasFuelSlot()) workings.add(Component.translatable("manual.warlockery.machine_recipe.requires_fuel"));
         });
         if ("brazier".equals(recipe.get("machine").getAsString())) {
             workings.add(Component.translatable("manual.warlockery.machine_recipe.ignite"));
@@ -205,6 +226,11 @@ final class ManualArticleCatalog {
         if (outputs != null) {
             java.util.stream.StreamSupport.stream(outputs.spliterator(), false).forEach(element -> {
                 final JsonObject output = element.getAsJsonObject();
+                if ("alchemical_oven".equals(recipe.get("machine").getAsString()) && element != outputs.get(0)) {
+                    workings.add(Component.translatable("manual.warlockery.machine_recipe.oven_fumes")
+                        .append(" ").append(ingredientName(output.get("item").getAsString())));
+                    return;
+                }
                 final int count = output.has("count") ? output.get("count").getAsInt() : 1;
                 workings.add(Component.translatable(
                     "manual.warlockery.machine_recipe.produces",
@@ -243,14 +269,14 @@ final class ManualArticleCatalog {
         }
         final String setup = switch (id) {
             case "cauldron_flowing_spirit" -> "spirit_world";
-            case "kettle_brew_bodega" -> "bodega";
-            case "kettle_brew_cursed_leaping" -> "cursed_leaping";
+            case "kettle_brew_bodega", "kettle_ingredient_brew_hitchcock" -> "bodega";
+            case "kettle_brew_cursed_leaping", "kettle_ingredient_brew_hexed_leaping" -> "cursed_leaping";
             case "kettle_brew_frogs_tongue" -> "frogs_tongue";
             case "brazier_drain_growth" -> "drain_growth";
             default -> "";
         };
         if (!setup.isEmpty()) body.append("\n\n").append(Component.translatable("manual.warlockery.machine_setup." + setup));
-        if (setup.equals("spirit_world")) {
+        if (setup.equals("spirit_world") || id.equals("kettle_brew_flowing_spirit")) {
             appendBookReference(body, "ingredient_book_burning", "spirit_world_entry");
             appendBookReference(body, "ingredient_book_burning", "spirit_world_laws");
         } else if (setup.equals("bodega") || setup.equals("cursed_leaping") || setup.equals("frogs_tongue")) {
@@ -267,14 +293,10 @@ final class ManualArticleCatalog {
 
     private static Article ritual(final String id) {
         final JsonObject ritual = resource("/data/warlockery/ritual/" + id + ".json");
-        final MutableComponent body = Component.translatable(ritual.get("description").getAsString()).copy();
-        final Map<String, Integer> declaredGlyphs = integers(ritual.getAsJsonObject("glyphs"));
-        // Transformation diagrams show the ring to prepare, not the resulting chalk color.
-        final Map<String, Integer> glyphs = ChalkCircleLayout.canonicalGlyphs(
-            id.equals("glyph_to_ritual")
-                ? Map.of("circleglyph_veil", declaredGlyphs.values().iterator().next())
-                : declaredGlyphs
-        );
+        final String passage = "manual.warlockery.rite." + id;
+        final boolean hasPassage = net.minecraft.locale.Language.getInstance().has(passage);
+        final MutableComponent body = Component.translatable(hasPassage ? passage : ritual.get("description").getAsString());
+        final Map<String, Integer> glyphs = ChalkCircleLayout.canonicalGlyphs(integers(ritual.getAsJsonObject("glyphs")));
         if (ritual.has("power")) {
             append(body, "manual.warlockery.entry.altar_power", java.util.List.of(
                 Component.literal(ritual.get("power").getAsString())
@@ -291,12 +313,30 @@ final class ManualArticleCatalog {
         body.append("\n\n").append(Component.translatable("manual.warlockery.ritual.cast_time",
             decimal((ritual.has("casting_time") ? ritual.get("casting_time").getAsInt() : 80) / 20.0F)));
         final String action = ritual.get("action").getAsString();
+        if (ritual.has("relocatable") && ritual.get("relocatable").getAsBoolean()) {
+            body.append("\n\n").append(Component.translatable("manual.warlockery.ritual.projection"));
+        }
+        if (!hasPassage) appendRitualNotes(body, id, ritual, action);
+        if ("remove_vampirism".equals(action) || "remove_werewolf".equals(action)
+            || "transform_werewolf".equals(action)) {
+            appendBookReference(body, "ingredient_book_burning", "sympathetic_vials");
+        }
+        return new Article(body, glyphs, ritualPictograms(ritual, requirements, ingredients, entities));
+    }
+
+    private static void appendRitualNotes(
+        final MutableComponent body, final String id, final JsonObject ritual, final String action
+    ) {
+        final String target = ritual.has("target") ? ritual.get("target").getAsString() : "";
+        final boolean guarding = RitualDefinition.summonsGuard(action, target);
         if ("summon_item".equals(action)) body.append("\n\n").append(Component.translatable(
             "manual.warlockery.ritual.item_result", ritual.has("count") ? ritual.get("count").getAsInt() : 1,
-            ingredientName(ritual.get("target").getAsString())));
-        if ("summon_entity".equals(action) || "summon_huntsman".equals(action)) body.append("\n\n").append(Component.translatable(
-            "manual.warlockery.ritual.entity_result", ritual.has("count") ? ritual.get("count").getAsInt() : 1,
-            entityName(ritual.get("target").getAsString())));
+            ingredientName(target)));
+        if (!guarding && ("summon_entity".equals(action) || "summon_huntsman".equals(action))) {
+            body.append("\n\n").append(Component.translatable(
+                "manual.warlockery.ritual.entity_result", ritual.has("count") ? ritual.get("count").getAsInt() : 1,
+                entityName(target)));
+        }
         if ("bind_fetish".equals(action)) body.append("\n\n").append(Component.translatable("manual.warlockery.ritual.fetish_setup"));
         if ("summon_huntsman".equals(action)) body.append("\n\n").append(Component.translatable("manual.warlockery.ritual.huntsman_setup"));
         if ("cook".equals(action)) body.append("\n\n").append(Component.translatable("manual.warlockery.ritual.cook_setup"));
@@ -309,34 +349,61 @@ final class ManualArticleCatalog {
             body.append("\n").append(Component.translatable("manual.warlockery.glyph_transform.sizes"));
         }
         body.append(ManualRitualInstructions.additional(id, ritual));
-        if ("remove_vampirism".equals(action) || "remove_werewolf".equals(action)
-            || "transform_werewolf".equals(action)) {
-            appendBookReference(body, "ingredient_book_burning", "sympathetic_vials");
+        if (guarding) {
+            appendBookReference(body, "ingredient_book_distilling", "machine_recipe_distill_condensed_fear");
         }
-        return new Article(body, glyphs, ritualPictograms(ritual, requirements, ingredients, entities));
+    }
+
+    private static MutableComponent heading(final String key) {
+        return Component.translatable(key).withStyle(style -> style.withColor(0x7C2E23).withUnderlined(true));
+    }
+
+    private static Article branchSign(final ManualProfile manual, final String section) {
+        final SymbolSpell spell = SymbolSpell.find(section.substring("sign_".length())).orElseThrow();
+        final MutableComponent body = Component.translatable(manual.translatedSectionKey(section));
+        // The book and the wand must agree about every variant, its rank and its reserve cost.
+        final Map<BranchGestures.Sign, List<String>> forms = new LinkedHashMap<>();
+        BranchGestures.patterns().forEach((pattern, sign) -> {
+            if (sign.spell() == spell) forms.computeIfAbsent(sign, ignored -> new java.util.ArrayList<>()).add(pattern);
+        });
+        forms.forEach((sign, patterns) -> {
+            final MutableComponent cost = spell.urnSlot() >= 0
+                ? Component.translatable("manual.warlockery.symbology.urn_cost")
+                : Component.translatable("manual.warlockery.symbology.rank", sign.rank(), sign.cost());
+            body.append("\n\n").append(cost.withStyle(style -> style.withColor(0x7C2E23)));
+            patterns.forEach(word -> body.append("\n").append(String.join(" ", word.split(""))));
+        });
+        if (spell.infernal()) body.append("\n\n").append(Component.translatable("manual.warlockery.symbology.infernal"));
+        spell.soulIngredient().ifPresent(id -> body.append("\n\n").append(
+            Component.translatable("manual.warlockery.symbology.soul", ingredientName("warlockery:" + id))));
+        appendBookReference(body, "ingredient_book_wands", "mysticbranch");
+        return new Article(ManualBookLinks.append(body, manual, section), Map.of(),
+            List.of(picture("warlockery:mysticbranch", 1)));
     }
 
     private static Article brew(final String id) {
-        final BrewKind kind = BrewKind.require(id);
-        final MutableComponent body = Component.translatable("manual.warlockery.brew.effect_intro").copy();
-        final java.util.List<Component> workings = java.util.stream.Stream.concat(
-            kind.effects().stream().map(effect -> Component.translatable(
-                "manual.warlockery.brew.effect",
-                effectName(effect.effect()),
-                roman(effect.amplifier() + 1),
-                Math.max(1, effect.duration() / 20)
-            )),
-            kind.behaviors().stream().map(behavior -> translatedFallback(
-                "manual.warlockery.brew.behavior." + behavior.id(),
-                humanize(behavior.id())
-            ))
-        ).toList();
-        append(body, "manual.warlockery.entry.workings", workings, "\n\n");
-        body.append("\n");
-        body.append(Component.translatable("manual.warlockery.brew.reach", decimal(kind.radius()), decimal(kind.potency())));
-        body.append("\n\n").append(Component.translatable("manual.warlockery.brew.kettle_recipe"));
+        final MutableComponent body = Component.translatable("manual.warlockery.brew.guide." + id).copy();
+        BrewFactory.kettleIngredient(id).ifPresent(ingredient -> {
+            final String step = id.equals("murderous_flock") ? "owl_ingredient" : "first_batch";
+            body.append("\n\n").append(Component.translatable("manual.warlockery.brew." + step));
+            body.append("\n\n").append(machineRecipe("kettle_" + ingredient).body());
+        });
+        body.append("\n\n").append(heading("manual.warlockery.brew.kettle_recipe"));
         final Article preparation = machineRecipe("kettle_brew_" + id);
-        body.append("\n\n").append(preparation.body());
+        body.append("\n").append(preparation.body());
+        if (BrewKind.require(id).fuelBurnTime() == 0) {
+            final JsonObject effect = resource("/data/warlockery/custom_brew_component/effect/" + id + ".json");
+            body.append("\n\n").append(heading("manual.warlockery.brew.as_ingredient")).append("\n")
+                .append(Component.translatable("manual.warlockery.brew.measures", effect.get("capacity_cost").getAsInt(),
+                    effect.has("altar_power") ? effect.get("altar_power").getAsInt() : 0));
+            if (effect.has("inverse_brew")) {
+                final String inverse = effect.get("inverse_brew").getAsString();
+                body.append("\n").append(Component.translatable("manual.warlockery.brew.reversal",
+                    ingredientName("warlockery:brew_" + inverse)));
+            }
+        } else {
+            appendBookReference(body, "cauldronbook", "brew_grades");
+        }
         return new Article(body, Map.of(), preparation.pictograms());
     }
 
@@ -355,7 +422,7 @@ final class ManualArticleCatalog {
             )
             : List.of();
         return java.util.stream.Stream.of(
-            java.util.stream.Stream.of(picture("warlockery:arcane_focus", 1)),
+            java.util.stream.Stream.of(picture("warlockery:ingredient_book_circle_magic", 1)),
             climateFocus.stream(),
             conditionPictograms(ritual, requirements).stream(),
             pictograms(ingredients).stream(),
@@ -425,19 +492,56 @@ final class ManualArticleCatalog {
     }
 
     private static List<Pictogram> manualPictograms(final ManualProfile manual, final String section) {
+        if (section.startsWith("mob_")) return List.of(picture("warlockery:" + section.substring(4) + "_spawn_egg", 1));
+        if ("guard".equals(section)) return List.of(picture("minecraft:leather_chestplate", 1));
+        if ("trade".equals(section)) return List.of(picture("minecraft:emerald", 1), picture("minecraft:lead", 1));
+        if ("bonds".equals(section)) return List.of(picture("minecraft:cod", 1), picture("minecraft:salmon", 1));
+        if ("couriers".equals(section)) return List.of(picture("warlockery:ingredient_waystone_bound", 1));
+        if ("dream_entry".equals(section)) return List.of(picture("warlockery:ingredient_icy_needle", 2));
+        if ("dream_wake".equals(section)) return List.of(picture("warlockery:ingredient_icy_needle", 1));
+        if ("mirror_gifts".equals(section)) return List.of(picture("warlockery:ingredient_quartz_sphere", 1));
+        if ("mirror_passages".equals(section)) return List.of(picture("warlockery:mirrorblock", 2));
+        if ("hunters".equals(section)) return List.of(picture("warlockery:ingredient_nullcatalyst", 2),
+            picture("minecraft:leather", 16), picture("warlockery:silver_ingot", 1));
+        if ("brooms".equals(section)) return List.of(picture("warlockery:ingredient_broom", 1));
+        if ("onboarding_oven".equals(section)) {
+            return List.of(picture("minecraft:birch_sapling", 1), picture("warlockery:ingredient_clay_jar", 1),
+                picture("minecraft:coal", 1));
+        }
+        if ("onboarding_distillery".equals(section)) {
+            return List.of(picture("warlockery:ingredient_breath_of_the_goddess", 1),
+                picture("minecraft:lapis_lazuli", 1), picture("warlockery:ingredient_clay_jar", 3));
+        }
+        if ("onboarding_seeds".equals(section)) {
+            return List.of(picture("minecraft:short_grass", 1), picture("minecraft:tall_grass", 1),
+                picture("warlockery:seedsbelladonna", 1));
+        }
+        if ("power".equals(section)) return List.of(picture("warlockery:altar", 6));
         final String device = DEVICE_ITEM_SECTIONS.get(section);
         if (device != null) return List.of(picture(device, 1));
         if (UTILITY_ITEM_SECTIONS.contains(section)) {
             return List.of(picture("warlockery:" + section, 1));
         }
-        if ("preamble".equals(section)) {
-            return "vampirebook".equals(manual.id())
-                ? List.of(
-                    picture("warlockery:vampirebook", 1),
-                    picture("warlockery:ingredient_vbook_page", 1)
-                )
-                : List.of(picture("warlockery:" + manual.id(), 1));
-        }
+        if ("preamble".equals(section)) return firstProject(manual.id());
+        if ("onboarding_cast".equals(section)) return List.of(picture("minecraft:blaze_rod", 2),
+            picture("warlockery:ingredient_ash_wood", 2), picture("minecraft:coal", 1), picture("minecraft:beef", 1));
+        if ("shelf".equals(section)) return List.of(picture("minecraft:book", 1), picture("minecraft:black_dye", 1),
+            picture("minecraft:feather", 1), picture("minecraft:poppy", 2));
+        if ("smoke".equals(section)) return List.of(picture("minecraft:birch_sapling", 4),
+            picture("warlockery:ingredient_clay_jar", 8), picture("warlockery:ingredient_breath_of_the_goddess", 4));
+        if ("light".equals(section)) return List.of(picture("warlockery:altar", 6), picture("warlockery:distilleryidle", 1),
+            picture("warlockery:ingredient_whiff_of_magic", 1));
+        if ("basics".equals(section)) return List.of(picture("minecraft:sugar_cane", 3), picture("minecraft:paper", 3),
+            picture("minecraft:leather", 1), picture("minecraft:book", 1));
+        if ("metals".equals(section)) return List.of(picture("warlockery:raw_silver", 1),
+            picture("warlockery:silver_ingot", 1), picture("warlockery:raw_delvealloy", 1),
+            picture("warlockery:ingredient_delvealloyingot", 1), picture("warlockery:ingredient_delvealloynugget", 1));
+        if ("trees".equals(section)) return List.of(picture("warlockery:alder_sapling", 1),
+            picture("warlockery:hawthorn_sapling", 1), picture("warlockery:rowan_sapling", 1));
+        if ("oil".equals(section)) return List.of(picture("minecraft:diamond", 1), picture("minecraft:ghast_tear", 1),
+            picture("minecraft:rabbit_foot", 1), picture("warlockery:ingredient_drop_of_luck", 1));
+        if ("splinter".equals(section)) return List.of(picture("warlockery:rowan_log", 1),
+            picture("minecraft:iron_axe", 1), picture("warlockery:ingredient_heartwood_splinter", 1));
         if ("vampirebook".equals(manual.id())) {
             return immortalPictograms(section);
         }
@@ -457,19 +561,50 @@ final class ManualArticleCatalog {
         return List.of();
     }
 
+    private static List<Pictogram> firstProject(final String id) {
+        return switch (id) {
+            case "ingredient_book_worlds" -> List.of(picture("minecraft:glass", 3), picture("warlockery:silver_ingot", 6),
+                picture("warlockery:mirrorblock", 1));
+            case "ingredient_book_villages" -> List.of(picture("warlockery:distilleryidle", 1),
+                picture("minecraft:emerald", 1), picture("warlockery:ingredient_bat_wool", 3));
+            case "ingredient_book_creatures" -> List.of(picture("minecraft:cod", 1), picture("minecraft:salmon", 1),
+                picture("warlockery:familiar_cat_spawn_egg", 1));
+            case "ingredient_book_getting_started", "ingredient_book_herbology" -> List.of(
+                picture("minecraft:short_grass", 1), picture("warlockery:seedsbelladonna", 1),
+                picture("minecraft:wooden_hoe", 1), picture("warlockery:ingredient_belladonna", 1));
+            case "ingredient_book_oven" -> List.of(picture("warlockery:alchemical_oven", 1),
+                picture("minecraft:birch_sapling", 1), picture("warlockery:ingredient_clay_jar", 1), picture("minecraft:coal", 1));
+            case "ingredient_book_distilling" -> List.of(picture("minecraft:stone", 16),
+                picture("warlockery:ingredient_breath_of_the_goddess", 2), picture("warlockery:altar", 6));
+            case "ingredient_book_circle_magic" -> List.of(picture("warlockery:chalkheart", 1),
+                picture("warlockery:chalkinfernal", 1), picture("minecraft:beef", 1), picture("minecraft:cooked_beef", 1));
+            case "cauldronbook" -> List.of(picture("warlockery:ingredient_annointing_paste", 1),
+                picture("warlockery:ingredient_mandrake_root", 1), picture("minecraft:charcoal", 1), picture("minecraft:water_bucket", 3));
+            case "ingredient_book_infusions" -> List.of(picture("warlockery:ingredient_quartz_sphere", 1),
+                picture("minecraft:obsidian", 1), picture("warlockery:ingredient_happenstance_oil", 1),
+                picture("warlockery:ingredient_seer_stone", 1));
+            case "ingredient_book_wands" -> List.of(new Pictogram("minecraft:potion", 4, true), picture("minecraft:stick", 4),
+                picture("warlockery:ingredient_tear_of_the_goddess", 1), picture("warlockery:divinerwater", 1));
+            case "ingredient_book_burning" -> List.of(picture("minecraft:white_wool", 4), picture("minecraft:string", 1),
+                picture("minecraft:stone", 1), picture("warlockery:earth_guard_doll", 1));
+            case "ingredient_book_biomes" -> List.of(picture("minecraft:grass_block", 1), picture("warlockery:" + id, 1));
+            case "bookbiomes2" -> List.of(picture("warlockery:biomenote", 1), picture("warlockery:bookbiomes2", 1));
+            case "vampirebook" -> List.of(picture("minecraft:lead", 1),
+                picture("warlockery:ingredient_book_circle_magic", 1), picture("warlockery:ingredient_vbook_page", 1));
+            default -> List.of();
+        };
+    }
+
     private static List<Pictogram> immortalPictograms(final String section) {
         return switch (section) {
             case "nami" -> List.of(
                 picture("warlockery:nami_spawn_egg", 1),
                 picture("warlockery:wedding_ring", 1)
             );
-            case "blood_audience", "vampire_level_1" -> List.of(
-                picture("warlockery:nami_spawn_egg", 1),
-                picture("minecraft:clock", 1),
-                picture("warlockery:ingredient_necro_stone", 1),
-                picture("warlockery:ingredient_drop_of_luck", 1),
-                picture("minecraft:wither_rose", 1),
-                picture("minecraft:ghast_tear", 1)
+            case "blood_audience" -> ritual("blood_audience").pictograms();
+            case "vampire_level_1" -> List.of(
+                picture("warlockery:ingredient_matriarchs_blood", 1),
+                picture("warlockery:naamah_spawn_egg", 1)
             );
             case "vampire_level_2" -> List.of(
                 picture("warlockery:ingredient_vbook_page", 1),
@@ -551,9 +686,65 @@ final class ManualArticleCatalog {
             return raw;
         }
         final String tag = raw.substring(1);
-        final var loaded = loadedTagItems(tag).stream().findFirst();
-        if (loaded.isPresent()) return loaded.orElseThrow();
+        final var members = loadedTagItems(tag);
+        final String familiar = switch (tag) {
+            case "minecraft:small_flowers" -> "minecraft:poppy";
+            case "c:stones" -> "minecraft:stone";
+            case "minecraft:coals" -> "minecraft:coal";
+            case "minecraft:saplings" -> "minecraft:oak_sapling";
+            case "minecraft:wool" -> "minecraft:white_wool";
+            default -> "";
+        };
+        if (!members.isEmpty()) return members.contains(familiar) ? familiar : members.getFirst();
         final String basic = switch (tag) {
+            case "c:crops/wheat" -> "minecraft:wheat";
+            case "c:dusts/silver" -> "warlockery:ingredient_silverdust";
+            case "c:foods/raw_meat" -> "minecraft:beef";
+            case "c:gems/emerald" -> "minecraft:emerald";
+            case "c:glass_panes/colorless" -> "minecraft:glass_pane";
+            case "c:ingots/goblinite" -> "warlockery:ingredient_delvealloyingot";
+            case "c:nether_stars" -> "minecraft:nether_star";
+            case "c:nuggets/goblinite" -> "warlockery:ingredient_delvealloynugget";
+            case "c:nuggets/gold" -> "minecraft:gold_nugget";
+            case "c:nuggets/iron" -> "minecraft:iron_nugget";
+            case "c:nuggets/silver" -> "warlockery:silver_nugget";
+            case "c:obsidians" -> "minecraft:obsidian";
+            case "c:raw_materials/goblinite" -> "warlockery:raw_delvealloy";
+            case "c:raw_materials/silver" -> "warlockery:raw_silver";
+            case "minecraft:arrows" -> "minecraft:arrow";
+            case "minecraft:bookshelf_books" -> "minecraft:book";
+            case "minecraft:candles" -> "minecraft:candle";
+            case "warlockery:alder_logs" -> "warlockery:alder_log";
+            case "warlockery:alder_saplings" -> "warlockery:alder_sapling";
+            case "warlockery:brew_reagents/apples" -> "minecraft:apple";
+            case "warlockery:brew_reagents/infection_brews" -> "warlockery:brew_infection";
+            case "warlockery:brew_reagents/magma_creams" -> "minecraft:magma_cream";
+            case "warlockery:brew_reagents/wasting_brews" -> "warlockery:brew_wasting";
+            case "warlockery:chalice_fillers" -> "warlockery:ingredient_redstone_soup";
+            case "warlockery:custom_brew/lingering/two" -> "warlockery:ingredient_belladonna";
+            case "warlockery:death_weapons" -> "warlockery:deathshand";
+            case "warlockery:distillery/spirit_fluid_containers" -> "warlockery:bucketspirit";
+            case "warlockery:hawthorn_logs" -> "warlockery:hawthorn_log";
+            case "warlockery:hawthorn_saplings" -> "warlockery:hawthorn_sapling";
+            case "warlockery:foul_fume_saplings" -> "minecraft:jungle_sapling";
+            case "warlockery:mystic_unguents" -> "warlockery:ingredient_mysticunguent";
+            case "warlockery:necromantic_foci" -> "warlockery:ingredient_necro_stone";
+            case "warlockery:projectile_reagents/holy_arrows" -> "minecraft:spectral_arrow";
+            case "warlockery:projectile_reagents/standard_arrows" -> "minecraft:arrow";
+            case "warlockery:rowan_logs" -> "warlockery:rowan_log";
+            case "warlockery:rowan_saplings" -> "warlockery:rowan_sapling";
+            case "warlockery:utility_reagents/biting_belts" -> "warlockery:bitingbelt";
+            case "warlockery:utility_reagents/creeper_hearts" -> "warlockery:ingredient_creeper_heart";
+            case "warlockery:utility_reagents/dark_cloths" -> "warlockery:ingredient_woven_cruor";
+            case "warlockery:utility_reagents/diamond_swords" -> "minecraft:diamond_sword";
+            case "warlockery:utility_reagents/golden_threads" -> "warlockery:ingredient_golden_thread";
+            case "warlockery:utility_reagents/impregnated_leathers" -> "warlockery:ingredient_impregnated_leather";
+            case "warlockery:utility_reagents/redstone_soups" -> "warlockery:ingredient_redstone_soup";
+            case "warlockery:utility_reagents/sunflowers" -> "minecraft:sunflower";
+            case "warlockery:wolf_altar_heads" -> "warlockery:wolfhead";
+            case "warlockery:wolf_token_attunements" -> "warlockery:ingredient_attuned_stone_charged";
+            case "warlockery:wolfsbane_reagents" -> "warlockery:ingredient_wolfsbane";
+            case "c:eggs" -> "minecraft:egg";
             case "c:dyes/red" -> "minecraft:red_dye";
             case "c:dyes/yellow" -> "minecraft:yellow_dye";
             case "c:dyes/black" -> "minecraft:black_dye";
@@ -589,6 +780,13 @@ final class ManualArticleCatalog {
             case "warlockery:luck_essences" -> "warlockery:ingredient_drop_of_luck";
             case "warlockery:manual_reagents/biome_manuals" -> "warlockery:ingredient_book_biomes";
             case "warlockery:manual_reagents/books" -> "minecraft:book";
+            case "warlockery:manual_reagents/breaths_of_the_goddess" -> "warlockery:ingredient_breath_of_the_goddess";
+            case "warlockery:manual_reagents/garlic" -> "warlockery:garlic";
+            case "warlockery:brew_reagents/ent_twigs" -> "warlockery:ingredient_heartwood_splinter";
+            case "warlockery:brew_reagents/wood_ashes" -> "warlockery:ingredient_ash_wood";
+            case "warlockery:brew_reagents/whiffs_of_magic" -> "warlockery:ingredient_whiff_of_magic";
+            case "warlockery:brew_reagents/odours_of_purity" -> "warlockery:ingredient_odour_of_purity";
+            case "c:crops/nether_wart" -> "minecraft:nether_wart";
             case "warlockery:utility_reagents/water_diviners" -> "warlockery:divinerwater";
             case "warlockery:utility_reagents/water_bottles" -> "minecraft:potion";
             case "warlockery:utility_reagents/clocks" -> "minecraft:clock";
@@ -645,7 +843,8 @@ final class ManualArticleCatalog {
         if (ingredients == null || ingredients.isEmpty()) {
             return;
         }
-        append(body, "manual.warlockery.entry.ingredients", java.util.stream.StreamSupport.stream(
+        final String heading = action.isEmpty() ? "manual.warlockery.entry.ingredients" : "manual.warlockery.ritual.offerings";
+        append(body, heading, java.util.stream.StreamSupport.stream(
             ingredients.spliterator(), false
         ).map(element -> {
             final JsonObject ingredient = element.getAsJsonObject();
@@ -654,9 +853,14 @@ final class ManualArticleCatalog {
             final Component amount = Component.translatable(
                 "manual.warlockery.entry.amount",
                 count,
-                ingredientName(ingredient.get("ingredient").getAsString())
+                action.equals("recharge_path") && "minecraft:potion".equals(ingredient.get("ingredient").getAsString())
+                    ? Component.translatable("item.minecraft.potion.effect.regeneration")
+                    : ingredientName(ingredient.get("ingredient").getAsString())
             );
-            if (action.equals("divorce") && ingredient.get("ingredient").getAsString().equals("warlockery:wedding_ring")) {
+            if (RitualDefinition.spentOnTravel(action, ingredient.get("ingredient").getAsString())) {
+                return Component.translatable("manual.warlockery.entry.used_on_travel", amount);
+            }
+            if (RitualDefinition.spentOnSuccess(action, ingredient.get("ingredient").getAsString())) {
                 return Component.translatable("manual.warlockery.entry.consumed_on_success", amount);
             }
             return consumed
@@ -739,7 +943,7 @@ final class ManualArticleCatalog {
             return;
         }
         body.append("\n\n");
-        body.append(Component.translatable(heading).withStyle(ChatFormatting.DARK_PURPLE));
+        body.append(heading(heading));
         body.append("\n");
         for (int index = 0; index < values.size(); index++) {
             if (index > 0) {
@@ -754,6 +958,7 @@ final class ManualArticleCatalog {
             final String tag = raw.substring(1);
             final var examples = loadedTagItems(tag).stream().map(id -> ingredientName(id).getString()).limit(4).toList();
             final Component label = translatedFallback("tag.item." + tag.replace(':', '.').replace('/', '.'), humanizeTag(tag));
+            if (examples.size() == 1) return Component.literal(examples.getFirst());
             return examples.isEmpty() ? label : Component.translatable("manual.warlockery.entry.ingredient_examples",
                 label, String.join(", ", examples));
         }
@@ -783,17 +988,6 @@ final class ManualArticleCatalog {
             if (unboundTags.getMessage() != null && unboundTags.getMessage().startsWith("Tags not bound")) return List.of();
             throw unboundTags;
         }
-    }
-
-    private static Component effectName(final String raw) {
-        final Identifier id = Identifier.tryParse(raw);
-        if (id == null) {
-            return Component.literal(humanize(raw));
-        }
-        return BuiltInRegistries.MOB_EFFECT.get(id)
-            .map(holder -> holder.value().getDescriptionId())
-            .<Component>map(Component::translatable)
-            .orElseGet(() -> translatedFallback(id.toLanguageKey("effect"), humanize(raw)));
     }
 
     private static Component machineName(final String raw) {
@@ -839,17 +1033,7 @@ final class ManualArticleCatalog {
         return material + " " + humanize(singular).toLowerCase(Locale.ROOT);
     }
 
-    private static String roman(final int value) {
-        return switch (value) {
-            case 1 -> "I";
-            case 2 -> "II";
-            case 3 -> "III";
-            case 4 -> "IV";
-            default -> Integer.toString(value);
-        };
-    }
-
-    private static String decimal(final float value) {
+    static String decimal(final float value) {
         return String.format(Locale.ROOT, "%.1f", value);
     }
 
@@ -888,7 +1072,11 @@ final class ManualArticleCatalog {
         }
     }
 
-    record Pictogram(String itemId, int count) {
+    record Pictogram(String itemId, int count, boolean waterBottle) {
+        Pictogram(final String itemId, final int count) {
+            this(itemId, count, false);
+        }
+
         Pictogram {
             if (Identifier.tryParse(itemId) == null || count < 1) {
                 throw new IllegalArgumentException("Manual pictograms require an item and count");

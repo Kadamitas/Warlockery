@@ -1,10 +1,10 @@
 {
-    "variants":  {
-                     "lit=false":  {
-                                       "model":  "warlockery:block/cauldron"
-                                   },
-                     "lit=true":  {
-                                      "model":  "warlockery:block/cauldron"
-                                  }
-                 }
+  "variants": {
+    "lit=false": {
+      "model": "warlockery:block/cauldron"
+    },
+    "lit=true": {
+      "model": "warlockery:block/cauldron_lit"
+    }
+  }
 }

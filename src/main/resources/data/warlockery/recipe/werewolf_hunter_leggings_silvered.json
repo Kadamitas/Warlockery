@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " D ",
+    "SAS"
+  ],
+  "key": {
+    "D": "warlockery:ingredient_silverdust",
+    "S": "#c:ingots/silver",
+    "A": "warlockery:werewolf_hunter_leggings"
+  },
+  "result": {
+    "id": "warlockery:werewolf_hunter_leggings_silvered"
+  }
+}

@@ -24,7 +24,10 @@ public record CustomBrewComponentDefinition(
     List<BrewBehavior> behaviors,
     int capacityCost,
     int color,
-    int priority
+    int priority,
+    int altarPower,
+    int threshold,
+    boolean unlimitedBoosts
 ) {
     public static final Codec<CustomBrewComponentDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.STRING.fieldOf("ingredient").forGetter(CustomBrewComponentDefinition::ingredient),
@@ -46,8 +49,25 @@ public record CustomBrewComponentDefinition(
         Codec.intRange(0, 0xFFFFFF).optionalFieldOf("color", 0x385A46)
             .forGetter(CustomBrewComponentDefinition::color),
         Codec.intRange(-1000, 1000).optionalFieldOf("priority", 0)
-            .forGetter(CustomBrewComponentDefinition::priority)
+            .forGetter(CustomBrewComponentDefinition::priority),
+        Codec.intRange(0, 50_000).optionalFieldOf("altar_power", 0)
+            .forGetter(CustomBrewComponentDefinition::altarPower),
+        Codec.intRange(0, 64).optionalFieldOf("threshold", 0)
+            .forGetter(CustomBrewComponentDefinition::threshold),
+        Codec.BOOL.optionalFieldOf("unlimited_boosts", false)
+            .forGetter(CustomBrewComponentDefinition::unlimitedBoosts)
     ).apply(instance, CustomBrewComponentDefinition::new));
+
+    public CustomBrewComponentDefinition(
+        String ingredient, CustomBrewComponentRole role, int value, float multiplier,
+        CustomBrewModifier modifier, Optional<CustomBrewDelivery> delivery,
+        Optional<String> sourceBrew, Optional<String> inverseBrew,
+        List<BrewEffectSpec> effects, List<BrewBehavior> behaviors,
+        int capacityCost, int color, int priority
+    ) {
+        this(ingredient, role, value, multiplier, modifier, delivery, sourceBrew, inverseBrew,
+            effects, behaviors, capacityCost, color, priority, 0, 0, false);
+    }
 
     public CustomBrewComponentDefinition {
         ingredient = Objects.requireNonNull(ingredient, "ingredient").strip();
@@ -123,12 +143,18 @@ public record CustomBrewComponentDefinition(
     }
 
     public Payload payload(final boolean inverted) {
-        final Optional<String> selected = inverted ? inverseBrew : sourceBrew;
-        if (inverted && selected.isEmpty()) {
-            return Payload.EMPTY;
+        // Only the inverted Frog's Leg keeps the jump without the normal toad requirement.
+        // Store the distinction per action so it survives bottling and mixed brews.
+        if (inverted && inverseBrew.isEmpty() && sourceBrew.filter(BrewKind.FROGS_LEG.id()::equals).isPresent()) {
+            final BrewKind frog = BrewKind.FROGS_LEG;
+            return new Payload(frog.effects(), List.of(BrewBehavior.INVERTED_FROGS_LEG),
+                frog.radius(), frog.potency(), frog.color());
         }
+        // Other single-sided effects retain their normal behavior when inverted.
+        final Optional<String> selected = inverted && inverseBrew.isPresent() ? inverseBrew : sourceBrew;
         return selected.flatMap(BrewKind::find)
-            .map(kind -> new Payload(kind.effects(), kind.behaviors(), kind.radius(), kind.potency(), kind.color()))
+            .map(kind -> new Payload(kind.effects(), kind.behaviors(), kind.radius(), kind.potency(),
+                kind.id().equals("tint_skin") && color != 0x385A46 ? color : kind.color()))
             .orElseGet(() -> new Payload(effects, behaviors, 4.0F, 1.0F, color));
     }
 

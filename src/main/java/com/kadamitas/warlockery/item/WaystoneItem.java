@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.brew.BrewMarkerState;
 import com.kadamitas.warlockery.magic.MagicPathRuntime;
 import com.kadamitas.warlockery.registry.ModItems;
 import net.minecraft.ChatFormatting;
@@ -110,6 +111,9 @@ public final class WaystoneItem extends Item {
         final Player player,
         final ServerLevel currentLevel
     ) {
+        if (BrewMarkerState.inhibitsTeleport(player, 1)) {
+            return InteractionResult.FAIL;
+        }
         final var location = WaystoneState.read(stack);
         if (location.isEmpty()) {
             show(player, UtilityDecision.failure("missing_destination"));

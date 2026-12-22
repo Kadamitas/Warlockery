@@ -8,15 +8,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
-/**
- * Retaining and ordering perception candidates.
- *
- * <p>Three families write {@code retainCandidates} as the same idiom: seed a {@link LinkedHashSet}
- * with the identities that must survive whatever else is found, then fill to a cap from the generic
- * list. Five families define {@code unsignedUuidOrder} identically, and several then sort by
- * distance with that order as the tiebreak so two candidates at the same range cannot swap between
- * ticks and make the entity oscillate.</p>
- */
+/** Deterministic ordering and retention of nearby targets. */
 public final class Candidates {
 
     private static final Comparator<UUID> UNSIGNED_UUID_ORDER =
@@ -26,11 +18,7 @@ public final class Candidates {
     private Candidates() {
     }
 
-    /**
-     * Total order over identities that agrees on every server. Signed comparison of the raw bits
-     * would order two identities differently depending on their sign bit, which is stable but
-     * surprising; this compares them as unsigned.
-     */
+    /** Matches lexicographic UUID string order without formatting both UUIDs on each comparison. */
     public static Comparator<UUID> unsignedUuidOrder() {
         return UNSIGNED_UUID_ORDER;
     }
@@ -45,6 +33,12 @@ public final class Candidates {
     ) {
         return Comparator.comparingDouble(distanceSquared)
             .thenComparing(identity, unsignedUuidOrder());
+    }
+
+    /** Sort a private working list and keep a stable, immutable prefix. */
+    public static <T> List<T> rank(final List<T> candidates, final Comparator<T> order, final int limit) {
+        candidates.sort(order);
+        return List.copyOf(candidates.subList(0, Math.min(limit, candidates.size())));
     }
 
     /**

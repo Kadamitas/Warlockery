@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import java.util.List;
@@ -36,6 +37,9 @@ public final class ArthanaHarvestRuntime {
     }
 
     public static void addDrops(final LivingDropsEvent event, final ServerLevel level) {
+        if (event.getEntity().entityTags().contains(CreatureBehaviorState.NO_DROPS)) {
+            return;
+        }
         final ItemStack weapon = event.getSource().getWeaponItem();
         if (weapon == null || !weapon.is(WarlockeryTags.Items.ARTHANAS)) {
             return;

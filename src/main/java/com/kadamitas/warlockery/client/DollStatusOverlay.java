@@ -47,7 +47,7 @@ public final class DollStatusOverlay {
 
     public static void extract(final GuiGraphicsExtractor graphics, final net.minecraft.client.DeltaTracker deltaTracker) {
         final Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null) {
+        if (minecraft.player == null || minecraft.level == null || minecraft.gui.hud.isHidden()) {
             return;
         }
         final long tick = minecraft.player.tickCount;

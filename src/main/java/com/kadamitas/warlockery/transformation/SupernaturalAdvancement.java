@@ -7,10 +7,13 @@ import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jspecify.annotations.Nullable;
 
 public final class SupernaturalAdvancement {
     private static final SupernaturalProgression.Path WEREWOLF = SupernaturalProgression.Path.WEREWOLF;
@@ -21,6 +24,10 @@ public final class SupernaturalAdvancement {
 
     public static boolean beginWerewolf(final Player player) {
         return SupernaturalProgression.beginPath(player, WEREWOLF);
+    }
+
+    public static boolean beginWerewolf(final Player player, final @Nullable ResourceKey<WolfVariant> inheritedCoat) {
+        return SupernaturalProgression.beginPath(player, WEREWOLF, inheritedCoat);
     }
 
     public static boolean beginVampire(final Player player) {

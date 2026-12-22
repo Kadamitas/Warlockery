@@ -1,6 +1,7 @@
 {
   "ingredient": "#warlockery:custom_brew/modifier/quaff_1",
   "role": "modifier",
-  "value": 1,
-  "modifier": "quaff"
+  "value": 2,
+  "modifier": "quaff",
+  "altar_power": 50
 }

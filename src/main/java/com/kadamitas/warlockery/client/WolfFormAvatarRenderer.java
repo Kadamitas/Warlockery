@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -27,7 +28,7 @@ public final class WolfFormAvatarRenderer extends LivingEntityRenderer<
     WolfFormRenderState,
     WolfFormAvatarRenderer.WolfAvatarModel
 > {
-    private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/entity/wolf/wolf.png");
+    private static final Identifier PALE = Identifier.withDefaultNamespace("textures/entity/wolf/wolf.png");
 
     public WolfFormAvatarRenderer(final EntityRendererProvider.Context context) {
         super(context, new WolfAvatarModel(context.bakeLayer(ModelLayers.WOLF)), 0.5F);
@@ -57,7 +58,7 @@ public final class WolfFormAvatarRenderer extends LivingEntityRenderer<
         state.headRollAngle = 0.0F;
         state.shakeAnim = 0.0F;
         state.wetShade = 1.0F;
-        state.texture = TEXTURE;
+        state.texture = wolfTexture(player);
         state.collarColor = null;
         state.bodyArmorItem = ItemStack.EMPTY;
         extractMouthItem(player, state);
@@ -76,21 +77,27 @@ public final class WolfFormAvatarRenderer extends LivingEntityRenderer<
         submit(state, poseStack, submitNodeCollector, cameraState);
     }
 
+    private static Identifier wolfTexture(final AbstractClientPlayer player) {
+        final var variant = player.registryAccess().lookupOrThrow(Registries.WOLF_VARIANT)
+            .getValue(PlayerWolfVisualState.wolfVariant(player.getUUID()));
+        return variant == null ? PALE : variant.adultInfo().wild().texturePath();
+    }
+
     public void submitFirstPersonArm(
+        final AbstractClientPlayer player,
         final PoseStack poseStack,
         final SubmitNodeCollector submitNodeCollector,
         final int packedLight,
-        final HumanoidArm arm
+        final HumanoidArm arm,
+        final float swingProgress,
+        final float equipProgress
     ) {
         poseStack.pushPose();
-        poseStack.translate(arm == HumanoidArm.RIGHT ? -0.12F : 0.12F, -0.18F, -0.38F);
-        poseStack.mulPose(Axis.XP.rotationDegrees(-72.0F));
-        poseStack.mulPose(Axis.YP.rotationDegrees(arm == HumanoidArm.RIGHT ? 16.0F : -16.0F));
-        poseStack.scale(0.82F, 0.82F, 0.82F);
+        WolfPawPose.apply(poseStack, arm, swingProgress, equipProgress, false);
         submitNodeCollector.submitModelPart(
             model.firstPersonForeleg(arm),
             poseStack,
-            RenderTypes.entityTranslucent(TEXTURE),
+            RenderTypes.entityTranslucent(wolfTexture(player)),
             packedLight,
             OverlayTexture.NO_OVERLAY,
             null

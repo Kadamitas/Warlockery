@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/seedsdreamroot"
+                     "layer0":  "warlockery:item/dreamroot_bulb"
                  }
 }

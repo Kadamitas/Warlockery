@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/seedsbelladonna"
+                     "layer0":  "warlockery:item/belladonna_seeds"
                  }
 }

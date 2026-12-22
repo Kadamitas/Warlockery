@@ -1,21 +1,28 @@
 package com.kadamitas.warlockery.entity;
 
+import com.kadamitas.warlockery.entity.familiar.AnimalFamiliarMob;
+import com.kadamitas.warlockery.entity.familiar.FamiliarBondRules;
+import com.kadamitas.warlockery.entity.goblin.GoblinPatronRules;
+import com.kadamitas.warlockery.entity.goblin.GoblinPatronEntity;
+import com.kadamitas.warlockery.entity.guardian.EldritchWatcherEntity;
+import com.kadamitas.warlockery.entity.guardian.UmbralSigilEntity;
+import com.kadamitas.warlockery.entity.illusion.MimicEntity;
+import com.kadamitas.warlockery.entity.lycan.HunterBoltItem;
+import com.kadamitas.warlockery.entity.lycan.WerewolfEntity;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterEntity;
+import com.kadamitas.warlockery.entity.undead.DeathRules;
+import com.kadamitas.warlockery.item.EquipmentSetEffects;
+import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.kadamitas.warlockery.transformation.SupernaturalForm;
 import com.kadamitas.warlockery.transformation.SupernaturalState;
-import com.kadamitas.warlockery.item.EquipmentSetEffects;
-import com.kadamitas.warlockery.magic.MagicPathState;
-import com.kadamitas.warlockery.world.VillageGuardRules;
 import com.kadamitas.warlockery.world.VillageGuardRuntime;
-import java.util.Comparator;
-import java.util.stream.StreamSupport;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
@@ -34,15 +41,26 @@ public final class CreatureCombat {
         final ItemStack weapon = event.getSource().getWeaponItem();
         final boolean silver = projectile.is(WarlockeryTags.Items.SILVER_PROJECTILES)
             || weapon != null && weapon.is(WarlockeryTags.Items.SILVER_WEAPONS)
-            || VillageGuardRules.isSilverClassifiedAttack(
+            || (
                 event.getSource().getEntity() != null
-                    && VillageGuardRuntime.isSettlementGuard(event.getSource().getEntity())
+                    && VillageGuardRuntime.isHobgoblinSettlementGuard(event.getSource().getEntity())
             );
-        final boolean wooden = projectile.is(ModItems.ALL.get("ingredient_bolt_stake").get());
+        final boolean hunterShot = event.getSource().getEntity() instanceof WerewolfHunterEntity
+            && projectile.getItem() instanceof HunterBoltItem;
+        final boolean wooden = projectile.is(ModItems.ALL.get("ingredient_bolt_stake").get())
+            || hunterShot && projectile.is(ModItems.ALL.get("ingredient_bolt_anti_magic").get());
         final boolean holy = projectile.is(ModItems.ALL.get("ingredient_bolt_holy").get());
-        final boolean antiMagic = projectile.is(ModItems.ALL.get("ingredient_bolt_anti_magic").get());
 
-        if (event.getEntity() instanceof ArcaneCreature creature) {
+        if (hunterShot && silver && isWerewolfTarget(event.getEntity())) {
+            event.setAmount(HunterBoltItem.silverDamage(event.getEntity(), event.getAmount()));
+        } else if (hunterShot && holy && HunterBoltItem.holyWeakness(event.getEntity())) {
+            final float damage = event.getAmount();
+            // The legacy bolt rounds its raw damage down. Keep fractional damage after modern armor.
+            final float consecrated = damage == (int) damage ? (int) (damage * 1.5F) : damage * 1.5F;
+            event.setAmount(event.getEntity() instanceof ArcaneCreature creature
+                && creature.creatureKind() == ArcaneCreature.CreatureKind.DEATH
+                ? DeathRules.capIncoming(consecrated) : consecrated);
+        } else if (event.getEntity() instanceof ArcaneCreature creature) {
             event.setAmount(adjustedDamage(
                 creature.creatureKind(),
                 event.getAmount(),
@@ -52,25 +70,25 @@ public final class CreatureCombat {
                 creature instanceof SpiritMob || creature instanceof EldritchWatcherEntity
                     || creature instanceof UmbralSigilEntity,
                 isWerewolfTarget(event.getEntity()),
-                LycanDamageTypes.isHarmWerewolves(event.getSource())
+                WerewolfEntity.isHarmWerewolves(event.getSource())
             ));
             applyPairedPatronProtection(event, creature.creatureKind());
         } else if (silver && isWerewolfTarget(event.getEntity())) {
             event.setAmount(event.getAmount() * 2.0F);
         }
-        final boolean nullifyingHunterShot = antiMagic
-            && event.getSource().getEntity() instanceof Player shooter
-            && EquipmentSetEffects.wearsCompleteHunterSet(shooter);
-        if (nullifyingHunterShot) {
+        if (isNullifyingHunterShot(event)) {
             event.getEntity().getActiveEffects().stream()
                 .map(effect -> effect.getEffect())
-                .filter(effect -> !persistsThroughNullification(effect))
+                .filter(effect -> !persistsThroughNullification(effect) && (!hunterShot || effect != MobEffects.NAUSEA))
                 .toList()
                 .forEach(event.getEntity()::removeEffect);
             if (event.getEntity() instanceof Player target) {
                 MagicPathState.active(target).forEach(path -> {
                     final int reserve = MagicPathState.reserve(target, path);
-                    MagicPathState.spend(target, path, (reserve + 2) / 3);
+                    final int cost = hunterShot
+                        ? Math.min(reserve, Math.max(1, MagicPathState.maximumReserve(target, path) / 2))
+                        : (reserve + 2) / 3;
+                    if (cost > 0) MagicPathState.spend(target, path, cost);
                 });
             }
         }
@@ -118,14 +136,15 @@ public final class CreatureCombat {
         if (silverWeakness) damage *= 2.0F;
         if (woodenWeakness) damage *= 2.0F;
         if (consecratedWeakness) damage *= 1.5F;
-        return kind == ArcaneCreature.CreatureKind.DEATH ? DeathCombatRules.capIncoming(damage) : damage;
+        return kind == ArcaneCreature.CreatureKind.DEATH ? DeathRules.capIncoming(damage) : damage;
     }
 
     public static boolean isNullifyingHunterShot(final LivingDamageEvent event) {
         return event.getSource().getDirectEntity() instanceof AbstractArrow arrow
             && arrow.getPickupItemStackOrigin().is(ModItems.ALL.get("ingredient_bolt_anti_magic").get())
-            && event.getSource().getEntity() instanceof Player shooter
-            && EquipmentSetEffects.wearsCompleteHunterSet(shooter);
+            && (event.getSource().getEntity() instanceof WerewolfHunterEntity
+                || event.getSource().getEntity() instanceof Player shooter && EquipmentSetEffects.wearsCompleteHunterSet(shooter)
+                || event.getSource().getEntity() instanceof MimicEntity mirror && mirror.isMirrorGuardian());
     }
 
     static boolean persistsThroughNullification(final Holder<MobEffect> effect) {
@@ -134,12 +153,14 @@ public final class CreatureCombat {
 
     public static boolean isWerewolfTarget(final LivingEntity target) {
         return target.typeHolder().is(WarlockeryTags.EntityTypes.WEREWOLVES)
+            || target instanceof MimicEntity mirror && mirror.reflectsWolfman()
             || target instanceof Player player && SupernaturalState.getForm(player) == SupernaturalForm.WEREWOLF
             || target instanceof ArcaneCreature creature && isWerewolfKind(creature.creatureKind());
     }
 
     public static boolean isVampireTarget(final LivingEntity target) {
         return target.typeHolder().is(WarlockeryTags.EntityTypes.VAMPIRES)
+            || target instanceof MimicEntity mirror && mirror.reflectsVampire()
             || target instanceof Player player && SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE
             || target instanceof ArcaneCreature creature && creature.creatureKind().isVampiric();
     }
@@ -147,7 +168,7 @@ public final class CreatureCombat {
     public static void capDeathDamage(final LivingDamageEvent event) {
         if (event.getEntity() instanceof ArcaneCreature creature
             && creature.creatureKind() == ArcaneCreature.CreatureKind.DEATH) {
-            event.setAmount(DeathCombatRules.capIncoming(event.getAmount()));
+            event.setAmount(DeathRules.capIncoming(event.getAmount()));
         }
     }
 
@@ -172,10 +193,10 @@ public final class CreatureCombat {
         // number. The guard is deliberately the narrowest available, an exact instanceof against
         // the F12 body contract, so a patron that is still the shared 1.4 body keeps 1.4
         // behaviour exactly and nothing outside this one family is touched.
-        if (event.getEntity() instanceof GoblinPatronRuntime.PatronBody) {
+        if (event.getEntity() instanceof GoblinPatronEntity) {
             return;
         }
-        final var counterpart = GoblinBossRules.counterpart(kind);
+        final var counterpart = GoblinPatronRules.counterpart(kind);
         if (counterpart.isEmpty() || !(event.getEntity().level() instanceof ServerLevel level)) {
             return;
         }
@@ -186,7 +207,7 @@ public final class CreatureCombat {
                 && candidate instanceof ArcaneCreature arcane
                 && arcane.creatureKind() == counterpart.orElseThrow()
         ).stream().mapToDouble(event.getEntity()::distanceToSqr).min().orElse(Double.POSITIVE_INFINITY);
-        event.setAmount(event.getAmount() * GoblinBossRules.pairedDamageMultiplier(distanceSquared));
+        event.setAmount(event.getAmount() * GoblinPatronRules.pairedDamageMultiplier(distanceSquared));
     }
 
     private static void transferDamageToFamiliar(final LivingDamageEvent event) {
@@ -195,32 +216,17 @@ public final class CreatureCombat {
             || event.getAmount() <= 0.0F) {
             return;
         }
-        final var target = StreamSupport.stream(playerLevel.getServer().getAllLevels().spliterator(), false)
-            .flatMap(level -> StreamSupport.stream(level.getAllEntities().spliterator(), false)
-                .filter(Mob.class::isInstance)
-                .map(Mob.class::cast)
-                .map(mob -> new FamiliarTarget(level, mob)))
-            .filter(candidate -> candidate.mob() instanceof ArcaneCreature familiar
-                && FamiliarBondRules.isClassicFamiliar(familiar.creatureKind())
-                && CreatureBehaviorState.isOwnedBy(candidate.mob(), player.getUUID()))
-            .min(Comparator.comparingDouble(candidate -> candidate.priority(player)))
-            .orElse(null);
-        if (target == null) {
+        final ActiveFamiliarData bonds = ActiveFamiliarData.get(playerLevel);
+        if (!bonds.hasBond(player.getUUID())) {
             return;
         }
-        final boolean sameDimension = target.level() == playerLevel;
-        final double distanceSquared = sameDimension
-            ? player.distanceToSqr(target.mob())
-            : Double.POSITIVE_INFINITY;
-        final float transferred = event.getAmount()
-            * FamiliarBondRules.transferredDamageFraction(sameDimension, distanceSquared);
+        // The bond still absorbs its distant share while the familiar is unloaded or dismissed.
+        final var familiar = bonds.loaded(playerLevel, player.getUUID());
+        final double distanceSquared = familiar.map(player::distanceToSqr).orElse(Double.POSITIVE_INFINITY);
+        final float transferred = event.getAmount() * FamiliarBondRules.transferredDamageFraction(distanceSquared);
         event.setAmount(event.getAmount() - transferred);
-        target.mob().hurtServer(target.level(), target.mob().damageSources().generic(), transferred);
-    }
-
-    private record FamiliarTarget(ServerLevel level, Mob mob) {
-        private double priority(final Player player) {
-            return level == player.level() ? player.distanceToSqr(mob) : Double.MAX_VALUE;
+        if (transferred >= 1.0F && familiar.orElse(null) instanceof AnimalFamiliarMob body) {
+            body.shareOwnerDamage(event.getSource(), transferred);
         }
     }
 }

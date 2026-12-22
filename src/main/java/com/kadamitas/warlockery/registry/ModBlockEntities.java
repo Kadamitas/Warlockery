@@ -2,9 +2,14 @@ package com.kadamitas.warlockery.registry;
 
 import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
+import com.kadamitas.warlockery.block.entity.RefillingChestBlockEntity;
+import com.kadamitas.warlockery.block.entity.SentinelBarrierBlockEntity;
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
+import com.kadamitas.warlockery.block.entity.BloodPoppyBlockEntity;
 import com.kadamitas.warlockery.block.entity.WolfTrapBlockEntity;
+import com.kadamitas.warlockery.block.AnimatedRelic;
 import com.kadamitas.warlockery.block.entity.DollShelfBlockEntity;
+import com.kadamitas.warlockery.block.entity.RelicBlockEntity;
 import com.kadamitas.warlockery.crafting.MachineProfiles;
 import java.util.Set;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -36,14 +41,40 @@ public final class ModBlockEntities {
         )
     );
 
+    public static final RegistryObject<BlockEntityType<BloodPoppyBlockEntity>> BLOOD_POPPY = REGISTRY.register(
+        "blood_poppy",
+        () -> new BlockEntityType<>(BloodPoppyBlockEntity::new, Set.of(ModBlocks.ALL.get("bloodrose").get()))
+    );
+
     public static final RegistryObject<BlockEntityType<WolfTrapBlockEntity>> WOLF_TRAP = REGISTRY.register(
         "wolf_trap",
         () -> new BlockEntityType<>(WolfTrapBlockEntity::new, Set.of(ModBlocks.ALL.get("wolftrap").get()))
     );
 
+    public static final RegistryObject<BlockEntityType<RelicBlockEntity>> RELIC = REGISTRY.register(
+        "relic",
+        () -> new BlockEntityType<>(
+            RelicBlockEntity::new,
+            ModBlocks.ALL.values().stream()
+                .map(handle -> handle.get())
+                .filter(AnimatedRelic.class::isInstance)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet())
+        )
+    );
+
     public static final RegistryObject<BlockEntityType<DollShelfBlockEntity>> DOLL_SHELF = REGISTRY.register(
         "doll_shelf",
         () -> new BlockEntityType<>(DollShelfBlockEntity::new, Set.of(ModBlocks.ALL.get("doll_shelf").get()))
+    );
+
+    public static final RegistryObject<BlockEntityType<RefillingChestBlockEntity>> REFILLING_CHEST = REGISTRY.register(
+        "refillingchest",
+        () -> new BlockEntityType<>(RefillingChestBlockEntity::new, Set.of(ModBlocks.ALL.get("refillingchest").get()))
+    );
+
+    public static final RegistryObject<BlockEntityType<SentinelBarrierBlockEntity>> SENTINEL_BARRIER = REGISTRY.register(
+        "sentinel_barrier",
+        () -> new BlockEntityType<>(SentinelBarrierBlockEntity::new, Set.of(ModBlocks.ALL.get("barrier").get()))
     );
 
     private ModBlockEntities() {

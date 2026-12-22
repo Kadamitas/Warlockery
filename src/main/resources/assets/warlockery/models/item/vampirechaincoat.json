@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/vampirechaincoat"
+                     "layer0":  "warlockery:item/vampire_chain_coat"
                  }
 }

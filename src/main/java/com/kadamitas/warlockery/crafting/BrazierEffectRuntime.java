@@ -3,15 +3,15 @@ package com.kadamitas.warlockery.crafting;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SpellParticleOption;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -39,7 +39,30 @@ public final class BrazierEffectRuntime {
     private BrazierEffectRuntime() {
     }
 
-    public static Result applyDuringBurn(
+    public static boolean canIgnite(
+        final boolean hasIngredient,
+        final boolean outputAcceptsAsh,
+        final boolean alreadyIgnited
+    ) {
+        return hasIngredient && outputAcceptsAsh && !alreadyIgnited;
+    }
+
+    public static boolean isRisingEdge(final boolean previouslyPowered, final boolean currentlyPowered) {
+        return !previouslyPowered && currentlyPowered;
+    }
+
+    public static boolean restoreIgnitionAfterMigration(
+        final boolean savedIgnited,
+        final boolean migratedFromVersionZero
+    ) {
+        return savedIgnited && !migratedFromVersionZero;
+    }
+
+    public static boolean canContinueBurn(final boolean ignited, final boolean hasAsh) {
+        return ignited && hasAsh;
+    }
+
+    public static int applyDuringBurn(
         final ServerLevel level,
         final BlockPos center,
         final Identifier recipeId,
@@ -47,52 +70,53 @@ public final class BrazierEffectRuntime {
         final int currentProgress
     ) {
         if (currentProgress <= previousProgress) {
-            return Result.NONE;
+            return 0;
         }
         final long loadedTick = level.getGameTime();
-        return Effect.fromRecipe(recipeId).map(effect -> switch (effect) {
-            case SUMMON_SPECTRE, SUMMON_BANSHEE, SUMMON_POLTERGEIST ->
-                BrazierEffectRules.shouldActivate(loadedTick, SUMMON_PARTICLE_INTERVAL)
-                    ? instantSpellParticles(level, center)
-                    : Result.NONE;
+        final Effect effect = Effect.BY_PATH.get(recipeId.getPath());
+        switch (effect) {
+            case SUMMON_SPECTRE, SUMMON_BANSHEE, SUMMON_POLTERGEIST -> {
+                if (loadedTick % SUMMON_PARTICLE_INTERVAL == 0) {
+                    instantSpellParticles(level, center);
+                }
+            }
             case GRAVEYARD_MIST -> graveyardMist(level, center);
-            case ANGUISH_OF_THE_DEAD -> BrazierEffectRules.shouldActivate(loadedTick, BUFF_INTERVAL)
-                ? applyEffect(level, center, BUFF_RADIUS, MobEffects.STRENGTH, 0)
-                : Result.NONE;
-            case FORTIFICATION_OF_THE_CORPSE -> BrazierEffectRules.shouldActivate(loadedTick, BUFF_INTERVAL)
-                ? applyEffect(level, center, BUFF_RADIUS, MobEffects.RESISTANCE, 0)
-                : Result.NONE;
-            case DEATHLY_VEIL -> BrazierEffectRules.shouldActivate(loadedTick, BUFF_INTERVAL)
-                ? applyEffect(level, center, VEIL_RADIUS, MobEffects.INVISIBILITY, 0)
-                : Result.NONE;
-            case DRAIN_GROWTH -> BrazierEffectRules.shouldActivate(loadedTick, DRAIN_INTERVAL)
-                ? drainGrowth(level, center, loadedTick)
-                : Result.NONE;
-        }).orElse(Result.NONE);
+            case ANGUISH_OF_THE_DEAD, FORTIFICATION_OF_THE_CORPSE, DEATHLY_VEIL -> {
+                if (loadedTick % BUFF_INTERVAL == 0) {
+                    if (effect == Effect.DEATHLY_VEIL) {
+                        applyEffect(level, center, VEIL_RADIUS, MobEffects.INVISIBILITY);
+                    } else {
+                        applyEffect(level, center, BUFF_RADIUS, effect == Effect.ANGUISH_OF_THE_DEAD
+                            ? MobEffects.STRENGTH : MobEffects.RESISTANCE);
+                    }
+                }
+            }
+            case DRAIN_GROWTH -> {
+                if (loadedTick % DRAIN_INTERVAL == 0) {
+                    return drainGrowth(level, center, loadedTick);
+                }
+            }
+            case null -> {}
+        }
+        return 0;
     }
 
-    public static Result apply(final ServerLevel level, final BlockPos center, final Identifier recipeId) {
-        return Effect.fromRecipe(recipeId).map(effect -> switch (effect) {
+    public static void apply(final ServerLevel level, final BlockPos center, final Identifier recipeId) {
+        switch (Effect.BY_PATH.get(recipeId.getPath())) {
             case SUMMON_SPECTRE -> summon(level, center, "spectre");
             case SUMMON_BANSHEE -> summon(level, center, "banshee");
             case SUMMON_POLTERGEIST -> summon(level, center, "poltergeist");
-            case GRAVEYARD_MIST, ANGUISH_OF_THE_DEAD, FORTIFICATION_OF_THE_CORPSE,
-                DEATHLY_VEIL, DRAIN_GROWTH -> Result.NONE;
-        }).orElse(Result.NONE);
-    }
-
-    private static Result summon(final ServerLevel level, final BlockPos center, final String entityId) {
-        final int primary = spawn(level, center, entityId, 1, 2, true);
-        if (primary == 0) {
-            return Result.NONE;
+            case null, default -> {}
         }
-        final int bonus = level.getRandom().nextInt(20) == 0
-            ? spawn(level, center, "poltergeist", 6, 10, false)
-            : 0;
-        return new Result(primary + bonus, 0, 0);
     }
 
-    private static int spawn(
+    private static void summon(final ServerLevel level, final BlockPos center, final String entityId) {
+        if (spawn(level, center, entityId, 1, 2, true) && level.getRandom().nextInt(20) == 0) {
+            spawn(level, center, "poltergeist", 6, 10, false);
+        }
+    }
+
+    private static boolean spawn(
         final ServerLevel level,
         final BlockPos center,
         final String entityId,
@@ -102,11 +126,11 @@ public final class BrazierEffectRuntime {
     ) {
         final var registration = ModEntities.ALL.get(entityId);
         if (registration == null || !registration.isPresent()) {
-            return 0;
+            return false;
         }
         final var created = registration.get().create(level, EntitySpawnReason.EVENT);
         if (!(created instanceof Mob summoned)) {
-            return 0;
+            return false;
         }
         for (int attempt = 0; attempt < MAX_SUMMON_ATTEMPTS; attempt++) {
             final Optional<BlockPos> candidate = safeSummonCandidate(level, center, minimumRange, maximumRange);
@@ -126,12 +150,17 @@ public final class BrazierEffectRuntime {
             );
             summoned.setPersistenceRequired();
             if (!level.addFreshEntity(summoned)) {
-                return 0;
+                return false;
             }
             summonFeedback(level, summoned, primary);
-            return 1;
+            return true;
         }
-        return 0;
+        return false;
+    }
+
+    private static int summonAxisOffset(final int roll, final int minimumRange, final int maximumRange) {
+        final int shiftedRoll = roll > maximumRange - minimumRange ? roll + minimumRange * 2 : roll;
+        return -maximumRange + shiftedRoll;
     }
 
     private static Optional<BlockPos> safeSummonCandidate(
@@ -142,12 +171,12 @@ public final class BrazierEffectRuntime {
     ) {
         final int activeRadius = maximumRange - minimumRange;
         final int rollBound = activeRadius * 2 + 1;
-        final int x = center.getX() + BrazierEffectRules.summonAxisOffset(
+        final int x = center.getX() + summonAxisOffset(
             level.getRandom().nextInt(rollBound),
             minimumRange,
             maximumRange
         );
-        final int z = center.getZ() + BrazierEffectRules.summonAxisOffset(
+        final int z = center.getZ() + summonAxisOffset(
             level.getRandom().nextInt(rollBound),
             minimumRange,
             maximumRange
@@ -188,18 +217,11 @@ public final class BrazierEffectRuntime {
             0.0
         );
         if (primary) {
-            level.playSound(
-                null,
-                summoned.blockPosition(),
-                SoundEvents.NOTE_BLOCK_HARP.value(),
-                SoundSource.BLOCKS,
-                1.0F,
-                1.0F
-            );
+            summoned.playAmbientSound();
         }
     }
 
-    private static Result instantSpellParticles(final ServerLevel level, final BlockPos center) {
+    private static void instantSpellParticles(final ServerLevel level, final BlockPos center) {
         level.sendParticles(
             INSTANT_SPELL,
             center.getX() + 0.5,
@@ -211,10 +233,9 @@ public final class BrazierEffectRuntime {
             0.5,
             0.0
         );
-        return Result.NONE;
     }
 
-    private static Result graveyardMist(final ServerLevel level, final BlockPos center) {
+    private static void graveyardMist(final ServerLevel level, final BlockPos center) {
         level.sendParticles(
             ParticleTypes.EXPLOSION,
             center.getX() + 0.5,
@@ -226,15 +247,13 @@ public final class BrazierEffectRuntime {
             16.0,
             0.0
         );
-        return Result.NONE;
     }
 
-    private static Result applyEffect(
+    private static void applyEffect(
         final ServerLevel level,
         final BlockPos center,
         final int radius,
-        final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect,
-        final int amplifier
+        final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect
     ) {
         final double centerX = center.getX() + 0.5;
         final double centerY = center.getY();
@@ -249,28 +268,22 @@ public final class BrazierEffectRuntime {
             centerZ + radius
         );
         final var targets = level.getEntitiesOfClass(LivingEntity.class, bounds, entity ->
-            BrazierEffectRules.withinRadiusSquared(
-                entity.getX() - centerX,
-                entity.getY() - centerY,
-                entity.getZ() - centerZ,
-                radiusSquared
-            )
+            entity.distanceToSqr(centerX, centerY, centerZ) <= radiusSquared
         );
-        targets.forEach(entity -> entity.addEffect(new MobEffectInstance(effect, SUSTAINED_DURATION, amplifier)));
-        return new Result(0, targets.size(), 0);
+        targets.forEach(entity -> entity.addEffect(new MobEffectInstance(effect, SUSTAINED_DURATION, 0)));
     }
 
-    private static Result drainGrowth(final ServerLevel level, final BlockPos center, final long activationTick) {
+    private static int drainGrowth(final ServerLevel level, final BlockPos center, final long activationTick) {
         final BlockPos cropPos = center.offset(
             level.getRandom().nextInt(DRAIN_RADIUS * 2 + 1) - DRAIN_RADIUS,
-            -2 + BrazierEffectRules.drainGrowthOffsetY(activationTick),
+            -2 + Math.floorMod(activationTick, 30) / 5,
             level.getRandom().nextInt(DRAIN_RADIUS * 2 + 1) - DRAIN_RADIUS
         );
         final var state = level.getBlockState(cropPos);
         if (!state.is(WarlockeryTags.Blocks.RITUAL_CROPS)
             || !(state.getBlock() instanceof CropBlock crop)
             || crop.getAge(state) <= 0) {
-            return Result.NONE;
+            return 0;
         }
         level.setBlockAndUpdate(cropPos, crop.getStateForAge(crop.getAge(state) - 1));
 
@@ -296,12 +309,10 @@ public final class BrazierEffectRuntime {
                 center.getY() + DRAIN_RADIUS,
                 center.getZ() + DRAIN_RADIUS
             ),
-            entity -> BrazierEffectRules.canReceiveDrainGrowthHealing(
-                entity.isAlive(),
-                entity.typeHolder().is(EntityTypeTags.UNDEAD),
-                entity.getHealth(),
-                entity.getMaxHealth()
-            )
+            entity -> entity.isAlive()
+                && entity.typeHolder().is(EntityTypeTags.UNDEAD)
+                && entity.getMaxHealth() > 0.0F
+                && entity.getHealth() < entity.getMaxHealth()
         );
         undead.forEach(entity -> {
             entity.heal(entity.getMaxHealth() * 0.1F);
@@ -317,7 +328,7 @@ public final class BrazierEffectRuntime {
                 0.0
             );
         });
-        return new Result(0, undead.size(), 1);
+        return 1;
     }
 
     public enum Effect {
@@ -330,6 +341,8 @@ public final class BrazierEffectRuntime {
         DEATHLY_VEIL("brazier_deathly_veil"),
         DRAIN_GROWTH("brazier_drain_growth");
 
+        private static final Map<String, Effect> BY_PATH = Arrays.stream(values())
+            .collect(Collectors.toUnmodifiableMap(Effect::recipePath, effect -> effect));
         private final String recipePath;
 
         Effect(final String recipePath) {
@@ -341,29 +354,7 @@ public final class BrazierEffectRuntime {
         }
 
         public static Optional<Effect> fromRecipe(final Identifier recipeId) {
-            return Arrays.stream(values()).filter(effect -> effect.recipePath.equals(recipeId.getPath())).findFirst();
-        }
-    }
-
-    public record Result(int spawned, int affected, int cropsDrained) {
-        public static final Result NONE = new Result(0, 0, 0);
-
-        public Result {
-            if (spawned < 0 || affected < 0 || cropsDrained < 0) {
-                throw new IllegalArgumentException("Brazier effect results cannot be negative");
-            }
-        }
-
-        public Result merge(final Result other) {
-            return new Result(
-                Math.addExact(spawned, other.spawned),
-                Math.addExact(affected, other.affected),
-                Math.addExact(cropsDrained, other.cropsDrained)
-            );
-        }
-
-        public boolean changedWorld() {
-            return spawned > 0 || affected > 0 || cropsDrained > 0;
+            return Optional.ofNullable(BY_PATH.get(recipeId.getPath()));
         }
     }
 }

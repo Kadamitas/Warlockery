@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_absorption",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "absorption"
+  "source_brew": "absorption",
+  "altar_power": 1000
 }

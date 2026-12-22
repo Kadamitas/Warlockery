@@ -1,8 +1,8 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.entity.guardian.BrambleColossusEntity;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.registry.ModEntities;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
-import com.kadamitas.warlockery.entity.BrambleColossusEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;

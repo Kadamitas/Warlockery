@@ -3,30 +3,47 @@ package com.kadamitas.warlockery.block;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 public final class SpiritPortalStructure {
-    private static final List<Direction> HORIZONTAL_AXES = List.of(Direction.EAST, Direction.SOUTH);
-
     private SpiritPortalStructure() {
     }
 
     public static Optional<Layout> find(final LevelReader level, final BlockPos flowingSpirit) {
-        return HORIZONTAL_AXES.stream()
-            .flatMap(horizontal -> Stream.of(
-                layout(flowingSpirit, horizontal),
-                layout(flowingSpirit.relative(horizontal.getOpposite()), horizontal)
-            ))
-            .filter(layout -> layout.frame().stream().allMatch(pos -> level.getBlockState(pos).is(Blocks.SNOW_BLOCK)))
-            .filter(layout -> layout.interior().stream().allMatch(pos -> pos.equals(flowingSpirit)
-                || level.getBlockState(pos).canBeReplaced()
-                || level.getBlockState(pos).is(ModBlocks.ALL.get("spiritportal").get())
-                || level.getBlockState(pos).is(ModBlocks.ALL.get("spiritflowing").get())))
-            .findFirst();
+        final boolean x = snow(level, flowingSpirit.west()) || snow(level, flowingSpirit.east());
+        final boolean z = snow(level, flowingSpirit.north()) || snow(level, flowingSpirit.south());
+        if (x == z) return Optional.empty();
+        final Direction right = x ? Direction.EAST : Direction.SOUTH;
+        final BlockPos left = flowingSpirit.relative(right.getOpposite());
+        final Layout candidate = layout(snow(level, left) ? flowingSpirit : left, right);
+        if (!candidate.frame().stream().allMatch(pos -> snow(level, pos))) return Optional.empty();
+        final Block spirit = ModBlocks.ALL.get("spiritflowing").get();
+        return candidate.interior().stream().allMatch(pos -> level.isEmptyBlock(pos)
+            || level.getBlockState(pos).is(spirit)) ? Optional.of(candidate) : Optional.empty();
+    }
+
+    private static boolean snow(final LevelReader level, final BlockPos pos) {
+        return level.hasChunkAt(pos) && level.getBlockState(pos).is(Blocks.SNOW_BLOCK);
+    }
+
+    static void open(final Level level, final Layout layout) {
+        final var cells = layout.interior();
+        final Direction.Axis axis = cells.get(0).getX() == cells.get(1).getX() ? Direction.Axis.Z : Direction.Axis.X;
+        final var portal = ModBlocks.ALL.get("spiritportal").get().defaultBlockState()
+            .setValue(SpiritPortalBlock.AXIS, axis);
+        // Install the four joined pieces without asking a half-built frame to validate itself.
+        for (int index = 0; index < cells.size(); index++) {
+            final var state = portal.setValue(SpiritPortalBlock.LEFT, index % 2 == 1)
+                .setValue(SpiritPortalBlock.RIGHT, index % 2 == 0)
+                .setValue(SpiritPortalBlock.DOWN, index >= 2)
+                .setValue(SpiritPortalBlock.UP, index < 2);
+            level.setBlock(cells.get(index), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
     }
 
     static Layout layout(final BlockPos lowerLeftInterior, final Direction horizontal) {

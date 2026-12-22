@@ -1,6 +1,6 @@
 {
-    "parent":  "minecraft:item/generated",
+    "parent":  "minecraft:item/handheld",
     "textures":  {
-                     "layer0":  "warlockery:item/canesword"
+                     "layer0":  "warlockery:item/cane_sword"
                  }
 }

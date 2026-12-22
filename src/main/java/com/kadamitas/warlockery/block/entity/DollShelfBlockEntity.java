@@ -1,6 +1,5 @@
 package com.kadamitas.warlockery.block.entity;
 
-import com.kadamitas.warlockery.block.DollShelfRules;
 import com.kadamitas.warlockery.item.DollItem;
 import com.kadamitas.warlockery.item.DollWorldBoundary;
 import com.kadamitas.warlockery.menu.DollShelfMenu;
@@ -15,18 +14,24 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraftforge.common.capabilities.Capability;
@@ -37,11 +42,12 @@ import net.minecraftforge.items.wrapper.InvWrapper;
 import org.jspecify.annotations.Nullable;
 
 public final class DollShelfBlockEntity extends BaseContainerBlockEntity {
+    public static final int CAPACITY = 9;
     private static final Set<DollShelfBlockEntity> LOADED = ConcurrentHashMap.newKeySet();
     private static final Comparator<DollShelfBlockEntity> SHELF_ORDER = Comparator
         .comparing((DollShelfBlockEntity shelf) -> ((ServerLevel) shelf.level).dimension().identifier().toString())
         .thenComparingLong(shelf -> shelf.worldPosition.asLong());
-    private NonNullList<ItemStack> items = NonNullList.withSize(DollShelfRules.CAPACITY, ItemStack.EMPTY);
+    private NonNullList<ItemStack> items = NonNullList.withSize(CAPACITY, ItemStack.EMPTY);
     private LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> new InvWrapper(this));
 
     public DollShelfBlockEntity(final BlockPos position, final BlockState state) {
@@ -61,6 +67,18 @@ public final class DollShelfBlockEntity extends BaseContainerBlockEntity {
         if (DollMendingSchedule.forServer(server).beginShelfScan(server.getTickCount())) {
             processShelvedMending(server);
         }
+    }
+
+    /** A compass senses loaded shelves in its own dimension, regardless of floor or contents. */
+    public static double nearestHorizontalDistanceSquared(final ServerLevel level, final double x, final double z) {
+        double nearest = Double.POSITIVE_INFINITY;
+        for (final DollShelfBlockEntity shelf : LOADED) {
+            if (shelf.level != level || shelf.isRemoved()) continue;
+            final double dx = shelf.worldPosition.getX() - x;
+            final double dz = shelf.worldPosition.getZ() - z;
+            nearest = Math.min(nearest, dx * dx + dz * dz);
+        }
+        return nearest;
     }
 
     public static Stream<ItemStack> loadedDolls(final MinecraftServer server) {
@@ -98,7 +116,10 @@ public final class DollShelfBlockEntity extends BaseContainerBlockEntity {
         super.setRemoved();
     }
 
-    public void releaseChunkTicket() {
+    @Override
+    public void preRemoveSideEffects(final BlockPos position, final BlockState state) {
+        // The container hook drops the items once. Chunk unloads must retain the persistent shelf ticket.
+        super.preRemoveSideEffects(position, state);
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -112,7 +133,7 @@ public final class DollShelfBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     public int getContainerSize() {
-        return DollShelfRules.CAPACITY;
+        return CAPACITY;
     }
 
     @Override
@@ -151,6 +172,30 @@ public final class DollShelfBlockEntity extends BaseContainerBlockEntity {
     public void setChanged() {
         super.setChanged();
         updateChunkTicket();
+        if (level instanceof ServerLevel server && !isRemoved()) {
+            final BlockState state = getBlockState();
+            server.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
+        // Only the item type and position are visible. Keep bindings, names and owner data on the server.
+        final var display = NonNullList.withSize(CAPACITY, ItemStack.EMPTY);
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            final ItemStack stack = items.get(slot);
+            if (!stack.isEmpty()) {
+                display.set(slot, new ItemStack(stack.getItem()));
+            }
+        }
+        final var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        ContainerHelper.saveAllItems(output, display);
+        return output.buildResult();
     }
 
     @Override
@@ -166,7 +211,7 @@ public final class DollShelfBlockEntity extends BaseContainerBlockEntity {
     @Override
     protected void loadAdditional(final ValueInput input) {
         super.loadAdditional(input);
-        items = NonNullList.withSize(DollShelfRules.CAPACITY, ItemStack.EMPTY);
+        items = NonNullList.withSize(CAPACITY, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, items);
     }
 

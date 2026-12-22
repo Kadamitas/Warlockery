@@ -1,9 +1,7 @@
 package com.kadamitas.warlockery.client;
 
-import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.client.model.WerewolfModel;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -22,11 +20,6 @@ public final class WerewolfFormAvatarRenderer extends LivingEntityRenderer<
     WerewolfModel.State,
     WerewolfModel
 > {
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(
-        Warlockery.MOD_ID,
-        "textures/entity/werewolf.png"
-    );
-
     public WerewolfFormAvatarRenderer(final EntityRendererProvider.Context context) {
         super(context, new WerewolfModel(WerewolfModel.createBodyLayer().bakeRoot()), 0.52F);
     }
@@ -38,7 +31,7 @@ public final class WerewolfFormAvatarRenderer extends LivingEntityRenderer<
 
     @Override
     public Identifier getTextureLocation(final WerewolfModel.State state) {
-        return TEXTURE;
+        return LycanTextures.WEREWOLF.textureFor(state.wolfVariant);
     }
 
     @Override
@@ -48,9 +41,17 @@ public final class WerewolfFormAvatarRenderer extends LivingEntityRenderer<
         final float partialTicks
     ) {
         super.extractRenderState(player, state, partialTicks);
+        state.wolfVariant = PlayerWolfVisualState.wolfVariant(player.getUUID());
         state.aggressive = player.isSprinting();
         state.pouncing = player.isFallFlying();
         state.airborne = !player.onGround();
+        WerewolfModel.extractPose(player, state, partialTicks);
+    }
+
+    // The wolfman stands about 2.1 blocks tall. Scale before the model's foot offset.
+    @Override
+    protected void scale(final WerewolfModel.State state, final PoseStack poseStack) {
+        poseStack.scale(1.06F, 1.06F, 1.06F);
     }
 
     public void submitAvatar(
@@ -65,20 +66,21 @@ public final class WerewolfFormAvatarRenderer extends LivingEntityRenderer<
     }
 
     public void submitFirstPersonArm(
+        final AbstractClientPlayer player,
         final PoseStack poseStack,
         final SubmitNodeCollector submitNodeCollector,
         final int packedLight,
-        final HumanoidArm arm
+        final HumanoidArm arm,
+        final float swingProgress,
+        final float equipProgress
     ) {
+        final var coat = PlayerWolfVisualState.wolfVariant(player.getUUID());
         poseStack.pushPose();
-        poseStack.translate(arm == HumanoidArm.RIGHT ? -0.08F : 0.08F, -0.22F, -0.32F);
-        poseStack.mulPose(Axis.XP.rotationDegrees(-18.0F));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(arm == HumanoidArm.RIGHT ? -8.0F : 8.0F));
-        poseStack.scale(0.72F, 0.72F, 0.72F);
+        WolfPawPose.apply(poseStack, arm, swingProgress, equipProgress, true);
         submitNodeCollector.submitModelPart(
             model.firstPersonArm(arm),
             poseStack,
-            RenderTypes.entityTranslucent(TEXTURE),
+            RenderTypes.entityTranslucent(LycanTextures.WEREWOLF.textureFor(coat)),
             packedLight,
             OverlayTexture.NO_OVERLAY,
             null

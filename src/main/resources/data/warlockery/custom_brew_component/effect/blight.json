@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_blight",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "blight"
+  "source_brew": "blight",
+  "altar_power": 2000
 }

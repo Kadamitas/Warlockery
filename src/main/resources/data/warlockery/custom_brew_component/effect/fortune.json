@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_fortune",
   "role": "effect",
   "capacity_cost": 6,
-  "source_brew": "fortune"
+  "source_brew": "fortune",
+  "altar_power": 1000
 }

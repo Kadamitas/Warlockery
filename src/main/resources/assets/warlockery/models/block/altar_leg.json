@@ -1,77 +1,243 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "warlockery:block/altar_wood",
     "wood": "warlockery:block/altar_wood",
-    "cloth": "minecraft:block/red_wool"
+    "particle": "#wood"
   },
   "elements": [
     {
       "from": [
         0,
-        3,
+        0,
         0
       ],
       "to": [
-        3,
-        10,
-        3
+        4,
+        1.5,
+        4
       ],
       "faces": {
-        "down": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ]
-        },
-        "up": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ]
-        },
         "north": {
           "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "north"
+            2.0,
+            6.0,
+            4.0,
+            6.75
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            2.0,
+            6.0,
+            4.0,
+            6.75
+          ]
         },
         "south": {
           "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
+            2.0,
+            6.0,
+            4.0,
+            6.75
           ]
         },
         "west": {
           "texture": "#wood",
           "uv": [
+            2.0,
+            6.0,
+            4.0,
+            6.75
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            8.5,
             0.25,
+            10.5,
+            2.25
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            8.5,
             0.25,
-            0.75,
-            0.75
+            10.5,
+            2.25
           ],
-          "cullface": "west"
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        1.5,
+        0.5
+      ],
+      "to": [
+        3.5,
+        2.5,
+        3.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            5.5,
+            5.5,
+            6.0
+          ]
         },
         "east": {
           "texture": "#wood",
           "uv": [
+            4.0,
+            5.5,
+            5.5,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            5.5,
+            5.5,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            5.5,
+            5.5,
+            6.0
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            8.5,
             0.25,
+            10.0,
+            1.75
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.75,
+        2.5,
+        0.75
+      ],
+      "to": [
+        3.25,
+        9,
+        3.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            2.0,
+            5.5,
+            5.25
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            2.0,
+            5.5,
+            5.25
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            2.0,
+            5.5,
+            5.25
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            2.0,
+            5.5,
+            5.25
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        9,
+        0.5
+      ],
+      "to": [
+        3.5,
+        10,
+        3.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            5.5,
+            5.5,
+            6.0
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            5.5,
+            5.5,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            5.5,
+            5.5,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            5.5,
+            5.5,
+            6.0
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            8.5,
             0.25,
-            0.75,
-            0.75
+            10.0,
+            1.75
           ]
         }
       }
@@ -79,69 +245,58 @@
     {
       "from": [
         0,
-        3,
+        10,
         0
       ],
       "to": [
         4,
-        4,
+        12,
         4
       ],
       "faces": {
-        "down": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ]
-        },
-        "up": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ]
-        },
         "north": {
           "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "north"
+            0.0,
+            6.0,
+            2.0,
+            7.0
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            6.0,
+            2.0,
+            7.0
+          ]
         },
         "south": {
           "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
+            0.0,
+            6.0,
+            2.0,
+            7.0
           ]
         },
         "west": {
           "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "west"
+            0.0,
+            6.0,
+            2.0,
+            7.0
+          ]
         },
-        "east": {
+        "down": {
           "texture": "#wood",
           "uv": [
+            8.5,
             0.25,
-            0.25,
-            0.75,
-            0.75
+            10.5,
+            2.25
           ]
         }
       }

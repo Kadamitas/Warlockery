@@ -1,0 +1,32 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 4,
+      "element": {
+        "element_type": "minecraft:legacy_single_pool_element",
+        "location": "minecraft:village/desert/town_centers/desert_meeting_point_1",
+        "processors": "warlockery:badlands_masonry",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:legacy_single_pool_element",
+        "location": "minecraft:village/desert/town_centers/desert_meeting_point_2",
+        "processors": "warlockery:badlands_masonry",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:legacy_single_pool_element",
+        "location": "minecraft:village/desert/town_centers/desert_meeting_point_3",
+        "processors": "warlockery:badlands_masonry",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

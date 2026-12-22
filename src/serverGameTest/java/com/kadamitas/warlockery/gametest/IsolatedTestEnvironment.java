@@ -34,9 +34,7 @@ public record IsolatedTestEnvironment(
         if (!(level.getServer() instanceof GameTestServer gameTestServer)) {
             return;
         }
-        // Vanilla places the next batch structure before tearing this environment down. Every
-        // structure admitted by GameTestInstanceContractTest is entity-free, so no next-batch
-        // entity exists yet; add a per-batch entity snapshot before admitting embedded entities.
+        // Vanilla places the next structure before teardown. Keep fixture templates entity-free.
         gameTestServer.getPlayerList().getPlayers().stream()
             .toList()
             .forEach(GameTestMockPlayers::disconnect);

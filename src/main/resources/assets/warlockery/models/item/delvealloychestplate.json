@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "warlockery:item/delvealloychestplate"
+    "layer0": "warlockery:item/goblinite_chestplate"
   }
 }

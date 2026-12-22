@@ -1,20 +1,10 @@
 #!/usr/bin/env python3
-"""Deterministic painter for the Lycan Villager atlas (128x64: vanilla villager UV layout on the left half, werewolf head islands on the right).
-
-The rig is the vanilla villager body carrying a werewolf head (skull, muzzle, jaw, brow, ears), so this atlas follows the vanilla
-``villager.png`` island layout exactly. Every island the LycanVillagerModel samples is painted
-opaque except the hat rim plane (texOffs 30,47), which stays transparent: vanilla profession
-textures own the brim through the native clothing layer, and an opaque plane there would slice
-straight through the face. Exposed villager skin (face, nose, hands, feet) becomes grey-brown
-wolf fur; the robe islands keep a neutral earthy base that vanilla biome/profession clothing
-renders over.
-
-Usage: python tools/creature_models/generate_lycan_villager_fur.py [repository_root]
-"""
+"""Reference painter for the retired 128x64 Lycan Villager layout."""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+if __name__ == "__main__":
+    print("The legacy Lycan Villager generator is retired. The dedicated lycan_villager.png atlas is unchanged.")
+    raise SystemExit(0)
 
 from PIL import Image
 
@@ -325,16 +315,3 @@ def generate() -> Image.Image:
     paint_legs(atlas)
     # Hat rim island (30..64, 47..64) intentionally stays transparent; see module docstring.
     return atlas.image
-
-
-def main(argv: list[str]) -> int:
-    root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parents[2]
-    target = root / "src" / "main" / "resources" / "assets" / "warlockery" / "textures" / "entity" / "lycan_villager.png"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    generate().save(target, format="PNG", optimize=False)
-    print(f"Wrote {target}")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))

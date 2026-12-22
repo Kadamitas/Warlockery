@@ -13,13 +13,15 @@
     "minecraft:gameplay/sky_light_level": 0.0,
     "minecraft:gameplay/snow_golem_melts": false,
     "minecraft:gameplay/water_evaporates": true,
-    "minecraft:visual/ambient_light_color": "#181022",
+    "minecraft:visual/ambient_light_color": "#241e25",
+    "minecraft:visual/sky_color": "#c9b0ca",
+    "minecraft:visual/fog_color": "#c9b0ca",
     "minecraft:visual/default_dripstone_particle": {
       "type": "minecraft:dripping_obsidian_tear"
     },
     "minecraft:visual/fog_end_distance": 72.0,
     "minecraft:visual/fog_start_distance": 6.0,
-    "minecraft:visual/sky_light_color": "#49346b",
+    "minecraft:visual/sky_light_color": "#c9b0ca",
     "minecraft:visual/sky_light_factor": 0.0
   },
   "cardinal_light": "nether",

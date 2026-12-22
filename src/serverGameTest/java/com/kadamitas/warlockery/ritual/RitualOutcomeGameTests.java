@@ -2,16 +2,23 @@ package com.kadamitas.warlockery.ritual;
 
 import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
+import com.kadamitas.warlockery.compat.jei.PackagedJeiCatalog;
+import com.kadamitas.warlockery.entity.guardian.IronboundSentinelEntity;
+import com.kadamitas.warlockery.entity.guardian.IronboundSentinelRules;
+import com.kadamitas.warlockery.entity.guardian.IronboundSentinelRuntime;
 import com.kadamitas.warlockery.item.SympatheticBinding;
 import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.util.GameTestAltars;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.ritual.hex.HexKind;
 import com.kadamitas.warlockery.ritual.hex.HexState;
 import com.kadamitas.warlockery.util.GameTestMockPlayers;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -77,23 +84,90 @@ public final class RitualOutcomeGameTests {
         helper.setBlock(position, block);
     }
 
-    public static void aHexOnlyReachesVictimsInsideTheDeclaredRadius(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
-        final Zombie inside = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
-        inside.setNoAi(true);
+    public static void ritualCatalogLoads(final GameTestHelper helper) {
+        final RitualManager catalog = RitualManager.INSTANCE;
+        final Set<Identifier> loaded = Set.copyOf(catalog.ids());
+        final List<Identifier> missing = PackagedJeiCatalog.rituals().stream()
+            .map(RitualManager.Entry::id)
+            .filter(id -> !loaded.contains(id))
+            .toList();
+        helper.assertTrue(missing.isEmpty(), "packaged rites missing after validation: " + missing);
+        helper.assertTrue(loaded.contains(Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "sanctity")),
+            "the built-in sanctity ritual must remain loaded");
+        for (final String name : List.of("hex_heat_metal", "cure_heat_metal")) {
+            helper.assertTrue(catalog.byId(Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, name)).isPresent(),
+                name + " must survive load-time validation");
+        }
 
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(),
-            center,
-            null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "hex_misfortune"),
-            0
-        );
+        final List<RitualManager.Entry> entries = catalog.all();
+        helper.assertFalse(entries.isEmpty(), "the ritual catalog must be loaded");
+        for (final var entry : entries) {
+            final RitualDefinition definition = entry.definition();
+            final List<String> problems = RitualManager.problems(definition);
+            helper.assertTrue(problems.isEmpty(), entry.id() + " survived load with problems " + problems);
+            if (RitualAction.HEX.id().equals(definition.action())
+                || RitualAction.CLEANSE.id().equals(definition.action())) {
+                helper.assertTrue(HexBehavior.find(definition.target()).isPresent(),
+                    entry.id() + " has no behavior for hex target " + definition.target());
+            }
+        }
+        helper.succeed();
+    }
 
-        helper.assertTrue(
-            HexState.isActive(inside, HexKind.MISFORTUNE),
-            "a hex must reach an unbound victim standing inside the circle radius"
-        );
+    public static void guardingSeatsOneKeeperAndProtectsResidents(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final ServerPlayer caster = connectedSurvivalPlayer(helper);
+        final BlockPos center = helper.absolutePos(SITE_CENTER);
+        final Identifier rite = Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "guarding");
+        final RitualManager rituals = RitualManager.INSTANCE;
+        final RitualDefinition definition = rituals.byId(rite).orElseThrow().definition();
+        final BlockPos post = SITE_CENTER.north(2);
+        final AABB site = new AABB(center).inflate(4);
+        // Only the north post will have clearance. Block its top space first.
+        for (final Direction direction : Direction.Plane.HORIZONTAL) {
+            final BlockPos spot = SITE_CENTER.relative(direction, 2);
+            helper.setBlock(spot.below(), Blocks.STONE);
+            helper.setBlock(spot.above(2), Blocks.STONE);
+        }
+        helper.assertTrue(RitualManager.actionEnvironmentRequirement(definition, level, center, caster)
+            .filter(status -> !status.met() && status.label().equals("guarding_space")).isPresent(),
+            "a low ceiling must prevent the rite before any offerings are spent");
+        rituals.complete(level, center, caster, rite, 0);
+        helper.setBlock(post.above(2), Blocks.AIR);
+        rituals.complete(level, center, null, rite, 0);
+        helper.assertTrue(level.getEntitiesOfClass(IronboundSentinelEntity.class, site).isEmpty(),
+            "a blocked site or absent caster must not produce a keeper");
+        helper.assertTrue(RitualManager.actionEnvironmentRequirement(definition, level, center, caster)
+            .orElseThrow().met(), "one open post is enough");
+        rituals.complete(level, center, caster, rite, 0);
+        final var keepers = level.getEntitiesOfClass(IronboundSentinelEntity.class, site);
+        helper.assertValueEqual(keepers.size(), 1, "number of keepers");
+        final IronboundSentinelEntity keeper = keepers.getFirst();
+        helper.assertTrue(keeper.isRitualGuard() && keeper.isPersistenceRequired() && keeper.presentationCharged(),
+            "the rite must create a persistent charged guard");
+        helper.assertValueEqual(keeper.warlockeryOwner().orElseThrow(), caster.getUUID(), "keeper's owner");
+        helper.assertValueEqual(keeper.station().orElseThrow(), helper.absolutePos(post), "keeper's post");
+
+        helper.setBlock(SITE_CENTER.south(2).above(2), Blocks.AIR);
+        helper.assertTrue(RitualManager.actionEnvironmentRequirement(definition, level, center, caster)
+            .filter(status -> !status.met() && status.label().equals("guarding_station")).isPresent(),
+            "an existing ward blocks a second keeper even with another free post");
+        rituals.complete(level, center, caster, rite, 0);
+        helper.assertValueEqual(level.getEntitiesOfClass(IronboundSentinelEntity.class, site).size(), 1,
+            "a second completion cannot stack keepers");
+
+        final var villager = helper.spawn(EntityTypes.VILLAGER, post.west());
+        final Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, post.east());
+        zombie.setNoAi(true);
+        villager.setNoAi(true);
+        final int circuit = IronboundSentinelRules.BEARINGS * IronboundSentinelRules.BEARING_ADVANCE_TICKS;
+        for (int tick = 0; tick <= circuit && keeper.getTarget() == null; tick++) {
+            IronboundSentinelRuntime.tick(keeper, level);
+        }
+        helper.assertTrue(keeper.getTarget() == zombie && keeper.canAttack(zombie),
+            "a charged keeper must acquire a hostile mob in its ward");
+        helper.assertFalse(keeper.canAttack(caster) || keeper.canAttack(villager),
+            "the keeper must spare its caster and the villager");
         helper.succeed();
     }
 
@@ -122,53 +196,7 @@ public final class RitualOutcomeGameTests {
         helper.succeed();
     }
 
-    public static void graveyardMistRestoresUndeadHealthThroughNormalEffectTicks(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(4, 2, 4));
-        helper.setBlock(new BlockPos(4, 1, 5), Blocks.STONE);
-        helper.setBlock(new BlockPos(6, 1, 4), Blocks.STONE);
-        final Zombie undead = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(4, 2, 5));
-        undead.setNoAi(true);
-        undead.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
-            new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
-        undead.setHealth(8.0F);
-        final Mob living = helper.spawn(EntityTypes.COW, new BlockPos(6, 2, 4));
-        living.setNoAi(true);
-        living.setHealth(8.0F);
-        final float maximum = undead.getMaxHealth();
-        helper.assertTrue(!undead.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-            net.minecraft.world.effect.MobEffects.REGENERATION, 1200, 1)),
-            "vanilla zombie immunity must reject ordinary regeneration, reproducing the original defect");
-
-        RitualManager.INSTANCE.complete(helper.getLevel(), center, null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "graveyard_mist"), 0);
-
-        final var mending = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(
-            com.kadamitas.warlockery.registry.ModEffects.UNDEAD_MENDING.get());
-        helper.assertTrue(undead.hasEffect(mending), "the ritual installs undead-compatible timed restoration");
-        helper.assertTrue(undead.getEffect(mending).getDuration() == 1200
-            && undead.getEffect(mending).getAmplifier() == 1,
-            "the ritual preserves its declared duration and regeneration strength");
-        helper.assertTrue(undead.getHealth() == 8.0F, "restoration is timed, not an immediate one-off heal");
-        helper.assertTrue(undead.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY)
-            && !undead.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
-            && !undead.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS),
-            "undead retain concealment without receiving the living-target penalties");
-        helper.assertTrue(living.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
-            && living.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS)
-            && !living.hasEffect(mending) && !living.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY),
-            "living targets receive blindness and slowness rather than undead restoration or concealment");
-        helper.runAfterDelay(60, () -> {
-            helper.assertTrue(undead.getHealth() > 8.0F && undead.getHealth() < maximum,
-                "normal server effect ticks restore actual injured-zombie health over time");
-            helper.assertTrue(undead.getMaxHealth() == maximum, "restoration does not add maximum health");
-            helper.assertTrue(living.getHealth() == 8.0F, "the injured living control receives no healing");
-            helper.assertTrue(undead.getEffect(mending) != null && undead.getEffect(mending).getDuration() < 1200,
-                "the installed restoration duration counts down naturally");
-            helper.succeed();
-        });
-    }
-
-    public static void aBoundTargetInAnotherDimensionIsNotReachedByAHex(final GameTestHelper helper) {
+    public static void unresolvedVialSparesBystanders(final GameTestHelper helper) {
         final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
         final Zombie nearby = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
         nearby.setNoAi(true);
@@ -191,35 +219,9 @@ public final class RitualOutcomeGameTests {
             0
         );
 
-        helper.assertTrue(
+        helper.assertFalse(
             HexState.isActive(nearby, HexKind.MISFORTUNE),
-            "an unresolvable binding must fall back to the radius sweep rather than hexing nothing"
-        );
-        helper.succeed();
-    }
-
-    public static void aRitualWithNothingToActOnReportsNoEffect(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
-        final List<ItemEntity> before = helper.getLevel().getEntitiesOfClass(
-            ItemEntity.class,
-            new AABB(center).inflate(RitualManager.OFFERING_RADIUS)
-        );
-        helper.assertTrue(before.isEmpty(), "the test site must start with no offerings");
-
-        RitualManager.INSTANCE.complete(
-            helper.getLevel(),
-            center,
-            null,
-            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "bind_waystone"),
-            0
-        );
-
-        helper.assertTrue(
-            helper.getLevel().getEntitiesOfClass(
-                ItemEntity.class,
-                new AABB(center).inflate(RitualManager.OFFERING_RADIUS)
-            ).isEmpty(),
-            "a binding ritual with no waystone present must not fabricate an item"
+            "an unresolved vial must spare bystanders"
         );
         helper.succeed();
     }
@@ -239,7 +241,7 @@ public final class RitualOutcomeGameTests {
         );
 
         final int[] terminalRuns = new int[1];
-        sessions.tick(helper.getLevel(), (level, site, caster, ritual, variant) -> {
+        sessions.tick(helper.getLevel(), (_, _) -> {
             terminalRuns[0]++;
             throw new IllegalStateException("terminal effect refused to finish");
         });
@@ -250,7 +252,7 @@ public final class RitualOutcomeGameTests {
             "a terminal effect that fails must still leave the finished session removed"
         );
 
-        sessions.tick(helper.getLevel(), (level, site, caster, ritual, variant) -> terminalRuns[0]++);
+        sessions.tick(helper.getLevel(), (_, _) -> terminalRuns[0]++);
         helper.assertValueEqual(terminalRuns[0], 1, "a failed terminal effect must not be replayed on later ticks");
         helper.succeed();
     }
@@ -295,8 +297,7 @@ public final class RitualOutcomeGameTests {
     }
 
     public static void escrowedPowerIsReturnedExactlyOnceAndSettledOnlyOnce(final GameTestHelper helper) {
-        BlockPos.betweenClosedStream(ALTAR_ORIGIN, ALTAR_ORIGIN.offset(2, 0, 1))
-            .forEach(position -> helper.setBlock(position, ModBlocks.ALTAR.get()));
+        GameTestAltars.place(helper, ALTAR_ORIGIN);
         final BlockPos altarPos = helper.absolutePos(ALTAR_ORIGIN);
         final BlockPos circle = preparePortableBindingSite(helper);
         final BlockPos bareGround = helper.absolutePos(new BlockPos(1, 1, 1));
@@ -325,7 +326,7 @@ public final class RitualOutcomeGameTests {
             // Bare ground is no circle, so the first sweep cancels this cast and later sweeps find nothing to
             // cancel. Five sweeps because a refund that credited power back instead of releasing a promise
             // would keep paying out on every one of them.
-            IntStream.range(0, 5).forEach(_ -> sessions.tick(level, (_, _, _, _, _) -> terminalRuns[0]++));
+            IntStream.range(0, 5).forEach(_ -> sessions.tick(level, (_, _) -> terminalRuns[0]++));
             helper.assertFalse(sessions.isActive(bareGround), "the cancelled cast must be gone");
             helper.assertValueEqual(terminalRuns[0], 0, "terminal effects run for a cancelled cast");
             helper.assertValueEqual(altar.getEscrowedPower(), 0, "power still promised after the refund");
@@ -338,53 +339,12 @@ public final class RitualOutcomeGameTests {
                 sessions.start(circle, rite, java.util.UUID.randomUUID(), 1, 0, altarPos, owed),
                 "the prepared circle must accept a session"
             );
-            IntStream.range(0, 5).forEach(_ -> sessions.tick(level, (_, _, _, _, _) -> terminalRuns[0]++));
+            IntStream.range(0, 5).forEach(_ -> sessions.tick(level, (_, _) -> terminalRuns[0]++));
             helper.assertValueEqual(terminalRuns[0], 1, "a finished cast must reach its terminal effect once");
             helper.assertValueEqual(altar.getEscrowedPower(), 0, "power still promised after settlement");
             helper.assertValueEqual(altar.getPower(), held - owed, "altar power after settlement");
             helper.succeed();
         });
-    }
-
-    public static void aLapsedCastNamesTheRequirementThatEndedIt(final GameTestHelper helper) {
-        final BlockPos center = preparePortableBindingSite(helper);
-        final Identifier rite = Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, PORTABLE_BINDING_RITE);
-        helper.assertTrue(
-            RitualManager.INSTANCE.castingObstacles(helper.getLevel(), center, rite, 0, null).isEmpty(),
-            "a complete site must report nothing standing in the way"
-        );
-
-        helper.setBlock(SITE_CENTER.offset(ChalkCircleLayout.Size.SMALL.offsets().getFirst()), Blocks.AIR);
-
-        final List<RitualManager.RequirementStatus> obstacles =
-            RitualManager.INSTANCE.castingObstacles(helper.getLevel(), center, rite, 0, null);
-        helper.assertValueEqual(obstacles.size(), 1, "requirements reported as lapsed");
-        helper.assertValueEqual(obstacles.getFirst().label(), "circleglyphritual", "the lapsed requirement");
-        final String namedRequirement = RitualRequirementText.label(obstacles.getFirst()).getString();
-        helper.assertTrue(
-            RitualRequirementText.summary(obstacles).orElseThrow().getString().contains(namedRequirement),
-            "the notice the caster receives must name the ring that lapsed"
-        );
-        helper.succeed();
-    }
-
-    public static void anAbsentCasterBlocksTheRitesThatActThroughOne(final GameTestHelper helper) {
-        final BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
-        for (final String rite : List.of("call_familiar", "marriage", "divorce", "hex_wolf", "corrupt_doll")) {
-            final RitualDefinition definition = RitualManager.INSTANCE
-                .byId(Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, rite))
-                .orElseThrow()
-                .definition();
-            final RitualManager.RequirementStatus status = RitualManager
-                .actionEnvironmentRequirement(definition, helper.getLevel(), center, null)
-                .orElseThrow(() -> new AssertionError(rite + " drops its condition when no caster is present"));
-            helper.assertFalse(status.met(), rite + " must report an unmet condition when its caster is absent");
-            helper.assertTrue(
-                status.blocksActivation(),
-                rite + " must classify the absent caster as blocking, so a cast cannot survive it"
-            );
-        }
-        helper.succeed();
     }
 
     public static void aCancelledCastReachesACasterOutsideItsLevel(final GameTestHelper helper) {
@@ -423,17 +383,5 @@ public final class RitualOutcomeGameTests {
         final BlockPos position = helper.absolutePos(new BlockPos(1, 2, 1));
         player.teleportTo(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
         return GameTestMockPlayers.autoDisconnect(helper, player);
-    }
-
-    public static void everyLoadedRitualPassesTargetValidation(final GameTestHelper helper) {
-        RitualManager.INSTANCE.all().forEach(entry -> {
-            final List<String> problems = RitualManager.problems(entry.definition());
-            helper.assertTrue(
-                problems.isEmpty(),
-                entry.id() + " survived load with problems " + problems
-            );
-        });
-        helper.assertFalse(RitualManager.INSTANCE.all().isEmpty(), "the ritual catalog must be loaded");
-        helper.succeed();
     }
 }

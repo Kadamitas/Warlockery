@@ -32,7 +32,11 @@ public record SympatheticBinding(UUID targetId, String targetName, String target
     }
 
     public static Optional<SympatheticBinding> read(final ItemStack stack) {
-        final var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        final CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        if (data.isEmpty()) {
+            return Optional.empty();
+        }
+        final var tag = data.copyTag();
         final String id = tag.getStringOr(TARGET_UUID, "");
         if (id.isBlank()) {
             return Optional.empty();

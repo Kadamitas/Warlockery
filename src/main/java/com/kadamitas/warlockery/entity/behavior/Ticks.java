@@ -2,24 +2,7 @@ package com.kadamitas.warlockery.entity.behavior;
 
 import java.util.UUID;
 
-/**
- * The tick arithmetic that thirteen families each wrote for themselves.
- *
- * <p>Nothing here is new. Every helper below exists as an exact or near exact clone in several
- * committed families, and the clones are what this package is for: {@code stableOffset} has thirteen
- * definitions, {@code saturatingAdd} eight, {@code due} five, {@code clampDeadline} with its
- * {@link #MAX_FUTURE_HORIZON_TICKS} five, and {@code clampRemaining} with {@code decrementLoaded}
- * four byte identical pairs.</p>
- *
- * <p>Free functions, so a family takes the two it wants and keeps its own everything else.</p>
- *
- * <p>The two schedule dialects are both served and must not be mixed. A family either stores
- * absolute deadlines against {@code level.getGameTime()}, in which case it wants {@link #due} and
- * {@link #clampDeadline}, or it stores countdowns advanced only while the entity is loaded, in which
- * case it wants {@link #decrementLoaded} and {@link #clampRemaining}. {@code clampDeadline} bounds a
- * horizon so an unloaded gap cannot strand a deadline; {@code decrementLoaded} never consults world
- * time at all. They solve opposite problems and neither substitutes for the other.</p>
- */
+/** Absolute deadlines advance offline. Loaded tick counters advance only while a mob ticks. */
 public final class Ticks {
 
     /**
@@ -29,6 +12,15 @@ public final class Ticks {
     public static final long MAX_FUTURE_HORIZON_TICKS = 20_000L;
 
     private Ticks() {
+    }
+
+    public static boolean isNight(final long dayTime) {
+        final long time = Math.floorMod(dayTime, 24_000L);
+        return time >= 13_000L && time <= 23_000L;
+    }
+
+    public static boolean isDay(final long dayTime) {
+        return !isNight(dayTime);
     }
 
     /** Whether an absolute deadline has arrived. */

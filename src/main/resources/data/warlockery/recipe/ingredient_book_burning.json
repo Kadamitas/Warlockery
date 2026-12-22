@@ -11,7 +11,7 @@
     "I": "#c:dyes/black",
     "B": "#warlockery:manual_reagents/books",
     "Q": "#c:feathers",
-    "F": "#warlockery:brazier_igniters"
+    "F": "#warlockery:crafting/flints"
   },
   "result": {
     "id": "warlockery:ingredient_book_burning"

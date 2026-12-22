@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/glassgoblet"
+                     "layer0":  "warlockery:item/glass_goblet"
                  }
 }

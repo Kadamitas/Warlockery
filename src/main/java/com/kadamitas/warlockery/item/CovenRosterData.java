@@ -1,10 +1,12 @@
 package com.kadamitas.warlockery.item;
 
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.entity.FamiliarBondRules;
+import com.kadamitas.warlockery.entity.familiar.FamiliarBondRules;
+import com.kadamitas.warlockery.util.DataParsing;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -14,6 +16,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -66,6 +70,17 @@ public final class CovenRosterData extends SavedData {
 
     /** Owner to its membership. Bounded at six entries per owner; never an unbounded collection. */
     private final Map<UUID, LinkedHashSet<UUID>> roster = new LinkedHashMap<>();
+    private final Map<UUID, CompoundTag> bodies = new LinkedHashMap<>();
+    private final Map<Entity, List<UUID>> calls = new java.util.WeakHashMap<>();
+
+    /** Keep the order of a held Seer Stone call stable if a member dies between pulses. */
+    public List<UUID> callingOrder(final Entity caller, final int index) {
+        if (index == 0) calls.put(caller, members(caller.getUUID()).stream().sorted().toList());
+        final var order = calls.getOrDefault(caller, List.of());
+        if (index + 1 >= order.size()) calls.remove(caller);
+        return order;
+    }
+    private final Map<UUID, WeakReference<Entity>> visitors = new LinkedHashMap<>();
 
     public CovenRosterData() {
     }
@@ -80,8 +95,8 @@ public final class CovenRosterData extends SavedData {
         final Map<UUID, Integer> rawRowsPerOwner = new LinkedHashMap<>();
         final List<Assignment> parsed = new ArrayList<>();
         for (final Entry entry : entries) {
-            final Optional<UUID> owner = parse(entry.owner());
-            final Optional<UUID> mage = parse(entry.mage());
+            final Optional<UUID> owner = DataParsing.uuid(entry.owner());
+            final Optional<UUID> mage = DataParsing.uuid(entry.mage());
             if (owner.isEmpty() || mage.isEmpty()) {
                 normalized = true;
                 continue;
@@ -112,6 +127,14 @@ public final class CovenRosterData extends SavedData {
                 continue;
             }
             members.add(assignment.mage());
+        }
+        for (Entry entry : entries) {
+            if (entry.body().isEmpty()) continue;
+            DataParsing.uuid(entry.owner()).ifPresent(owner -> DataParsing.uuid(entry.mage()).ifPresent(mage -> {
+                if (roster.containsKey(owner) && roster.get(owner).contains(mage)) {
+                    bodies.putIfAbsent(mage, entry.body().orElseThrow().copy());
+                }
+            }));
         }
         reportDiscardedOverflow(discarded, rawRowsPerOwner);
         if (normalized) {
@@ -183,6 +206,8 @@ public final class CovenRosterData extends SavedData {
             return false;
         }
         removeFromOtherOwners(owner, mage);
+        bodies.remove(mage);
+        visitors.remove(mage);
         members.add(mage);
         setDirty();
         return true;
@@ -206,9 +231,35 @@ public final class CovenRosterData extends SavedData {
             removed |= members.remove(mage);
         }
         roster.entrySet().removeIf(entry -> entry.getValue().isEmpty());
+        bodies.remove(mage);
+        visitors.remove(mage);
         if (removed) {
             setDirty();
         }
+    }
+
+    /** Only the registered owner can store or recall this exact identity. */
+    public boolean remember(final UUID owner, final Entity visitor, final CompoundTag body) {
+        final UUID mage = visitor.getUUID();
+        if (!roster.containsKey(owner) || !roster.get(owner).contains(mage)) return false;
+        visitors.put(mage, new WeakReference<>(visitor));
+        if (!body.equals(bodies.get(mage))) {
+            bodies.put(mage, body.copy());
+            setDirty();
+        }
+        return true;
+    }
+
+    // An entity may already be hidden from level lookups while its chunk is still unloading.
+    public boolean visiting(final UUID mage) {
+        final var reference = visitors.get(mage);
+        final Entity current = reference == null ? null : reference.get();
+        return current != null && !current.isRemoved();
+    }
+
+    public Optional<CompoundTag> body(final UUID owner, final UUID mage) {
+        if (!roster.containsKey(owner) || !roster.get(owner).contains(mage)) return Optional.empty();
+        return Optional.ofNullable(bodies.get(mage)).map(CompoundTag::copy);
     }
 
     public int count(final UUID owner) {
@@ -241,19 +292,8 @@ public final class CovenRosterData extends SavedData {
         return roster.keySet().stream()
             .sorted(Comparator.comparing(UUID::toString))
             .flatMap(owner -> members(owner).stream()
-                .map(mage -> new Entry(owner.toString(), mage.toString())))
+                .map(mage -> new Entry(owner.toString(), mage.toString(), body(owner, mage))))
             .toList();
-    }
-
-    private static Optional<UUID> parse(final String raw) {
-        if (raw == null || raw.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(UUID.fromString(raw));
-        } catch (final IllegalArgumentException malformed) {
-            return Optional.empty();
-        }
     }
 
     /** Test-visible decode entry point covering both the versioned and legacy layouts. */
@@ -267,10 +307,15 @@ public final class CovenRosterData extends SavedData {
     private record Versioned(int version, List<Entry> entries) {
     }
 
-    public record Entry(String owner, String mage) {
+    public record Entry(String owner, String mage, Optional<CompoundTag> body) {
+        public Entry(final String owner, final String mage) {
+            this(owner, mage, Optional.empty());
+        }
+
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("owner").forGetter(Entry::owner),
-            Codec.STRING.fieldOf("mage").forGetter(Entry::mage)
+            Codec.STRING.fieldOf("mage").forGetter(Entry::mage),
+            CompoundTag.CODEC.optionalFieldOf("body").forGetter(Entry::body)
         ).apply(instance, Entry::new));
     }
 }

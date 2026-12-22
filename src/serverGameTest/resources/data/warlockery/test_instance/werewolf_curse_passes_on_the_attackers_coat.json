@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:werewolf_curse_passes_on_the_attackers_coat",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "werewolf_curse_passes_on_the_attackers_coat",
+    "delegate": "minecraft:default"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

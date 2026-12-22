@@ -1,9 +1,11 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.block.ConnectedGlyphBlock;
+import com.kadamitas.warlockery.block.MagicBlockProtection;
+import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphBlock;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
-import com.kadamitas.warlockery.ritual.ChalkCircleRules;
-import java.util.Comparator;
+import com.kadamitas.warlockery.ritual.ChalkCircleLayout;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -13,9 +15,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
+import org.jspecify.annotations.Nullable;
 
 public record CircleTalismanState(List<Glyph> glyphs) {
     private static final String GLYPHS = "WarlockeryCircleGlyphs";
@@ -26,22 +30,25 @@ public record CircleTalismanState(List<Glyph> glyphs) {
     }
 
     public static Optional<CircleTalismanState> capture(final ServerLevel level, final BlockPos center) {
-        final List<Glyph> glyphs = BlockPos.betweenClosedStream(
-                center.offset(-ChalkCircleRules.LARGE_RADIUS, -1, -ChalkCircleRules.LARGE_RADIUS),
-                center.offset(ChalkCircleRules.LARGE_RADIUS, 1, ChalkCircleRules.LARGE_RADIUS)
-            )
-            .filter(pos -> level.getBlockState(pos).is(WarlockeryTags.Blocks.CHALK_GLYPHS))
-            .map(BlockPos::immutable)
-            .sorted(Comparator.comparingLong(BlockPos::asLong))
-            .limit(MAX_GLYPHS)
-            .map(pos -> new Glyph(
-                pos.getX() - center.getX(),
-                pos.getY() - center.getY(),
-                pos.getZ() - center.getZ(),
-                BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString()
-            ))
-            .toList();
-        return glyphs.isEmpty() ? Optional.empty() : Optional.of(new CircleTalismanState(glyphs));
+        final List<Glyph> glyphs = new ArrayList<>();
+        for (final ChalkCircleLayout.Size size : ChalkCircleLayout.Size.values()) {
+            ChalkCircleLayout.uniformGlyph(level, center, size).ifPresent(color -> {
+                for (final BlockPos pos : size.offsets()) {
+                    glyphs.add(new Glyph(pos.getX(), 0, pos.getZ(), "warlockery:" + color));
+                }
+            });
+        }
+        if (glyphs.isEmpty()) {
+            return Optional.empty();
+        }
+        if (isHeart(level, center)) {
+            glyphs.add(new Glyph(0, 0, 0, "warlockery:circle"));
+        }
+        return Optional.of(new CircleTalismanState(glyphs));
+    }
+
+    private static boolean isHeart(final ServerLevel level, final BlockPos pos) {
+        return level.isLoaded(pos) && level.getBlockState(pos).is(ModBlocks.ALL.get("circle").get());
     }
 
     public static Optional<CircleTalismanState> read(final ItemStack stack) {
@@ -75,23 +82,70 @@ public record CircleTalismanState(List<Glyph> glyphs) {
     }
 
     public void removeCaptured(final ServerLevel level, final BlockPos center) {
-        glyphs.stream().map(glyph -> glyph.position(center)).forEach(pos -> level.destroyBlock(pos, false));
+        removeCaptured(level, center, null);
+    }
+
+    public boolean removeCaptured(final ServerLevel level, final BlockPos center, final @Nullable Player caster) {
+        if (glyphs.isEmpty()) {
+            return false;
+        }
+        final List<BlockPos> marks = new ArrayList<>();
+        for (final Glyph glyph : glyphs) {
+            final BlockPos pos = glyph.position(center);
+            if (!MagicBlockProtection.mayUse(level, pos, caster)
+                || !level.getBlockState(pos).is(WarlockeryTags.Blocks.CHALK_GLYPHS)
+                || !glyph.block().equals(BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString())) {
+                return false;
+            }
+            marks.add(pos);
+        }
+        // A successful binding wipes all three ring paths. Only complete, single-color rings are stored.
+        for (final ChalkCircleLayout.Size size : ChalkCircleLayout.Size.values()) {
+            for (final BlockPos offset : size.offsets()) {
+                final BlockPos pos = center.offset(offset);
+                if (!level.isLoaded(pos)) {
+                    return false;
+                }
+                if (marks.contains(pos)) {
+                    continue;
+                }
+                final Block block = level.getBlockState(pos).getBlock();
+                if (block == ModBlocks.ALL.get("circleglyphritual").get()
+                    || block == ModBlocks.ALL.get("circleglyph_veil").get()
+                    || block == ModBlocks.ALL.get("circleglyphinfernal").get()) {
+                    if (!MagicBlockProtection.mayUse(level, pos, caster)) {
+                        return false;
+                    }
+                    marks.add(pos);
+                }
+            }
+        }
+        marks.forEach(pos -> level.destroyBlock(pos, false));
+        return true;
     }
 
     public RestoreResult restore(final ServerLevel level, final BlockPos center) {
+        return restore(level, center, null);
+    }
+
+    public RestoreResult restore(final ServerLevel level, final BlockPos center, final @Nullable Player caster) {
         final List<Placement> placements = glyphs.stream()
             .map(glyph -> glyph.placement(level, center))
             .flatMap(Optional::stream)
             .toList();
-        final long blocked = placements.stream()
-            .filter(placement -> !level.isInWorldBounds(placement.position())
+        final List<Placement> needed = placements.stream()
+            .filter(p -> !p.position().equals(center) || !isHeart(level, center)
+                || !level.getBlockState(center).is(p.block()))
+            .toList();
+        final long blocked = needed.stream()
+            .filter(placement -> !MagicBlockProtection.mayReplace(level, placement.position(), caster)
                 || !level.getBlockState(placement.position()).canBeReplaced()
                 || !placement.block().defaultBlockState().canSurvive(level, placement.position()))
             .count();
         if (placements.size() != glyphs.size() || blocked > 0) {
             return new RestoreResult(false, glyphs.size() - placements.size() + Math.toIntExact(blocked));
         }
-        placements.forEach(placement -> level.setBlockAndUpdate(
+        needed.forEach(placement -> level.setBlockAndUpdate(
             placement.position(),
             placement.block() instanceof ConnectedGlyphBlock connected
                 ? connected.connectedState(level, placement.position())

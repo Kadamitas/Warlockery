@@ -1,27 +1,34 @@
 package com.kadamitas.warlockery.client;
 
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualView;
 import com.kadamitas.warlockery.ritual.ChalkCircleLayout;
-import com.kadamitas.warlockery.item.ManualView;
-import java.util.Comparator;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 public final class ManualScreen extends Screen {
     private static final int DIAGRAM_HEIGHT = 84;
     private static final int PICTOGRAM_HEIGHT = 27;
+    private static final int CREATURE_SIZE = 48;
+    private ClientLevel previewLevel;
+    private String previewSection;
+    private LivingEntity previewCreature;
     private final ManualView view;
     private final ManualProfile manual;
     private final List<String> availableSections;
@@ -40,12 +47,19 @@ public final class ManualScreen extends Screen {
     private ManualScreen returnScreen;
     private boolean recipePreview;
     private final ManualRitualCasting ritualCasting;
+    private final boolean materialPreview;
+    private final java.util.Map<String, ManualArticleCatalog.Article> articles = new java.util.HashMap<>();
 
     private ManualScreen(final ManualView view) {
+        this(view, false);
+    }
+
+    private ManualScreen(final ManualView view, final boolean materialPreview) {
         super(Component.translatable(view.profile().translatedTitleKey()));
         this.view = view;
         manual = view.profile();
-        ritualCasting = com.kadamitas.warlockery.item.RitualBookAccess.BOOK.equals(manual.id())
+        this.materialPreview = materialPreview;
+        ritualCasting = !materialPreview && com.kadamitas.warlockery.item.RitualBookAccess.BOOK.equals(manual.id())
             ? new ManualRitualCasting() : null;
         availableSections = view.sections();
         readingPreferences = Minecraft.getInstance().gameDirectory.toPath()
@@ -85,7 +99,7 @@ public final class ManualScreen extends Screen {
         final var owned = com.kadamitas.warlockery.item.RitualBookAccess.find(client.player);
         if (owned.isEmpty()) return;
         final ItemStack stack = owned.orElseThrow();
-        final var profile = ((com.kadamitas.warlockery.item.ManualItem) stack.getItem()).profile();
+        final var profile = ((com.kadamitas.warlockery.item.manual.ManualItem) stack.getItem()).profile();
         final var book = new ManualScreen(ManualView.from(profile, stack));
         book.ritualCasting.attach(center, options);
         client.gui.setScreen(book);
@@ -104,6 +118,15 @@ public final class ManualScreen extends Screen {
     private void openReference(final ManualBookLinks.Reference reference) {
         final var player = Minecraft.getInstance().player;
         if (player == null) return;
+        if (reference.ingredient()) {
+            final var lesson = new ManualView(reference.profile(), List.of(reference.section()));
+            final var source = new ManualScreen(lesson, true);
+            source.returnScreen = this;
+            source.bodyPage = 0;
+            source.chapterIndex = false;
+            Minecraft.getInstance().gui.setScreen(source);
+            return;
+        }
         final var inventory = new java.util.ArrayList<ManualView>();
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             final ItemStack stack = player.getInventory().getItem(slot);
@@ -129,12 +152,15 @@ public final class ManualScreen extends Screen {
 
     @Override
     protected void init() {
+        articles.clear();
         rebuildWidgets();
     }
 
     @Override
     public void removed() {
-        ManualReadingPosition.save(readingPreferences, manual.id(), selectedSection, bodyPage);
+        if (!materialPreview && !recipePreview) {
+            ManualReadingPosition.save(readingPreferences, manual.id(), selectedSection, bodyPage);
+        }
         super.removed();
     }
 
@@ -279,7 +305,20 @@ public final class ManualScreen extends Screen {
         bodyPage = Math.clamp(bodyPage, 0, pages.size() - 1);
         final int inset = Math.min(14, Math.max(6, layout.contentWidth() / 12));
         final int left = layout.contentLeft() + inset;
-        int y = layout.bodyTextTop() + (bodyPage == 0 ? visualHeight(article(selectedSection)) : 0);
+        final var article = article(selectedSection);
+        if (bodyPage == 0 && article.hasPictograms()) {
+            final var row = pictogramRow(layout, left, Math.max(1, layout.contentWidth() - inset * 2), article);
+            for (int index = 0; index < row.shown(); index++) {
+                final int x = row.x() + index * 20;
+                final String item = article.pictograms().get(index).itemId();
+                if (!item.startsWith("warlockery:") || ManualProfile.find(item.substring("warlockery:".length())).isPresent()) continue;
+                ManualIngredientGuide.source(item)
+                    .filter(ref -> ref.profile() != manual || !ref.section().equals(selectedSection))
+                    .ifPresent(ref -> addRenderableWidget(new ManualReferenceButton(
+                        x, row.y(), 16, 16, ref.label(), button -> openReference(ref))));
+            }
+        }
+        int y = layout.bodyTextTop() + (bodyPage == 0 ? visualHeight(layout, selectedSection, article) : 0);
         for (final FormattedCharSequence line : pages.get(bodyPage)) {
             final int lineY = y;
             final int[] x = {left};
@@ -551,7 +590,7 @@ public final class ManualScreen extends Screen {
         if (bodyPage == 0 && article.hasPictograms()) {
             drawPictograms(graphics, layout, contentTextX, contentTextWidth, mouseX, mouseY, article);
         }
-        int bodyY = layout.bodyTextTop() + (bodyPage == 0 ? visualHeight(article) : 0);
+        int bodyY = layout.bodyTextTop() + (bodyPage == 0 ? visualHeight(layout, selectedSection, article) : 0);
         for (final FormattedCharSequence line : pages.get(bodyPage)) {
             drawScaledText(graphics, contentTextX, bodyY, line, ManualTypography.BODY_SCALE);
             bodyY += ManualTypography.BODY_LINE_HEIGHT;
@@ -591,13 +630,18 @@ public final class ManualScreen extends Screen {
     }
 
     private ManualArticleCatalog.Article article(final String section) {
+        return articles.computeIfAbsent(section, this::buildArticle);
+    }
+
+    private ManualArticleCatalog.Article buildArticle(final String section) {
         final var article = ManualArticleCatalog.article(manual, section);
         final Component body = recipePreview
             ? Component.translatable("screen.warlockery.manual.book_required",
                 Component.translatable(manual.translatedTitleKey())).append("\n\n").append(article.body())
             : section.startsWith("rite_") || section.startsWith("crafting_") || section.startsWith("brew_entry_")
                 ? ManualBookLinks.append(article.body(), manual, section) : article.body();
-        return new ManualArticleCatalog.Article(body, article.glyphs(), article.pictograms());
+        return new ManualArticleCatalog.Article(ManualIngredientGuide.link(body, manual, section),
+            article.glyphs(), article.pictograms());
     }
 
     private void drawCircleDiagram(
@@ -607,43 +651,108 @@ public final class ManualScreen extends Screen {
         final int textWidth,
         final ManualArticleCatalog.Article article
     ) {
-        final int gridSize = 79;
-        final int gridTop = layout.bodyTextTop();
-        final int centerX = textX + 39;
-        final int centerY = gridTop + 39;
-        graphics.fill(textX, gridTop, textX + gridSize, gridTop + gridSize, 0xFF242632);
+        final int cell = textWidth < 190 ? 4 : 5;
+        final int width = cell * 15 + 4;
+        final int top = layout.bodyTextTop() + (DIAGRAM_HEIGHT - width) / 2;
+        final int centerX = textX + width / 2;
+        final int centerY = top + width / 2;
+        final int slate = 0xFF2D252B;
+        graphics.fill(textX, top, textX + width, top + width, slate);
         for (int line = 0; line <= 15; line++) {
-            final int offset = 2 + line * 5;
-            graphics.fill(textX + offset, gridTop + 2, textX + offset + 1, gridTop + 78, 0xFF41424B);
-            graphics.fill(textX + 2, gridTop + offset, textX + 78, gridTop + offset + 1, 0xFF41424B);
+            final int offset = 2 + line * cell;
+            graphics.fill(textX + offset, top + 2, textX + offset + 1, top + width - 1, 0xFF443940);
+            graphics.fill(textX + 2, top + offset, textX + width - 1, top + offset + 1, 0xFF443940);
         }
-        graphics.fill(centerX - 1, centerY - 1, centerX + 3, centerY + 3, 0xFFFFD866);
-        final List<Map.Entry<String, Integer>> glyphs = article.glyphs().entrySet().stream()
-            .sorted(Comparator.comparingInt(entry -> ChalkCircleLayout.Size.forMarkCount(entry.getValue()).ordinal()))
-            .toList();
-        for (int index = 0; index < glyphs.size(); index++) {
-            final Map.Entry<String, Integer> glyph = glyphs.get(index);
-            final ChalkCircleLayout.Size size = ChalkCircleLayout.Size.forMarkCount(glyph.getValue());
-            final int color = glyphColor(glyph.getKey());
-            for (final var offset : size.offsets()) {
-                final int x = centerX + offset.getX() * 5;
-                final int y = centerY + offset.getZ() * 5;
-                graphics.fill(x - 1, y - 1, x + 3, y + 3, color);
+        // One heart, and one legend entry for every ring, including repeated chalk colors.
+        final int gold = ChalkPalette.color("circle");
+        graphics.fill(centerX - 2, centerY - 1, centerX + 3, centerY + 2, gold);
+        graphics.fill(centerX - 1, centerY - 2, centerX + 2, centerY + 3, gold);
+        graphics.fill(centerX, centerY, centerX + 1, centerY + 1, slate);
+        final var rings = ChalkCircleLayout.rings(article.glyphs());
+        final int labelX = textX + width + 12;
+        for (int index = 0; index < rings.size(); index++) {
+            final var ring = rings.get(index);
+            final int color = ChalkPalette.color(ring.glyph());
+            for (final var offset : ring.size().offsets()) {
+                final int x = centerX + offset.getX() * cell - 1;
+                final int y = centerY + offset.getZ() * cell - 1;
+                graphics.fill(x, y, x + cell - 1, y + cell - 1, color);
+                if (cell == 5) {
+                    // A small cut in each mark keeps adjacent glyphs individually countable.
+                    final int cut = Math.floorMod(offset.getX() + 2 * offset.getZ(), 4);
+                    graphics.fill(x + 1, y + (cut == 0 ? 0 : 1), x + 3, y + (cut == 2 ? 4 : 3), slate);
+                    if (cut % 2 == 1) {
+                        final int side = cut == 1 ? x : x + 3;
+                        graphics.fill(side, y + 1, side + 1, y + 3, slate);
+                    }
+                }
             }
             final Component label = ManualTypography.readable(Component.translatable(
-                "screen.warlockery.manual.chalk_count",
-                Component.translatable(glyphLabelKey(glyph.getKey())),
-                glyph.getValue()
+                "screen.warlockery.manual.chalk_ring", Component.translatable(glyphLabelKey(ring.glyph())),
+                ring.size().diameter(), ring.requiredCount()
             ), 0x3A271F);
-            final int labelY = gridTop + index * 27;
-            final int labelX = textX + gridSize + 11;
-            graphics.fill(textX + gridSize + 3, labelY, textX + gridSize + 9, labelY + 8, 0xFF242632);
-            graphics.fill(textX + gridSize + 4, labelY + 1, textX + gridSize + 8, labelY + 7, color);
-            final List<FormattedCharSequence> labelLines = font.split(label, Math.max(1, textX + textWidth - labelX));
-            for (int line = 0; line < Math.min(2, labelLines.size()); line++) {
-                drawText(graphics, labelX, labelY + line * ManualTypography.TITLE_LINE_HEIGHT, labelLines.get(line));
+            final var lines = font.split(label, Math.max(1, textX + textWidth - labelX));
+            final int labelY = layout.bodyTextTop() + (DIAGRAM_HEIGHT - rings.size() * 27) / 2 + index * 27
+                + (lines.size() == 1 ? 8 : 3);
+            graphics.fill(labelX - 9, labelY, labelX - 2, labelY + 8, slate);
+            graphics.fill(labelX - 8, labelY + 1, labelX - 3, labelY + 7, color);
+            for (int line = 0; line < Math.min(2, lines.size()); line++) {
+                drawText(graphics, labelX, labelY + line * ManualTypography.TITLE_LINE_HEIGHT, lines.get(line));
             }
         }
+    }
+
+    private static boolean hasCreaturePreview(final ManualLayout layout, final String section) {
+        // Leave space for the two text insets, the egg and a gap on narrow pages.
+        return section.startsWith("mob_") && layout.contentWidth() >= CREATURE_SIZE + 56;
+    }
+
+    private void drawCreaturePreview(final GuiGraphicsExtractor graphics, final int x, final int y) {
+        final var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        try {
+            if (level != previewLevel || !selectedSection.equals(previewSection)) {
+                previewLevel = level;
+                previewSection = selectedSection;
+                previewCreature = null;
+                final var id = Identifier.fromNamespaceAndPath("warlockery", selectedSection.substring(4));
+                final var type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+                // A display model can be shown on Peaceful. Never add it to the level or tick it.
+                if (type != null && type.create(level, new EntitySpawnRequest(EntitySpawnReason.LOAD, true))
+                    instanceof LivingEntity creature) {
+                    // The item renderer requires a nonzero ID even for an unspawned display model.
+                    creature.setId(-1);
+                    previewCreature = creature;
+                }
+            }
+            if (previewCreature == null) return;
+            final float span = Math.max(0.5F, Math.max(previewCreature.getBbHeight(), previewCreature.getBbWidth()));
+            final int scale = Math.max(1, (int) ((CREATURE_SIZE - 12) / span));
+            final int center = CREATURE_SIZE / 2;
+            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, x, y, x + CREATURE_SIZE, y + CREATURE_SIZE,
+                scale, 0.0F, x + center + 16, y + center, previewCreature);
+        } catch (RuntimeException failure) {
+            // Fall back to the spawn egg without retrying a broken renderer every frame.
+            previewCreature = null;
+            System.getLogger(ManualScreen.class.getName()).log(System.Logger.Level.WARNING,
+                "Could not preview " + selectedSection, failure);
+        }
+    }
+
+    private record PictogramRow(int x, int y, int shown, Component heading) {}
+
+    private PictogramRow pictogramRow(final ManualLayout layout, final int textX, final int textWidth,
+                                       final ManualArticleCatalog.Article article) {
+        final Component heading = ManualTypography.readable(
+            Component.translatable("screen.warlockery.manual.pictograms"), 0x6B3D27);
+        final int headingWidth = font.width(heading);
+        final boolean preview = hasCreaturePreview(layout, selectedSection);
+        final int available = textWidth - (preview ? CREATURE_SIZE + 8 : 0);
+        final int x = textX + (headingWidth + 28 <= available ? headingWidth + 8 : 0);
+        final int y = layout.bodyTextTop() + (article.hasDiagram() ? DIAGRAM_HEIGHT : 0)
+            + (preview ? (CREATURE_SIZE - 16) / 2 : 0);
+        final int capacity = Math.max(1, (textX + available - x) / 20);
+        return new PictogramRow(x, y, Math.min(capacity, article.pictograms().size()), heading);
     }
 
     private void drawPictograms(
@@ -655,19 +764,14 @@ public final class ManualScreen extends Screen {
         final int mouseY,
         final ManualArticleCatalog.Article article
     ) {
-        final int y = layout.bodyTextTop() + (article.hasDiagram() ? DIAGRAM_HEIGHT : 0);
-        final Component heading = ManualTypography.readable(
-            Component.translatable("screen.warlockery.manual.pictograms"),
-            0x6B3D27
-        );
-        final int headingWidth = font.width(heading);
-        final boolean showHeading = headingWidth + 28 <= textWidth;
-        if (showHeading) {
-            drawText(graphics, textX, y + 5, heading);
+        final var row = pictogramRow(layout, textX, textWidth, article);
+        if (hasCreaturePreview(layout, selectedSection)) {
+            drawCreaturePreview(graphics, textX + textWidth - CREATURE_SIZE, row.y() - (CREATURE_SIZE - 16) / 2);
         }
-        final int iconsX = textX + (showHeading ? headingWidth + 8 : 0);
-        final int capacity = Math.max(1, (textX + textWidth - iconsX) / 20);
-        final int shown = Math.min(capacity, article.pictograms().size());
+        final int y = row.y();
+        final int iconsX = row.x();
+        final int shown = row.shown();
+        if (iconsX != textX) drawText(graphics, textX, y + 5, row.heading());
         for (int index = 0; index < shown; index++) {
             final ManualArticleCatalog.Pictogram pictogram = article.pictograms().get(index);
             final ItemStack stack = pictogramStack(pictogram);
@@ -700,17 +804,15 @@ public final class ManualScreen extends Screen {
             return ItemStack.EMPTY;
         }
         return BuiltInRegistries.ITEM.get(id)
-            .map(holder -> new ItemStack(holder.value(), pictogram.count()))
+            .map(holder -> {
+                final ItemStack stack = new ItemStack(holder.value(), pictogram.count());
+                if (pictogram.waterBottle()) {
+                    stack.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+                        new net.minecraft.world.item.alchemy.PotionContents(net.minecraft.world.item.alchemy.Potions.WATER));
+                }
+                return stack;
+            })
             .orElse(ItemStack.EMPTY);
-    }
-
-    private static int glyphColor(final String id) {
-        return switch (id) {
-            case "circleglyphgolden" -> 0xFFFFD866;
-            case "circleglyphinfernal" -> 0xFFFF7A22;
-            case "circleglyph_veil" -> 0xFF287C8E;
-            default -> 0xFFE7EEF5;
-        };
     }
 
     private static String glyphLabelKey(final String id) {
@@ -778,7 +880,7 @@ public final class ManualScreen extends Screen {
         final ManualArticleCatalog.Article article = article(section);
         final int extraControls = ritualCasting != null && section.startsWith("rite_") && !recipePreview ? 26 : 0;
         final int firstCapacity = Math.max(0,
-            (layout.bodyTextBottom() - extraControls - layout.bodyTextTop() - visualHeight(article)) / ManualTypography.BODY_LINE_HEIGHT);
+            (layout.bodyTextBottom() - extraControls - layout.bodyTextTop() - visualHeight(layout, section, article)) / ManualTypography.BODY_LINE_HEIGHT);
         final int capacity = Math.max(1, layout.bodyLineCapacity() - (extraControls + ManualTypography.BODY_LINE_HEIGHT - 1) / ManualTypography.BODY_LINE_HEIGHT);
         return ManualPagination.pages(bodyLines(section, textWidth), firstCapacity, capacity,
             ManualScreen::blankLine);
@@ -788,9 +890,10 @@ public final class ManualScreen extends Screen {
         return line.accept((index, style, codePoint) -> Character.isWhitespace(codePoint));
     }
 
-    private static int visualHeight(final ManualArticleCatalog.Article article) {
+    private static int visualHeight(final ManualLayout layout, final String section, final ManualArticleCatalog.Article article) {
+        final int pictogramHeight = hasCreaturePreview(layout, section) ? CREATURE_SIZE + 6 : PICTOGRAM_HEIGHT;
         return (article.hasDiagram() ? DIAGRAM_HEIGHT : 0)
-            + (article.hasPictograms() ? PICTOGRAM_HEIGHT : 0);
+            + (article.hasPictograms() ? pictogramHeight : 0);
     }
 
     private int navigationEntryCount() {

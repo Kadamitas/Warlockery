@@ -3,5 +3,6 @@
   "role": "effect",
   "capacity_cost": 2,
   "source_brew": "slow_movement",
-  "inverse_brew": "fast_movement"
+  "inverse_brew": "fast_movement",
+  "altar_power": 100
 }

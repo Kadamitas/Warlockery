@@ -1,6 +1,5 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.item.AnointingPasteRules.Diagnostic;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.ChatFormatting;
@@ -27,19 +26,19 @@ public final class AnointingPasteItem extends Item {
         final BlockPos pos = context.getClickedPos();
         final BlockState state = context.getLevel().getBlockState(pos);
         final Block cauldron = ModBlocks.ALL.get("cauldron").get();
-        final Diagnostic diagnostic = AnointingPasteRules.diagnostic(
-            state.is(WarlockeryTags.Blocks.ANOINTABLE_CAULDRONS),
-            state.is(cauldron)
-        );
-        if (!(context.getLevel() instanceof ServerLevel level)) {
-            return diagnostic == Diagnostic.READY ? InteractionResult.SUCCESS : InteractionResult.FAIL;
-        }
         final Player player = context.getPlayer();
-        if (diagnostic != Diagnostic.READY) {
-            if (player != null) {
-                show(player, diagnostic);
+        final boolean alreadyAnointed = state.is(cauldron);
+        if (alreadyAnointed || !state.is(WarlockeryTags.Blocks.ANOINTABLE_CAULDRONS)) {
+            if (player != null && context.getLevel() instanceof ServerLevel) {
+                player.sendOverlayMessage(Component.translatable(alreadyAnointed
+                    ? "message.warlockery.anointing_paste.already_anointed"
+                    : "message.warlockery.anointing_paste.not_anointable")
+                    .withStyle(alreadyAnointed ? ChatFormatting.YELLOW : ChatFormatting.RED));
             }
             return InteractionResult.FAIL;
+        }
+        if (!(context.getLevel() instanceof ServerLevel level)) {
+            return InteractionResult.SUCCESS;
         }
         level.setBlockAndUpdate(pos, cauldron.defaultBlockState());
         if (player == null || !player.hasInfiniteMaterials()) {
@@ -58,22 +57,9 @@ public final class AnointingPasteItem extends Item {
             0.02
         );
         if (player != null) {
-            show(player, Diagnostic.READY);
+            player.sendOverlayMessage(Component.translatable("message.warlockery.anointing_paste.success")
+                .withStyle(ChatFormatting.GREEN));
         }
         return InteractionResult.SUCCESS;
-    }
-
-    private static void show(final Player player, final Diagnostic diagnostic) {
-        final String key = switch (diagnostic) {
-            case NOT_ANOINTABLE -> "message.warlockery.anointing_paste.not_anointable";
-            case ALREADY_ANOINTED -> "message.warlockery.anointing_paste.already_anointed";
-            case READY -> "message.warlockery.anointing_paste.success";
-        };
-        final ChatFormatting color = switch (diagnostic) {
-            case NOT_ANOINTABLE -> ChatFormatting.RED;
-            case ALREADY_ANOINTED -> ChatFormatting.YELLOW;
-            case READY -> ChatFormatting.GREEN;
-        };
-        player.sendOverlayMessage(Component.translatable(key).withStyle(color));
     }
 }

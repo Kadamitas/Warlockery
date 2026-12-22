@@ -76,13 +76,12 @@ public record BitingBeltState(Optional<StoredEffect> helpful, Optional<StoredEff
             if (duration < 1 || amplifier < 0) {
                 throw new IllegalArgumentException("Invalid stored belt effect");
             }
-            duration = Math.min(duration, 1_200);
             amplifier = Math.min(amplifier, 4);
         }
 
         public Optional<MobEffectInstance> resolve() {
             return BuiltInRegistries.MOB_EFFECT.get(id)
-                .map(holder -> new MobEffectInstance(holder, Math.min(duration, 240), amplifier, false, true, true));
+                .map(holder -> new MobEffectInstance(holder, duration, amplifier, false, true, true));
         }
     }
 }

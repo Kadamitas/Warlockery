@@ -7,7 +7,7 @@
     " O "
   ],
   "key": {
-    "L": "#warlockery:custom_brew/lingering/two",
+    "L": "warlockery:ingredient_belladonna",
     "I": "#c:dyes/black",
     "B": "#warlockery:manual_reagents/books",
     "Q": "#c:feathers",

@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/placeditem"
+                     "layer0":  "warlockery:item/placed_item"
                  }
 }

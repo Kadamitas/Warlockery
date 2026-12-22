@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_diamond_vapour"
+                     "layer0":  "warlockery:item/diamond_vapor"
                  }
 }

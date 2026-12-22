@@ -18,7 +18,7 @@ public enum SupernaturalPower implements StringIdentified {
     CREATE_VAMPIRE("create_vampire", SupernaturalProgression.Path.VAMPIRE, 9, 125, 200),
     CALL_STORM("call_storm", SupernaturalProgression.Path.VAMPIRE, 10, 50, 1_200),
     TELEPORT("teleport", SupernaturalProgression.Path.VAMPIRE, 10, 50, 100),
-    SUMMON_BATS("summon_bats", SupernaturalProgression.Path.VAMPIRE, 10, 50, 300),
+    SUMMON_BATS("summon_bats", SupernaturalProgression.Path.VAMPIRE, 10, 0, 10),
     WOLF_FORM("wolf_form", SupernaturalProgression.Path.WEREWOLF, 2, 0, 20),
     FEAST("feast", SupernaturalProgression.Path.WEREWOLF, 4, 20, 80),
     WOLFMAN_FORM("wolfman_form", SupernaturalProgression.Path.WEREWOLF, 5, 0, 20),

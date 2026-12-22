@@ -1,5 +1,6 @@
 {
   "ingredient": "#warlockery:custom_brew/modifier/invert",
   "role": "modifier",
-  "modifier": "invert_next"
+  "modifier": "invert_next",
+  "altar_power": 25
 }

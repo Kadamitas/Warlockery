@@ -3,10 +3,10 @@ package com.kadamitas.warlockery.crafting;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.kadamitas.warlockery.crafting.MachineUpgradeRules.Funnel;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 final class MachineUpgradeRulesTest {
@@ -14,18 +14,24 @@ final class MachineUpgradeRulesTest {
 
     @Test
     void absentUpgradeLeavesNormalSpeedAndYield() {
-        assertEquals(MachineUpgradeRules.Upgrade.NONE, MachineUpgradeRules.combine(IntStream.empty()));
+        assertEquals(new MachineUpgradeRules.Upgrade(180, 30),
+            MachineUpgradeRules.combine(Funnel.NONE, Funnel.NONE, Funnel.NONE, false));
     }
 
     @Test
-    void basicAndFilteredFunnelsIncreaseSpeedAndFumeYield() {
-        assertEquals(new MachineUpgradeRules.Upgrade(2, 1), MachineUpgradeRules.combine(IntStream.of(1)));
-        assertEquals(new MachineUpgradeRules.Upgrade(3, 2), MachineUpgradeRules.combine(IntStream.of(2)));
+    void bothSideFunnelsSpeedCookingButFiltersCaptureMoreOften() {
+        assertEquals(new MachineUpgradeRules.Upgrade(160, 55),
+            MachineUpgradeRules.combine(Funnel.BASIC, Funnel.NONE, Funnel.NONE, false));
+        assertEquals(new MachineUpgradeRules.Upgrade(160, 60),
+            MachineUpgradeRules.combine(Funnel.FILTERED, Funnel.NONE, Funnel.NONE, false));
     }
 
     @Test
-    void upgradesAreCappedAcrossAllAdjacentFaces() {
-        assertEquals(new MachineUpgradeRules.Upgrade(5, 4), MachineUpgradeRules.combine(IntStream.of(2, 2, 2, 2, 2, 2)));
+    void topFunnelAddsSpeedOnlyAndEnhancedFilteringIsCapped() {
+        assertEquals(new MachineUpgradeRules.Upgrade(120, 90),
+            MachineUpgradeRules.combine(Funnel.FILTERED, Funnel.FILTERED, Funnel.FILTERED, false));
+        assertEquals(new MachineUpgradeRules.Upgrade(120, 100),
+            MachineUpgradeRules.combine(Funnel.FILTERED, Funnel.FILTERED, Funnel.FILTERED, true));
     }
 
     @Test

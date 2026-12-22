@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.entity.spectral.SpectralSteedEntity;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -19,12 +20,9 @@ public final class FancifulCharmRuntime {
         final Entity attacker = event.getSource().getEntity() != null
             ? event.getSource().getEntity()
             : event.getSource().getDirectEntity();
-        final boolean nightmareAttack = attacker != null
-            && attacker.typeHolder().is(WarlockeryTags.EntityTypes.NIGHTMARES);
-        final boolean charmCarried = player.getInventory().contains(stack ->
-            stack.is(WarlockeryTags.Items.NIGHTMARE_GUARD_CHARMS)
-        );
-        if (FancifulCharmRules.resolve(nightmareAttack, charmCarried) != FancifulCharmRules.Outcome.SIDE_EFFECTS) {
+        if (attacker instanceof SpectralSteedEntity nightmare && nightmare.isHaunting()) return;
+        if (attacker == null || !attacker.typeHolder().is(WarlockeryTags.EntityTypes.NIGHTMARES)
+            || player.getInventory().contains(stack -> stack.is(WarlockeryTags.Items.NIGHTMARE_GUARD_CHARMS))) {
             return;
         }
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 0));

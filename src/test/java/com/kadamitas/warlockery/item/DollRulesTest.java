@@ -10,15 +10,16 @@ import org.junit.jupiter.api.Test;
 final class DollRulesTest {
     @Test
     void empoweredHexesRequireTwoDistinctGuards() {
-        assertFalse(HexGuardRules.hasRequiredGuards(1, 2));
-        assertTrue(HexGuardRules.hasRequiredGuards(2, 2));
-        assertThrows(IllegalArgumentException.class, () -> HexGuardRules.hasRequiredGuards(2, 0));
+        assertFalse(DollRules.hasRequiredGuards(1, 2));
+        assertTrue(DollRules.hasRequiredGuards(2, 2));
+        assertThrows(IllegalArgumentException.class, () -> DollRules.hasRequiredGuards(2, 0));
     }
 
     @Test
     void corruptionCapsTargetsAndDollGuardIntercepts() {
-        assertEquals(10, DollCorruptionRules.plan(false, 14, 10).dollsToDamage());
-        assertTrue(DollCorruptionRules.plan(true, 14, 10).intercepted());
+        assertEquals(10, DollRules.corruptionPlan(false, 14, 10).dollsToDamage());
+        assertEquals(new DollRules.CorruptionPlan(true, 0), DollRules.corruptionPlan(true, 14, 10));
+        assertFalse(DollRules.corruptionPlan(true, 0, 10).intercepted());
     }
 
     @Test

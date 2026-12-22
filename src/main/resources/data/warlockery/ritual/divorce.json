@@ -5,7 +5,10 @@
   "power": 1800,
   "radius": 6,
   "casting_time": 100,
-  "glyphs": {"circleglyphgolden": 12, "circleglyphinfernal": 8},
+  "glyphs": {
+    "circleglyphgolden": 28,
+    "circleglyphinfernal": 16
+  },
   "requirements": {
     "ingredients": [
       {"ingredient": "warlockery:wedding_ring", "count": 1, "consume": false},

@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_transpose_ore",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "transpose_ore"
+  "source_brew": "transpose_ore",
+  "altar_power": 2000
 }

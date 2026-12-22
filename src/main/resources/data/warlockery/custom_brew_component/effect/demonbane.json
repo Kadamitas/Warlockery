@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_demonbane",
   "role": "effect",
   "capacity_cost": 5,
-  "source_brew": "demonbane"
+  "source_brew": "demonbane",
+  "altar_power": 500
 }

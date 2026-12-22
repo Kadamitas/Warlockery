@@ -1,0 +1,8 @@
+{
+  "parent": "warlockery:block/somniancotton",
+  "textures": {
+    "particle": "warlockery:block/somnian_cotton_night",
+    "art0": "warlockery:block/somnian_cotton_night",
+    "art1": "warlockery:block/somnian_cotton_bolls_night"
+  }
+}

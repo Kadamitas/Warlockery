@@ -50,11 +50,14 @@ public final class RitualRequirementText {
     public static Component label(final RitualManager.RequirementStatus requirement) {
         return switch (requirement.category()) {
             case "chalk" -> Component.translatable("block.warlockery." + requirement.label());
-            case "ingredient" -> ingredientLabel(requirement.label());
+            case "ingredient" -> requirement.label().equals("regeneration_potion")
+                ? Component.translatable("item.minecraft.potion.effect.regeneration")
+                : ingredientLabel(requirement.label());
             case "entity" -> requirement.label().startsWith("#")
                 ? Component.literal(requirement.label())
                 : Component.translatable("entity." + requirement.label().replace(':', '.'));
             case "altar" -> Component.translatable("screen.warlockery.ritual.requirement.altar");
+            case "power" -> Component.translatable("screen.warlockery.ritual.requirement.altar_power");
             case "center" -> Component.translatable("screen.warlockery.ritual.requirement.center");
             case "session" -> Component.translatable("screen.warlockery.ritual.requirement.inactive");
             case "coven" -> Component.translatable("screen.warlockery.ritual.requirement.coven");

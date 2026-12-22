@@ -1,28 +1,32 @@
 package com.kadamitas.warlockery.block;
 
+import com.mojang.math.Transformation;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BushBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import org.jspecify.annotations.Nullable;
+import org.joml.Vector3f;
 
 public final class GrassperBlock extends BushBlock {
     public static final BooleanProperty OCCUPIED = BooleanProperty.create("occupied");
@@ -43,7 +47,8 @@ public final class GrassperBlock extends BushBlock {
         final InteractionHand hand,
         final BlockHitResult hitResult
     ) {
-        if (state.getValue(OCCUPIED)) {
+        // Recover a stale display if an older save lost its plant and one was replanted here.
+        if (state.getValue(OCCUPIED) || level instanceof ServerLevel server && storedDisplay(server, pos).isPresent()) {
             return returnStored(level, pos, state, player);
         }
         if (stack.isEmpty()) {
@@ -55,19 +60,34 @@ public final class GrassperBlock extends BushBlock {
                 player.sendOverlayMessage(Component.translatable("message.warlockery.grassper.cannot_hold"));
                 return InteractionResult.FAIL;
             }
-            final SlotAccess slot = display.getSlot(0);
-            if (!slot.set(stack.copyWithCount(1))) {
+            poseDisplay(display, pos, stack);
+            display.getPersistentData().putLong(ANCHOR, pos.asLong());
+            if (!display.getSlot(0).set(stack.copyWithCount(1))
+                || !serverLevel.addFreshEntity(display)
+                || !level.setBlockAndUpdate(pos, state.setValue(OCCUPIED, true))) {
                 display.discard();
+                player.sendOverlayMessage(Component.translatable("message.warlockery.grassper.cannot_hold"));
                 return InteractionResult.FAIL;
             }
-            display.getPersistentData().putLong(ANCHOR, pos.asLong());
-            display.snapTo(pos.getX() + 0.5, pos.getY() + 0.65, pos.getZ() + 0.5);
-            serverLevel.addFreshEntity(display);
             stack.consume(1, player);
-            level.setBlockAndUpdate(pos, state.setValue(OCCUPIED, true));
             player.sendOverlayMessage(Component.translatable("message.warlockery.grassper.holding"));
         }
         return InteractionResult.SUCCESS;
+    }
+
+    private static void poseDisplay(final Display.ItemDisplay display, final BlockPos pos, final ItemStack stack) {
+        final boolean block = stack.getItem() instanceof BlockItem;
+        final float scale = (block ? 7.0F : 8.0F) / 16.0F;
+        // Vanilla exposes display transforms through its save format. Configure before loading the slot.
+        final CompoundTag pose = new CompoundTag();
+        pose.store(Display.TAG_TRANSFORMATION, Transformation.CODEC,
+            new Transformation(null, null, new Vector3f(scale), null));
+        if (!block) {
+            pose.store(Display.TAG_BILLBOARD, Display.BillboardConstraints.CODEC, Display.BillboardConstraints.VERTICAL);
+        }
+        display.load(TagValueInput.create(ProblemReporter.DISCARDING, display.registryAccess(), pose));
+        // Rest the bottom edge on the central pad between the leaves.
+        display.snapTo(pos.getX() + 0.5, pos.getY() + 1.52 / 16.0 + scale / 2, pos.getZ() + 0.5);
     }
 
     @Override
@@ -100,9 +120,7 @@ public final class GrassperBlock extends BushBlock {
                 player.sendOverlayMessage(Component.translatable("message.warlockery.grassper.stored_item_missing"));
                 return InteractionResult.FAIL;
             }
-            if (!player.getInventory().add(stack.orElseThrow())) {
-                Block.popResource(level, pos.above(), stack.orElseThrow());
-            }
+            player.getInventory().placeItemBackInInventory(stack.orElseThrow());
             player.sendOverlayMessage(Component.translatable("message.warlockery.grassper.returned"));
         }
         return InteractionResult.SUCCESS;
@@ -123,28 +141,19 @@ public final class GrassperBlock extends BushBlock {
         final ItemStack stored = display.orElseThrow().getSlot(0).get().copy();
         display.orElseThrow().discard();
         final BlockState state = level.getBlockState(pos);
-        if (state.hasProperty(OCCUPIED)) {
+        if (state.getBlock() instanceof GrassperBlock && state.getValue(OCCUPIED)) {
             level.setBlockAndUpdate(pos, state.setValue(OCCUPIED, false));
         }
         return stored.isEmpty() ? Optional.empty() : Optional.of(stored);
     }
 
     @Override
-    public void playerDestroy(
-        final Level level,
-        final Player player,
-        final BlockPos pos,
-        final BlockState state,
-        final @Nullable BlockEntity blockEntity,
-        final ItemStack destroyedWith
+    protected void affectNeighborsAfterRemoval(
+        final BlockState state, final ServerLevel level, final BlockPos pos, final boolean moved
     ) {
-        if (level instanceof ServerLevel serverLevel) {
-            storedDisplay(serverLevel, pos).ifPresent(display -> {
-                Block.popResource(level, pos, display.getSlot(0).get());
-                display.discard();
-            });
-        }
-        super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
+        takeStoredItem(level, pos).ifPresent(stack ->
+            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack));
+        super.affectNeighborsAfterRemoval(state, level, pos, moved);
     }
 
     private static Optional<Display.ItemDisplay> storedDisplay(final ServerLevel level, final BlockPos pos) {

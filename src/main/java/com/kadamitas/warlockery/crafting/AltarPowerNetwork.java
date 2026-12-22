@@ -1,9 +1,8 @@
 package com.kadamitas.warlockery.crafting;
 
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
-import com.kadamitas.warlockery.entity.CreatureBehaviorRules;
-import com.kadamitas.warlockery.entity.CreatureBehaviorTags;
-import java.util.Comparator;
+import com.kadamitas.warlockery.entity.BoundedEntityQuery;
+import com.kadamitas.warlockery.registry.WarlockeryTags;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -12,19 +11,22 @@ import net.minecraft.world.phys.AABB;
 
 public final class AltarPowerNetwork {
     public static final int BASE_HORIZONTAL_RANGE = 32;
+    static final int MAX_EXTENDERS = 2;
+    private static final int MAX_RANGE = altarSearchRange(BASE_HORIZONTAL_RANGE, MAX_EXTENDERS);
     private static final int DOWN_RANGE = 4;
     private static final int UP_RANGE = 6;
 
     private AltarPowerNetwork() {
     }
 
-    /**
-     * The power the richest reachable altar can actually spend here.
-     *
-     * <p>Reported from spendable power rather than held power, because an altar holding power promised to a
-     * rite in progress has none of it to give this network. Quoting the held figure told a machine it could
-     * run and told the player it had fuel, and the consumption that followed refused.</p>
-     */
+    public static int altarSearchRange(final int baseRange, final int nearbyRangeExtenders) {
+        if (baseRange < 1 || nearbyRangeExtenders < 0) {
+            throw new IllegalArgumentException("Altar search range inputs must be valid");
+        }
+        return baseRange + Math.clamp(nearbyRangeExtenders, 0, 2) * 8;
+    }
+
+    /** Power available after the richest reachable altar has reserved its active ritual costs. */
     public static int available(final ServerLevel level, final BlockPos center) {
         return best(level, center).map(AltarBlockEntity::availablePower).orElse(0);
     }
@@ -34,27 +36,43 @@ public final class AltarPowerNetwork {
     }
 
     public static Optional<AltarBlockEntity> best(final ServerLevel level, final BlockPos center) {
-        final int range = CreatureBehaviorRules.altarSearchRange(
-            BASE_HORIZONTAL_RANGE,
-            (int) level.getEntitiesOfClass(
-                Mob.class,
-                new AABB(center).inflate(32.0),
-                creature -> creature.isAlive()
-                    && creature.typeHolder().is(CreatureBehaviorTags.EntityTypes.CAULDRON_RANGE_EXTENDERS)
-            ).stream().limit(2).count()
-        );
-        return AltarRangeIndex.within(level, center, range, DOWN_RANGE, UP_RANGE)
-            .filter(level::hasChunkAt)
-            .map(level::getBlockEntity)
-            .filter(AltarBlockEntity.class::isInstance)
-            .map(AltarBlockEntity.class::cast)
-            .filter(altar -> !altar.isRemoved())
-            .filter(AltarBlockEntity::isMultiblockValid)
-            .filter(altar -> AltarRangeIndex.reaches(
-                altar.getBlockPos(), center, range, DOWN_RANGE, UP_RANGE, altar.hasRangeFocus()))
-            // Ranked by spendable power for the same reason the ritual altar search is: an altar whose power
-            // is already promised to a cast would otherwise win the comparison on the strength of power it
-            // cannot pay out, and the poorer altar standing beside it, which could have paid, is never asked.
-            .max(Comparator.comparingInt(AltarBlockEntity::availablePower));
+        AltarBlockEntity best = null;
+        int extendedRange = 0;
+        for (final var entry : AltarRangeIndex.snapshot(level).entrySet()) {
+            final BlockPos pos = entry.getKey();
+            final boolean indexedFocus = entry.getValue().focused();
+            final int limit = extendedRange == 0 ? MAX_RANGE : extendedRange;
+            if (!AltarRangeIndex.reaches(pos, center, limit, DOWN_RANGE, UP_RANGE, indexedFocus)
+                || !level.hasChunkAt(pos)
+                || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)
+                || altar.isRemoved() || !altar.isMultiblockValid()
+                || (best != null && altar.availablePower() <= best.availablePower())) {
+                continue;
+            }
+            // Both the index and the live altar must agree on a focus. Only scan for mobs
+            // if a stronger candidate actually needs extra reach.
+            final boolean focused = indexedFocus && altar.hasRangeFocus();
+            if (!AltarRangeIndex.reaches(pos, center, BASE_HORIZONTAL_RANGE, DOWN_RANGE, UP_RANGE, focused)) {
+                if (extendedRange == 0) {
+                    extendedRange = altarSearchRange(
+                        BASE_HORIZONTAL_RANGE, nearbyExtenders(level, center)
+                    );
+                }
+                if (!AltarRangeIndex.reaches(pos, center, extendedRange, DOWN_RANGE, UP_RANGE, focused)) {
+                    continue;
+                }
+            }
+            best = altar.powerSource();
+        }
+        return Optional.ofNullable(best);
+    }
+
+    static int nearbyExtenders(final ServerLevel level, final BlockPos center) {
+        return BoundedEntityQuery.collect(
+            level, Mob.class, new AABB(center).inflate(32.0),
+            creature -> creature.isAlive()
+                && creature.typeHolder().is(WarlockeryTags.EntityTypes.CAULDRON_RANGE_EXTENDERS),
+            MAX_EXTENDERS
+        ).size();
     }
 }

@@ -1,0 +1,115 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "warlockery:block/bloodedwool",
+    "stained": "warlockery:block/bloodedwool",
+    "blood": "warlockery:block/bloodcrucible_blood",
+    "wicker": "warlockery:block/wickerbundle"
+  },
+  "elements": [
+    {
+      "from": [0, 11, 0], "to": [16, 16, 16],
+      "faces": {
+        "up":    {"texture": "#stained", "cullface": "up"},
+        "north": {"texture": "#stained", "cullface": "north"},
+        "south": {"texture": "#stained", "cullface": "south"},
+        "west":  {"texture": "#stained", "cullface": "west"},
+        "east":  {"texture": "#stained", "cullface": "east"}
+      }
+    },
+    {
+      "from": [0, 0, 0], "to": [16, 5, 16],
+      "faces": {
+        "down":  {"texture": "#wicker", "cullface": "down"},
+        "north": {"texture": "#wicker", "cullface": "north"},
+        "south": {"texture": "#wicker", "cullface": "south"},
+        "west":  {"texture": "#wicker", "cullface": "west"},
+        "east":  {"texture": "#wicker", "cullface": "east"}
+      }
+    },
+    {
+      "from": [0, 5, 0], "to": [3, 11, 16],
+      "faces": {
+        "north": {"texture": "#wicker", "cullface": "north"},
+        "south": {"texture": "#wicker", "cullface": "south"}
+      }
+    },
+    {
+      "from": [0, 5, 0], "to": [16, 11, 3],
+      "faces": {
+        "west": {"texture": "#wicker", "cullface": "west"},
+        "east": {"texture": "#wicker", "cullface": "east"}
+      }
+    },
+    {
+      "from": [3, 8, 0], "to": [5, 11, 16],
+      "faces": {
+        "north": {"texture": "#blood", "cullface": "north"},
+        "south": {"texture": "#blood", "cullface": "south"}
+      }
+    },
+    {
+      "from": [0, 8, 3], "to": [16, 11, 5],
+      "faces": {
+        "west": {"texture": "#blood", "cullface": "west"},
+        "east": {"texture": "#blood", "cullface": "east"}
+      }
+    },
+    {
+      "from": [3, 5, 0], "to": [5, 8, 16],
+      "faces": {
+        "north": {"texture": "#wicker", "cullface": "north"},
+        "south": {"texture": "#wicker", "cullface": "south"}
+      }
+    },
+    {
+      "from": [0, 5, 3], "to": [16, 8, 5],
+      "faces": {
+        "west": {"texture": "#wicker", "cullface": "west"},
+        "east": {"texture": "#wicker", "cullface": "east"}
+      }
+    },
+    {
+      "from": [5, 5, 0], "to": [11, 11, 16],
+      "faces": {
+        "north": {"texture": "#wicker", "cullface": "north"},
+        "south": {"texture": "#wicker", "cullface": "south"}
+      }
+    },
+    {
+      "from": [0, 5, 5], "to": [16, 11, 11],
+      "faces": {
+        "west": {"texture": "#wicker", "cullface": "west"},
+        "east": {"texture": "#wicker", "cullface": "east"}
+      }
+    },
+    {
+      "from": [11, 5, 0], "to": [12, 11, 16],
+      "faces": {
+        "north": {"texture": "#blood", "cullface": "north"},
+        "south": {"texture": "#blood", "cullface": "south"}
+      }
+    },
+    {
+      "from": [0, 5, 11], "to": [16, 11, 12],
+      "faces": {
+        "west": {"texture": "#blood", "cullface": "west"},
+        "east": {"texture": "#blood", "cullface": "east"}
+      }
+    },
+    {
+      "from": [12, 5, 0], "to": [16, 11, 16],
+      "faces": {
+        "north": {"texture": "#wicker", "cullface": "north"},
+        "south": {"texture": "#wicker", "cullface": "south"}
+      }
+    },
+    {
+      "from": [0, 5, 12], "to": [16, 11, 16],
+      "faces": {
+        "west": {"texture": "#wicker", "cullface": "west"},
+        "east": {"texture": "#wicker", "cullface": "east"}
+      }
+    }
+  ]
+}

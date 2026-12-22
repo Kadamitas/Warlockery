@@ -31,20 +31,17 @@ public final class HollowTearsLiquidBlock extends LiquidBlock {
         final InsideBlockEffectApplier effectApplier,
         final boolean isPrecise
     ) {
-        if (level.isClientSide() || !(entity instanceof LivingEntity living) || living.tickCount % 20 != 0) {
+        if (level.isClientSide()) {
             return;
         }
-        final ArcaneFluidRules.Outcome outcome = ArcaneFluidRules.hollowTearsOutcome(
-            true,
-            living.typeHolder().is(WarlockeryTags.EntityTypes.HOLLOW_TEARS_BENEFICIARIES),
-            living.typeHolder().is(WarlockeryTags.EntityTypes.HOLLOW_TEARS_VICTIMS)
-        );
-        if (outcome == ArcaneFluidRules.Outcome.BENEFIT) {
-            living.heal(2.0F);
-            living.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 60, 0, true, true));
-        } else if (outcome == ArcaneFluidRules.Outcome.HARM) {
-            living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1, true, true));
-            living.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 80, 0, true, true));
+        if (!(entity instanceof LivingEntity living)) {
+            return;
+        }
+        final boolean inverted = living.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+            || living.typeHolder().is(WarlockeryTags.EntityTypes.DEMONS);
+        final var effect = inverted ? MobEffects.REGENERATION : MobEffects.WEAKNESS;
+        if (!living.hasEffect(effect)) {
+            living.addEffect(new MobEffectInstance(effect, 100, 1));
         }
     }
 }

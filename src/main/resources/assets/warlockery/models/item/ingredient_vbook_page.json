@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_vbook_page"
+                     "layer0":  "warlockery:item/torn_page"
                  }
 }

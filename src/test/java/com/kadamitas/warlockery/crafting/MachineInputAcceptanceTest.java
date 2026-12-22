@@ -1,6 +1,8 @@
 package com.kadamitas.warlockery.crafting;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -9,6 +11,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
+import net.minecraft.core.NonNullList;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
@@ -77,6 +80,15 @@ final class MachineInputAcceptanceTest {
         assertTrue(MachineRecipeManager.INSTANCE.acceptsInput(OVEN, stack(Items.BIRCH_SAPLING)));
         assertFalse(MachineRecipeManager.INSTANCE.acceptsInput(OVEN, stack(Items.IRON_SWORD)));
 
+        final var inventory = NonNullList.withSize(MachineProfile.INVENTORY_SIZE, ItemStack.EMPTY);
+        inventory.set(OVEN.outputStart(), stack(Items.IRON_SWORD));
+        assertSame(MachineRecipeManager.Diagnostic.EMPTY, MachineRecipeManager.INSTANCE.diagnose(OVEN, inventory));
+        assertTrue(MachineRecipeManager.INSTANCE.find(OVEN, inventory).isEmpty());
+        inventory.set(0, stack(Items.BIRCH_SAPLING));
+        inventory.set(1, stack(Items.IRON_SWORD));
+        assertEquals(recipe, MachineRecipeManager.INSTANCE.find(OVEN, inventory).orElseThrow().recipe());
+        assertTrue(MachineRecipeManager.INSTANCE.diagnose(OVEN, inventory).inputsReady(OVEN));
+
         MachineRecipeManager.INSTANCE.apply(Map.of(), null, null);
         assertFalse(MachineRecipeManager.INSTANCE.acceptsInput(OVEN, stack(Items.BIRCH_SAPLING)));
     }
@@ -110,6 +122,24 @@ final class MachineInputAcceptanceTest {
         assertFalse(MachineRecipeManager.INSTANCE.acceptsInput(profile, 0, stack(Items.GLASS_BOTTLE)));
         assertTrue(MachineRecipeManager.INSTANCE.acceptsInput(profile, 2, stack(Items.GLASS_BOTTLE)));
         assertFalse(MachineRecipeManager.INSTANCE.acceptsInput(profile, 2, stack(Items.GUNPOWDER)));
+
+        final var inventory = NonNullList.withSize(MachineProfile.INVENTORY_SIZE, ItemStack.EMPTY);
+        inventory.set(0, stack(Items.BLAZE_POWDER));
+        inventory.set(1, stack(Items.GLASS_BOTTLE));
+        inventory.set(2, stack(Items.GUNPOWDER));
+        final var swapped = MachineRecipeManager.INSTANCE.diagnose(profile, inventory);
+        assertEquals(List.of(
+            new MachineRecipeManager.MissingInput("minecraft:gunpowder", 1),
+            new MachineRecipeManager.MissingInput("minecraft:glass_bottle", 1)
+        ), swapped.missing());
+        assertEquals(List.of(
+            new MachineRecipeManager.WrongInput("minecraft:glass_bottle", 1),
+            new MachineRecipeManager.WrongInput("minecraft:gunpowder", 1)
+        ), swapped.wrong());
+        assertTrue(MachineRecipeManager.INSTANCE.find(profile, inventory).isEmpty());
+        inventory.set(1, stack(Items.GUNPOWDER));
+        inventory.set(2, stack(Items.GLASS_BOTTLE));
+        assertEquals(recipe, MachineRecipeManager.INSTANCE.find(profile, inventory).orElseThrow().recipe());
     }
 
     @Test
@@ -137,6 +167,15 @@ final class MachineInputAcceptanceTest {
         assertFalse(MachineRecipeManager.INSTANCE.acceptsInput(profile, 0, stack(Items.COAL)));
         assertTrue(MachineRecipeManager.INSTANCE.acceptsInput(profile, 1, stack(Items.COAL)));
         assertFalse(MachineRecipeManager.INSTANCE.acceptsInput(profile, 1, stack(Items.BIRCH_SAPLING)));
+
+        final var inventory = NonNullList.withSize(MachineProfile.INVENTORY_SIZE, ItemStack.EMPTY);
+        inventory.set(0, stack(Items.BIRCH_SAPLING));
+        inventory.set(1, stack(Items.COAL));
+        assertEquals(recipe, MachineRecipeManager.INSTANCE.find(profile, inventory).orElseThrow().recipe());
+        inventory.get(1).setCount(2);
+        assertTrue(MachineRecipeManager.INSTANCE.find(profile, inventory).isEmpty());
+        assertEquals(List.of(new MachineRecipeManager.WrongInput("minecraft:coal", 1)),
+            MachineRecipeManager.INSTANCE.diagnose(profile, inventory).wrong());
     }
 
     private static boolean accepts(
@@ -146,8 +185,7 @@ final class MachineInputAcceptanceTest {
         final Predicate<ItemStack> recipeInput,
         final Predicate<ItemStack> fuel
     ) {
-        return MachineInsertionRules.accepts(
-            OVEN,
+        return OVEN.acceptsItem(
             slot,
             stack(item),
             authoritative,

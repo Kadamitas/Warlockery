@@ -27,4 +27,12 @@ public enum RitualWardType implements StringIdentified {
     public static Optional<RitualWardType> find(final String id) {
         return LOOKUP.find(id);
     }
+
+    int powerPerSecond(final int radius) {
+        return switch (this) {
+            case PROTECTION -> radius > 6 ? 28 : 24;
+            case RECHARGE -> 40;
+            case IMPRISONMENT, SANCTITY -> 16;
+        };
+    }
 }

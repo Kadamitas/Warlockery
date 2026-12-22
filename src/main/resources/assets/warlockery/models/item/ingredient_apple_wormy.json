@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_apple_wormy"
+                     "layer0":  "warlockery:item/wormy_apple"
                  }
 }

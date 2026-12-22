@@ -9,12 +9,12 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 
 public enum HexKind implements StringIdentified {
-    MISFORTUNE("misfortune", effect(MobEffects.UNLUCK, 1)),
-    INSANITY("insanity", effect(MobEffects.NAUSEA, 0), effect(MobEffects.DARKNESS, 0)),
-    OVERHEATING("overheating", effect(MobEffects.WEAKNESS, 1)),
+    MISFORTUNE("misfortune"),
+    INSANITY("insanity"),
+    OVERHEATING("overheating"),
     HEAT_METAL("heat_metal", effect(MobEffects.WEAKNESS, 0)),
-    SINKING("sinking", effect(MobEffects.SLOWNESS, 1), effect(MobEffects.MINING_FATIGUE, 1)),
-    WAKING_NIGHTMARE("nightmare", effect(MobEffects.DARKNESS, 0), effect(MobEffects.HUNGER, 1));
+    SINKING("sinking"),
+    WAKING_NIGHTMARE("nightmare");
 
     private static final EnumLookup<HexKind> LOOKUP = EnumLookup.create("hex", values());
 

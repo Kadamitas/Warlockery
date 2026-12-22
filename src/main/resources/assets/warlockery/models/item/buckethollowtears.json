@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/bucket_hollowtears"
+                     "layer0":  "warlockery:item/hollow_tears_bucket"
                  }
 }

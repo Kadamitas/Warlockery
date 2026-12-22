@@ -1,9 +1,10 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:dirt",
-    "minecraft:magma_block",
-    "minecraft:netherrack",
-    "minecraft:soul_soil"
+    "minecraft:dirt",
+    "minecraft:grass_block",
+    "minecraft:mycelium",
+    "minecraft:sand",
+    "minecraft:farmland"
   ]
 }

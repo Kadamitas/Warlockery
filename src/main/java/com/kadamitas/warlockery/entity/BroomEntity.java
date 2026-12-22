@@ -32,6 +32,7 @@ public final class BroomEntity extends VehicleEntity {
     private final InterpolationHandler interpolation = new InterpolationHandler(this, 3);
     private FlyingBroomRules.ControlInput controlInput = FlyingBroomRules.ControlInput.IDLE;
     private long lastControlTick = Long.MIN_VALUE;
+    private double speedMultiplier = 0.07;
     private static final EntityDataAccessor<Boolean> DATA_GLIDING = SynchedEntityData.defineId(
         BroomEntity.class,
         EntityDataSerializers.BOOLEAN
@@ -75,11 +76,15 @@ public final class BroomEntity extends VehicleEntity {
         if (!controlsFresh && isGliding()) {
             setGliding(false);
         }
+        final boolean owl = EntityPresence.hasActiveFamiliar(rider,
+            com.kadamitas.warlockery.registry.ModEntities.ALL.get("owl").get());
+        final boolean infused = com.kadamitas.warlockery.item.InfusedBrewItem.soaring(rider);
         final FlyingBroomRules.FlightDecision decision = FlyingBroomRules.decide(
             true,
             broom.is(WitchcraftCompatibilityTags.FLYING_BROOMS),
             controlsFresh && isGliding(),
-            rider.hasEffect(ModEffects.SOARING.getHolder().orElseThrow())
+            infused || rider.hasEffect(ModEffects.SOARING.getHolder().orElseThrow()),
+            owl
         );
         if (!decision.active()) {
             rider.stopRiding();
@@ -89,20 +94,20 @@ public final class BroomEntity extends VehicleEntity {
         final float vehicleYaw = FlyingBroomRules.nextYaw(getYRot(), rider.getYRot(), decision.torque());
         setYRot(vehicleYaw);
         setXRot(Mth.lerp(0.16F, getXRot(), rider.getXRot() * 0.5F));
-        final Vec3 requestedVelocity = FlyingBroomRules.nextVelocity(
-            getDeltaMovement(),
-            vehicleYaw,
-            rider.getXRot(),
-            controlsFresh ? controlInput : FlyingBroomRules.ControlInput.IDLE,
-            decision
-        );
+        final var input = controlsFresh ? controlInput : FlyingBroomRules.ControlInput.IDLE;
+        // Forward flight shares the same acceleration curve at every infusion and familiar tier.
+        // The extra modern controls still permit strafing, reversing, rising in place and gliding.
+        final boolean cruising = !decision.gliding() && input.forward() >= 0 && input.strafe() == 0 && !input.ascend();
+        final Vec3 requestedVelocity = cruising
+            ? forwardFlight(rider, input.forward(), decision)
+            : FlyingBroomRules.nextVelocity(getDeltaMovement(), vehicleYaw, rider.getXRot(), input, decision);
         final Vec3 startingPosition = position();
         setDeltaMovement(requestedVelocity);
         move(MoverType.SELF, requestedVelocity);
         setDeltaMovement(FlyingBroomRules.retainUnblockedVelocity(
             requestedVelocity,
             position().subtract(startingPosition)
-        ));
+        ).scale(cruising ? 0.99 : 1.0));
         applyEffectsFromBlocks();
         rider.resetFallDistance();
         resetFallDistance();
@@ -127,6 +132,30 @@ public final class BroomEntity extends VehicleEntity {
 
     public float getFlightSpeed() {
         return (float) getDeltaMovement().length();
+    }
+
+    private Vec3 forwardFlight(final ServerPlayer rider, final double forward,
+                               final FlyingBroomRules.FlightDecision decision) {
+        final Vec3 current = getDeltaMovement();
+        Vec3 motion = current;
+        if (forward > 0) {
+            final double yaw = Math.toRadians(rider.getYRot());
+            final double pitch = -Math.sin(Math.toRadians(rider.getXRot()));
+            final double lift = pitch > -0.5 && pitch < 0.2 ? 0 : pitch < 0 ? pitch / 2 : pitch;
+            final double force = speedMultiplier * decision.thrust();
+            motion = new Vec3(current.x - Math.sin(yaw) * force, lift * speedMultiplier * 2,
+                current.z + Math.cos(yaw) * force);
+        } else if (decision.maxSpeed() > FlyingBroomRules.MAX_SPEED) {
+            motion = current.multiply(0.9, 1.0, 0.9);
+        }
+        final double cap = decision.maxSpeed();
+        final double speed = motion.horizontalDistance();
+        if (speed > cap) {
+            motion = motion.scale(cap / speed);
+        }
+        final double accelerationGoal = motion.horizontalDistanceSqr() > current.horizontalDistanceSqr() ? 0.35 : 0.07;
+        speedMultiplier += (accelerationGoal - speedMultiplier) / 35;
+        return motion;
     }
 
     public void setControlInput(final FlyingBroomRules.ControlInput input) {

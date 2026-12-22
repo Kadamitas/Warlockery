@@ -1,6 +1,7 @@
 {
   "ingredient": "warlockery:brew_bodega",
   "role": "effect",
-  "capacity_cost": 4,
-  "source_brew": "bodega"
+  "capacity_cost": 2,
+  "source_brew": "bodega",
+  "altar_power": 1000
 }

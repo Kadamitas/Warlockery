@@ -30,14 +30,10 @@ public final class StockadeBlock extends FenceBlock {
             return;
         }
         final boolean spectator = entity instanceof Player player && player.isSpectator();
-        if (StockadeRules.shouldImpale(
-            true,
-            living.isAlive(),
-            spectator,
-            living.typeHolder().is(WarlockeryTags.EntityTypes.BEARTRAP_IMMUNE),
-            living.fallDistance
-        )) {
-            living.hurtServer(serverLevel, serverLevel.damageSources().cactus(), StockadeRules.damage(living.fallDistance));
+        if (living.isAlive() && !spectator && living.fallDistance > 0.5F
+            && !living.typeHolder().is(WarlockeryTags.EntityTypes.BEARTRAP_IMMUNE)) {
+            final float damage = (float) Math.clamp(2.0 + living.fallDistance, 2.0, 10.0);
+            living.hurtServer(serverLevel, serverLevel.damageSources().cactus(), damage);
             living.fallDistance = 0.0F;
         }
     }

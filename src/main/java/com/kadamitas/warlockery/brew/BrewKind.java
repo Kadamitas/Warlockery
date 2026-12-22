@@ -30,39 +30,51 @@ public record BrewKind(
 
     public static final BrewKind HEAL = effect("heal", 0xF82423, "minecraft:instant_health", 1, 0);
     public static final BrewKind HARM = effect("harm", 0x430A09, "minecraft:instant_damage", 1, 0);
-    public static final BrewKind ABSORPTION = effect("absorption", 0x2552A5, "minecraft:absorption", 1_800, 1);
-    public static final BrewKind HEALTH_BOOST = effect("health_boost", 0xF87D23, "minecraft:health_boost", 3_600, 1);
-    public static final BrewKind REGENERATION = effect("regeneration", 0xCD5CAB, "minecraft:regeneration", 900, 1);
-    public static final BrewKind DAMAGE_BOOST = effect("damage_boost", 0x932423, "minecraft:strength", 3_600, 1);
-    public static final BrewKind FAST_MOVEMENT = effect("fast_movement", 0x7CAFC6, "minecraft:speed", 3_600, 1);
-    public static final BrewKind SLOW_MOVEMENT = effect("slow_movement", 0x5A6C81, "minecraft:slowness", 1_800, 1);
-    public static final BrewKind JUMP = effect("jump", 0x786297, "minecraft:jump_boost", 3_600, 1);
-    public static final BrewKind FLOATING = effect("floating", 0xCEFFFF, "minecraft:levitation", 300, 0);
-    public static final BrewKind SLOW_FALL = effect("slow_fall", 0xF3CFB9, "minecraft:slow_falling", 2_400, 0);
+    public static final BrewKind ABSORPTION = effect("absorption", 0x2552A5, "minecraft:absorption", 600, 0);
+    public static final BrewKind HEALTH_BOOST = effect("health_boost", 0xF87D23, "minecraft:health_boost", 2_400, 0);
+    public static final BrewKind REGENERATION = effect("regeneration", 0xCD5CAB, "minecraft:regeneration", 900, 0);
+    public static final BrewKind DAMAGE_BOOST = effect("damage_boost", 0x932423, "minecraft:strength", 3_600, 0);
+    public static final BrewKind FAST_MOVEMENT = effect("fast_movement", 0x7CAFC6, "minecraft:speed", 3_600, 0);
+    public static final BrewKind SLOW_MOVEMENT = effect("slow_movement", 0x5A6C81, "minecraft:slowness", 1_800, 0);
+    public static final BrewKind JUMP = effect("jump", 0x786297, "minecraft:jump_boost", 3_600, 0);
+    public static final BrewKind FLOATING = world(
+        "floating", 0xCEFFFF, 4.0F, 1.0F, BrewBehavior.FLOATING
+    );
+    public static final BrewKind SLOW_FALL = world(
+        "slow_fall", 0xF3CFB9, 4.0F, 1.0F, BrewBehavior.FEATHER_FALL
+    );
     public static final BrewKind SOARING = effect("soaring", 0x79D8E4, "warlockery:soaring", 144_000, 0);
-    public static final BrewKind BLINDNESS = effect("blindness", 0x1F1F23, "minecraft:blindness", 1_200, 0);
+    public static final BrewKind BLINDNESS = effect("blindness", 0x1F1F23, "minecraft:blindness", 300, 0);
     public static final BrewKind INVISIBLE = effect("invisible", 0x7F8392, "minecraft:invisibility", 3_600, 0);
     public static final BrewKind NIGHT_VISION = effect("night_vision", 0x1F1FA1, "minecraft:night_vision", 3_600, 0);
     public static final BrewKind WATER_BREATHING = effect("water_breathing", 0x2E5299, "minecraft:water_breathing", 3_600, 0);
-    public static final BrewKind SWIM_SPEED = effect("swim_speed", 0x88A3BE, "minecraft:dolphins_grace", 1_800, 0);
+    public static final BrewKind SWIM_SPEED = world(
+        "swim_speed", 0x88A3BE, 4.0F, 1.0F, BrewBehavior.APPLY_SWIM_BOOST
+    );
     public static final BrewKind FIRE_RESISTANCE = effect("fire_resistance", 0xE49A3A, "minecraft:fire_resistance", 3_600, 0);
-    public static final BrewKind POISON = effect("poison", 0x4E9331, "minecraft:poison", 900, 1);
-    public static final BrewKind WITHER = effect("wither", 0x352A27, "minecraft:wither", 600, 1);
-    public static final BrewKind WEAKNESS = effect("weakness", 0x484D48, "minecraft:weakness", 1_800, 1);
-    public static final BrewKind FULLNESS = effect("fullness", 0xE0A23A, "minecraft:saturation", 1, 1);
-    public static final BrewKind PARALYSIS = effects("paralysis", 0x232F3D, List.of(
-        new BrewEffectSpec("minecraft:slowness", 600, 5),
-        new BrewEffectSpec("minecraft:mining_fatigue", 600, 3)
-    ));
+    public static final BrewKind POISON = effect("poison", 0x4E9331, "minecraft:poison", 900, 0);
+    public static final BrewKind WITHER = effect("wither", 0x352A27, "minecraft:wither", 300, 0);
+    public static final BrewKind WEAKNESS = effect("weakness", 0x484D48, "minecraft:weakness", 1_800, 0);
+    public static final BrewKind FULLNESS = world(
+        "fullness", 0xE0A23A, 4.0F, 1.0F, BrewBehavior.FULLNESS
+    );
+    public static final BrewKind PARALYSIS = world(
+        "paralysis", 0x232F3D, 4.0F, 1.0F, BrewBehavior.PARALYSIS
+    );
     public static final BrewKind AIR_HIKE = world("air_hike", 0xA8E6E6, 4.0F, 1.2F, BrewBehavior.LIFT);
     public static final BrewKind FERTILIZE = world("fertilize", 0x66A33D, 4.0F, 1.0F, BrewBehavior.GROW);
-    public static final BrewKind GROW_FLOWERS = world("grow_flowers", 0xDA70D6, 4.0F, 1.0F, BrewBehavior.GROW);
-    public static final BrewKind GROW_SAPLING = world("grow_sapling", 0x4F8B3A, 4.0F, 1.0F, BrewBehavior.GROW);
+    public static final BrewKind GROW_FLOWERS = world(
+        "grow_flowers", 0xDA70D6, 3.0F, 1.0F, BrewBehavior.GROW_FLOWERS
+    );
+    public static final BrewKind GROW_SAPLING = world(
+        "grow_sapling", 0x4F8B3A, 4.0F, 1.0F, BrewBehavior.GROW_SAPLING
+    );
     public static final BrewKind EXTINGUISH_FIRES = world(
         "extinguish_fires", 0x3B7FD1, 4.0F, 1.0F, BrewBehavior.EXTINGUISH
     );
-    public static final BrewKind FREEZE = hybrid("freeze", 0x9AD6DF,
-        List.of(new BrewEffectSpec("minecraft:slowness", 600, 2)), 4.0F, 1.0F, BrewBehavior.FREEZE);
+    public static final BrewKind FREEZE = world(
+        "freeze", 0x9AD6DF, 2.0F, 1.0F, BrewBehavior.FREEZE
+    );
     public static final BrewKind WEBS = world("webs", 0xD8D8D8, 3.0F, 1.0F, BrewBehavior.PLACE_WEB);
     public static final BrewKind FLAMES = world("flames", 0xE65A24, 3.0F, 1.0F, BrewBehavior.IGNITE);
     public static final BrewKind BLAST = world("blast", 0x3D3D3D, 4.0F, 1.5F, BrewBehavior.EXPLODE);
@@ -91,21 +103,20 @@ public record BrewKind(
     public static final BrewKind WEAKEN_VAMPIRES = world("weaken_vampires", 0x7B1723, 4.0F, 1.0F,
         BrewBehavior.WEAKEN_VAMPIRES);
     public static final BrewKind DEMONBANE = world("demonbane", 0xD9BE64, 4.0F, 1.0F, BrewBehavior.HARM_DEMONS);
-    public static final BrewKind BATS = hybrid("bats", 0x3B3245, List.of(
-        new BrewEffectSpec("minecraft:slowness", 400, 1),
-        new BrewEffectSpec("minecraft:weakness", 400, 0)
-    ), 5.0F, 1.0F, BrewBehavior.SUMMON_BATS);
+    public static final BrewKind BATS = world(
+        "bats", 0x3B3245, 4.0F, 1.0F, BrewBehavior.BAT_SWARM
+    );
     public static final BrewKind BLIGHT = world("blight", 0x51422B, 5.0F, 1.0F, BrewBehavior.BLIGHT);
     public static final BrewKind EROSION = world("erosion", 0xA1C84C, 4.0F, 1.0F, BrewBehavior.ERODE);
-    public static final BrewKind FEAR = hybrid("fear", 0x252033, List.of(
-        new BrewEffectSpec("minecraft:weakness", 600, 0)
-    ), 6.0F, 1.4F, BrewBehavior.FEAR);
+    public static final BrewKind FEAR = world(
+        "fear", 0x252033, 4.0F, 1.0F, BrewBehavior.FEAR
+    );
     public static final BrewKind FROGS_TONGUE = world(
         "frogs_tongue", 0x6A9A42, 6.0F, 1.5F, BrewBehavior.PULL_TO_OWNER
     );
-    public static final BrewKind FROST = hybrid("frost", 0xA8E5EF, List.of(
-        new BrewEffectSpec("minecraft:slowness", 800, 2)
-    ), 5.0F, 1.0F, BrewBehavior.FREEZE, BrewBehavior.ICE_SHELL);
+    public static final BrewKind FROST = world(
+        "frost", 0xA8E5EF, 3.0F, 1.0F, BrewBehavior.FROST_BARRIER
+    );
     public static final BrewKind GROW_LILY = world(
         "grow_lily", 0x4D8F4D, 5.0F, 1.0F, BrewBehavior.PLACE_LILIES
     );
@@ -113,19 +124,17 @@ public record BrewKind(
         "ice_shell", 0xB6E7F2, 4.0F, 1.0F, BrewBehavior.ICE_SHELL
     );
     public static final BrewKind ICE_WORLD = world(
-        "ice_world", 0xD0F3FA, 7.0F, 1.0F, BrewBehavior.FREEZE, BrewBehavior.PLACE_SNOW
+        "ice_world", 0xD0F3FA, 4.0F, 1.0F, BrewBehavior.ICE_WORLD
     );
-    public static final BrewKind INFECTION = hybrid("infection", 0x507A2F, List.of(
-        new BrewEffectSpec("minecraft:poison", 900, 1),
-        new BrewEffectSpec("minecraft:weakness", 900, 0)
-    ), 4.0F, 1.0F, BrewBehavior.SPREAD_HARMFUL, BrewBehavior.APPLY_INFECTION);
+    public static final BrewKind INFECTION = world(
+        "infection", 0x507A2F, 4.0F, 1.0F, BrewBehavior.APPLY_INFECTION
+    );
     public static final BrewKind INFERNO = world(
-        "inferno", 0xF04418, 7.0F, 2.0F, BrewBehavior.IGNITE, BrewBehavior.EXPLODE
+        "inferno", 0xF04418, 4.0F, 1.0F, BrewBehavior.INFERNO
     );
-    public static final BrewKind INK = effects("ink", 0x171522, List.of(
-        new BrewEffectSpec("minecraft:blindness", 600, 0),
-        new BrewEffectSpec("minecraft:slowness", 300, 1)
-    ));
+    public static final BrewKind INK = world(
+        "ink", 0x171522, 4.0F, 1.0F, BrewBehavior.SPLASH_INK
+    );
     public static final BrewKind INSECT_BANE = world(
         "insect_bane", 0xB99437, 4.0F, 1.0F, BrewBehavior.HARM_INSECTS
     );
@@ -133,11 +142,11 @@ public record BrewKind(
         "level_land", 0x82705C, 5.0F, 1.0F, BrewBehavior.LEVEL_LAND
     );
     public static final BrewKind LOVE = world(
-        "love", 0xE78AAE, 7.0F, 1.0F, BrewBehavior.ATTRACT_ANIMALS, BrewBehavior.BREED_ANIMALS
+        "love", 0xE78AAE, 4.0F, 1.0F, BrewBehavior.BREED_ANIMALS
     );
-    public static final BrewKind OVERHEATING = hybrid("overheating", 0xE86C24, List.of(
-        new BrewEffectSpec("minecraft:weakness", 800, 1)
-    ), 4.0F, 1.0F, BrewBehavior.IGNITE, BrewBehavior.APPLY_OVERHEATING);
+    public static final BrewKind OVERHEATING = world(
+        "overheating", 0xE86C24, 4.0F, 1.0F, BrewBehavior.APPLY_OVERHEATING
+    );
     public static final BrewKind PULVERIZE_ROCK = world(
         "pulverize_rock", 0x918A80, 4.0F, 1.0F, BrewBehavior.PULVERIZE_ROCK
     );
@@ -145,12 +154,11 @@ public record BrewKind(
         "raise_land", 0x745135, 4.0F, 1.0F, BrewBehavior.RAISE_LAND
     );
     public static final BrewKind RAISING = world(
-        "raising", 0x4D3B62, 6.0F, 1.0F, BrewBehavior.RAISE_DEAD, BrewBehavior.BUFF_UNDEAD
+        "raising", 0x4D3B62, 3.0F, 1.0F, BrewBehavior.RAISE_HOST
     );
-    public static final BrewKind SINKING = hybrid("sinking", 0x314B58, List.of(
-        new BrewEffectSpec("minecraft:slowness", 1_200, 2),
-        new BrewEffectSpec("minecraft:mining_fatigue", 1_200, 1)
-    ), 4.0F, 1.0F, BrewBehavior.APPLY_SINKING);
+    public static final BrewKind SINKING = world(
+        "sinking", 0x314B58, 4.0F, 1.0F, BrewBehavior.APPLY_SINKING
+    );
     public static final BrewKind SNOW_BURST = world(
         "snow_burst", 0xF4FAFF, 5.0F, 1.0F, BrewBehavior.PLACE_SNOW, BrewBehavior.APPLY_SNOW_TRAIL
     );
@@ -173,8 +181,7 @@ public record BrewKind(
         "undead_bane", 0xE8D690, 5.0F, 1.0F, BrewBehavior.HARM_UNDEAD
     );
     public static final BrewKind UNDEADS_CURSE = world(
-        "undeads_curse", 0xD68B35, 5.0F, 1.0F,
-        BrewBehavior.CURSE_UNDEAD, BrewBehavior.APPLY_SUNLIGHT_CURSE
+        "undeads_curse", 0xD68B35, 4.0F, 1.0F, BrewBehavior.APPLY_SUNLIGHT_CURSE
     );
     public static final BrewKind VINES = world(
         "vines", 0x3F7C42, 5.0F, 1.0F, BrewBehavior.PLACE_VINES
@@ -189,15 +196,14 @@ public record BrewKind(
         "murderous_flock", 0x24162F, 6.0F, 1.5F, BrewBehavior.SUMMON_MURDEROUS_FLOCK
     );
     public static final BrewKind CACTUS_THORNED = world(
-        "cactus_thorned", 0x43832F, 4.0F, 1.0F, BrewBehavior.PLACE_THORNS
+        "cactus_thorned", 0x43832F, 3.0F, 1.0F, BrewBehavior.SPIKED
     );
     public static final BrewKind COMBUSTION = world(
-        "combustion", 0xFF6A18, 4.0F, 1.0F, BrewBehavior.IGNITE
+        "combustion", 0xFF6A18, 4.0F, 1.0F, BrewBehavior.FUEL
     );
-    public static final BrewKind DISEASE = hybrid("disease", 0x657A28, List.of(
-        new BrewEffectSpec("minecraft:poison", 1_200, 1),
-        new BrewEffectSpec("minecraft:weakness", 1_200, 1)
-    ), 5.0F, 1.0F, BrewBehavior.SPREAD_HARMFUL, BrewBehavior.APPLY_DISEASE);
+    public static final BrewKind DISEASE = world(
+        "disease", 0x657A28, 4.0F, 1.0F, BrewBehavior.APPLY_DISEASE
+    );
     public static final BrewKind DISSIPATE_GAS = world(
         "dissipate_gas", 0xD9F3EA, 6.0F, 1.0F, BrewBehavior.DISSIPATE_GAS
     );
@@ -210,23 +216,17 @@ public record BrewKind(
     public static final BrewKind ENDLESS_WATER = world(
         "endless_water", 0x3484D2, 3.0F, 1.0F, BrewBehavior.PLACE_WATER
     );
-    public static final BrewKind FORTUNE = effect(
-        "fortune", 0x7CB342, "minecraft:luck", 3_600, 1
+    public static final BrewKind FORTUNE = world(
+        "fortune", 0x7CB342, 4.0F, 1.0F, BrewBehavior.FORTUNE
     );
-    public static final BrewKind FROGS_LEG = effect(
-        "frogs_leg", 0x7AAE39, "minecraft:jump_boost", 1_200, 3
+    public static final BrewKind FROGS_LEG = world(
+        "frogs_leg", 0x7AAE39, 4.0F, 1.0F, BrewBehavior.EXTRA_JUMPS
     );
     public static final BrewKind GRUES_PREY = world(
         "grues_prey", 0x191925, 5.0F, 1.0F, BrewBehavior.DARKNESS_PREY
     );
-    public static final BrewKind MOONSHINE = hybrid(
-        "moonshine",
-        0xCCD7F4,
-        List.of(new BrewEffectSpec("minecraft:nausea", 3_600, 0)),
-        6.0F,
-        1.0F,
-        BrewBehavior.MOONLIGHT,
-        BrewBehavior.APPLY_MOONSHINE
+    public static final BrewKind MOONSHINE = world(
+        "moonshine", 0xCCD7F4, 4.0F, 1.0F, BrewBehavior.APPLY_MOONSHINE
     );
     public static final BrewKind PART_LAVA = world(
         "part_lava", 0xD5531B, 5.0F, 1.0F, BrewBehavior.PART_LAVA
@@ -244,7 +244,7 @@ public record BrewKind(
         "raise_dead", 0x393044, 6.0F, 1.0F, BrewBehavior.RAISE_DEAD
     );
     public static final BrewKind VINES_FLAMMABLE = world(
-        "vines_flammable", 0x4A8031, 5.0F, 1.0F, BrewBehavior.PLACE_VINES
+        "vines_flammable", 0x4A8031, 3.0F, 1.0F, BrewBehavior.WRAP_VINES
     );
     public static final BrewKind VOLATILITY = world(
         "volatility", 0xE57D31, 4.0F, 1.25F, BrewBehavior.APPLY_VOLATILITY
@@ -256,7 +256,7 @@ public record BrewKind(
         "attract_arrows", 0xB85C45, 4.0F, 1.0F, BrewBehavior.APPLY_ATTRACT_ARROWS
     );
     public static final BrewKind BOTTLING = world(
-        "bottling", 0x9BC6D8, 3.0F, 1.0F, BrewBehavior.BOTTLE_YIELD
+        "bottling", 0x9BC6D8, 4.0F, 1.0F, BrewBehavior.BREW_MASTERY
     );
     public static final BrewKind GAS_IMMUNITY = world(
         "gas_immunity", 0xC4E3BC, 4.0F, 1.0F, BrewBehavior.APPLY_GAS_IMMUNITY
@@ -301,36 +301,35 @@ public record BrewKind(
         "shifting_seasons", 0xA5B86B, 6.0F, 1.0F, BrewBehavior.SHIFT_SEASONS
     );
     public static final BrewKind SUMMON_ABYSSAL_REGENT = world(
-        "summon_abyssal_regent", 0x4B173B, 5.0F, 1.0F, BrewBehavior.SUMMON_ABYSSAL_REGENT
+        "summon_abyssal_regent", 0x157892, 5.0F, 1.0F, BrewBehavior.SUMMON_ABYSSAL_REGENT
     );
-    public static final BrewKind TINT_SKIN = hybrid("tint_skin", 0x7FBAB4, List.of(
-        new BrewEffectSpec("minecraft:glowing", 1_200, 0)
-    ), 4.0F, 1.0F, BrewBehavior.APPLY_TINT_SKIN);
+    public static final BrewKind TINT_SKIN = world(
+        "tint_skin", 0x7FBAB4, 4.0F, 1.0F, BrewBehavior.APPLY_TINT_SKIN
+    );
     public static final BrewKind WEREWOLF_LOCK = world(
         "werewolf_lock", 0xA7A9B0, 4.0F, 1.0F, BrewBehavior.APPLY_WEREWOLF_LOCK
     );
     public static final BrewKind BODEGA = world(
         "bodega", 0x6D5946, 7.0F, 1.0F, BrewBehavior.SUMMON_OWLS
     );
-    public static final BrewKind CURSED_LEAPING = hybrid("cursed_leaping", 0x78A64A, List.of(
-        new BrewEffectSpec("minecraft:jump_boost", 1_200, 2)
-    ), 4.0F, 1.0F, BrewBehavior.APPLY_CURSED_LEAPING);
-    public static final BrewKind SLEEPING = hybrid("sleeping", 0x433A72, List.of(
-        new BrewEffectSpec("minecraft:slowness", 1_200, 1),
-        new BrewEffectSpec("minecraft:darkness", 1_200, 0)
-    ), 4.0F, 1.0F, BrewBehavior.APPLY_SLEEPING);
+    public static final BrewKind CURSED_LEAPING = world(
+        "cursed_leaping", 0x78A64A, 5.0F, 1.0F, BrewBehavior.APPLY_CURSED_LEAPING
+    );
+    public static final BrewKind SLEEPING = world(
+        "sleeping", 0x433A72, 4.0F, 1.0F, BrewBehavior.APPLY_SLEEPING
+    );
     public static final BrewKind SPROUTING = world(
         "sprouting", 0x668B3D, 5.0F, 1.0F, BrewBehavior.SPROUT_BRANCHES
     );
     public static final BrewKind SUBSTITUTION = world(
         "substitution", 0xA17B55, 5.0F, 1.0F, BrewBehavior.SUBSTITUTE_BLOCKS
     );
-    public static final BrewKind DEPTHS = hybrid("depths", 0x214D78, List.of(
-        new BrewEffectSpec("minecraft:water_breathing", 3_600, 0)
-    ), 4.0F, 1.0F, BrewBehavior.APPLY_DEPTHS);
-    public static final BrewKind GROTESQUE = hybrid("grotesque", 0x73566B, List.of(
-        new BrewEffectSpec("minecraft:resistance", 1_200, 0)
-    ), 4.0F, 1.0F, BrewBehavior.APPLY_GROTESQUE);
+    public static final BrewKind DEPTHS = world(
+        "depths", 0x214D78, 4.0F, 1.0F, BrewBehavior.APPLY_DEPTHS
+    );
+    public static final BrewKind GROTESQUE = world(
+        "grotesque", 0x73566B, 4.0F, 1.0F, BrewBehavior.APPLY_GROTESQUE
+    );
     public static final BrewKind SOLIDIFY_STONE = world(
         "solidify_stone", 0x777777, 4.0F, 1.0F, BrewBehavior.SOLIDIFY_STONE
     );
@@ -345,6 +344,49 @@ public record BrewKind(
     );
     public static final BrewKind SOLIDIFY_EROSION = world(
         "solidify_erosion", 0x8E8B82, 4.0F, 1.0F, BrewBehavior.SOLIDIFY_EROSION
+    );
+
+    public static final BrewKind GROW_OAK = world(
+        "grow_oak", 0x608635, 3.0F, 1.0F, BrewBehavior.GROW_OAK
+    );
+    public static final BrewKind GROW_SPRUCE = world(
+        "grow_spruce", 0x487052, 3.0F, 1.0F, BrewBehavior.GROW_SPRUCE
+    );
+    public static final BrewKind GROW_BIRCH = world(
+        "grow_birch", 0x83A848, 3.0F, 1.0F, BrewBehavior.GROW_BIRCH
+    );
+    public static final BrewKind GROW_JUNGLE = world(
+        "grow_jungle", 0x438923, 3.0F, 1.0F, BrewBehavior.GROW_JUNGLE
+    );
+    public static final BrewKind GROW_ACACIA = world(
+        "grow_acacia", 0xB4A137, 3.0F, 1.0F, BrewBehavior.GROW_ACACIA
+    );
+    public static final BrewKind GROW_DARK_OAK = world(
+        "grow_dark_oak", 0x394A1C, 3.0F, 1.0F, BrewBehavior.GROW_DARK_OAK
+    );
+    public static final BrewKind GROW_ROWAN = world(
+        "grow_rowan", 0xC14243, 3.0F, 1.0F, BrewBehavior.GROW_ROWAN
+    );
+    public static final BrewKind GROW_ALDER = world(
+        "grow_alder", 0x966D38, 3.0F, 1.0F, BrewBehavior.GROW_ALDER
+    );
+    public static final BrewKind GROW_HAWTHORN = world(
+        "grow_hawthorn", 0xDF8DAE, 3.0F, 1.0F, BrewBehavior.GROW_HAWTHORN
+    );
+    public static final BrewKind FLOWING_SPIRIT = world(
+        "flowing_spirit", 0xADCBF8, 3.0F, 1.0F, BrewBehavior.FLOWING_SPIRIT
+    );
+    public static final BrewKind HOLLOW_TEARS = world(
+        "hollow_tears", 0x823E9B, 3.0F, 1.0F, BrewBehavior.HOLLOW_TEARS
+    );
+    public static final BrewKind COMBUSTION_2 = world(
+        "combustion_2", 0xFC8520, 3.0F, 1.0F, BrewBehavior.FUEL
+    );
+    public static final BrewKind COMBUSTION_3 = world(
+        "combustion_3", 0xE45D18, 3.0F, 1.0F, BrewBehavior.FUEL
+    );
+    public static final BrewKind COMBUSTION_4 = world(
+        "combustion_4", 0xAB3D17, 3.0F, 1.0F, BrewBehavior.FUEL
     );
 
     private static final List<BrewKind> BUILT_INS = List.of(
@@ -366,7 +408,10 @@ public record BrewKind(
         REFLECT_DAMAGE, REINCARNATE, REPEL_ATTACKER, RESIZING, SHIFTING_SEASONS,
         SUMMON_ABYSSAL_REGENT, TINT_SKIN, WEREWOLF_LOCK, BODEGA, CURSED_LEAPING, SLEEPING,
         SPROUTING, SUBSTITUTION, DEPTHS, GROTESQUE, SOLIDIFY_STONE, SOLIDIFY_DIRT,
-        SOLIDIFY_SAND, SOLIDIFY_SANDSTONE, SOLIDIFY_EROSION
+        SOLIDIFY_SAND, SOLIDIFY_SANDSTONE, SOLIDIFY_EROSION,
+        GROW_OAK, GROW_SPRUCE, GROW_BIRCH, GROW_JUNGLE, GROW_ACACIA,
+        GROW_DARK_OAK, GROW_ROWAN, GROW_ALDER, GROW_HAWTHORN,
+        FLOWING_SPIRIT, HOLLOW_TEARS, COMBUSTION_2, COMBUSTION_3, COMBUSTION_4
     );
     private static final Map<String, BrewKind> BY_ID = BUILT_INS.stream()
         .collect(Collectors.toUnmodifiableMap(BrewKind::id, Function.identity()));
@@ -406,15 +451,21 @@ public record BrewKind(
     }
 
     public int fuelBurnTime() {
-        return this == COMBUSTION ? 2_400 : 0;
+        return switch (id) {
+            case "combustion" -> 2_400;
+            case "combustion_2" -> 5_000;
+            case "combustion_3" -> 10_000;
+            case "combustion_4" -> 50_000;
+            default -> 0;
+        };
     }
 
     public boolean returnsAfterImpact() {
-        return this == ENDLESS_WATER;
+        return false;
     }
 
     public boolean recoversOnMiss() {
-        return this == VINES || this == THORNS || this == BODEGA;
+        return FixedBrewRuntime.refundsOnFailure(id);
     }
 
     public PotionContents potionContents() {

@@ -1,6 +1,6 @@
 ﻿{
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/alderwooddoor"
+                     "layer0":  "warlockery:item/alder_wood_door"
                  }
 }

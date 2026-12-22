@@ -6,7 +6,7 @@ import com.kadamitas.warlockery.crafting.MachineRecipeDefinition;
 import com.kadamitas.warlockery.crafting.MachineRecipeManager;
 import com.kadamitas.warlockery.crafting.MachineRecipeSlotPlan;
 import com.kadamitas.warlockery.registry.ModBlocks;
-import com.kadamitas.warlockery.menu.MachineUiLayout;
+import com.kadamitas.warlockery.compat.viewer.MachineRecipeDiagram;
 import java.util.Objects;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -23,9 +23,7 @@ final class MachineRecipeCategory extends AbstractRecipeCategory<MachineRecipeMa
     static final int POWER_TEXT_HEIGHT = 36;
     static final int IGNITION_TEXT_HEIGHT = 36;
     static final int EFFECT_TEXT_HEIGHT = 24;
-    private static final int DIAGRAM_Y_OFFSET = 24;
     private final MachineProfile profile;
-    private final MachineUiLayout layout;
 
     MachineRecipeCategory(
         final String machine,
@@ -45,10 +43,9 @@ final class MachineRecipeCategory extends AbstractRecipeCategory<MachineRecipeMa
             title(profile),
             icon(profile, guiHelper),
             240,
-            MachineUiLayout.forKind(profile.recipeType()).statusY() - DIAGRAM_Y_OFFSET + (profile.recipeType().equals("brazier") ? 132 : 68)
+            MachineRecipeDiagram.DETAILS_Y + (profile.recipeType().equals("brazier") ? 132 : 68)
         );
         this.profile = profile;
-        layout = MachineUiLayout.forKind(profile.recipeType());
     }
 
     @Override
@@ -58,26 +55,26 @@ final class MachineRecipeCategory extends AbstractRecipeCategory<MachineRecipeMa
         final IFocusGroup focuses
     ) {
         final MachineRecipeDefinition recipe = match.recipe();
+        final int offsetX = (getWidth() - MachineRecipeDiagram.WIDTH) / 2;
         final java.util.List<Integer> inputSlots = MachineRecipeSlotPlan.inputSlots(profile, recipe);
         for (int index = 0; index < recipe.inputs().size(); index++) {
-            final MachineRecipeDefinition.Input input = recipe.inputs().get(index);
-            final MachineUiLayout.SlotPosition position = layout.slots().get(inputSlots.get(index));
-            builder.addInputSlot(position.x(), position.y() - DIAGRAM_Y_OFFSET).setStandardSlotBackground()
+            final var position = MachineRecipeDiagram.slot(profile, inputSlots.get(index));
+            builder.addInputSlot(offsetX + position.x(), position.y())
+                .setStandardSlotBackground()
                 .addItemStacks(JeiMachineInputs.itemStacks(match, index));
         }
         recipe.fluid().ifPresent(fluid -> {
-            final int[] fluidPosition = fluidPosition(layout.kind());
-            final var slot = builder.addInputSlot(fluidPosition[0], fluidPosition[1] - DIAGRAM_Y_OFFSET)
+            final var slot = builder.addInputSlot(offsetX + MachineRecipeDiagram.FLUID_X, MachineRecipeDiagram.ARROW_Y)
                 .setStandardSlotBackground()
                 .setFluidRenderer(JeiIngredients.fluidAmount(fluid.amount()), true, 16, 16);
             JeiIngredients.addFluid(slot, fluid.ingredient(), fluid.amount());
         });
         for (int index = 0; index < recipe.outputs().size(); index++) {
             final MachineRecipeDefinition.Output output = recipe.outputs().get(index);
-            final MachineUiLayout.SlotPosition position = layout.slots().get(profile.outputStart() + index);
+            final var position = MachineRecipeDiagram.slot(profile, profile.outputStart() + index);
             JeiIngredients.directItem(output.item(), output.count()).ifPresent(stack -> builder
-                .addOutputSlot(position.x(), position.y() - DIAGRAM_Y_OFFSET)
-                .setOutputSlotBackground()
+                .addOutputSlot(offsetX + position.x(), position.y())
+                .setStandardSlotBackground()
                 .add(stack));
         }
     }
@@ -89,8 +86,9 @@ final class MachineRecipeCategory extends AbstractRecipeCategory<MachineRecipeMa
         final IFocusGroup focuses
     ) {
         final MachineRecipeDefinition recipe = match.recipe();
-        final int[] arrow = arrowPosition(layout.kind());
-        builder.addAnimatedRecipeArrow(recipe.processingTime()).setPosition(arrow[0], arrow[1] - DIAGRAM_Y_OFFSET);
+        final int offsetX = (getWidth() - MachineRecipeDiagram.WIDTH) / 2;
+        builder.addAnimatedRecipeArrow(recipe.processingTime())
+            .setPosition(offsetX + MachineRecipeDiagram.ARROW_X, MachineRecipeDiagram.ARROW_Y);
         Component details = Component.translatable(
             "jei.warlockery.machine.processing_time",
             Math.max(1, recipe.processingTime() / 20)
@@ -108,19 +106,23 @@ final class MachineRecipeCategory extends AbstractRecipeCategory<MachineRecipeMa
             details = details.copy().append("  ").append(Component.translatable("jei.warlockery.machine.heat"));
         }
         builder.addText(details, getWidth() - 4, 24)
-            .setPosition(2, layout.statusY() - DIAGRAM_Y_OFFSET + 2)
+            .setPosition(2, MachineRecipeDiagram.DETAILS_Y + 2)
             .setColor(0xFF404040);
         if (recipe.powerMode() == com.kadamitas.warlockery.crafting.PowerMode.CONTINUOUS) {
             builder.addText(Component.translatable("manual.warlockery.machine_recipe.continuous_power"), getWidth() - 4, POWER_TEXT_HEIGHT)
-                .setPosition(2, layout.statusY() - DIAGRAM_Y_OFFSET + 28).setColor(0xFF404040);
+                .setPosition(2, MachineRecipeDiagram.DETAILS_Y + 28).setColor(0xFF404040);
+        }
+        if (profile.recipeType().equals("alchemical_oven") && recipe.outputs().size() > 1) {
+            builder.addText(Component.translatable("manual.warlockery.machine_recipe.oven_fumes"), getWidth() - 4, 40)
+                .setPosition(2, MachineRecipeDiagram.DETAILS_Y + 28).setColor(0xFF404040);
         }
         if (profile.recipeType().equals("brazier")) {
             builder.addText(Component.translatable("manual.warlockery.machine_recipe.ignite"), getWidth() - 4, IGNITION_TEXT_HEIGHT)
-                .setPosition(2, layout.statusY() - DIAGRAM_Y_OFFSET + 68).setColor(0xFF404040);
+                .setPosition(2, MachineRecipeDiagram.DETAILS_Y + 68).setColor(0xFF404040);
         }
         com.kadamitas.warlockery.crafting.BrazierEffectRuntime.Effect.fromRecipe(match.id()).ifPresent(effect -> {
             builder.addText(Component.translatable("jei.warlockery.effect." + effect.recipePath()), getWidth() - 4, EFFECT_TEXT_HEIGHT)
-                .setPosition(2, layout.statusY() - DIAGRAM_Y_OFFSET + 108).setColor(0xFF404040);
+                .setPosition(2, MachineRecipeDiagram.DETAILS_Y + 108).setColor(0xFF404040);
         });
     }
 
@@ -149,27 +151,5 @@ final class MachineRecipeCategory extends AbstractRecipeCategory<MachineRecipeMa
 
     private static Block block(final MachineProfile profile) {
         return Objects.requireNonNull(ModBlocks.ALL.get(profile.displayBlock()), profile.displayBlock()).get();
-    }
-
-    private static int[] fluidPosition(final String machine) {
-        return switch (machine) {
-            case "distillery" -> new int[] {54, 84};
-            case "kettle" -> new int[] {94, 54};
-            case "cauldron" -> new int[] {70, 56};
-            default -> new int[] {78, 50};
-        };
-    }
-
-    private static int[] arrowPosition(final String machine) {
-        return switch (machine) {
-            case "alchemical_oven" -> new int[] {103, 81};
-            case "distillery" -> new int[] {126, 84};
-            case "kettle" -> new int[] {126, 92};
-            case "cauldron" -> new int[] {154, 85};
-            case "silvervat" -> new int[] {104, 89};
-            case "spinningwheel" -> new int[] {146, 87};
-            case "brazier" -> new int[] {137, 87};
-            default -> new int[] {101, 82};
-        };
     }
 }

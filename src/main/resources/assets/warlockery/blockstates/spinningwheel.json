@@ -1,10 +1,10 @@
 {
-    "variants":  {
-                     "lit=false":  {
-                                       "model":  "warlockery:block/spinningwheel"
-                                   },
-                     "lit=true":  {
-                                      "model":  "warlockery:block/spinningwheel_active"
-                                  }
-                 }
+  "variants": {
+    "lit=false": {
+      "model": "warlockery:block/spinningwheel_frame"
+    },
+    "lit=true": {
+      "model": "warlockery:block/spinningwheel_active"
+    }
+  }
 }

@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.dream;
 
+import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.kadamitas.warlockery.util.DataParsing;
 import com.mojang.serialization.Codec;
 import java.util.List;
@@ -10,13 +11,24 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 
 public final class SpiritWorldState {
     private static final String ROOT = "WarlockerySpiritWorldSession";
+    private static final String DREAM = "WarlockerySleepingInventory";
+    private static final String WAKING = "waking_vitals";
+    private static final String ENTERING = "entering";
+    private static final String RETURNING = "returning";
+    private static final String INVENTORY = "inventory";
+    private static final String HEALTH = "health";
+    static final String NIGHTMARE_KILL = "WarlockeryLastNightmareKill";
     private static final String NIGHTMARE = "nightmare";
     private static final String DEMONIC_NIGHTMARE = "demonic_nightmare";
     private static final String SOURCE_DIMENSION = "source_dimension";
@@ -34,12 +46,22 @@ public final class SpiritWorldState {
     private SpiritWorldState() {
     }
 
+    static CompoundTag data(final Entity entity) {
+        return entity.getPersistentData();
+    }
+
     public static boolean active(final net.minecraft.world.entity.player.Player player) {
         return player.getPersistentData().getCompound(ROOT).isPresent();
     }
 
     public static void begin(final ServerPlayer player, final Session session) {
-        final CompoundTag root = new CompoundTag();
+        // A native transfer can relocate the portal after entry. Keep the original body's vitals.
+        final CompoundTag root = data(player).getCompound(ROOT).orElseGet(() -> {
+            final CompoundTag fresh = new CompoundTag();
+            fresh.put(WAKING, vitals(player));
+            fresh.putBoolean(ENTERING, true);
+            return fresh;
+        });
         root.putBoolean(NIGHTMARE, session.nightmare());
         root.putBoolean(DEMONIC_NIGHTMARE, session.demonicNightmare());
         root.putString(SOURCE_DIMENSION, session.sourceDimension().toString());
@@ -86,13 +108,18 @@ public final class SpiritWorldState {
         final java.util.function.Predicate<ItemStack> carried, final int selectedSlot) {
         final List<ItemStackWithSlot> current = settledSnapshot(player);
         restore(player.getInventory(), original.stream().filter(entry -> !carried.test(entry.stack())).toList(), selectedSlot);
+        merge(player, current);
+    }
+
+    private static void merge(final ServerPlayer player, final List<ItemStackWithSlot> current) {
         for (ItemStackWithSlot entry : current) {
             final ItemStack stack = entry.stack().copy();
             if (entry.isValidInContainer(player.getInventory().getContainerSize())
                 && player.getInventory().getItem(entry.slot()).isEmpty()) {
                 player.getInventory().setItem(entry.slot(), stack);
-            } else if (!player.getInventory().add(stack)) {
-                player.drop(stack, false);
+            } else {
+                player.getInventory().add(stack);
+                if (!stack.isEmpty()) player.drop(stack, false);
             }
         }
         player.getInventory().setChanged();
@@ -116,8 +143,89 @@ public final class SpiritWorldState {
     }
 
     public static void copyAfterClone(final PlayerEvent.Clone event) {
-        event.getOriginal().getPersistentData().getCompound(ROOT)
-            .ifPresent(session -> event.getEntity().getPersistentData().put(ROOT, session.copy()));
+        final CompoundTag original = data(event.getOriginal());
+        final CompoundTag destination = data(event.getEntity());
+        for (String key : List.of(ROOT, DREAM)) {
+            original.getCompound(key).ifPresent(value -> destination.put(key, value.copy()));
+        }
+        if (original.contains(NIGHTMARE_KILL)) {
+            destination.putLong(NIGHTMARE_KILL, original.getLongOr(NIGHTMARE_KILL, 0L));
+        }
+    }
+
+    private static CompoundTag vitals(final ServerPlayer player) {
+        final TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, player.registryAccess());
+        player.getFoodData().addAdditionalSaveData(output);
+        final CompoundTag saved = output.buildResult();
+        saved.putFloat(HEALTH, player.getHealth());
+        return saved;
+    }
+
+    private static void applyVitals(final ServerPlayer player, final CompoundTag saved, final boolean dreaming) {
+        player.setHealth(Math.max(dreaming ? 10.0F : 1.0F, saved.getFloatOr(HEALTH, player.getHealth())));
+        player.getFoodData().readAdditionalSaveData(TagValueInput.create(
+            ProblemReporter.DISCARDING, player.registryAccess(), saved));
+        if (dreaming) player.getFoodData().eat(16, 0.8F);
+    }
+
+    private static Optional<List<ItemStackWithSlot>> inventory(final ServerPlayer player, final CompoundTag saved) {
+        return saved.read(INVENTORY, INVENTORY_CODEC, player.registryAccess().createSerializationContext(NbtOps.INSTANCE));
+    }
+
+    /** Refuse entry before touching inventory if a removed mod made the sleeping inventory unreadable. */
+    static boolean canResume(final ServerPlayer player) {
+        return data(player).getCompound(DREAM).map(saved -> inventory(player, saved).isPresent()).orElse(true);
+    }
+
+    static boolean entering(final ServerPlayer player) {
+        return data(player).getCompound(ROOT).map(root -> root.getBooleanOr(ENTERING, false)).orElse(false);
+    }
+
+    /** Only expose the previous dream after the dimension transfer has committed. */
+    static void resumeDream(final ServerPlayer player) {
+        final CompoundTag storage = data(player);
+        final CompoundTag root = storage.getCompound(ROOT).orElseThrow();
+        if (!root.getBooleanOr(ENTERING, false)) return;
+        final Optional<CompoundTag> saved = storage.getCompound(DREAM);
+        if (saved.isPresent()) {
+            final CompoundTag dream = saved.orElseThrow();
+            final List<ItemStackWithSlot> carried = snapshot(player.getInventory());
+            restore(player.getInventory(), inventory(player, dream).orElseThrow(), dream.getIntOr(SELECTED_SLOT, 0));
+            storage.remove(DREAM);
+            merge(player, carried);
+            applyVitals(player, dream, true);
+        }
+        root.remove(ENTERING);
+    }
+
+    /** Save withheld stacks before the loader exposes the filtered inventory to the destination. */
+    static boolean stageReturn(final ServerPlayer player, final List<ItemStackWithSlot> complete, final int selectedSlot) {
+        final CompoundTag root = data(player).getCompound(ROOT).orElseThrow();
+        if (root.contains(RETURNING)) return false;
+        final CompoundTag saved = vitals(player);
+        saved.putInt(SELECTED_SLOT, selectedSlot);
+        saved.store(INVENTORY, INVENTORY_CODEC, player.registryAccess().createSerializationContext(NbtOps.INSTANCE),
+            complete.stream().filter(entry -> !entry.stack().is(WarlockeryTags.Items.SPIRIT_WORLD_EXPORTS)).toList());
+        root.put(RETURNING, saved);
+        return true;
+    }
+
+    static void recoverCanceledReturn(final ServerPlayer player) {
+        final CompoundTag root = data(player).getCompound(ROOT).orElse(null);
+        if (root == null) return;
+        root.getCompound(RETURNING).ifPresent(saved -> {
+            rollbackBoundary(player, inventory(player, saved).orElseThrow(), stack -> false, saved.getIntOr(SELECTED_SLOT, 0));
+            root.remove(RETURNING);
+        });
+    }
+
+    static void finishReturn(final ServerPlayer player) {
+        final CompoundTag storage = data(player);
+        final CompoundTag root = storage.getCompound(ROOT).orElseThrow();
+        storage.put(DREAM, root.getCompound(RETURNING).orElseThrow());
+        // A player who was asleep before this save format has no recorded waking stats.
+        root.getCompound(WAKING).ifPresent(saved -> applyVitals(player, saved, false));
+        clear(player);
     }
 
     private static Optional<Session> read(final ServerPlayer player, final CompoundTag root) {

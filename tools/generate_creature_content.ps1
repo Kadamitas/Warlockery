@@ -10,7 +10,7 @@ function Write-Json([string]$path, $value) {
 
 $entities = [ordered]@{
     ent='Ent'; werewolf='Werewolf'; werewolf_hunter='Werewolf Hunter'; hobgoblin='Hobgoblin'; goblin='Goblin'; stonebroker='Stonebroker'; forgewarden='Forgewarden'
-    hex_bat='Hex Bat'; hedge_crone='Hedge Crone'; banshee='Banshee'; familiar_cat='Familiar Cat'; corpse='Body'
+    hex_bat='Hex Bat'; hedge_crone='Koshay'; banshee='Banshee'; familiar_cat='Familiar Cat'; corpse='Raised Dead'
     circle_mage='Circle Mage'; umbral_sigil='Umbral Sigil'; death='Death'; pale_steed="Pale Steed"; demon='Demon'
     eldritch_watcher='Eldritch Watcher'; spectral_familiar='Spectral Familiar'; blood_thrall='Blood Thrall'; hellhound='Hellhound'
     thorned_pursuer='Thorned Pursuer'; illusion_creeper='Illusion Creeper'; illusion_spider='Illusion Spider'
@@ -31,18 +31,6 @@ $drops = @{
 
 foreach ($entry in $entities.GetEnumerator()) {
     $id = $entry.Key
-    $eggTexture = if ($id -eq 'ent') { 'minecraft:item/iron_golem_spawn_egg' }
-        elseif ($id -in @('hobgoblin','goblin','stonebroker','forgewarden')) { 'minecraft:item/villager_spawn_egg' }
-        elseif ($id -eq 'werewolf_hunter') { 'minecraft:item/pillager_spawn_egg' }
-        elseif ($id -in @('werewolf','feral_lycan','lycan_villager','hellhound')) { 'minecraft:item/wolf_spawn_egg' }
-        elseif ($id -in @('hex_bat','banshee','umbral_sigil','eldritch_watcher','spectral_familiar','imp','poltergeist','spectre','spirit','storm_simian')) { 'minecraft:item/vex_spawn_egg' }
-        else { 'minecraft:item/zombie_spawn_egg' }
-    Write-Json (Join-Path $resources "assets\warlockery\items\${id}_spawn_egg.json") ([ordered]@{
-        model=[ordered]@{ type='minecraft:model'; model="warlockery:item/${id}_spawn_egg" }
-    })
-    Write-Json (Join-Path $resources "assets\warlockery\models\item\${id}_spawn_egg.json") ([ordered]@{
-        parent='minecraft:item/generated'; textures=[ordered]@{ layer0=$eggTexture }
-    })
     $pools = @()
     if ($drops.ContainsKey($id)) {
         $pools += [ordered]@{
@@ -99,8 +87,18 @@ $langPath = Join-Path $resources 'assets\warlockery\lang\en_us.json'
 $lang = Get-Content -LiteralPath $langPath -Raw | ConvertFrom-Json -AsHashtable
 foreach ($entry in $entities.GetEnumerator()) {
     $lang["entity.warlockery.$($entry.Key)"] = $entry.Value
-    $lang["item.warlockery.$($entry.Key)_spawn_egg"] = "$($entry.Value) Spawn Egg"
 }
+
+# GenerateSpawnEggs.java owns the item definitions, models and textures. Use the
+# entity label for every egg, including creatures with separate loot generation.
+Get-ChildItem -LiteralPath (Join-Path $resources 'assets\warlockery\items') -File -Filter '*_spawn_egg.json' | ForEach-Object {
+    $entityId = $_.BaseName -replace '_spawn_egg$', ''
+    $label = $lang["entity.warlockery.$entityId"]
+    if ($label) {
+        $lang["item.warlockery.$($_.BaseName)"] = "$label Spawn Egg"
+    }
+}
+
 $lang['item.warlockery.raw_silver']='Raw Silver'; $lang['item.warlockery.silver_ingot']='Silver Ingot'; $lang['item.warlockery.raw_delvealloy']='Raw Goblinite'
 $lang['block.warlockery.silver_ore']='Silver Ore'; $lang['block.warlockery.deepslate_silver_ore']='Deepslate Silver Ore'
 $lang['block.warlockery.raw_silver_block']='Block of Raw Silver'; $lang['block.warlockery.silver_block']='Block of Silver'
@@ -115,4 +113,4 @@ foreach ($species in @('goblin','hobgoblin')) {
 foreach ($tree in @('oak','birch','spruce','jungle','dark_oak','acacia','mangrove','cherry','pale_oak')) { $lang["entity.warlockery.ent.variant.$tree"] = "$([cultureinfo]::InvariantCulture.TextInfo.ToTitleCase($tree.Replace('_',' '))) Ent" }
 Write-Json $langPath $lang
 
-Write-Host "Generated client definitions, loot tables and language for $($entities.Count) creatures and $($blocks.Count) material blocks."
+Write-Host "Generated loot tables and language for $($entities.Count) creatures and $($blocks.Count) material blocks."

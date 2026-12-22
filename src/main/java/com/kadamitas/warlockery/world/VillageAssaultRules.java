@@ -3,6 +3,7 @@ package com.kadamitas.warlockery.world;
 import com.kadamitas.warlockery.transformation.VampireProgressionRules;
 import com.kadamitas.warlockery.transformation.WerewolfProgressionRules;
 import java.util.List;
+import java.util.Collection;
 import java.util.Objects;
 import java.util.Set;
 import net.minecraft.world.Difficulty;
@@ -136,7 +137,7 @@ public final class VillageAssaultRules {
     public static boolean isFreshObjectiveTarget(
         final AssaultKind kind,
         final String victimId,
-        final Set<String> completedVictims,
+        final Collection<String> completedVictims,
         final boolean bloodDrained,
         final boolean infected
     ) {
