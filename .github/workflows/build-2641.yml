@@ -1,0 +1,37 @@
+name: Verify Minecraft 26.4.1 packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patches/26.4.1/**'
+      - '.github/workflows/build-2641.yml'
+      - '.github/workflows/publish-*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Test release metadata
+        run: python3 tools/test_release_compatibility.py
+      - name: Compile changed classes and package each loader
+        run: python3 patches/26.4.1/build_patch.py
+      - name: Verify outputs against the published 2.0.0 packages
+        run: python3 patches/26.4.1/tests/verify_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warlockery-26.4.1-${{ github.sha }}
+          path: patches/26.4.1/build/release/
+          if-no-files-found: error

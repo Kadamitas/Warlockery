@@ -1,0 +1,13 @@
+Warlockery 2.0.1
+================
+
+Minecraft 26.4.1 | Java 25
+
+- Fixed a NeoForge startup crash caused by reading game objects before registration.
+- Gave each machine menu its own screen provider on every loader.
+- Updated first-person wolf and werewolf arm rendering for Fabric and Quilt.
+- Fixed the NeoForge crash when using a Runed Cauldron or other magic machine with an empty hand.
+- Added a standalone Quilt edition with the required Fabric API modules included.
+
+Install just one Warlockery JAR. Fabric requires Fabric API 0.170.1+26.4.1.
+For Quilt use Quilt Loader 0.30.2 and the Quilt JAR without a separate Fabric API JAR.
