@@ -2,6 +2,14 @@
 
 [Releases](https://github.com/Kadamitas/Warlockery/releases) | [Issue tracker](https://github.com/Kadamitas/Warlockery/issues) | [MIT license](LICENSE)
 
+## Warlockery 2.0.1 for Minecraft 26.4.1
+
+[Download the release](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.1-mc26.4.1) · [Patch sources and build instructions](https://github.com/Kadamitas/Warlockery/tree/main/patches/26.4.1)
+
+Use Java 25 and install one Warlockery JAR for your loader. The Fabric edition requires Fabric API 0.170.1+26.4.1. The Quilt edition includes the required API modules and runs on Quilt Loader 0.30.2 without a separate Fabric API JAR.
+
+## Minecraft 26.3 source tree
+
 Warlockery 1.5.6 is a standalone ritual magic mod by Kadamitas for Minecraft 26.3, Java 25, and NeoForge 26.3.0.7-beta or newer.
 
 It adds interactive chalk-circle rites, custom brewing, ritual machines, dolls and links, vampire and werewolf progression, magical creatures, biome-aware Ents, goblin village enclaves, silver hunting equipment, and Netherite-tier Goblinite gear.
