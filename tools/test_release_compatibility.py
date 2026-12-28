@@ -47,6 +47,16 @@ class ReleaseCompatibilityTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("MINECRAFT_TARGET=26.3\n", output)
 
+    def test_exact_2641_targets(self):
+        for metadata in ("META-INF/mods.toml", "META-INF/neoforge.mods.toml"):
+            with self.subTest(metadata=metadata):
+                result, output = self.run_inspection([
+                    ("fabric.mod.json", json.dumps({"id": "warlockery", "depends": {"minecraft": "=26.4.1"}})),
+                    (metadata, '[[dependencies.warlockery]]\nmodId="minecraft"\nversionRange="[26.4.1]"\n')
+                ])
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual("MINECRAFT_TARGET=26.4.1\n", output)
+
     def test_supporter_stays_on_262(self):
         result, output = self.run_inspection([self.forge("26.2", "META-INF/neoforge.mods.toml")], supporter=True)
         self.assertEqual(0, result.returncode, result.stderr)

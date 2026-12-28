@@ -1,0 +1,5 @@
+license="MIT"
+[[mods]]
+modId="warlockeryprobe"
+version="1.0.0"
+displayName="Warlockery startup checks"
