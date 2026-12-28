@@ -4,24 +4,24 @@
 
 [Releases](https://github.com/Kadamitas/Warlockery/releases) | [Issue tracker](https://github.com/Kadamitas/Warlockery/issues) | [MIT license](LICENSE)
 
-## Warlockery 2.0.1 for Minecraft 26.4.1
+## Warlockery 2.0.2 for Minecraft 26.4.1
 
-[Download the release](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.1-mc26.4.1) · [Patch sources and build instructions](https://github.com/Kadamitas/Warlockery/tree/main/patches/26.4.1)
+Village Guards now spare peaceful Circle Mages. NeoForge also handles missing cooking ingredients safely when Nami approaches a modded furnace.
 
 Draw chalk circles, brew potions, lead a coven, or hunt as a vampire or werewolf. Warlockery adds ritual machines, magical creatures, goblin village enclaves, silver hunting equipment, and Goblinite gear.
 
 ## Installation
 
-Use Minecraft **26.4.1** and **Java 25**. Choose one loader and download its JAR from the [2.0.1 release](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.1-mc26.4.1).
+Use Minecraft **26.4.1** and **Java 25**. For a published download, see [Releases](https://github.com/Kadamitas/Warlockery/releases). To try the development build, sign in to GitHub, open a successful [2.0.2 build on main](https://github.com/Kadamitas/Warlockery/actions/workflows/build.yml?query=branch%3Amain), and download the artifact. Extract the ZIP and choose one JAR from the table below.
 
 | Loader | Warlockery file | Dependencies |
 | --- | --- | --- |
-| Forge | `warlockery-2.0.1-mc26.4.1.jar` | Forge 68.0.1 or newer |
-| NeoForge | `warlockery-neoforge-2.0.1-mc26.4.1.jar` | NeoForge 26.4.1.5-beta or newer |
-| Fabric | `warlockery-fabric-2.0.1-mc26.4.1.jar` | Fabric Loader 0.20.1 or newer and Fabric API 0.170.1+26.4.1 |
-| Quilt | `warlockery-quilt-2.0.1-mc26.4.1.jar` | Quilt Loader 0.30.2. The required API modules are bundled. Leave out the separate Fabric API JAR. |
+| Forge | `warlockery-2.0.2-mc26.4.1.jar` | Forge 68.0.1 or newer |
+| NeoForge | `warlockery-neoforge-2.0.2-mc26.4.1.jar` | NeoForge 26.4.1.5-beta or newer |
+| Fabric | `warlockery-fabric-2.0.2-mc26.4.1.jar` | Fabric Loader 0.20.1 or newer and Fabric API 0.170.1+26.4.1 |
+| Quilt | `warlockery-quilt-2.0.2-mc26.4.1.jar` | Quilt Loader 0.30.2. The required API modules are bundled. Leave out the separate Fabric API JAR. |
 
-Remove the previous Warlockery JAR and any 2.0.0 crash workaround. Put the new JAR in the `mods` folder and use matching versions on the client and server.
+Move the previous Warlockery JAR and any local crash or guard workaround out of the `mods` folder. Put the new JAR there and use matching versions on the client and server.
 
 ## Languages
 
@@ -45,7 +45,7 @@ Report bugs through the [issue tracker](https://github.com/Kadamitas/Warlockery/
 
 ## Repository structure
 
-[Build Warlockery 2.0.1](https://github.com/Kadamitas/Warlockery/actions/workflows/build.yml) builds and verifies all four loaders on `main`. To reproduce the build locally, follow the [Minecraft 26.4.1 instructions](patches/26.4.1/README.md).
+The [default workflow](.github/workflows/build.yml) builds and verifies all four loaders. To reproduce the build locally, follow the [Minecraft 26.4.1 instructions](patches/26.4.1/README.md).
 
 - `patches/26.4.1` contains the changed Java sources, build script, and verification checks. The build uses the published 2.0.0 packages for unchanged classes and resources.
 - The root Gradle project and `src` contain the Forge sources for Warlockery 1.5.6 on Minecraft 26.3. Their tests run separately.

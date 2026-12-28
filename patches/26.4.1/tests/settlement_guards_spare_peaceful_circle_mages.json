@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:settlement_guards_spare_peaceful_circle_mages",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "settlement_guards_spare_peaceful_circle_mages",
+    "delegate": "minecraft:default"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100,
+  "sky_access": true
+}

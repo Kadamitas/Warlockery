@@ -1,3 +1,13 @@
+Warlockery 2.0.2
+================
+
+Minecraft 26.4.1 | Java 25
+
+- Village Guards and Warlockery's settlement golem targeting now leave peaceful Circle Mages alone. Guards can still defend villagers and other settlement defenders when a Mage attacks them.
+- On NeoForge, Nami stops cooking safely if she loses her ingredients on the way to a furnace. Empty stacks no longer reach modded furnace item handlers.
+
+Thanks to Lawkh for reporting the Village Guard targeting issue.
+
 Warlockery 2.0.1
 ================
 

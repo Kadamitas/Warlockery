@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 MC = "26.4.1"
 NEO = "26.4.1.5-beta"
 QUILT_MODULES = set(json.loads((ROOT / "quilt-modules.json").read_text()))
@@ -60,6 +60,7 @@ def neo_libraries(cache, minecraft, installer):
 
 def write_entry(jar, name, data):
     entry = zipfile.ZipInfo(name, (2026, 12, 28, 0, 0, 0))
+    entry.create_system = 3
     entry.compress_type = zipfile.ZIP_DEFLATED
     entry.external_attr = 0o100644 << 16
     jar.writestr(entry, data)
@@ -108,6 +109,9 @@ def quilt_modules(api, metadata):
 
 def compile_patch(loader, classpath, target):
     sources = sorted((ROOT / loader).rglob("*.java"))
+    # Quilt takes its common classes from the Fabric compilation.
+    if loader != "quilt":
+        sources.extend(sorted((ROOT / "common").rglob("*.java")))
     if not sources:
         raise ValueError(f"Missing {loader} patch sources")
     subprocess.run(["javac", "-proc:none", "--release", "25", "-encoding", "UTF-8",
@@ -144,7 +148,7 @@ def assemble(loader, base, api, classes, output):
         if len(set(jar.namelist())) != len(jar.namelist()) or jar.testzip():
             raise ValueError(f"Invalid archive: {target}")
     digest = sha(target)
-    target.with_suffix(".jar.sha256").write_text(f"{digest}  {target.name}\n")
+    target.with_suffix(".jar.sha256").write_text(f"{digest}  {target.name}\n", newline="\n")
     print(digest, target.name, flush=True)
 
 

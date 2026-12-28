@@ -27,8 +27,8 @@ jobs:
         run: python3 patches/26.4.1/tests/verify_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: warlockery-2.0.1-mc26.4.1-${{ github.sha }}
+          name: warlockery-2.0.2-mc26.4.1-${{ github.sha }}
           path: |
-            patches/26.4.1/build/release/warlockery*-2.0.1-mc26.4.1.jar
-            patches/26.4.1/build/release/warlockery*-2.0.1-mc26.4.1.jar.sha256
+            patches/26.4.1/build/release/warlockery*-2.0.2-mc26.4.1.jar
+            patches/26.4.1/build/release/warlockery*-2.0.2-mc26.4.1.jar.sha256
           if-no-files-found: error

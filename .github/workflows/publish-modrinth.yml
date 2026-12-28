@@ -9,7 +9,7 @@ on:
       tag:
         description: GitHub release tag to publish
         required: true
-        default: v2.0.1-mc26.4.1
+        default: v2.0.2-mc26.4.1
       loader:
         description: Mod loader versions to publish
         required: true
@@ -102,11 +102,11 @@ jobs:
           fi
 
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets,body)"
-          # Older releases may omit Quilt. A missing file in 2.0.1 must fail before the first upload.
+          # Older releases may omit Quilt. A missing 26.4.1 Quilt file must fail before the first upload.
           quilt_file="warlockery-quilt-${version}.jar"
           if [[ "$REQUESTED_LOADER" == "quilt" ]] || {
             [[ "$REQUESTED_LOADER" == "all" ]] && {
-              [[ "$RELEASE_TAG" == "v2.0.1-mc26.4.1" ]] ||
+              [[ "$RELEASE_TAG" == v*-mc26.4.1 ]] ||
                 jq -e --arg file "$quilt_file" 'any(.assets[]; .name == $file)' <<< "$release_json" >/dev/null
             }
           }; then

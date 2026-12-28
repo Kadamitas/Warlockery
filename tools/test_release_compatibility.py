@@ -16,12 +16,18 @@ class ReleaseCompatibilityTest(unittest.TestCase):
     def test_default_build_and_publication_target_the_same_release(self):
         feed = json.loads((ROOT / "update.json").read_text())
         game = "26.4.1"
-        version = feed["promos"][f"{game}-recommended"]
-        self.assertEqual(version, feed["promos"][f"{game}-latest"])
-        self.assertIn(version, feed[game])
+        published = feed["promos"][f"{game}-recommended"]
+        self.assertEqual(published, feed["promos"][f"{game}-latest"])
+        self.assertIn(published, feed[game])
+        # The development build can be newer than the public download.
+        patch = ROOT / "patches" / game
+        version = (patch / "changelog.txt").read_text().splitlines()[0].removeprefix("Warlockery ")
+        self.assertIn(f'VERSION = "{version}"', (patch / "build_patch.py").read_text().splitlines())
+        self.assertGreaterEqual(tuple(map(int, version.split("."))), tuple(map(int, published.split("."))))
         release = f"{version}-mc{game}"
         workflows = ROOT / ".github/workflows"
         default = (workflows / "build.yml").read_text()
+        self.assertIn(f"name: Build Warlockery {version}", default.splitlines())
         self.assertIn("uses: ./.github/workflows/build-2641.yml", default)
         build = (workflows / "build-2641.yml").read_text()
         self.assertIn(f"patches/{game}/build/release/warlockery*-{release}.jar", build)

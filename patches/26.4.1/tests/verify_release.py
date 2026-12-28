@@ -53,16 +53,16 @@ def verify_empty_hand(file):
 def verify(loader):
     name = JARS[loader]
     family = "fabric" if loader == "quilt" else loader
-    file = OUT / f"{name}-2.0.1-mc26.4.1.jar"
+    file = OUT / f"{name}-2.0.2-mc26.4.1.jar"
     digest = sha256(file.read_bytes()).hexdigest()
     assert Path(str(file) + ".sha256").read_text().split() == [digest, file.name]
     sources = {p.relative_to(ROOT / kind).with_suffix("").as_posix()
-               for kind in {family, loader} for p in (ROOT / kind).rglob("*.java")}
+               for kind in {"common", family, loader} for p in (ROOT / kind).rglob("*.java")}
     with ZipFile(file) as jar, ZipFile(CACHE / f"{JARS[family]}-2.0.0-mc26.4.1.jar") as base:
         assert jar.testzip() is None
         assert set(base.namelist()) <= set(jar.namelist())
-        assert b"Implementation-Version: 2.0.1" in jar.read("META-INF/MANIFEST.MF")
-        assert jar.read("META-INF/CHANGELOG-Warlockery.txt").startswith(b"Warlockery 2.0.1\n")
+        assert b"Implementation-Version: 2.0.2" in jar.read("META-INF/MANIFEST.MF")
+        assert jar.read("META-INF/CHANGELOG-Warlockery.txt").startswith(b"Warlockery 2.0.2\n")
         assert all(name + ".class" in jar.namelist() for name in sources)
         for path in jar.namelist():
             if path.endswith(".class") and path.split("$")[0].removesuffix(".class") not in sources:
@@ -70,10 +70,12 @@ def verify(loader):
             if path.startswith(("data/", "assets/")) and not path.endswith("/icon.png"):
                 assert jar.read(path) == base.read(path), path
         prefix = "com/kadamitas/warlockery/"
+        for path in ("entity/guard/VillageGuardEntity.class", "world/VillageGuardRuntime.class"):
+            assert b"isProtectedMage" in jar.read(prefix + path), (loader, path)
         client = jar.read(prefix + "client/WarlockeryClient.class")
         if family == "fabric":
             meta = json.loads(jar.read("fabric.mod.json"))
-            assert meta["id"] == "warlockery" and meta["version"] == "2.0.1"
+            assert meta["id"] == "warlockery" and meta["version"] == "2.0.2"
             assert meta["depends"]["minecraft"] == "=26.4.1"
             assert b"submitPlayerArm" in jar.read(prefix + "mixin/client/ItemInHandRendererMixin.class")
             assert b"WarlockeryClient$1" in client
@@ -86,7 +88,7 @@ def verify(loader):
             metadata = "META-INF/neoforge.mods.toml" if neo else "META-INF/mods.toml"
             meta = tomllib.loads(jar.read(metadata).decode())
             assert meta["mods"][0]["modId"] == "warlockery"
-            assert meta["mods"][0]["version"] == ("2.0.1" if neo else "${file.jarVersion}")
+            assert meta["mods"][0]["version"] == ("2.0.2" if neo else "${file.jarVersion}")
             assert any(dep["modId"] == "minecraft" and dep["versionRange"] == "[26.4.1]"
                        for dep in meta["dependencies"]["warlockery"])
             assert b"ClientRegistrations$1" in jar.read(prefix + "client/ClientRegistrations.class")

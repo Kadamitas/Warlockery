@@ -93,7 +93,10 @@ final class ReleaseMetadataTest {
         final String version = promotions.get("26.4.1-recommended").getAsString();
         assertEquals(version, promotions.get("26.4.1-latest").getAsString());
         assertTrue(update.getAsJsonObject("26.4.1").has(version));
-        final String defaultTag = "default: v" + version + "-mc26.4.1";
+        // Only published versions belong in the player update feed.
+        final String heading = read("patches/26.4.1/changelog.txt").lines().findFirst().orElseThrow();
+        assertTrue(heading.startsWith("Warlockery "));
+        final String defaultTag = "default: v" + heading.substring("Warlockery ".length()) + "-mc26.4.1";
         for (final String workflow : new String[] {
             ".github/workflows/publish-curseforge.yml",
             ".github/workflows/publish-modrinth.yml"
