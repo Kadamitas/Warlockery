@@ -357,11 +357,22 @@ public final class HellhoundLifeGameTests {
         helper.setBlock(new BlockPos(0, 1, 0), Blocks.FIRE);
         final HellhoundEntity burning = spawnHellhound(helper, new BlockPos(0, 1, 0));
         final float initialHealth = burning.getHealth();
-        // A two-deep water column in the far corner exercises drowning behavior without
-        // conversion; the hound escapes it onto the open floor.
-        helper.setBlock(new BlockPos(2, 1, 2), Blocks.WATER);
-        helper.setBlock(new BlockPos(2, 2, 2), Blocks.WATER);
-        final HellhoundEntity submerged = spawnHellhound(helper, new BlockPos(2, 1, 2));
+        // Contain the water in a two-deep center with a shallow step and a dry bank.
+        // A free-standing source spreads over the intended escape route.
+        final BlockPos pool = new BlockPos(16, 1, 16);
+        BlockPos.betweenClosedStream(pool.offset(-4, -1, -4), pool.offset(4, 1, 4))
+            .forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+        helper.setBlock(pool, Blocks.WATER);
+        BlockPos.betweenClosedStream(pool.offset(-1, 1, -1), pool.offset(1, 1, 1))
+            .forEach(pos -> helper.setBlock(pos, Blocks.WATER));
+        final HellhoundEntity submerged = spawnHellhound(helper, pool);
+        final boolean[] reachedBank = {false};
+        helper.onEachTick(() -> {
+            if (submerged.lifeCounters().hazardInterruptions() > 0 && submerged.onGround()
+                && !submerged.isInWater() && helper.getLevel().getBlockState(submerged.blockPosition().below()).is(Blocks.STONE)) {
+                reachedBank[0] = true;
+            }
+        });
         helper.runAfterDelay(150, () -> {
             helper.assertValueEqual(burning.getHealth(), initialHealth,
                 "fire immunity remains exact entity-type behavior");
@@ -376,9 +387,8 @@ public final class HellhoundLifeGameTests {
             helper.assertTrue(submerged.lifeCounters().hazardInterruptions() > 0L,
                 "the drowning hazard interrupts the runtime exactly once on entry; counters="
                     + submerged.lifeCounters().hazardInterruptions());
-            helper.assertFalse(submerged.isUnderWater(),
-                "the spawned self-ticking hound genuinely leaves the water instead of "
-                    + "jump-spamming in place; position=" + submerged.blockPosition());
+            helper.assertTrue(reachedBank[0],
+                "the self-ticking hound must reach the dry bank within 150 ticks, position=" + submerged.blockPosition());
             helper.succeed();
         });
     }
