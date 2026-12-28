@@ -1,6 +1,12 @@
 # Developing Warlockery
 
-Warlockery is a Forge mod for Minecraft 26.3. This guide covers local setup, the project layout, common development tasks, testing, and release builds.
+## Current build for Minecraft 26.4.1
+
+Use the [Warlockery 2.0.1 build instructions](patches/26.4.1/README.md) to build and verify Forge, NeoForge, Fabric, and Quilt. The [default GitHub workflow](.github/workflows/build.yml) runs the same steps for pushes and pull requests. The JARs and their SHA-256 checksums appear in `patches/26.4.1/build/release/`.
+
+## Legacy Forge project for Minecraft 26.3
+
+The remaining sections cover the root Gradle project for Warlockery 1.5.6. Its Gradle tasks and [legacy checks](.github/workflows/test-legacy-forge.yml) apply to Minecraft 26.3 only.
 
 ## Requirements
 

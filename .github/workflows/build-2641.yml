@@ -1,19 +1,14 @@
-name: Verify Minecraft 26.4.1 packages
+name: Build and verify Minecraft 26.4.1 packages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'patches/26.4.1/**'
-      - '.github/workflows/build-2641.yml'
-      - '.github/workflows/publish-*.yml'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   verify:
+    name: Forge, NeoForge, Fabric and Quilt (Minecraft 26.4.1)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -32,6 +27,8 @@ jobs:
         run: python3 patches/26.4.1/tests/verify_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: warlockery-26.4.1-${{ github.sha }}
-          path: patches/26.4.1/build/release/
+          name: warlockery-2.0.1-mc26.4.1-${{ github.sha }}
+          path: |
+            patches/26.4.1/build/release/warlockery*-2.0.1-mc26.4.1.jar
+            patches/26.4.1/build/release/warlockery*-2.0.1-mc26.4.1.jar.sha256
           if-no-files-found: error

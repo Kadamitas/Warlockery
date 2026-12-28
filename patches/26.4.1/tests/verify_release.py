@@ -3,6 +3,7 @@ from hashlib import sha256
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tomllib
 from zipfile import ZipFile
@@ -34,6 +35,19 @@ def verify_quilt(archive, meta):
                 if mod.get("environment") == "client":
                     assert mod["id"] not in meta["depends"]
     assert ids == MODULES and len(meta["jars"]) == len(ids)
+
+
+def verify_empty_hand(file):
+    # Inspect the shipped method. A later fallback cannot protect ItemAccess.forStack.
+    listing = subprocess.check_output([
+        "javap", "-classpath", str(file), "-c", "-p",
+        "com.kadamitas.warlockery.block.MagicMachineBlock",
+    ], text=True)
+    method = listing.split(" useItemOn(", 1)[1].split("Code:", 1)[1].split("\n\n", 1)[0]
+    instructions = [line.split(":", 1)[1].strip() for line in method.splitlines() if line.strip()]
+    assert instructions[0] == "aload_1" and "ItemStack.isEmpty:()Z" in instructions[1]
+    assert instructions[2].startswith("ifeq") and "TRY_WITH_EMPTY_HAND" in instructions[3]
+    assert instructions[4] == "areturn", "Empty hands must delegate before accessing a machine"
 
 
 def verify(loader):
@@ -77,6 +91,7 @@ def verify(loader):
                        for dep in meta["dependencies"]["warlockery"])
             assert b"ClientRegistrations$1" in jar.read(prefix + "client/ClientRegistrations.class")
             if neo:
+                verify_empty_hand(file)
                 assert b"ModifyClientRegistriesEvent" not in client
                 assert b"getId" in client and b"RegisterEvent" in client
                 assert b"ClientRegistrations$3" in jar.read(prefix + "client/ClientRegistrations.class")

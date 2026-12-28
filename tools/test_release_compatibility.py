@@ -1,4 +1,4 @@
-"""Regression checks for the read-only release-JAR compatibility inspection."""
+"""Regression checks for release targets and read-only JAR inspection."""
 import json
 import os
 import pathlib
@@ -13,6 +13,22 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class ReleaseCompatibilityTest(unittest.TestCase):
+    def test_default_build_and_publication_target_the_same_release(self):
+        feed = json.loads((ROOT / "update.json").read_text())
+        game = "26.4.1"
+        version = feed["promos"][f"{game}-recommended"]
+        self.assertEqual(version, feed["promos"][f"{game}-latest"])
+        self.assertIn(version, feed[game])
+        release = f"{version}-mc{game}"
+        workflows = ROOT / ".github/workflows"
+        default = (workflows / "build.yml").read_text()
+        self.assertIn("uses: ./.github/workflows/build-2641.yml", default)
+        build = (workflows / "build-2641.yml").read_text()
+        self.assertIn(f"patches/{game}/build/release/warlockery*-{release}.jar", build)
+        for site in ("curseforge", "modrinth"):
+            publish = (workflows / f"publish-{site}.yml").read_text()
+            self.assertIn(f"default: v{release}", [line.strip() for line in publish.splitlines()], site)
+
     def run_inspection(self, metadata, supporter=False):
         workflow = (ROOT / ".github/workflows/publish-curseforge.yml").read_text()
         section = workflow.split("- name: Inspect release Minecraft compatibility", 1)[1]
@@ -37,12 +53,12 @@ class ReleaseCompatibilityTest(unittest.TestCase):
         upper = "26.4" if target == "26.3" else "26.3"
         return (metadata, f'[[dependencies.warlockery]]\nmodId="minecraft"\nversionRange="[{target},{upper})"\n')
 
-    def test_current_fabric_target(self):
+    def test_legacy_fabric_target(self):
         result, output = self.run_inspection([self.fabric("26.3")])
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("MINECRAFT_TARGET=26.3\n", output)
 
-    def test_current_forge_and_neoforge_targets(self):
+    def test_legacy_forge_and_neoforge_targets(self):
         result, output = self.run_inspection([self.forge("26.3"), self.forge("26.3", "META-INF/neoforge.mods.toml")])
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("MINECRAFT_TARGET=26.3\n", output)
