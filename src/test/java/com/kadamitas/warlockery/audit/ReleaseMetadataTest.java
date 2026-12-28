@@ -88,15 +88,22 @@ final class ReleaseMetadataTest {
 
     @Test
     void publicationWorkflowsKeepNormalLoadersAndGuardTheSupporterBuild() throws IOException {
+        final JsonObject update = JsonParser.parseString(read("update.json")).getAsJsonObject();
+        final JsonObject promotions = update.getAsJsonObject("promos");
+        final String version = promotions.get("26.4.1-recommended").getAsString();
+        assertEquals(version, promotions.get("26.4.1-latest").getAsString());
+        assertTrue(update.getAsJsonObject("26.4.1").has(version));
+        final String defaultTag = "default: v" + version + "-mc26.4.1";
         for (final String workflow : new String[] {
             ".github/workflows/publish-curseforge.yml",
             ".github/workflows/publish-modrinth.yml"
         }) {
             final String contents = read(workflow);
-            assertTrue(contents.contains("default: v1.5.6"));
+            assertTrue(contents.lines().anyMatch(line -> line.strip().equals(defaultTag)), workflow);
             assertTrue(contents.contains("- forge"));
             assertTrue(contents.contains("- neoforge"));
             assertTrue(contents.contains("- fabric"));
+            assertTrue(contents.contains("- quilt"));
             assertTrue(contents.contains("supporter_neoforge_only:"));
             assertTrue(contents.contains("SUPPORTER_NEOFORGE_ONLY"));
             assertTrue(contents.contains("endsWith(inputs.tag || github.event.release.tag_name, '-LlaGuiT0-26.2.0.45')"));
