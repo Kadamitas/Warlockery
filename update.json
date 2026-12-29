@@ -5,10 +5,11 @@
     "26.2-recommended": "1.5.7",
     "26.3-latest": "1.5.6",
     "26.3-recommended": "1.5.6",
-    "26.4.1-latest": "2.0.1",
-    "26.4.1-recommended": "2.0.1"
+    "26.4.1-latest": "2.0.3",
+    "26.4.1-recommended": "2.0.3"
   },
   "26.4.1": {
+    "2.0.3": "Adds hats and helmets for familiars, river crossings and searchable machine recipes. Fixes fluid transfers, furnace rewards and recipe viewer crashes.",
     "2.0.1": "Fixes startup crashes during client registration and adds a standalone Quilt edition."
   },
   "26.3": {
