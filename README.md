@@ -46,8 +46,9 @@ Warlockery includes English, French, Spanish, Brazilian Portuguese, German, Poli
 
 Standard Minecraft resource packs can replace Warlockery textures, item and block models, and sounds without modifying the mod JAR. Keep the original path under `assets/warlockery`, then place the resource pack above Warlockery's built-in resources. The [developer guide](DEV.md#custom-resource-packs) includes a working folder layout and pack metadata example.
 
-## Documentation
+## Repository structure
 
+- The [Minecraft 26.4.1 source directory](patches/26.4.1/) contains the changes and build scripts for all four loaders.
 - [Features](FEATURES.md) lists rituals, dolls, important items, and progression interactions.
 - [Developer guide](DEV.md) explains building, testing, data files, configuration, resource packs, and compatibility contracts.
 - [Player manual](docs/WARLOCKERY_MANUAL.md) provides a practical progression reference.
