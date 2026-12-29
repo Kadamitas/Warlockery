@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:oven_fuel_remainder",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "oven_fuel_remainder",
+    "delegate": "minecraft:default"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

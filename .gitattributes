@@ -1,6 +1,7 @@
 * text=auto
 
 *.java text eol=lf
+patches/26.4.1/fixes/*.patch text eol=lf
 *.gradle text eol=lf
 *.json text eol=lf
 *.mcmeta text eol=lf

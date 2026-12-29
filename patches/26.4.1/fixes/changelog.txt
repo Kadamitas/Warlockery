@@ -1,0 +1,5 @@
+- Taking the gold ingot immediately now earns silver even if you collect the furnace XP before the vat updates.
+- Endless Water tops up partial droplets correctly on Fabric and Quilt. Gypsum clears the entire batch, and drawing the last full measure releases the pipe without discarding the remaining water.
+- Anointing Paste now leaves filled cauldrons and the paste in your hand intact. Empty the cauldron first.
+- Blasting raw silver or raw goblinite now takes 100 ticks with coal, matching vanilla ore.
+- Hobgoblins step clear of the next doorpost when building a traveling shelter.

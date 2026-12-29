@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -61,6 +62,22 @@ public final class AllMachineMenus {
                 id + " opens its own menu");
             var mirror = MachineMenu.client(kind, menu.containerId, player.getInventory());
             helper.assertTrue(menu.slots.size() == 45 && mirror.slots.size() == menu.slots.size(), id + " synced slots");
+            for (int index = 0; index < 9; index++) {
+                final boolean visible = menu.layout().slots().get(index).visible();
+                for (var view : java.util.List.of(menu, mirror)) {
+                    var slot = view.getSlot(index);
+                    helper.assertTrue(slot.index == index && slot.getContainerSlot() == index, id + " stable slot " + index);
+                    helper.assertTrue(slot.isActive() == visible, id + " active slot " + index);
+                    if (!visible) {
+                        var stone = new ItemStack(Items.STONE);
+                        helper.assertTrue(!slot.mayPlace(stone) && !slot.mayPickup(player), id + " hidden access");
+                        slot.set(stone);
+                        helper.assertTrue(view.quickMoveStack(player, index).isEmpty()
+                            && slot.getItem().is(Items.STONE), id + " hidden quick move");
+                        slot.set(ItemStack.EMPTY);
+                    }
+                }
+            }
             helper.assertTrue(menu.quickMoveStack(player, 0).isEmpty(), id + " empty quick move");
             player.closeContainer();
             MagicMachineBlockEntity.serverTick(level, pos, state, machine);

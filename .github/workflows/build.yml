@@ -1,4 +1,4 @@
-name: Build Warlockery 2.0.2
+name: Build Warlockery 2.0.3
 
 on:
   push:

@@ -2,7 +2,7 @@
 
 ## Current build for Minecraft 26.4.1
 
-Use the [Warlockery 2.0.2 build instructions](patches/26.4.1/README.md) to build and verify Forge, NeoForge, Fabric, and Quilt. The [default GitHub workflow](.github/workflows/build.yml) runs the same steps for pushes and pull requests. The JARs and their SHA-256 checksums appear in `patches/26.4.1/build/release/`.
+Use the [Warlockery 2.0.3 build instructions](patches/26.4.1/README.md) to build and verify Forge, NeoForge, Fabric, and Quilt. The [default GitHub workflow](.github/workflows/build.yml) runs the same steps for pushes and pull requests. The JARs and their SHA-256 checksums appear in `patches/26.4.1/build/verified/`.
 
 ## Legacy Forge project for Minecraft 26.3
 

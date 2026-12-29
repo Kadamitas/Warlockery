@@ -1,3 +1,22 @@
+Warlockery 2.0.3
+================
+
+Minecraft 26.4.1 | Java 25
+
+- Each ingredient in a crafting or furnace recipe can now reveal it in the recipe book. This fixes missing unlocks for 26 recipes, including the Kettle, field guides and hunter armor upgrades.
+- Make Raw Meaty Stew with a bowl, garlic, carrot, potato, brown mushroom and raw meat or fish. Cook it in a furnace or the Alchemical Oven.
+- Picking up a new machine teaches related recipes and shows a private tip. Revisit the tips in the Warlockery tab under Advancements. The Runed Cauldron instructions also appear when you get Anointing Paste.
+- Open Recipes on a machine to browse its inputs and results. Search for an item to see how to make it first, followed by recipes that use it. With an empty search, the built-in book puts recipes matching items in the machine first.
+- Hover over an ingredient to see its group name. Search for "Saplings for Foul Fumes" in the Alchemical Oven to see the seven choices. All four loaders include the same translated item groups.
+- New village walls near suitable rivers can lead to a stone bridge with two gatehouses, a wharf and riverside workshops. The crossing leaves room for boats.
+- A Player Compass, a signable Demonic Contract and an Archfiend's Urn each reveal their special crafting instructions.
+- Cats, owls and toads can wear hats and helmets. Crouch and use one on your bound familiar to put it on or swap it. Crouch and use your empty main hand to take it back.
+- Kettles and Runed Cauldrons on Fabric and Quilt now keep the exact number of droplets when a pipe moves less than one millibucket. Small amounts survive a save and reload.
+- A cached pipe connection can no longer read or transfer liquid from a machine after removal or replacement.
+- Altars share a garden scan budget across each dimension and keep the last complete reading while they refresh. A new table needs time to finish its first reading.
+- Silver Vats check completed smelts on the original furnace. Gold still earns silver when the last output slot fills or a hopper removes the ingot immediately. Vats skip unloaded neighbors.
+- Recipe buttons on the Distillery, Spinning Wheel and Brazier respond across their full width.
+
 Warlockery 2.0.2
 ================
 

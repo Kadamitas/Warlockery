@@ -8,6 +8,7 @@
   "fabric-data-attachment-api-v1",
   "fabric-entity-events-v1",
   "fabric-events-interaction-v0",
+  "fabric-item-api-v1",
   "fabric-key-mapping-api-v1",
   "fabric-lifecycle-events-v1",
   "fabric-loot-api-v3",

@@ -1,0 +1,22 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.17'
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency('net.minecraftforge:forge:26.4.1-68.0.1')
+}
+
+// The universal JAR alone lacks the Minecraft patches for capabilities and crafting remainders.
+tasks.register('exportPatchedApi', Copy) {
+    from configurations.compileClasspath
+    include 'forge-26.4.1-68.0.1.jar'
+    into layout.buildDirectory.dir('api')
+}

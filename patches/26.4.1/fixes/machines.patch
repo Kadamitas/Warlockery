@@ -1,0 +1,159 @@
+--- a/common/com/kadamitas/warlockery/crafting/SilverVatFurnaceObserver.java
++++ b/common/com/kadamitas/warlockery/crafting/SilverVatFurnaceObserver.java
+@@ -28,7 +28,7 @@
+
+ /** A vat tracks only unfinished smelts. Availability, identity and progress are separate. */
+ public final class SilverVatFurnaceObserver {
+-    private static final String FURNACE_ID = "WarlockerySilverFurnaceId";
++    private static final String FURNACE_ID = SilverFurnaceLedger.FURNACE_ID;
+     private static final Direction[] SIDES = Direction.values();
+     private Long2ObjectOpenHashMap<Watch> watches;
+     private boolean changed;
+@@ -37,6 +37,7 @@
+
+     private static final class Watch {
+         int elapsed, duration, output, completed;
++        int recorded = -1;
+         String recipe;
+         ItemStack input;
+         UUID id;
+@@ -97,14 +98,15 @@
+             forget(key);
+             return 0;
+         }
+-        // A hopper can remove the ingot between the furnace tick and the vat tick.
+-        // Vanilla records the completed recipe even in that case. Check it before
++        // XP collection clears RecipesUsed before the vat can poll. Only legacy watches
++        // also need the vanilla count for a smelt that finished before the upgrade. Check before
+         // testing input and capacity, as the final smelt may fill the last slot.
+         final var state = furnace.saveCustomOnly(level.registryAccess());
+         final var uses = state.getCompoundOrEmpty("RecipesUsed");
+         final int timer = Math.max(0, state.getIntOr("cooking_time_spent", 0));
+         final boolean finished = same && (previous.recipe != null
+-            ? uses.getIntOr(previous.recipe, 0) > previous.completed
++            ? SilverFurnaceLedger.completed(furnace, previous.recipe) > Math.max(0, previous.recorded)
++                || (previous.recorded < 0 && uses.getIntOr(previous.recipe, 0) > previous.completed)
+             : previous.elapsed == previous.duration - 1 && count > previous.output && timer == 0);
+         final int earned = finished ? 1 : 0;
+         if (!active || timer == 0) {
+@@ -135,6 +137,7 @@
+         watch.elapsed = Math.min(timer, watch.duration - 1);
+         watch.recipe = recipe.id().identifier().toString();
+         watch.completed = uses.getIntOr(watch.recipe, 0);
++        watch.recorded = SilverFurnaceLedger.watch(furnace, watch.recipe);
+         watch.input = input.copy();
+         watch.output = count;
+         if (watches == null) watches = new Long2ObjectOpenHashMap<>(6);
+@@ -200,6 +203,7 @@
+             if (watch.recipe != null) {
+                 tag.putString("ObservedRecipe", watch.recipe);
+                 tag.putInt("Completed", watch.completed);
++                if (watch.recorded >= 0) tag.putInt("RecordedSmelts", watch.recorded);
+             }
+             if (watch.id != null) tag.store("FurnaceId", UUIDUtil.CODEC, watch.id);
+         }
+@@ -217,6 +221,7 @@
+             watch.recipe = row.getStringOr("ObservedRecipe", "");
+             if (watch.recipe.isEmpty()) watch.recipe = null;
+             watch.completed = Math.max(0, row.getIntOr("Completed", 0));
++            watch.recorded = row.getIntOr("RecordedSmelts", -1);
+             watch.id = row.read("FurnaceId", UUIDUtil.CODEC).orElse(null);
+             if (watch.elapsed <= 0 || watch.duration < 0 || (watch.duration > 0
+                     && (watch.elapsed >= watch.duration || watch.id == null))) continue;
+--- a/fabric/com/kadamitas/warlockery/block/entity/MagicMachineBlockEntity.java
++++ b/fabric/com/kadamitas/warlockery/block/entity/MagicMachineBlockEntity.java
+@@ -451,12 +451,10 @@
+     }
+
+     public boolean fillFromEndlessWater() {
+-        if ("kettle".equals(machineKind())) {
+-            final int amount = Math.min(1_000, 4_000 - getFluidAmount());
+-            return amount > 0 && insertWater(amount);
+-        }
+-        final int amount = CustomBrewBottling.CAPACITY - getFluidAmount();
+-        return "cauldron".equals(machineKind()) && !cauldron.mixed() && amount > 0 && insertWater(amount);
++        final boolean kettle = "kettle".equals(machineKind());
++        if (!kettle && (!"cauldron".equals(machineKind()) || cauldron.mixed())) return false;
++        final long space = fluidStorage.getCapacity() - fluidStorage.getAmount();
++        return space > 0 && insertWaterDroplets(kettle ? Math.min(FluidConstants.BUCKET, space) : space);
+     }
+
+     public boolean hasMixedBrew() {
+@@ -482,7 +480,7 @@
+             }
+             final var ingredients = cauldron.compatibleContents(server, stack);
+             if (ingredients.isEmpty()) return ItemStack.EMPTY;
+-            if (!insertWater(measure)) return ItemStack.EMPTY;
++            if (!insertWaterDroplets(FluidConstants.BUCKET)) return ItemStack.EMPTY;
+             cauldron.restoreContents(ingredients.orElseThrow());
+             result = new ItemStack(Items.BUCKET);
+         }
+@@ -493,9 +491,8 @@
+         return result;
+     }
+
+-    private boolean insertWater(final int amount) {
++    private boolean insertWaterDroplets(final long droplets) {
+         try (Transaction transaction = Transaction.openOuter()) {
+-            final long droplets = FluidContents.dropletsFromMilliBuckets(amount);
+             if (fluidStorage.insert(FluidVariant.of(Fluids.WATER), droplets, transaction) != droplets) return false;
+             transaction.commit();
+             return true;
+@@ -530,7 +527,7 @@
+                     server.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 2.0F);
+                 }
+                 server.sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z, 8, 0.3, 0.2, 0.3, 0.02);
+-                extractFluid(getFluidAmount());
++                extractDroplets(fluidStorage.getAmount());
+                 ritualTicks = 0;
+             } else {
+                 if (!cauldron.boiling() || !cauldronWater() || !cauldron.dissolve(stack, getFluidAmount())) continue;
+@@ -600,7 +597,7 @@
+                     pos.getX() + 0.5, pos.getY() + 1.01, pos.getZ() + 0.5, 3, 0.18, 0.02, 0.18, 0.01);
+             }
+         }
+-        if (filled) catchIngredients(serverLevel, pos);
++        if (!fluidStorage.isResourceBlank()) catchIngredients(serverLevel, pos);
+         final int altarPower = AltarPowerNetwork.available(serverLevel, pos);
+         final List<ItemStack> additions = items.subList(0, profile.inputSlots());
+         final NonNullList<ItemStack> inputs = cauldron.inputs(additions);
+@@ -884,7 +881,8 @@
+     }
+
+     private void handleFluidChanged() {
+-        if (fluidStorage.isResourceBlank()) cauldron.empty();
++        // A remaining fraction is still water, but cannot carry the spent batch or lock its pipe.
++        if (getFluidAmount() == 0) cauldron.empty();
+         invalidateRecipeCache();
+         setChanged();
+     }
+@@ -898,15 +896,13 @@
+     }
+
+     private long extractFluid(final int milliBuckets) {
+-        if (fluidStorage.isResourceBlank() || milliBuckets <= 0) {
+-            return 0;
+-        }
++        return milliBuckets > 0 ? extractDroplets(FluidContents.dropletsFromMilliBuckets(milliBuckets)) : 0;
++    }
++
++    private long extractDroplets(final long amount) {
++        if (fluidStorage.isResourceBlank() || amount <= 0) return 0;
+         try (Transaction transaction = Transaction.openOuter()) {
+-            final long extracted = fluidStorage.extract(
+-                fluidStorage.getResource(),
+-                FluidContents.dropletsFromMilliBuckets(milliBuckets),
+-                transaction
+-            );
++            final long extracted = fluidStorage.extract(fluidStorage.getResource(), amount, transaction);
+             transaction.commit();
+             return extracted;
+         }
+@@ -1400,6 +1396,6 @@
+         fluidStorage.readValue(input.childOrEmpty("FluidTank"));
+         invalidateRecipeCache();
+         cauldron.load(input);
+-        if (fluidStorage.isResourceBlank()) cauldron.empty();
++        if (getFluidAmount() == 0) cauldron.empty();
+         ritualTicks = Math.clamp(input.getIntOr("BrewRitualTicks", 0), 0, 10_000);
+     }

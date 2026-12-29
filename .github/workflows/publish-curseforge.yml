@@ -9,7 +9,7 @@ on:
       tag:
         description: GitHub release tag to publish
         required: true
-        default: v2.0.2-mc26.4.1
+        default: v2.0.3-mc26.4.1
       loader:
         description: Mod loader files to publish
         required: true
@@ -67,6 +67,16 @@ jobs:
             all|forge|neoforge|fabric|quilt) ;;
             *) echo "Unsupported loader selection: $REQUESTED_LOADER"; exit 1 ;;
           esac
+          if [[ "$RELEASE_TAG" == v*-mc26.2 && "$REQUESTED_LOADER" == "quilt" ]]; then
+            echo "Minecraft 26.2 has no Quilt build"
+            exit 1
+          fi
+          # The upload token cannot list previously accepted files. Avoid replaying earlier
+          # successes after a partial upload. Use a targeted dispatch for a missing file.
+          if [[ "$REQUESTED_LOADER" == "all" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
+            echo "Check the previous CurseForge file IDs and dispatch only the missing loaders for $RELEASE_TAG"
+            exit 1
+          fi
           if [[ "$SUPPORTER_NEOFORGE_ONLY" == "true" ]]; then
             [[ "$RELEASE_TAG" == v*-LlaGuiT0-26.2.0.45 ]] || { echo "The supporter option requires the LlaGuiT0 supporter tag"; exit 1; }
             test "$REQUESTED_LOADER" = "neoforge" || { echo "The supporter build must publish as NeoForge only"; exit 1; }
@@ -111,11 +121,11 @@ jobs:
           if [[ "$REQUESTED_LOADER" == "all" || "$REQUESTED_LOADER" == "fabric" ]]; then
             download_file "warlockery-fabric-${version}.jar"
           fi
-          # Older releases may omit Quilt. A missing 26.4.1 Quilt file must fail before the first upload.
+          # Unqualified historical tags can omit Quilt. The 26.2 line has no Quilt build.
           quilt_file="warlockery-quilt-${version}.jar"
           if [[ "$REQUESTED_LOADER" == "quilt" ]] || {
             [[ "$REQUESTED_LOADER" == "all" ]] && {
-              [[ "$RELEASE_TAG" == v*-mc26.4.1 ]] ||
+              [[ "$RELEASE_TAG" == v*-mc26.3 || "$RELEASE_TAG" == v*-mc26.4.1 ]] ||
                 jq -e --arg file "$quilt_file" 'any(.assets[]; .name == $file)' <<< "$release_json" >/dev/null
             }
           }; then
@@ -130,7 +140,16 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, pathlib, re, tomllib, zipfile
-          targets = set()
+
+          supported = {
+              "~26.2": "26.2", "=26.2": "26.2", "[26.2]": "26.2", "[26.2,26.3)": "26.2",
+              "~26.3": "26.3", "=26.3": "26.3", "[26.3]": "26.3", "[26.3,26.4)": "26.3",
+              "=26.4.1": "26.4.1", "[26.4.1]": "26.4.1",
+          }
+          tag = os.environ.get("RELEASE_TAG", "")
+          version, marker, game = tag.removeprefix("v").partition("-mc")
+          requested = os.environ.get("REQUESTED_LOADER", "all")
+          targets, loaders = set(), set()
           jars = list(pathlib.Path("artifacts").glob("*.jar"))
           if not jars:
               raise SystemExit("No release JARs were downloaded")
@@ -138,36 +157,54 @@ jobs:
               with zipfile.ZipFile(jar) as archive:
                   if "fabric.mod.json" in archive.namelist():
                       data = json.loads(archive.read("fabric.mod.json"))
-                      if data.get("id") != "warlockery":
-                          raise SystemExit(f"{jar.name}: unexpected mod ID")
                       depends = data.get("depends", {})
-                      if jar.name.startswith("warlockery-") and ("quilt_loader" in depends) != jar.name.startswith("warlockery-quilt-"):
-                          raise SystemExit(f"{jar.name}: loader does not match metadata")
+                      loader = "quilt" if "quilt_loader" in depends else "fabric"
                       constraint = depends.get("minecraft", "")
+                      mod_id, mod_version = data.get("id"), data.get("version")
                   else:
                       name = next((n for n in ("META-INF/neoforge.mods.toml", "META-INF/mods.toml")
                                    if n in archive.namelist()), None)
                       if name is None:
                           raise SystemExit(f"{jar.name}: no supported mod metadata")
+                      loader = "neoforge" if name == "META-INF/neoforge.mods.toml" else "forge"
                       data = tomllib.loads(archive.read(name).decode())
+                      mod = next((m for m in data.get("mods", []) if m.get("modId") == "warlockery"), {})
+                      mod_id, mod_version = mod.get("modId"), mod.get("version")
+                      if mod_version == "${file.jarVersion}":
+                          manifest = archive.read("META-INF/MANIFEST.MF").decode()
+                          field = re.search(r"(?im)^Implementation-Version: (.+)$", manifest)
+                          mod_version = field.group(1).strip() if field else None
                       constraint = next((d.get("versionRange", "") for d in
                                          data.get("dependencies", {}).get("warlockery", [])
                                          if d.get("modId") == "minecraft"), "")
-                  supported = {
-                      "~26.2": "26.2", "[26.2,26.3)": "26.2",
-                      "~26.3": "26.3", "[26.3,26.4)": "26.3",
-                      "=26.4.1": "26.4.1", "[26.4.1]": "26.4.1",
-                  }
                   if constraint not in supported:
                       raise SystemExit(f"{jar.name}: unsupported Minecraft constraint {constraint!r}")
-                  targets.add(supported[constraint])
+                  target = supported[constraint]
+                  if tag:
+                      prefix = "warlockery" if loader == "forge" else f"warlockery-{loader}"
+                      if jar.name != f"{prefix}-{tag.removeprefix('v')}.jar" or mod_id != "warlockery":
+                          raise SystemExit(f"{jar.name}: wrong mod, loader or tag")
+                      if marker and (target != game or mod_version != version):
+                          raise SystemExit(f"{jar.name}: expected Warlockery {version} for Minecraft {game}")
+                      if marker and loader in {"fabric", "quilt"}:
+                          needs_api = loader == "fabric" or target == "26.3"
+                          if ("fabric-api" in depends) != needs_api:
+                              raise SystemExit(f"{jar.name}: unexpected Fabric API dependency")
+                  targets.add(target)
+                  loaders.add(loader)
           if len(targets) != 1:
               raise SystemExit("Release JARs target different Minecraft versions")
           target = targets.pop()
-          if os.environ.get("RELEASE_TAG", "").endswith("-mc26.4.1") and target != "26.4.1":
-              raise SystemExit("The release tag requires Minecraft 26.4.1")
-          if os.environ.get("SUPPORTER_NEOFORGE_ONLY") == "true" and target != "26.2":
-              raise SystemExit("The supporter release must remain on Minecraft 26.2")
+          if os.environ.get("SUPPORTER_NEOFORGE_ONLY") == "true" and (target != "26.2" or loaders != {"neoforge"}):
+              raise SystemExit("The supporter release must remain on Minecraft 26.2 NeoForge")
+          if marker:
+              expected = {"forge", "neoforge", "fabric"}
+              if target in {"26.3", "26.4.1"}:
+                  expected.add("quilt")
+              if requested != "all" and requested in expected:
+                  expected = {requested}
+              if loaders != expected:
+                  raise SystemExit(f"Expected {sorted(expected)} for Minecraft {target}, got {sorted(loaders)}")
           with open(os.environ["GITHUB_ENV"], "a") as output:
               output.write(f"MINECRAFT_TARGET={target}\n")
           print(f"Verified {len(jars)} release JAR(s) for Minecraft {target}")
@@ -205,6 +242,13 @@ jobs:
           server_version="$(resolve_version "Server")"
           java_version="$(resolve_version "Java 25")"
           test -n "$minecraft_version" || { echo "CurseForge does not list Minecraft $MINECRAFT_TARGET"; exit 1; }
+
+          # Fail before the first upload if a later loader cannot be resolved.
+          for loader in Forge NeoForge Fabric Quilt; do
+            if [[ "$REQUESTED_LOADER" != "all" && "$REQUESTED_LOADER" != "${loader,,}" ]]; then continue; fi
+            if [[ "$loader" == "Quilt" && ! -f "artifacts/warlockery-quilt-${version}.jar" ]]; then continue; fi
+            test -n "$(resolve_version "$loader")" || { echo "CurseForge does not list loader $loader"; exit 1; }
+          done
 
           publish_file() {
             local loader="$1"
@@ -266,7 +310,7 @@ jobs:
           }
 
           {
-            echo "## CurseForge publication"
+            echo "## CurseForge publication for $RELEASE_TAG"
             echo
             echo "| Loader | File ID | Channel |"
             echo "| --- | ---: | --- |"
