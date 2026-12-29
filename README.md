@@ -1,68 +1,70 @@
 <p align="center">
-  <img src="docs/media/warlockery.png" width="168" height="168" alt="Warlockery, a toad in a purple witch hat">
+  <img src="docs/media/warlockery.png" width="128" height="128" alt="Warlockery, a toad in a purple witch hat">
 </p>
 
 <h1 align="center">Warlockery</h1>
 
+**Warlockery is a witchcraft mod for Minecraft Java Edition.** Grow herbs for potions, draw chalk circles to cast spells, and turn your pet cat into a magical companion. An altar draws power from nearby plants, so even the mix of trees and flowers in your garden affects which spells you can cast.
+
 <p align="center">
-  <strong>Minecraft 26.4.1 · Java 25 · Warlockery 2.0.3</strong><br>
-  <a href="https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.3-mc26.4.1">Downloads</a> ·
-  <a href="https://github.com/Kadamitas/Warlockery/wiki">Wiki</a> ·
-  <a href="https://www.curseforge.com/minecraft/mc-mods/warlockery">CurseForge</a> ·
-  <a href="https://modrinth.com/mod/unTfNpID">Modrinth</a> ·
-  <a href="https://github.com/Kadamitas/Warlockery/issues">Report a bug</a>
+  <img src="docs/media/mandrake.webp" width="32%" alt="A living mandrake pops out of a garden bed">
+  <img src="docs/media/broom.webp" width="32%" alt="A witch flies a broom over a village river">
+  <img src="docs/media/mirror.webp" width="32%" alt="A magic mirror surrounded by candles, books and amethyst">
 </p>
 
-Draw a chalk circle, brew a potion, or bind a cat, owl or toad as your familiar. Gather a coven to perform rites, hunt supernatural creatures with silver weapons, or become a vampire or werewolf yourself.
+<p align="center">
+  <a href="#installation">Install Warlockery</a> ·
+  <a href="https://modrinth.com/mod/warlockery/gallery">Gameplay gallery</a> ·
+  <a href="https://github.com/Kadamitas/Warlockery/wiki">Player wiki</a>
+</p>
+
+## What can you do with magic?
+
+- **Enchant a broom.** At first it sweeps chalk marks off the ground. Perform a ritual at night and you can fly it over the treetops.
+- **Change the weather.** Draw a circle and bring down lightning, or try a different spell and make it rain poisonous toads.
+- **Hunt monsters or become one.** Forge silver weapons to defend a village on a full moon, or follow your own path as a vampire or werewolf.
+
+## Your first day in Survival
+
+Make **Getting Started**, your in-game guide. Put **1 paper and 2 small flowers** in separate slots in your inventory's crafting grid. A poppy and a dandelion work, and the order doesn't matter.
+
+Open the book and try growing **Belladonna**. Break tall or short grass by hand until you find the seeds, then plant them on farmland like wheat. Save the first flower for *Collecting Fumes*, a guide to turning smoke from burning saplings into potion ingredients.
+
+Click a blue book title in *Getting Started* to read it. If you don't own that book yet, you'll see its crafting recipe.
 
 ## Installation
 
-Choose **one** file for your loader. Remove your previous Warlockery JAR, then put the new file in `mods`. Use the same Warlockery version on the client and server.
+If you're new to mods, the [Modrinth App](https://modrinth.com/app) can install everything you need.
 
-| Loader | Download | Requirements |
-| --- | --- | --- |
-| Forge | [Warlockery for Forge](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-2.0.3-mc26.4.1.jar) | Forge 68.0.1 or newer |
-| NeoForge | [Warlockery for NeoForge](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-neoforge-2.0.3-mc26.4.1.jar) | NeoForge 26.4.1.5-beta or newer |
-| Fabric | [Warlockery for Fabric](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-fabric-2.0.3-mc26.4.1.jar) | Fabric Loader 0.20.1 or newer and [Fabric API](https://modrinth.com/mod/fabric-api) 0.170.1+26.4.1 |
-| Quilt | [Warlockery for Quilt](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-quilt-2.0.3-mc26.4.1.jar) | Quilt Loader 0.30.2. The required API modules are bundled. Leave out the separate Fabric API JAR. |
+1. Create an instance (a separate game profile) for **Minecraft 26.4.1**. Choose **Fabric** as the mod loader.
+2. Search for **Warlockery** in that profile's mod browser and install [Warlockery 2.0.3](https://modrinth.com/mod/warlockery/version/EtkDDgxB). Check that [Fabric API](https://modrinth.com/mod/fabric-api/version/PBs6hru1) is installed too.
+3. Launch the profile and start a Survival world.
 
-## Your first oven
+<details>
+<summary><strong>Manual downloads for Forge, NeoForge, Fabric and Quilt</strong></summary>
 
-Pick up an iron ingot to reveal the Alchemical Oven recipe. Crafting the oven teaches you how to make Clay Jars, a Fume Funnel and the *Collecting Fumes* book. Open **Recipes** on the oven and search for **Saplings for Foul Fumes** to see the seven saplings you can use. You can revisit machine tips under **Advancements → Warlockery**.
+These files are for **Warlockery 2.0.3** on **Minecraft 26.4.1** with **Java 25**. Choose the one that matches your profile's loader. Put the downloaded `.jar` in that profile's `mods` folder and remove any older Warlockery JAR. For multiplayer, install the same loader, mod version and dependencies on the server and each player's game.
 
-## What's new
+| Download | Requirements |
+| --- | --- |
+| [Forge](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-2.0.3-mc26.4.1.jar) | Forge 68.0.1 or newer |
+| [NeoForge](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-neoforge-2.0.3-mc26.4.1.jar) | NeoForge 26.4.1.5-beta or newer |
+| [Fabric](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-fabric-2.0.3-mc26.4.1.jar) | Fabric Loader 0.20.1 or newer and [Fabric API 0.170.1+26.4.1](https://modrinth.com/mod/fabric-api/version/PBs6hru1) |
+| [Quilt](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-quilt-2.0.3-mc26.4.1.jar) | Quilt Loader 0.30.2. The required modules are bundled. Leave out the separate Fabric API JAR. |
 
-- **Familiar headgear.** Crouch and use a hat or helmet on your familiar to equip or swap it. Crouch and use an empty main hand to take it back.
-- **River crossings.** In newly fortified villages, follow the road through the gatehouses to a wharf and riverside workshops. You can sail under the bridge.
-- **Machine guides.** Search by ingredient or result, and hover over cycling inputs to see the translated group name. All seven machines include a guide even without a recipe viewer.
+</details>
 
-See the [release notes](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.3-mc26.4.1) for the machine, fluid and performance fixes.
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/warlockery) · [Modrinth](https://modrinth.com/mod/warlockery) · [Release notes](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.3-mc26.4.1) · [Report a bug](https://github.com/Kadamitas/Warlockery/issues)
 
-## Languages
-
-Warlockery includes English, French, Spanish, Brazilian Portuguese, German, Polish, Japanese, Korean, Russian, Turkish, Simplified Chinese, and Traditional Chinese for Taiwan. Minecraft uses the English text as a fallback when a translated entry is unavailable.
-
-## Custom textures
-
-Standard Minecraft resource packs can replace Warlockery textures, item and block models, and sounds without modifying the mod JAR. Keep the original path under `assets/warlockery`, then place the resource pack above Warlockery's built-in resources. The [developer guide](DEV.md#custom-resource-packs) includes a working folder layout and pack metadata example.
+<details>
+<summary><strong>Source code, documentation and license</strong></summary>
 
 ## Repository structure
 
-- The [Minecraft 26.4.1 source directory](patches/26.4.1/) contains the changes and build scripts for all four loaders.
-- [Features](FEATURES.md) lists rituals, dolls, important items, and progression interactions.
-- [Developer guide](DEV.md) explains building, testing, data files, configuration, resource packs, and compatibility contracts.
-- [Player manual](docs/WARLOCKERY_MANUAL.md) provides a practical progression reference.
-- [Creature and world guide](docs/CREATURES_AND_WORLD.md) describes mobs, variants, villages, and encounters.
-- [Cross-mod compatibility](docs/CROSS_MOD_COMPATIBILITY.md) documents tags, capabilities, and extension points.
+- [Minecraft 26.4.1 source and build instructions](patches/26.4.1/) cover all four loaders.
+- [Player manual](docs/WARLOCKERY_MANUAL.md), [creature guide](docs/CREATURES_AND_WORLD.md) and [feature reference](FEATURES.md) cover gameplay in more detail.
+- [Developer guide](DEV.md) covers testing, configuration and [resource packs](DEV.md#custom-resource-packs). See also [mod compatibility](docs/CROSS_MOD_COMPATIBILITY.md).
 
-## Support
+You can include Warlockery in modpacks under the [MIT license](LICENSE).
 
-Report bugs through the [issue tracker](https://github.com/Kadamitas/Warlockery/issues). Include the Warlockery, Minecraft, Java, mod loader, and optional mod versions, steps to reproduce the problem, and the relevant `latest.log` or crash report.
-
-## Building from source
-
-The [build instructions](patches/26.4.1/README.md) explain how to build and verify all four loaders. The [GitHub workflow](.github/workflows/build-2641.yml) runs the same checks.
-
-## License and modpacks
-
-Warlockery is available under the [MIT license](LICENSE). It may be included in modpacks and redistributed under that license.
+</details>
