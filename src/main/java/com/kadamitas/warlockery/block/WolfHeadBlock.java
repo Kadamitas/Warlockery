@@ -1,9 +1,14 @@
 package com.kadamitas.warlockery.block;
 
+import com.kadamitas.warlockery.item.SeawolfHeadItem;
+import com.kadamitas.warlockery.registry.ModItems;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -19,6 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class WolfHeadBlock extends Block {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty SEAWOLF = BooleanProperty.create("seawolf");
     private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
         Block.box(2.5, 1.5, 5.5, 13.5, 12.5, 15.0),
         Block.box(2.5, 12.5, 8.0, 6.25, 16.0, 10.75),
@@ -29,17 +35,25 @@ public final class WolfHeadBlock extends Block {
 
     public WolfHeadBlock(final BlockBehaviour.Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SEAWOLF, false));
     }
 
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, SEAWOLF);
     }
 
     @Override
     public BlockState getStateForPlacement(final BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
+            .setValue(SEAWOLF, context.getItemInHand().getItem() instanceof SeawolfHeadItem);
+    }
+
+    @Override
+    protected ItemStack getCloneItemStack(final LevelReader level, final BlockPos pos, final BlockState state,
+                                          final boolean includeData) {
+        return state.getValue(SEAWOLF) ? new ItemStack(ModItems.ALL.get("hellhound_head").get())
+            : super.getCloneItemStack(level, pos, state, includeData);
     }
 
     @Override

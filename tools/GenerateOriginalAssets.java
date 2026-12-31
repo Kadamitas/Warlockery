@@ -1559,8 +1559,8 @@ public final class GenerateOriginalAssets {
             case "vampirecoat_female" -> drawVampireCoat(graphics, scale, true);
             case "vampirechaincoat", "vampirechaincoat_female" ->
                 drawVampireChainCoat(graphics, scale, id.endsWith("_female"));
-            case "witchhat" -> drawWarlockHat(graphics, scale);
-            case "witchrobe" -> drawWarlockRobes(graphics, scale);
+            case "warlockhat" -> drawWarlockHat(graphics, scale);
+            case "warlockrobe" -> drawWarlockRobes(graphics, scale);
             case "forgewardens_girdle" -> drawForgewardenGirdle(graphics, scale);
             case "stonebrokers_quiver" -> drawStonebrokerQuiver(graphics, scale);
             case "archfiends_urn" -> drawArchfiendsUrn(graphics, scale);

@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "warlockery:snowdoubleslab",
+          "name": "warlockery:snowslab",
           "modifier": [
             {
               "count": 2.0,

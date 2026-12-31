@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     "warlockery:ingredient_contract",
-    "minecraft:magma_cream"
+    "minecraft:blaze_powder"
   ],
   "result": {
     "id": "warlockery:ingredient_contract_resist_fire",

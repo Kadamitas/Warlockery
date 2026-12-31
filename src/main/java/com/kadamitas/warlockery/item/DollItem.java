@@ -34,6 +34,7 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 public final class DollItem extends Item {
+    private static final String RECIPIENT = "WarlockeryDollRecipient";
     private static final String HEX_ACTION = "WarlockeryHexAction";
     private static final ThreadLocal<Boolean> TRANSFERRING_DAMAGE = ThreadLocal.withInitial(() -> false);
     private static final List<EquipmentSlot> ARMOR_SLOTS = List.of(
@@ -100,10 +101,17 @@ public final class DollItem extends Item {
         if (kind != DollKind.HEXING) {
             return InteractionResult.PASS;
         }
+        if (!level.isClientSide() && !DollWorldBoundary.allows(stack, player, player)) return wrongWorld(player);
+        final boolean drawing = aimsAtLava(level, player) || (player.isShiftKeyDown() && !needle(player).isEmpty())
+            || (!player.isShiftKeyDown() && hexAction(stack) == DollHexAction.SHOVE);
+        if (drawing) {
+            if (!level.isClientSide() && boundLiving(stack, player) == null) return InteractionResult.FAIL;
+            player.startUsingItem(hand);
+            return InteractionResult.CONSUME;
+        }
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.SUCCESS;
         }
-        if (!DollWorldBoundary.allows(stack, player, player)) return wrongWorld(player);
         if (player.isSecondaryUseActive()) {
             final DollHexAction next = hexAction(stack).next();
             CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.putString(HEX_ACTION, next.id()));
@@ -117,20 +125,126 @@ public final class DollItem extends Item {
             return InteractionResult.FAIL;
         }
         final DollHexAction action = hexAction(stack);
-        final boolean blocked = FetishRuntime.protects(target)
-            || EquipmentSetEffects.tryBlockHex(target)
-            || tryBlockHex(target, player);
-        if (!blocked) {
+        if (!intercept(serverPlayer, stack, target)) {
             action.apply(serverPlayer, target);
+            wear(stack, serverLevel, serverPlayer, stack.getMaxDamage() == 1_000 ? 10 : 1);
         } else {
             player.sendSystemMessage(Component.translatable("message.warlockery.doll.remote_hex_blocked"));
         }
-        wear(stack, serverLevel, serverPlayer, 1);
         ModNetwork.notifyDollActivation(serverPlayer, kind.id(), 60);
         if (target instanceof ServerPlayer targetPlayer) {
             ModNetwork.notifyDollActivation(targetPlayer, kind.id(), 60);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public int getUseDuration(final ItemStack stack, final LivingEntity user) {
+        return kind == DollKind.HEXING ? 80 : super.getUseDuration(stack, user);
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemUseAnimation getUseAnimation(final ItemStack stack) {
+        return kind == DollKind.HEXING ? net.minecraft.world.item.ItemUseAnimation.BOW : super.getUseAnimation(stack);
+    }
+
+    @Override
+    public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity user) {
+        if (kind != DollKind.HEXING) return super.finishUsingItem(stack, level, user);
+        releaseUsing(stack, level, user, 0);
+        return stack;
+    }
+
+    private static boolean aimsAtLava(final Level level, final Player player) {
+        final var hit = getPlayerPOVHitResult(level, player, net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY);
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+            && level.getFluidState(hit.getBlockPos()).is(net.minecraft.tags.FluidTags.LAVA);
+    }
+
+    private static ItemStack needle(final Player player) {
+        final var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            final ItemStack stack = inventory.getItem(slot);
+            if (stack.getItem() instanceof BoneNeedleItem) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public boolean releaseUsing(final ItemStack stack, final Level level, final LivingEntity user, final int remaining) {
+        if (kind != DollKind.HEXING || !(user instanceof ServerPlayer player)) return false;
+        final var target = boundLiving(stack, player);
+        if (target == null || target == player || !target.isAlive()) return false;
+        if (aimsAtLava(level, player)) {
+            if (!intercept(player, stack, target) && !EquipmentSetEffects.suppressesProtectionDolls(player)) {
+                target.igniteForSeconds(10.0F);
+            }
+            stack.shrink(1);
+            level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,
+                SoundSource.PLAYERS, 0.4F, 2.0F);
+            return true;
+        }
+        if (player.isShiftKeyDown()) {
+            final var needle = needle(player);
+            if (needle.isEmpty() && !player.hasInfiniteMaterials()) return false;
+            return prick(player, stack, needle, 0.5F).consumesAction();
+        }
+        if (!intercept(player, stack, target) && !EquipmentSetEffects.suppressesProtectionDolls(player)) {
+            final double force = DollRules.shoveStrength(remaining);
+            final var aim = player.getLookAngle();
+            target.setDeltaMovement(aim.x * 0.9 * force, aim.y * 0.3 * force, aim.z * 0.9 * force);
+            target.syncVelocity = true;
+            spendWear(player, stack, 10);
+        }
+        return true;
+    }
+
+    static InteractionResult prick(final ServerPlayer player, final ItemStack doll, final ItemStack needle, final float damage) {
+        final LivingEntity target = boundLiving(doll, player);
+        if (target == null || target == player || !target.isAlive()) return BoneNeedleItem.fail(player, "missing_remote_target");
+        if (intercept(player, doll, target)) return BoneNeedleItem.fail(player, "protected");
+        final boolean hurt = target.hurtServer((ServerLevel) target.level(), target.damageSources().magic(), damage);
+        if (!hurt && damage >= 1.0F) return BoneNeedleItem.fail(player, "resisted");
+        if (!player.hasInfiniteMaterials()) {
+            needle.shrink(1);
+            spendWear(player, doll, 10);
+        }
+        player.sendOverlayMessage(Component.translatable("message.warlockery.bone_needle.success"));
+        return InteractionResult.SUCCESS;
+    }
+
+    private static boolean intercept(final ServerPlayer source, final ItemStack doll, final LivingEntity target) {
+        if (FetishRuntime.protects(target) || EquipmentSetEffects.tryBlockHex(target)) return true;
+        if (!(target instanceof ServerPlayer player)) return false;
+        final var guard = findBoundDoll(player, item -> item.kind == DollKind.HEX_GUARD);
+        if (guard.isEmpty()) return false;
+        spendGuardCharge(player, guard.orElseThrow());
+        spendWear(source, doll, 350);
+        signalActivation(player, DollKind.HEX_GUARD);
+        retaliate(player, source);
+        return true;
+    }
+
+    /** Switch to thousandths on first percentage-based use, preserving wear on existing dolls. */
+    private static void spendWear(final ServerPlayer player, final ItemStack stack, final int points) {
+        if (stack.isEmpty()) return;
+        if (stack.getMaxDamage() != 1_000) {
+            final int damage = Math.round(1_000.0F * stack.getDamageValue() / Math.max(1, stack.getMaxDamage()));
+            stack.set(DataComponents.MAX_DAMAGE, 1_000);
+            stack.setDamageValue(damage);
+        }
+        wear(stack, (ServerLevel) player.level(), player, points);
+    }
+
+    private static void drownBoundTarget(final ServerPlayer player, final ItemStack stack) {
+        final var target = boundLiving(stack, player);
+        if (target == null || !target.isAlive() || target == player || intercept(player, stack, target)) return;
+        if (target.canBreatheUnderwater() || net.minecraft.world.effect.MobEffectUtil.hasWaterBreathing(target)
+            || target instanceof Player other && other.getAbilities().invulnerable) return;
+        final var level = (ServerLevel) target.level();
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, target.getX(), target.getEyeY(),
+            target.getZ(), 8, 0.3, 0.3, 0.3, 0.01);
+        target.hurtServer(level, target.damageSources().drown(), 1.0F);
     }
 
     @Override
@@ -145,6 +259,10 @@ public final class DollItem extends Item {
         final Entity owner,
         final @Nullable EquipmentSlot slot
     ) {
+        if (kind == DollKind.HEXING && owner instanceof ServerPlayer player
+            && player.isUnderWater() && player.getAirSupply() <= 0) {
+            drownBoundTarget(player, stack);
+        }
         if (owner instanceof ServerPlayer player
             && DollMendingSchedule.isMendingTick(level.getServer().getTickCount())) {
             tryMendBoundEquipment(stack, level, player);
@@ -186,6 +304,10 @@ public final class DollItem extends Item {
             return;
         }
         if (!TRANSFERRING_DAMAGE.get()) {
+            if (transferFullHit(player, event.getSource(), event.getAmount())) {
+                event.setAmount(0.0F);
+                return;
+            }
             transferLinkedDamage(player, event);
         }
         if (tryLethalGuard(player, event.getSource(), event.getAmount())) {
@@ -193,14 +315,45 @@ public final class DollItem extends Item {
         }
     }
 
-    /** Shared with fatal dream damage so a valid spirit guard can prevent waking. */
+    /** Check before armor wear so the incoming hit cannot break a nearly spent piece first. */
+    public static void protectWornArmor(final LivingEntity victim, final DamageSource source, final float amount) {
+        if (amount <= 0.0F || !(victim instanceof ServerPlayer player)
+            || com.kadamitas.warlockery.entity.CreatureCombat.isNullifyingHunterShot(source)) return;
+        for (final EquipmentSlot slot : ARMOR_SLOTS.reversed()) {
+            emergencyRepair(player, player.getItemBySlot(slot), DollKind.ARMOR_MENDING);
+        }
+    }
+
+    public static void protectHeldTool(final Player player) {
+        if (player instanceof ServerPlayer serverPlayer && !player.isSpectator()) {
+            emergencyRepair(serverPlayer, player.getMainHandItem(), DollKind.TOOL_MENDING);
+        }
+    }
+
+    /** A full emergency repair spends the whole doll, independent of the passive repair timer. */
+    private static void emergencyRepair(final ServerPlayer player, final ItemStack target, final DollKind kind) {
+        if (!target.isDamageableItem() || target.getItem() instanceof DollItem
+            || !DollRules.needsEmergencyRepair(target.getDamageValue(), target.getMaxDamage())
+            || EquipmentSetEffects.suppressesProtectionDolls(player)) return;
+        findBoundDoll(player, item -> item.kind == kind).ifPresent(doll -> {
+            target.setDamageValue(0);
+            wear(doll, (ServerLevel) player.level(), player, doll.getMaxDamage());
+            signalActivation(player, kind);
+        });
+    }
+
+    /** Shared with fatal dream damage. Only starvation can trigger a guard before the hit is lethal. */
     public static boolean tryLethalGuard(final ServerPlayer player, final DamageSource source, final float amount) {
-        if (amount <= 0.0F || amount < player.getHealth()
+        final boolean lethal = DollRules.isLethal(player.getHealth(), amount);
+        if (amount <= 0.0F
+            || (!lethal && !(DollKind.HUNGER_GUARD.protectsAgainst(source)
+                && DollRules.needsHungerGuard(player.getHealth(), amount)))
             || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
             || EquipmentSetEffects.suppressesProtectionDolls(player)) {
             return false;
         }
-        final Optional<ItemStack> guard = findLethalGuard(player, source);
+        final Optional<ItemStack> guard = lethal ? findLethalGuard(player, source)
+            : findBoundDoll(player, item -> item.kind == DollKind.HUNGER_GUARD);
         if (guard.isEmpty()) {
             return false;
         }
@@ -242,7 +395,7 @@ public final class DollItem extends Item {
         if (!DollRules.hasRequiredGuards(guards.size(), requiredGuards)) {
             return false;
         }
-        guards.forEach(stack -> wear(stack, (ServerLevel) player.level(), player, 1));
+        guards.forEach(stack -> wear(stack, (ServerLevel) player.level(), player, stack.getMaxDamage() == 1_000 ? 31 : 1));
         signalActivation(player, DollKind.HEX_GUARD);
         if (attacker != null && attacker != target) {
             retaliate(player, attacker);
@@ -257,7 +410,8 @@ public final class DollItem extends Item {
         if (!(target instanceof ServerPlayer player) || EquipmentSetEffects.suppressesProtectionDolls(player)) {
             return false;
         }
-        for (int charge = 0; charge < charges; charge++) {
+        final int required = charges > 1 && FetishRuntime.enhancesDolls(player) ? 1 : charges;
+        for (int charge = 0; charge < required; charge++) {
             final var guard = findBoundDoll(player, item -> item.kind == DollKind.HEX_GUARD);
             if (guard.isEmpty()) return false;
             spendGuardCharge(player, guard.orElseThrow());
@@ -268,7 +422,7 @@ public final class DollItem extends Item {
     }
 
     private static void spendGuardCharge(final ServerPlayer player, final ItemStack guard) {
-        wear(guard, (ServerLevel) player.level(), player, Math.max(1, Math.round(guard.getMaxDamage() * 0.35F)));
+        spendWear(player, guard, 350);
     }
 
     public static void corruptProtectiveDolls(final ServerPlayer player) {
@@ -338,11 +492,54 @@ public final class DollItem extends Item {
             .filter(stack -> isBoundTo(stack, player) && DollWorldBoundary.allows(stack, player, player));
     }
 
+    static Optional<SympatheticBinding> recipient(final ItemStack doll) {
+        return doll.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+            .copyTag().getCompound(RECIPIENT).flatMap(SympatheticBinding::read);
+    }
+
+    void bindRecipient(final ItemStack doll, final SympatheticBinding source, final SympatheticBinding destination) {
+        final var recipient = new net.minecraft.nbt.CompoundTag();
+        destination.writeBinding(recipient);
+        CustomData.update(DataComponents.CUSTOM_DATA, doll, data -> data.put(RECIPIENT, recipient));
+        updateLore(doll, Component.literal(source.targetName() + " → " + destination.targetName()));
+    }
+
+    private static boolean transferFullHit(final ServerPlayer player, final DamageSource source, final float amount) {
+        if (source.getEntity() == null || amount <= 0
+            || com.kadamitas.warlockery.transformation.SupernaturalState.getForm(player)
+                == com.kadamitas.warlockery.transformation.SupernaturalForm.VAMPIRE) return false;
+        final var candidate = boundDolls(player)
+            .filter(stack -> stack.getItem() instanceof DollItem item && item.kind == DollKind.BLOOD_LINK
+                && recipient(stack).isPresent()).findFirst();
+        if (candidate.isEmpty()) return false;
+        final var doll = candidate.orElseThrow();
+        final var target = recipient(doll).flatMap(binding -> binding.resolve(player.level().getServer()))
+            .filter(entity -> entity != player && entity.isAlive() && DollWorldBoundary.allows(doll, player, entity));
+        spendWear(player, doll, 66);
+        if (target.isEmpty() || intercept(player, doll, target.orElseThrow())) return false;
+        final LivingEntity victim = target.orElseThrow();
+        TRANSFERRING_DAMAGE.set(true);
+        try {
+            victim.hurtServer((ServerLevel) victim.level(), source, victim instanceof ServerPlayer ? amount : Math.min(15, amount));
+        } finally {
+            TRANSFERRING_DAMAGE.set(false);
+        }
+        if (victim instanceof ServerPlayer other) {
+            signalActivation(other, DollKind.BLOOD_LINK);
+        } else if (!victim.isAlive() && !doll.isEmpty()) {
+            CustomData.update(DataComponents.CUSTOM_DATA, doll, data -> data.remove(RECIPIENT));
+            ((DollItem) doll.getItem()).updateLore(doll, player.getName());
+            DollShelfBlockEntity.markContainingShelfChanged(doll, player.level().getServer());
+        }
+        signalActivation(player, DollKind.BLOOD_LINK);
+        return true;
+    }
+
     private static void transferLinkedDamage(final ServerPlayer player, final LivingDamageContext event) {
         final var inventory = player.getInventory();
         IntStream.range(0, inventory.getContainerSize()).mapToObj(inventory::getItem)
             .filter(stack -> stack.getItem() instanceof DollItem item
-                && item.kind == DollKind.BLOOD_LINK)
+                && item.kind == DollKind.BLOOD_LINK && recipient(stack).isEmpty())
             .filter(stack -> {
                 final ServerPlayer target = boundPlayer(stack, player);
                 return target != null && target != player;
@@ -466,11 +663,23 @@ public final class DollItem extends Item {
         stack.set(DataComponents.LORE, new ItemLore(lines));
     }
 
+    void bindFromVial(final ItemStack stack, final SympatheticBinding binding) {
+        DollWorldBoundary.recordLegacyOrigin(stack);
+        binding.write(stack);
+        if (kind == DollKind.HEXING) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.putString(HEX_ACTION, DollHexAction.SHOVE.id()));
+        }
+        updateLore(stack, Component.literal(binding.targetName()));
+    }
+
     private boolean bind(final ItemStack stack, final Player player, final LivingEntity target) {
         DollWorldBoundary.recordLegacyOrigin(stack);
         if (!DollWorldBoundary.allows(stack, player, target)) {
             wrongWorld(player);
             return false;
+        }
+        if (kind == DollKind.BLOOD_LINK) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.remove(RECIPIENT));
         }
         SympatheticBinding.from(target).write(stack);
         updateLore(stack, target.getName());

@@ -53,7 +53,7 @@ public final class ModBlocks {
             FactoryCatalog.entry("abyssal_portal", com.kadamitas.warlockery.block.AbyssPortalBlock::new),
             FactoryCatalog.entry("refillingchest", com.kadamitas.warlockery.block.RefillingChestBlock::new),
             FactoryCatalog.entry("barrier", com.kadamitas.warlockery.block.SentinelBarrierBlock::new),
-            FactoryCatalog.entry("glowglobe", com.kadamitas.warlockery.block.WitchlightBlock::new),
+            FactoryCatalog.entry("glowglobe", com.kadamitas.warlockery.block.WarlockLightBlock::new),
             FactoryCatalog.entry("circle", properties -> new com.kadamitas.warlockery.block.GoldenCircleBlock(
                 properties.noCollision().noOcclusion().instabreak().noLootTable().sound(SoundType.STONE))),
             FactoryCatalog.entry("spiritportal", SpiritPortalBlock::new),

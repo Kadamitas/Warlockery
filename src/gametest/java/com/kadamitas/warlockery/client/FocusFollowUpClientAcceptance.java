@@ -429,15 +429,28 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         final UUID near = dropIngot(new Vec3(0.5, 100.2, 3.0));
         final UUID far = dropIngot(new Vec3(0.5, 100.2, 8.5));
         final double farBefore = value(player -> horizontal(player, far));
-        await(context, player -> {
-            final Entity drop = player.level().getEntity(near);
-            return drop == null || horizontal(player, near) < 3.0;
-        }, 60, "Earth draws the nearby ingot toward the player or into the inventory");
+        final int before = value(player -> MagicPathState.reserve(player, MagicPath.OVERWORLD));
+        secondary(context, true, () -> {
+            context.runOnClient(client -> client.player.setXRot(-45));
+            context.waitTicks(3);
+            context.getInput().holdMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+            try {
+                context.waitTicks(25);
+                check(value(player -> player.isUsingItem() && horizontal(player, near) > 4.5
+                    && MagicPathState.reserve(player, MagicPath.OVERWORLD) == before),
+                    "Charging Earth leaves the ingot in place until the Focus is ready");
+                await(context, player -> MagicPathState.reserve(player, MagicPath.OVERWORLD) < before
+                    && (player.level().getEntity(near) == null || horizontal(player, near) < 3.0),
+                    60, "Held Earth extraction spends reserve and draws nearby iron");
+            } finally {
+                context.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+            }
+        });
         context.waitTicks(20);
         check(value(player -> player.level().getEntity(far) != null && Math.abs(horizontal(player, far) - farBefore) < 0.4), "Control ingot beyond six blocks stays put");
         row().put("near", value(player -> player.level().getEntity(near) == null ? "picked up" : "distance " + horizontal(player, near)));
         row().put("far", Map.of("before", farBefore, "after", value(player -> horizontal(player, far))));
-        row().put("fixture", "Two iron ingots are dropped at five and ten and a half blocks; the player stands still.");
+        row().put("fixture", "Two iron ingots are dropped at five and ten and a half blocks; the player crouches and holds the Focus.");
     }
 
     private void webClimb(final ClientGameTestContext context) throws Exception {

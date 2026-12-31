@@ -6,28 +6,13 @@
   },
   "inputs": [
     {
-      "ingredient": "#c:mushrooms"
-    },
-    {
-      "ingredient": "#c:seeds"
-    },
-    {
-      "ingredient": "#warlockery:bodega_thorn_brews"
-    },
-    {
-      "ingredient": "#c:eggs"
-    },
-    {
-      "ingredient": "#c:feathers"
-    },
-    {
-      "ingredient": "#warlockery:bodega_owl_wings"
+      "ingredient": "warlockery:brew_bodega"
     }
   ],
   "outputs": [
     {
       "item": "warlockery:ingredient_brew_hitchcock",
-      "count": 3
+      "count": 1
     }
   ],
   "processing_time": 240

@@ -65,7 +65,7 @@ public final class EquipmentSetAbilitiesClientAcceptance implements FabricClient
 
     private static List<AbilityCase> cases() {
         final List<AbilityCase> cases = new ArrayList<>();
-        for (String id : List.of("witchhat", "witchrobe", "hedge_crones_hat"))
+        for (String id : List.of("warlockhat", "warlockrobe", "hedge_crones_hat"))
             cases.add(new AbilityCase("creeper_" + id, List.of(id), "Live creeper loses its target after native equipping",
                 "Random extra brew yields; the hedge hat's infused reserve-cost evasion; acquisition. Target clearing is not permanent creeper immunity."));
         cases.add(new AbilityCase("undead_necromancerrobe", List.of("necromancerrobe"),

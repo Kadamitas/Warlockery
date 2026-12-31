@@ -75,29 +75,62 @@ public final class BloodGobletItem extends Item {
 
     @Override
     public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
-        final ItemStack stack = player.getItemInHand(hand);
-        final boolean full = BloodGobletState.isFull(stack);
-        final boolean vampire = SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE;
-        if (!full && player.isShiftKeyDown() && vampire) {
-            if (!level.isClientSide()) {
-                player.setHealth(Math.max(1.0F, player.getHealth() - 2.0F));
+        player.startUsingItem(hand);
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public int getUseDuration(final ItemStack stack, final LivingEntity user) {
+        return 32;
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemUseAnimation getUseAnimation(final ItemStack stack) {
+        return BloodGobletState.isFull(stack) ? net.minecraft.world.item.ItemUseAnimation.DRINK
+            : net.minecraft.world.item.ItemUseAnimation.BLOCK;
+    }
+
+    @Override
+    public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity user) {
+        if (!(level instanceof ServerLevel server) || !(user instanceof Player player)) return stack;
+        final SupernaturalForm form = SupernaturalState.getForm(player);
+        if (!BloodGobletState.isFull(stack)) {
+            if (form != SupernaturalForm.VAMPIRE) {
+                show(player, UtilityDecision.failure("empty"));
+            } else if (SupernaturalProgression.level(player, SupernaturalProgression.Path.VAMPIRE) < 9) {
+                show(player, UtilityDecision.failure("creation_locked"));
+            } else if (!SupernaturalProgression.spend(player, SupernaturalProgression.Path.VAMPIRE, 125)) {
+                show(player, UtilityDecision.failure("creation_conditions"));
+            } else {
                 SympatheticBinding.from(player).write(stack);
                 BloodGobletState.setFull(stack, true);
                 show(player, UtilityDecision.success("filled"));
             }
-            return InteractionResult.SUCCESS;
+            return stack;
         }
-        if (!full || !vampire) {
-            show(player, UtilityDecision.failure(full ? "initiation_required" : "empty"));
-            return InteractionResult.FAIL;
-        }
-        if (!level.isClientSide()) {
+        if (form == SupernaturalForm.VAMPIRE) {
             player.heal(6.0F);
             SupernaturalState.addReserve(player, 30);
-            BloodGobletState.setFull(stack, false);
-            show(player, UtilityDecision.success("consumed"));
+        } else if (SympatheticBinding.read(stack).filter(b -> b.targetType().equals("minecraft:chicken")).isEmpty()) {
+            if (form == SupernaturalForm.WEREWOLF) {
+                show(player, UtilityDecision.failure("initiation_required"));
+                return stack;
+            }
+            final var data = com.kadamitas.warlockery.data.WarlockeryEntityData.get(player);
+            final String drained = "WarlockeryCreationTargetDrained";
+            if (data.getBooleanOr(drained, false)) {
+                if (!com.kadamitas.warlockery.transformation.SupernaturalAdvancement.beginVampire(player)) return stack;
+                data.remove(drained);
+            } else if (server.isBrightOutside() && !player.isInWater() && server.canSeeSky(player.blockPosition())) {
+                player.igniteForSeconds(5.0F);
+            } else {
+                player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 600));
+                player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 1));
+            }
         }
-        return InteractionResult.SUCCESS;
+        BloodGobletState.setFull(stack, false);
+        show(player, UtilityDecision.success("consumed"));
+        return stack;
     }
 
     @Override

@@ -1,6 +1,12 @@
 package com.kadamitas.warlockery.block.dreamweaver;
 
-import com.kadamitas.warlockery.block.WitchcraftCompatibilityTags;
+import com.kadamitas.warlockery.block.WarlockCompatibilityTags;
+import com.kadamitas.warlockery.transformation.SupernaturalForm;
+import com.kadamitas.warlockery.transformation.SupernaturalState;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -9,7 +15,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 
 public final class DreamWeaverRuntime {
-    private static final int SEARCH_RADIUS = 8;
     private static final int REQUIRED_SLEEP_TICKS = 100;
 
     private DreamWeaverRuntime() {
@@ -24,91 +29,119 @@ public final class DreamWeaverRuntime {
             return;
         }
         if (player.getSleepTimer() >= REQUIRED_SLEEP_TICKS && !wakeImmediately) {
-            reward(level, player, sleepingPosition);
+            wake(level, player, sleepingPosition);
         }
     }
 
-    private static void reward(final ServerLevel level, final ServerPlayer player, final BlockPos bed) {
-        DreamWeaverMode nearest = null;
-        double nearestDistance = Double.POSITIVE_INFINITY;
-        int nightmares = 0;
-        boolean intensity = false;
-        for (BlockPos pos : BlockPos.betweenClosed(
-            bed.offset(-SEARCH_RADIUS, -SEARCH_RADIUS, -SEARCH_RADIUS),
-            bed.offset(SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)
-        )) {
-            final double distance = pos.distSqr(bed);
-            if (distance > SEARCH_RADIUS * SEARCH_RADIUS || !level.isLoaded(pos)) {
-                continue;
-            }
-            final var state = level.getBlockState(pos);
-            if (!(state.getBlock() instanceof DreamWeaverBlock)) {
-                continue;
-            }
-            final DreamWeaverMode mode = state.getValue(DreamWeaverBlock.MODE);
-            if (distance < nearestDistance) {
-                nearest = mode;
-                nearestDistance = distance;
-            }
-            if (mode == DreamWeaverMode.NIGHTMARES) {
-                nightmares++;
-            } else if (mode == DreamWeaverMode.INTENSITY) {
-                intensity = true;
-            }
-        }
-        if (nearest == null) {
-            return;
-        }
+    // A completed sleep is one world transition, even if several players wake in the same tick.
+    private static final Map<ServerLevel, Long> LAST_WAKE = new WeakHashMap<>();
 
-        final boolean protectedDream = nightmares > 0 && hasProtectivePlant(level, bed);
-        final boolean corrupted = nightmares > 0 && !protectedDream;
-        switch (nearest) {
+    public static void wake(final ServerLevel level, final ServerPlayer sleeper, final BlockPos bed) {
+        final long tick = level.getGameTime();
+        final Long last = LAST_WAKE.put(level, tick);
+        if (last != null && last == tick) return;
+        final long time = Math.floorMod(level.getOverworldClockTime(), 24_000L);
+        final boolean night = time >= 13_000L && time <= 23_000L;
+        for (final ServerPlayer player : level.players()) {
+            if (player.isSpectator() || !player.isAlive()
+                || (SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE) != night) continue;
+            final BlockPos center = player == sleeper ? bed : player.getSleepingPos().orElse(player.blockPosition());
+            reward(level, player, center);
+        }
+    }
+
+    public static void reward(final ServerLevel level, final ServerPlayer player, final BlockPos center) {
+        final var active = new ArrayList<Weave>();
+        for (final BlockPos pos : BlockPos.betweenClosed(center.offset(-8, -8, -8), center.offset(8, 8, 8))) {
+            if (!level.isLoaded(pos)) continue;
+            final var state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof DreamWeaverBlock)) continue;
+            final DreamWeaverMode mode = state.getValue(DreamWeaverBlock.MODE);
+            if (mode == DreamWeaverMode.RESTORATION ? pos.distSqr(center) <= 64 : nearby(center, pos)) {
+                active.add(new Weave(pos.immutable(), mode));
+            }
+        }
+        if (active.isEmpty()) return;
+        final boolean protectedDream = hasProtectivePlant(level, center);
+        final var announced = EnumSet.noneOf(DreamWeaverMode.class);
+        for (final Weave weave : active) {
+            boolean nightmare = false;
+            boolean intense = false;
+            // Each weave sees the neighbors of its own block, even beyond the sleeper's reach.
+            final BlockPos origin = weave.pos();
+            for (final BlockPos pos : BlockPos.betweenClosed(origin.offset(-5, -5, -5), origin.offset(5, 5, 5))) {
+                if (origin.equals(pos) || !level.isLoaded(pos)) continue;
+                final var state = level.getBlockState(pos);
+                if (!(state.getBlock() instanceof DreamWeaverBlock)) continue;
+                final DreamWeaverMode neighbor = state.getValue(DreamWeaverBlock.MODE);
+                nightmare |= neighbor == DreamWeaverMode.NIGHTMARES;
+                intense |= neighbor == DreamWeaverMode.INTENSITY;
+                if (nightmare && intense) break;
+            }
+            final boolean first = announced.add(weave.mode());
+            apply(player, weave.mode(), nightmare && !protectedDream, intense, protectedDream, first);
+            if (first) {
+                player.sendSystemMessage(Component.translatable(
+                    protectedDream && weave.mode() == DreamWeaverMode.NIGHTMARES
+                        ? "message.warlockery.dream_weaver.protected"
+                        : "message.warlockery.dream_weaver.wake",
+                    Component.translatable("dream_weaver_mode.warlockery." + weave.mode().getSerializedName())
+                ));
+            }
+        }
+    }
+
+    private static boolean nearby(final BlockPos a, final BlockPos b) {
+        return Math.abs(a.getX() - b.getX()) <= 5 && Math.abs(a.getY() - b.getY()) <= 5
+            && Math.abs(a.getZ() - b.getZ()) <= 5;
+    }
+
+    private record Weave(BlockPos pos, DreamWeaverMode mode) {}
+
+    private static void apply(final ServerPlayer player, final DreamWeaverMode mode, final boolean corrupted,
+                              final boolean intense, final boolean protectedDream, final boolean first) {
+        final int strength = intense ? 1 : 0;
+        switch (mode) {
             case RESTORATION -> player.addEffect(new MobEffectInstance(
-                corrupted ? MobEffects.POISON : MobEffects.REGENERATION, 600, corrupted ? 0 : 1
-            ));
-            case INTENSITY -> player.addEffect(new MobEffectInstance(
-                corrupted ? MobEffects.DARKNESS : MobEffects.NIGHT_VISION, 300, 0
-            ));
+                corrupted ? MobEffects.POISON : MobEffects.REGENERATION, 600, corrupted ? 0 : 1));
+            case INTENSITY -> {
+                player.addEffect(new MobEffectInstance(
+                    corrupted ? MobEffects.BLINDNESS : MobEffects.NIGHT_VISION, 300, strength));
+                if (corrupted) player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 300));
+            }
             case NIGHTMARES -> {
                 if (protectedDream) {
                     player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 2_400, 1));
                 } else {
-                    if (nightmares >= 2) {
-                        player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 600, 0));
-                    }
-                    player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 2_400, 1));
+                    player.addEffect(new MobEffectInstance(
+                        corrupted ? MobEffects.BLINDNESS : MobEffects.WEAKNESS, 1_200, strength));
                 }
             }
-            case FASTING, FLEET_FOOT, IRON_ARM -> {
+            case FASTING -> {
                 if (corrupted) {
-                    final var effect = switch (nearest) {
-                        case FASTING -> MobEffects.HUNGER;
-                        case FLEET_FOOT -> MobEffects.SLOWNESS;
-                        default -> MobEffects.MINING_FATIGUE;
-                    };
-                    player.addEffect(new MobEffectInstance(effect, 2_400, 1));
-                    player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 2_400, 1));
-                } else if (nearest == DreamWeaverMode.FASTING) {
-                    player.getFoodData().eat(intensity ? 12 : 8, intensity ? 1.5F : 1.0F);
-                    player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 1, intensity ? 2 : 1));
+                    player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 4_800, strength));
                 } else {
-                    final var effect = nearest == DreamWeaverMode.FLEET_FOOT ? MobEffects.SPEED : MobEffects.HASTE;
-                    player.addEffect(new MobEffectInstance(effect, intensity ? 1_800 : 2_400, intensity ? 2 : 1));
+                    if (first) player.getFoodData().eat(intense ? 12 : 8, intense ? 1.5F : 1.0F);
+                    player.addEffect(new MobEffectInstance(MobEffects.SATURATION, intense ? 7_200 : 4_800));
                 }
+            }
+            case FLEET_FOOT, IRON_ARM -> {
+                final boolean fleet = mode == DreamWeaverMode.FLEET_FOOT;
+                final var effect = corrupted ? (fleet ? MobEffects.SLOWNESS : MobEffects.MINING_FATIGUE)
+                    : (fleet ? MobEffects.SPEED : MobEffects.HASTE);
+                player.addEffect(new MobEffectInstance(effect, !corrupted && intense ? 4_800 : 7_200, strength));
             }
         }
-        player.sendSystemMessage(Component.translatable(
-            protectedDream && nearest == DreamWeaverMode.NIGHTMARES
-                ? "message.warlockery.dream_weaver.protected"
-                : "message.warlockery.dream_weaver.wake",
-            Component.translatable("dream_weaver_mode.warlockery." + nearest.getSerializedName())
-        ));
+        if (corrupted && (mode == DreamWeaverMode.FASTING || mode == DreamWeaverMode.FLEET_FOOT
+            || mode == DreamWeaverMode.IRON_ARM)) {
+            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 2_400, 1));
+        }
     }
 
     private static boolean hasProtectivePlant(final ServerLevel level, final BlockPos bed) {
         return BlockPos.betweenClosedStream(bed.offset(-4, -2, -4), bed.offset(4, 2, 4))
             .filter(level::isLoaded)
-            .anyMatch(pos -> level.getBlockState(pos).is(WitchcraftCompatibilityTags.DREAM_PROTECTIVE_PLANTS)
-                || level.getFluidState(pos).is(WitchcraftCompatibilityTags.DREAM_PROTECTIVE_FLUIDS));
+            .anyMatch(pos -> level.getBlockState(pos).is(WarlockCompatibilityTags.DREAM_PROTECTIVE_PLANTS)
+                || level.getFluidState(pos).is(WarlockCompatibilityTags.DREAM_PROTECTIVE_FLUIDS));
     }
 }

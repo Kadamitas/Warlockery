@@ -58,6 +58,7 @@ final class FixedBrewEntities {
                     if (target instanceof Mob mob) {
                         mob.setTarget(null);
                         mob.setLastHurtByMob(null);
+                        mob.getNavigation().stop();
                     }
                 }
                 case "wasting" -> {
@@ -260,6 +261,7 @@ final class FixedBrewEntities {
         if (undead == null) {
             return 0;
         }
+        undead.snapTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 1.0F, 0.0F);
         undead.setPersistenceRequired();
         undead.addTag("warlockery_raised");
         if (c.owner() instanceof Player player) {

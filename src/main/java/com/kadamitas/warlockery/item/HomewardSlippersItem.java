@@ -6,7 +6,12 @@ import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.MagicPathRuntime;
 import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModItems;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import java.util.List;
 import java.util.Locale;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -19,22 +24,46 @@ public final class HomewardSlippersItem extends Item {
     private static final String WAYSTONE_TIME = "WarlockerySlipperWaystoneTime";
     private static final String HOME_TIME = "WarlockerySlipperHomeTime";
 
+    // Accept the original localized chants on multilingual servers as well as English.
+    private static final List<String> CHANTS = List.of(
+        "theres no place like home", "es gibt keinen besseren ort als daheim", "no hay ningún lugar como el hogar",
+        "non cè posto come casa", "нет места лучше, чем дом", "无处如家", "無處如家",
+        "on nest nulle part aussi bien que chez soi", "我が家が一番", "집만 한 곳은 없다",
+        "nie ma jak w domu", "não há lugar como o lar", "ev gibisi yok"
+    );
+
     public HomewardSlippersItem(final Properties properties) {
         super(properties);
     }
 
-    public static void chant(final ServerPlayer player, final String message) {
+    public static void registerCommand(final CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("chant").then(Commands.argument("words", StringArgumentType.greedyString())
+            .executes(context -> {
+                final var player = context.getSource().getPlayerOrException();
+                if (chant(player, StringArgumentType.getString(context, "words"))) return 1;
+                player.sendOverlayMessage(Component.translatable("message.warlockery.slippers.unknown_chant"));
+                return 0;
+            })));
+    }
+
+    static boolean matchesChant(final String message) {
+        final String words = message.toLowerCase(Locale.ROOT).replace("'", "").replace("’", "");
+        return CHANTS.stream().anyMatch(words::startsWith);
+    }
+
+    public static boolean chant(final ServerPlayer player, final String message) {
         if (!(player.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof HomewardSlippersItem)
             || player.isSpectator() || !player.isAlive() || SpiritWorldRuntime.isSpiritWorld(player.level())
             || player.level().dimension().equals(AbyssalBanishment.DIMENSION)
-            || !message.toLowerCase(Locale.ROOT).replace("'", "").replace("’", "").startsWith("theres no place like home")) {
-            return;
+            || !matchesChant(message)) {
+            return false;
         }
+        travel(player);
+        return true;
+    }
+
+    private static void travel(final ServerPlayer player) {
         final var path = MagicPathState.selected(player).orElse(null);
-        if (path == null) {
-            player.sendOverlayMessage(Component.translatable("message.warlockery.magic.not_attuned"));
-            return;
-        }
         final var data = WarlockeryEntityData.get(player);
         final long now = System.currentTimeMillis();
         for (final ItemEntity entity : player.level().getEntitiesOfClass(ItemEntity.class,
@@ -46,8 +75,7 @@ public final class HomewardSlippersItem extends Item {
             final int cost = player.level().dimension().identifier().equals(location.dimension()) ? 40 : 80;
             if (!pay(player, path, cost)) return;
             if (MagicPathRuntime.teleportToBoundPosition(player, location.dimension(), location.position())) {
-                entity.getItem().shrink(1);
-                if (entity.getItem().isEmpty()) entity.discard();
+                entity.discard();
                 data.putLong(WAYSTONE_TIME, now);
             } else if (!player.hasInfiniteMaterials()) {
                 MagicPathState.recharge(player, path, cost);
@@ -58,8 +86,11 @@ public final class HomewardSlippersItem extends Item {
         final TeleportTransition home = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
         final int cost = home.newLevel() == player.level() ? 80 : 120;
         if (!pay(player, path, cost)) return;
-        if (player.teleport(home) != null) data.putLong(HOME_TIME, now);
-        else if (!player.hasInfiniteMaterials()) MagicPathState.recharge(player, path, cost);
+        if (player.teleport(home) != null) {
+            data.putLong(HOME_TIME, now);
+        } else if (!player.hasInfiniteMaterials()) {
+            MagicPathState.recharge(player, path, cost);
+        }
     }
 
     private static boolean cooling(final ServerPlayer player, final long remaining) {
@@ -70,6 +101,10 @@ public final class HomewardSlippersItem extends Item {
     }
 
     private static boolean pay(final ServerPlayer player, final MagicPath path, final int amount) {
+        if (path == null) {
+            player.sendOverlayMessage(Component.translatable("message.warlockery.magic.not_attuned"));
+            return false;
+        }
         if (player.hasInfiniteMaterials() || MagicPathState.spend(player, path, amount)) return true;
         player.sendOverlayMessage(Component.translatable("message.warlockery.magic.insufficient_reserve",
             path.id(), MagicPathState.reserve(player, path), amount));

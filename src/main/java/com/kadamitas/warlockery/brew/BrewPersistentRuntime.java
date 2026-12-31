@@ -95,6 +95,7 @@ public final class BrewPersistentRuntime {
     }
 
     public static void handleDeath(final LivingEntity target, final DamageSource source) {
+        com.kadamitas.warlockery.item.InfusedBrewItem.onDeath(target, source);
         if (target.level() instanceof ServerLevel level && BrewMarkerState.isActive(target, BrewMarkerKind.REINCARNATE)) {
             BrewAdvancedActions.reincarnate(level, target, source);
         }

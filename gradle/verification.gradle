@@ -12,6 +12,31 @@ tasks.named('test', Test) {
     }).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// Catch mismatched resources and class outputs before Mixin opens a fatal startup dialog.
+class WarlockeryMixins {
+    static void verify(InputStream input, String origin, Closure<Boolean> found) {
+        def config = new groovy.json.JsonSlurper().parse(input, 'UTF-8')
+        def names = (config.mixins ?: []) + (config.client ?: []) + (config.server ?: [])
+        def missing = names.collect { name -> (config.package + '.' + name).replace('.', '/') + '.class' }
+            .findAll { path -> !found.call(path) }
+        if (missing) {
+            throw new GradleException("Missing mixin classes in $origin: $missing. Finish other builds and rebuild classes and resources together.")
+        }
+    }
+}
+
+def mainOutput = sourceSets.main.output
+tasks.matching { it.name == 'runClient' || it.name == 'runClientGameTest' }.configureEach {
+    dependsOn 'classes'
+    doFirst {
+        new File(mainOutput.resourcesDir, 'warlockery.mixins.json').withInputStream { input ->
+            WarlockeryMixins.verify(input, 'client output') { path ->
+                mainOutput.classesDirs.files.any { dir -> new File(dir, path).isFile() }
+            }
+        }
+    }
+}
+
 abstract class VerifyProductionArtifact extends DefaultTask {
     @InputFiles
     @PathSensitive(PathSensitivity.NAME_ONLY)
@@ -21,6 +46,13 @@ abstract class VerifyProductionArtifact extends DefaultTask {
     void verify() {
         artifacts.files.each { artifact ->
             new java.util.zip.ZipFile(artifact).withCloseable { archive ->
+                if (!artifact.name.endsWith('-sources.jar')) {
+                    def config = archive.getEntry('warlockery.mixins.json')
+                    if (config == null) throw new GradleException("Missing warlockery.mixins.json in $artifact.name")
+                    archive.getInputStream(config).withCloseable { input ->
+                        WarlockeryMixins.verify(input, artifact.name) { path -> archive.getEntry(path) != null }
+                    }
+                }
                 def leaked = archive.entries().findAll { entry ->
                     def name = entry.name
                     if (entry.directory) return false

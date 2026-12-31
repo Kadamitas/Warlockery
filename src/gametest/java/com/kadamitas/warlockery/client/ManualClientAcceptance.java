@@ -57,6 +57,7 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
                 context.waitForScreen(ManualScreen.class);
                 checks.add("Actual survival item use opens the circle manual.");
                 checkStartAndChalkChapters(context, evidence);
+                checkSearchNavigation(context, evidence);
                 for (int scale : new int[] {2, 3}) {
                     context.runOnClient(client -> { client.options.guiScale().set(scale); client.resizeGui(); });
                     if (scale == 3) checkChalkScrolling(context, evidence);
@@ -74,7 +75,7 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
                     screenshot(context, evidence, "scale-" + scale + "-golden-crafting");
                     selectSection(context, "crafting_ritual_knife");
                     screenshot(context, evidence, "scale-" + scale + "-knife-crafting");
-                    assertArticle(context, "Flint", "Stick");
+                    assertArticle(context, "Gold Ingot", "Emerald", "Gold Nugget", "Stick");
                     selectSection(context, "rite_summon_familiar");
                     context.waitFor(client -> selected(client.gui.screen()).equals("rite_summon_familiar"));
                     check(context.computeOnClient(client -> !article(client.gui.screen()).glyphs().isEmpty()),
@@ -151,28 +152,28 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
             "crafting_chalkinfernal", "crafting_chalk_veil");
         String chalkTitle = context.computeOnClient(client -> {
             var manual = (ManualProfile) field(client.gui.screen(), "manual");
-            check(manual.sections().getFirst().equals("preamble") && selected(client.gui.screen()).equals("preamble"),
-                "Circle Magic starts on the first project");
+            check(manual.chapters().getFirst().sections().equals(List.of("preamble")) && selected(client.gui.screen()).equals("preamble"),
+                "Circle Magic starts on a separate Introduction");
             var chalk = manual.chapterFor("chalk");
             check(chalk.sections().containsAll(recipes), "The Chalk chapter contains all four chalk recipes");
             return Component.translatable(chalk.titleKey()).getString();
         });
         check(context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex")),
             "A newly opened Circle Magic manual starts at its contents");
-        screenshot(context, evidence, "circle-contents-start-here");
+        screenshot(context, evidence, "circle-contents-introduction");
         clickNavigationButton(context, chalkTitle);
         assertNavigationLabelsFit(context);
         screenshot(context, evidence, "chalk-chapter-all-four-chalk-recipes");
         for (String section : recipes) {
-            String title = context.computeOnClient(client -> Component.translatable(
-                ((ManualProfile) field(client.gui.screen(), "manual")).translatedSectionTitleKey(section)).getString());
+            String title = context.computeOnClient(client ->
+                ((ManualProfile) field(client.gui.screen(), "manual")).sectionTitle(section).getString());
             clickButton(context, title);
             context.waitFor(client -> selected(client.gui.screen()).equals(section));
             assertArticle(context, "Produces");
             assertNavigationLabelsFit(context);
             screenshot(context, evidence, "chalk-chapter-" + section);
         }
-        checks.add("Fresh Circle Magic opens Start Here, and native chapter buttons open all four chalk crafting recipes.");
+        checks.add("Fresh Circle Magic opens the Introduction, and native chapter buttons open all four chalk crafting recipes.");
     }
 
     private static void assertNavigationLabelsFit(final ClientGameTestContext context) {
@@ -195,7 +196,7 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
         final String selectedBefore = context.computeOnClient(client -> selected(client.gui.screen()));
         final String lastTitle = context.computeOnClient(client -> {
             ManualProfile manual = (ManualProfile) field(client.gui.screen(), "manual");
-            return Component.translatable(manual.translatedSectionTitleKey(manual.chapterFor("chalk").sections().getLast())).getString();
+            return manual.sectionTitle(manual.chapterFor("chalk").sections().getLast()).getString();
         });
         int advances = 0;
         while (!buttonVisible(context, lastTitle) && advances < 30) {
@@ -219,8 +220,8 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
             "Manual scrolling never changes the selected article");
         screenshot(context, evidence, "scale-3-chalk-navigation-top");
         for (String section : List.of("crafting_chalkritual", "crafting_chalkinfernal", "crafting_chalk_veil", "crafting_chalkheart_from_gypsum")) {
-            String title = context.computeOnClient(client -> Component.translatable(
-                ((ManualProfile) field(client.gui.screen(), "manual")).translatedSectionTitleKey(section)).getString());
+            String title = context.computeOnClient(client ->
+                ((ManualProfile) field(client.gui.screen(), "manual")).sectionTitle(section).getString());
             clickNavigationButton(context, title);
             context.waitFor(client -> selected(client.gui.screen()).equals(section));
             assertNavigationLabelsFit(context);
@@ -245,7 +246,7 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
     private static boolean buttonVisible(final ClientGameTestContext context, final String label) {
         return context.computeOnClient(client -> client.gui.screen().children().stream()
             .filter(Button.class::isInstance).map(Button.class::cast)
-            .anyMatch(button -> button.visible && button.active && button.getMessage().getString().replace("▶ ", "").equals(label)));
+            .anyMatch(button -> button.visible && button.active && button.getMessage().getString().replace("â–¶ ", "").equals(label)));
     }
 
     private static void clickNavigationButton(final ClientGameTestContext context, final String label) {
@@ -263,25 +264,98 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
     private static void assertFamiliarNavigationWraps(final ClientGameTestContext context) {
         check(context.computeOnClient(client -> client.gui.screen().children().stream()
             .filter(Button.class::isInstance).map(Button.class::cast)
-            .filter(button -> button.visible && button.getMessage().getString().replace("▶ ", "")
+            .filter(button -> button.visible && button.getMessage().getString().replace("â–¶ ", "")
                 .equals(Component.translatable("ritual.warlockery.summon_familiar.title").getString()))
             .anyMatch(button -> button.getClass().getSimpleName().equals("ManualNavigationButton")
                 && client.font.split(ManualTypography.readable(button.getMessage()), button.getWidth() - 8).size() >= 2)),
             "The full Rite of Summoning: Familiar navigation label wraps across multiple lines at GUI scale 3");
     }
 
-    static void selectSection(final ClientGameTestContext context, final String section) {
-        String title = context.computeOnClient(client -> Component.translatable(
-            ((ManualProfile) field(client.gui.screen(), "manual")).translatedSectionTitleKey(section)).getString());
-        search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-            clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
+    @SuppressWarnings("unchecked")
+    private static List<String> results(final Object screen) {
+        return (List<String>) field(screen, "filteredSections");
+    }
+
+    /** Duplicate translated labels must still address the right visible row. Only use the screen's actual buttons. */
+    private static void clickResult(final ClientGameTestContext context, final String section) {
+        final int target = context.computeOnClient(client -> results(client.gui.screen()).indexOf(section));
+        check(target >= 0, "Missing search result for " + section);
+        for (int attempt = 0; attempt < 200; attempt++) {
+            final int offset = navigationOffset(context);
+            final int[] point = context.computeOnClient(client -> {
+                final var screen = client.gui.screen();
+                final var entries = screen.children().stream()
+                    .filter(ManualNavigationButton.class::isInstance).map(ManualNavigationButton.class::cast)
+                    .filter(button -> button.visible && button.active).toList();
+                final int row = target - offset;
+                if (row < 0 || row >= entries.size()) return new int[0];
+                final var entry = entries.get(row);
+                final var profile = (ManualProfile) field(screen, "manual");
+                check(entry.getMessage().getString().replace("▶ ", "").equals(profile.sectionTitle(section).getString()),
+                    "Visible search result matches " + section);
+                return new int[] {entry.getX() + entry.getWidth() / 2, entry.getY() + entry.getHeight() / 2};
+            });
+            if (point.length == 2) {
+                click(context, point[0], point[1]);
+                context.waitFor(client -> selected(client.gui.screen()).equals(section)
+                    && (int) field(client.gui.screen(), "bodyPage") == 0, 30);
+                return;
+            }
+            scrollNavigation(context, target < offset ? 1 : -1);
+            if (navigationOffset(context) == offset) break;
         }
-        String chapter = context.computeOnClient(client -> Component.translatable(
-            ((ManualProfile) field(client.gui.screen(), "manual")).chapterFor(section).titleKey()).getString());
-        clickButton(context, chapter);
-        clickButton(context, title);
-        context.waitFor(client -> selected(client.gui.screen()).equals(section));
+        throw new AssertionError("Cannot scroll to result " + section);
+    }
+
+    static void selectSection(final ClientGameTestContext context, final String section) {
+        final String title = context.computeOnClient(client ->
+            ((ManualProfile) field(client.gui.screen(), "manual")).sectionTitle(section).getString());
+        search(context, title.substring(0, Math.min(80, title.length())));
+        clickResult(context, section);
+        clickButton(context, Component.translatable("screen.warlockery.manual.clear_search").getString());
+        context.waitFor(client -> selected(client.gui.screen()).equals(section)
+            && "".equals(field(client.gui.screen(), "query")));
+    }
+
+    private void checkSearchNavigation(final ClientGameTestContext context, final Path evidence) throws Exception {
+        final String original = context.computeOnClient(client -> selected(client.gui.screen()));
+        final String next = Component.translatable("screen.warlockery.manual.next").getString();
+        final String clear = Component.translatable("screen.warlockery.manual.clear_search").getString();
+        search(context, "chalk");
+        final var matches = context.computeOnClient(client -> List.copyOf(results(client.gui.screen())));
+        check(matches.getFirst().equals("chalk"), "An exact title ranks above incidental mentions");
+        final var book = ManualProfile.find("ingredient_book_circle_magic").orElseThrow();
+        final var other = matches.stream().filter(section -> !book.chapterFor(section).equals(book.chapterFor("chalk")))
+            .findFirst().orElseThrow(() -> new AssertionError("The result list must span chapters"));
+        clickResult(context, "chalk");
+        clickButton(context, next);
+        check(context.computeOnClient(client -> selected(client.gui.screen()).equals("chalk")
+            && (int) field(client.gui.screen(), "bodyPage") == 1
+            && "chalk".equals(field(client.gui.screen(), "query"))), "Turning a page keeps the search");
+        clickResult(context, other);
+        check(context.computeOnClient(client -> field(client.gui.screen(), "selectedChapter").equals(book.chapterFor(other).id())
+            && "chalk".equals(field(client.gui.screen(), "query"))), "Results switch chapters without dropping the query");
+        assertNavigationLabelsFit(context);
+        assertWidgetsFit(context);
+        screenshot(context, evidence, "book-wide-search");
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
+        context.waitFor(client -> client.gui.screen() instanceof ManualScreen
+            && original.equals(selected(client.gui.screen())) && "".equals(field(client.gui.screen(), "query")), 30);
+
+        selectSection(context, "rite_summon_familiar");
+        final String ritual = Component.translatable("screen.warlockery.manual.perform_ritual").getString();
+        check(buttonVisible(context, ritual), "A ritual entry has a casting checklist");
+        search(context, "zzzzzzzz");
+        check(context.computeOnClient(client -> results(client.gui.screen()).isEmpty()
+            && client.gui.screen().children().stream().noneMatch(widget -> widget instanceof ManualReferenceButton
+                || widget instanceof ManualNavigationButton)), "A miss removes results and all article links");
+        check(!buttonVisible(context, ritual) && !buttonVisible(context, next) && buttonVisible(context, clear),
+            "No stale ritual or page action is available after a miss");
+        screenshot(context, evidence, "book-search-no-matches");
+        clickButton(context, clear);
+        check(context.computeOnClient(client -> "rite_summon_familiar".equals(selected(client.gui.screen())))
+            && buttonVisible(context, ritual), "Clear after a miss restores the prior ritual entry");
+        checks.add("Book-wide search, exact names, results across chapters, paging, Escape and empty-state controls.");
     }
 
     static void search(final ClientGameTestContext context, final String query) {
@@ -308,7 +382,7 @@ public final class ManualClientAcceptance implements FabricClientGameTest {
     static void clickButton(final ClientGameTestContext context, final String label) {
         final double[] point = context.computeOnClient(client -> client.gui.screen().children().stream()
             .filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-            .filter(button -> button.visible && button.active && button.getMessage().getString().replace("▶ ", "").equals(label))
+            .filter(button -> button.visible && button.active && button.getMessage().getString().replace("â–¶ ", "").equals(label))
             .map(button -> new double[] {button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0})
             .findFirst().orElseGet(() -> new double[] {-1, -1}));
         if (point[0] < 0) {

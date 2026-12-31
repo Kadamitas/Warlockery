@@ -129,7 +129,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final Player caster,
         final Identifier ritualId
     ) {
-        final RitualDefinition definition = rituals.get(ritualId);
+        final RitualDefinition definition = rituals.get(canonicalId(ritualId));
         if (definition == null) {
             return List.of(unmet("condition", "known_rite"));
         }
@@ -187,7 +187,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
 
     public Optional<RitualOption> option(final ServerLevel level, final BlockPos center,
         final @Nullable Player caster, final Identifier id) {
-        final RitualDefinition definition = rituals.get(id);
+        final RitualDefinition definition = rituals.get(canonicalId(id));
         return definition == null || !definition.visible() ? Optional.empty()
             : Optional.of(diagnose(id, definition, level, center, caster));
     }
@@ -218,7 +218,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final ServerLevel level, final BlockPos center, final Identifier ritualId, final int variant,
         final @Nullable Player caster, final Optional<Long> destination
     ) {
-        final RitualDefinition definition = rituals.get(ritualId);
+        final RitualDefinition definition = rituals.get(canonicalId(ritualId));
         if (definition == null) {
             return List.of(unmet("condition", "known_rite"));
         }
@@ -253,7 +253,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final Identifier ritualId,
         final int variant
     ) {
-        final RitualDefinition definition = rituals.get(ritualId);
+        final RitualDefinition definition = rituals.get(canonicalId(ritualId));
         if (definition != null) {
             perform(level, center, caster, definition, variant);
             // The rite spends the charge, leaving the inert stone at the heart.
@@ -1998,7 +1998,14 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
     }
 
     public Optional<Entry> byId(final Identifier id) {
-        return Optional.ofNullable(rituals.get(id)).map(definition -> new Entry(id, definition));
+        final Identifier key = canonicalId(id);
+        return Optional.ofNullable(rituals.get(key)).map(definition -> new Entry(key, definition));
+    }
+
+    // Old in-progress casts and saved talismans may still refer to the previous rite.
+    private static Identifier canonicalId(final Identifier id) {
+        return Warlockery.MOD_ID.equals(id.getNamespace()) && "bind_witch_ladder".equals(id.getPath())
+            ? Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "bind_warlock_ladder") : id;
     }
 
     private record TransformInspection(

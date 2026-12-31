@@ -132,6 +132,8 @@ public final class WarlockeryFabricEvents {
         UseEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
             final var focusResult = com.kadamitas.warlockery.item.ArcaneFocusEntityInteraction.dispatch(player, target, hand);
             if (focusResult != InteractionResult.PASS) return focusResult;
+            final var charmResult = com.kadamitas.warlockery.item.divination.BeastSpeechCharmItem.dispatch(player, target, hand);
+            if (charmResult != InteractionResult.PASS) return charmResult;
             if (!(player instanceof ServerPlayer serverPlayer)) {
                 return InteractionResult.PASS;
             }
@@ -149,11 +151,19 @@ public final class WarlockeryFabricEvents {
             }
             return InteractionResult.PASS;
         });
+        net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, face) -> {
+            DollItem.protectHeldTool(player);
+            return InteractionResult.PASS;
+        });
         net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, level, hand) -> {
+            DollItem.protectHeldTool(player);
             com.kadamitas.warlockery.brew.BrewRitualDelivery.onItemUse(player, player.getItemInHand(hand));
             return InteractionResult.PASS;
         });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (!player.isSpectator() && com.kadamitas.warlockery.item.SympatheticVialItem.sampleBed(
+                    player, player.getItemInHand(hand), hit.getBlockPos())) return InteractionResult.SUCCESS;
+            DollItem.protectHeldTool(player);
             com.kadamitas.warlockery.brew.BrewRitualDelivery.onItemUse(player, player.getItemInHand(hand));
             if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
                 CustomBrewTriggerData.handleBlockUse(serverLevel, hit.getBlockPos(), serverPlayer);
@@ -273,6 +283,9 @@ public final class WarlockeryFabricEvents {
             return context;
         }
         SpiritWorldRuntime.handleDamage(context);
+        if (!context.isCanceled() && context.getAmount() > 0 && entity instanceof ServerPlayer player) {
+            com.kadamitas.warlockery.item.BatBallItem.dropOnHit(player);
+        }
         MagicPathRuntime.handleDamage(context);
         SupernaturalState.handleDamage(context);
         SupernaturalProgressionRuntime.handleDamage(context);
@@ -282,6 +295,7 @@ public final class WarlockeryFabricEvents {
         EquipmentSetEffects.handleDamage(context);
         FancifulCharmRuntime.handleDamage(context);
         RitualWardData.handleDamage(context);
+        if (!context.isCanceled()) DollItem.protectWornArmor(entity, source, context.getAmount());
         DollItem.handleDamage(context);
         return context;
     }

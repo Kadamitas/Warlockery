@@ -1,15 +1,18 @@
 {
-    "type":  "minecraft:crafting_shaped",
-    "category":  "equipment",
-    "pattern":  [
-                    " F",
-                    "S "
-                ],
-    "key":  {
-                "F":  "#warlockery:crafting/flints",
-                "S":  "#c:rods/wooden"
-            },
-    "result":  {
-                   "id":  "warlockery:ritual_knife"
-               }
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "NEN",
+    " S "
+  ],
+  "key": {
+    "G": "#c:ingots/gold",
+    "N": "minecraft:gold_nugget",
+    "E": "#c:gems/emerald",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "warlockery:ritual_knife"
+  }
 }

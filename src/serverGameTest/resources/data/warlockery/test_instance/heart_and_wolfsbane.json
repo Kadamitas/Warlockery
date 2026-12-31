@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:heart_and_wolfsbane",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "heart_and_wolfsbane",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 400
+}

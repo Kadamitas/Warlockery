@@ -2,17 +2,23 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
     {
-      "ingredient": "warlockery:ingredient_infusion_base"
+      "ingredient": "minecraft:red_mushroom"
     },
     {
-      "ingredient": "#c:slime_balls"
+      "ingredient": "minecraft:wheat"
     },
     {
-      "ingredient": "warlockery:ingredient_whiff_of_magic"
+      "ingredient": "warlockery:brew_webs"
+    },
+    {
+      "ingredient": "warlockery:ingredient_artichoke"
+    },
+    {
+      "ingredient": "minecraft:slime_ball"
     },
     {
       "ingredient": "warlockery:ingredient_toe_of_frog"
@@ -21,7 +27,7 @@
   "outputs": [
     {
       "item": "warlockery:brew_frogs_tongue",
-      "count": 1
+      "count": 3
     }
   ],
   "processing_time": 240

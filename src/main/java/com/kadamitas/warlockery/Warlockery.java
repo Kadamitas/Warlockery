@@ -30,8 +30,11 @@ public final class Warlockery implements ModInitializer {
     @Override
     public void onInitialize() {
         WarlockeryConfig.initialize();
-        net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            com.kadamitas.warlockery.command.WarlockeryTestCommands.register(dispatcher));
+        net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            com.kadamitas.warlockery.command.WarlockeryTestCommands.register(dispatcher);
+            com.kadamitas.warlockery.item.HomewardSlippersItem.registerCommand(dispatcher);
+            com.kadamitas.warlockery.item.manual.BiomeBookSelection.register(dispatcher);
+        });
         WarlockeryEntityData.initialize();
         ModNetwork.init();
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
@@ -48,6 +51,7 @@ public final class Warlockery implements ModInitializer {
         ModItems.registerSpawnEggs(ModEntities.ALL);
         ModBlocks.register();
         ModItems.register();
+        com.kadamitas.warlockery.brew.BrewDispensers.register();
         ModVillagers.register();
         ModSounds.register();
         ModMenus.register();

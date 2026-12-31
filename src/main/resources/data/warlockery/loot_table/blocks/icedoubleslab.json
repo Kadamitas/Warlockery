@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "warlockery:icedoubleslab",
+          "name": "warlockery:iceslab",
           "modifier": [
             {
               "count": 2.0,

@@ -36,7 +36,7 @@ public final class VeilWaystoneRuntime {
     }
 
     public static void tick(final ItemEntity entity, final WaystoneItem.Kind kind) {
-        if (!(entity.level() instanceof ServerLevel level) || kind == WaystoneItem.Kind.CREATURE) {
+        if (!(entity.level() instanceof ServerLevel level)) {
             return;
         }
         final CompoundTag data = WarlockeryEntityData.get(entity);
@@ -109,7 +109,7 @@ public final class VeilWaystoneRuntime {
         final List<ItemEntity> waystones = centerItems(level, center).stream()
             .filter(item -> item.getItem().is(ModItems.ALL.get("ingredient_waystone").get()))
             .toList();
-        if (waystones.isEmpty() || waystones.size() > VeilWaystoneRules.MAX_POSITION_WAYSTONES) {
+        if (waystones.isEmpty()) {
             markUsed(waystones.isEmpty() ? List.of(trigger) : waystones);
             notifyPlayer(level, trigger, Component.translatable("message.warlockery.veil_waystone.invalid_offering")
                 .withStyle(ChatFormatting.RED));
@@ -127,20 +127,41 @@ public final class VeilWaystoneRuntime {
             fizzle(level, center);
             return;
         }
+        final var selected = splitOfferings(level, waystones,
+            mode == VeilWaystoneRules.BindingMode.CREATURE ? 1 : VeilWaystoneRules.MAX_POSITION_WAYSTONES);
+        if (selected.isEmpty()) return;
         if (mode == VeilWaystoneRules.BindingMode.CREATURE) {
-            bindCreature(waystones.getFirst(), target.orElseThrow());
+            bindCreature(selected.getFirst(), target.orElseThrow());
             notifyPlayer(level, trigger, Component.translatable(
                 "message.warlockery.veil_waystone.bound_creature",
                 target.orElseThrow().getDisplayName()
             ).withStyle(ChatFormatting.GREEN));
         } else {
-            waystones.forEach(item -> bindPosition(item, level, center));
+            selected.forEach(item -> bindPosition(item, level, center));
             notifyPlayer(level, trigger, Component.translatable(
                 "message.warlockery.veil_waystone.bound_position",
-                waystones.size()
+                selected.size()
             ).withStyle(ChatFormatting.GREEN));
         }
         flourish(level, center);
+    }
+
+    // Bound stones are individual items. Leave the unused portion of a mixed offering intact.
+    private static List<ItemEntity> splitOfferings(final ServerLevel level, final List<ItemEntity> offerings, final int limit) {
+        final var result = new java.util.ArrayList<ItemEntity>();
+        for (final var item : offerings) {
+            if (result.size() == limit) break;
+            while (item.getItem().getCount() > 1 && result.size() < limit) {
+                final var single = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), item.getItem().copyWithCount(1));
+                single.setDeltaMovement(item.getDeltaMovement());
+                if (!level.addFreshEntity(single)) break;
+                item.setItem(item.getItem().copyWithCount(item.getItem().getCount() - 1));
+                result.add(single);
+            }
+            if (item.getItem().getCount() == 1 && result.size() < limit) result.add(item);
+        }
+        markUsed(result);
+        return result;
     }
 
     private static void bindPosition(final ItemEntity entity, final ServerLevel level, final BlockPos center) {
@@ -175,7 +196,12 @@ public final class VeilWaystoneRuntime {
 
     private static void transpose(final ServerLevel level, final BlockPos center, final ItemEntity trigger) {
         markUsed(List.of(trigger));
-        final Optional<WaystoneState.Location> location = WaystoneState.read(trigger.getItem());
+        final Optional<WaystoneState.Location> location = trigger.getItem().is(
+            ModItems.ALL.get("ingredient_waystone_creature_bound").get())
+            ? SympatheticBinding.read(trigger.getItem()).flatMap(binding -> binding.resolve(level.getServer()))
+                .filter(target -> target.isAlive() && !target.isRemoved() && !target.isSpectator())
+                .map(target -> new WaystoneState.Location(target.level().dimension().identifier(), target.blockPosition()))
+            : WaystoneState.read(trigger.getItem());
         if (location.isEmpty()) {
             fail(level, center, trigger, "missing_destination");
             return;
@@ -195,15 +221,11 @@ public final class VeilWaystoneRuntime {
             fail(level, center, trigger, "unsafe_destination");
             return;
         }
-        if (!AltarPowerNetwork.consume(level, center, VeilWaystoneRules.TELEPORT_POWER)) {
-            notifyPlayer(level, trigger, Component.translatable(
-                "message.warlockery.veil_waystone.missing_power",
-                VeilWaystoneRules.TELEPORT_POWER
-            ).withStyle(ChatFormatting.RED));
-            fizzle(level, center);
-            return;
-        }
-        final List<Entity> travellers = nearbyTravellers(level, center);
+        // An energized ring preserves its focus. An unpowered one spends the stone on passage.
+        final boolean preserve = AltarPowerNetwork.consume(level, center, VeilWaystoneRules.TELEPORT_POWER);
+        final List<Entity> travellers = nearbyTravellers(level, center).stream()
+            .filter(entity -> entity != trigger || preserve).toList();
+        if (!preserve) trigger.discard();
         final BlockPos arrival = landing.orElseThrow();
         notifyPlayer(level, trigger, Component.translatable(
             "message.warlockery.veil_waystone.travelled",
@@ -241,21 +263,27 @@ public final class VeilWaystoneRuntime {
     private static Optional<LivingEntity> nearestLiving(final ServerLevel level, final BlockPos center) {
         return level.getEntitiesOfClass(
             LivingEntity.class,
-            new AABB(center).inflate(1.5D, 2.0D, 1.5D),
-            LivingEntity::isAlive
-        ).stream().min(Comparator.comparingDouble(entity -> entity.distanceToSqr(
+            new AABB(center).inflate(1.5D),
+            entity -> entity.isAlive() && !entity.isSpectator()
+                && (entity instanceof net.minecraft.world.entity.player.Player || entity instanceof net.minecraft.world.entity.Mob)
+                && entity.distanceToSqr(center.getX() + 0.5, entity.getY(), center.getZ() + 0.5) <= 4.0
+        ).stream().min(Comparator.comparing((LivingEntity entity) -> !(entity instanceof net.minecraft.world.entity.player.Player))
+            .thenComparingDouble(entity -> entity.distanceToSqr(
             center.getX() + 0.5D,
-            center.getY() + 0.5D,
+            entity.getY(),
             center.getZ() + 0.5D
         )));
     }
 
     private static List<Entity> nearbyTravellers(final ServerLevel level, final BlockPos center) {
-        final AABB interior = new AABB(center).inflate(1.48D, 2.0D, 1.48D);
+        final AABB interior = new AABB(center).inflate(3.5D);
         return level.getEntities(
             (Entity) null,
             interior,
-            entity -> entity.isAlive() && (entity instanceof LivingEntity || entity instanceof ItemEntity)
+            entity -> entity.isAlive() && !entity.isSpectator()
+                && entity.distanceToSqr(center.getX() + 0.5, entity.getY(), center.getZ() + 0.5) <= 16.0
+                && (entity instanceof ItemEntity || entity instanceof LivingEntity living
+                    && !com.kadamitas.warlockery.brew.BrewMarkerState.inhibitsTeleport(living, 1))
         );
     }
 

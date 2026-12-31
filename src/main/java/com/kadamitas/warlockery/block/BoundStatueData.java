@@ -28,6 +28,8 @@ public final class BoundStatueData extends SavedData {
         DataFixTypes.SAVED_DATA_COMMAND_STORAGE
     );
 
+    private static final int DISABLED = -1;
+    public static final int MAX_QUARRY_MANA = 300;
     private final Map<Long, Entry> bindings;
 
     public BoundStatueData() {
@@ -58,6 +60,54 @@ public final class BoundStatueData extends SavedData {
         }
     }
 
+    public boolean isQuarryEnabled(final BlockPos heart) {
+        final Entry entry = bindings.get(heart.asLong());
+        return entry != null && entry.quarryMana() != DISABLED;
+    }
+
+    public int quarryMana(final BlockPos heart) {
+        final Entry entry = bindings.get(heart.asLong());
+        return entry == null ? 0 : Math.max(0, entry.quarryMana());
+    }
+
+    public void enableQuarry(final BlockPos heart) {
+        final Entry entry = bindings.get(heart.asLong());
+        if (entry != null && entry.quarryMana() == DISABLED && entry.playerBinding().isPresent()) {
+            storeMana(entry, 0);
+        }
+    }
+
+    public void disableQuarry(final BlockPos heart) {
+        final Entry entry = bindings.get(heart.asLong());
+        if (entry != null && entry.quarryMana() != DISABLED) storeMana(entry, DISABLED);
+    }
+
+    /** A zero-cost probe checks for at least one point without spending it. */
+    public boolean spendQuarryMana(final BlockPos heart, final int cost) {
+        final Entry entry = bindings.get(heart.asLong());
+        if (entry == null || cost < 0 || entry.quarryMana() < Math.max(1, cost)) return false;
+        if (cost > 0) storeMana(entry, entry.quarryMana() - cost);
+        return true;
+    }
+
+    /** A bound statue powers its colony even before the first Crown ring is built. */
+    public boolean routeQuarryPrayer(final BlockPos heart, final UUID owner, final int worshippers) {
+        final Entry entry = bindings.get(heart.asLong());
+        if (entry == null || entry.quarryMana() == DISABLED || worshippers < 1
+            || !entry.targetId().equals(owner.toString())) return false;
+        final int gain = 6 * Math.min(5, worshippers);
+        if (entry.quarryMana() < MAX_QUARRY_MANA) {
+            storeMana(entry, Math.min(MAX_QUARRY_MANA, entry.quarryMana() + gain));
+        }
+        return true;
+    }
+
+    private void storeMana(final Entry entry, final int amount) {
+        bindings.put(entry.position(), new Entry(entry.position(), entry.targetId(), entry.targetName(),
+            entry.targetType(), amount));
+        setDirty();
+    }
+
     public void tick(final ServerLevel level) {
         if (level.getGameTime() % 100L != 0L) {
             return;
@@ -71,8 +121,7 @@ public final class BoundStatueData extends SavedData {
                 || statue.profile().effect() != StatueProfile.Effect.PATRON_BLESSING) {
                 return true;
             }
-            entry.getValue().binding().filter(binding -> binding.targetType().isEmpty()
-                || binding.targetType().equals("minecraft:player"))
+            entry.getValue().playerBinding()
                 .ifPresent(binding -> BranchWorship.pulse(level, pos, binding.targetId()));
             return false;
         });
@@ -81,16 +130,22 @@ public final class BoundStatueData extends SavedData {
         }
     }
 
-    private record Entry(long position, String targetId, String targetName, String targetType) {
+    private record Entry(long position, String targetId, String targetName, String targetType, int quarryMana) {
         private static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("position").forGetter(Entry::position),
             Codec.STRING.fieldOf("target_id").forGetter(Entry::targetId),
             Codec.STRING.fieldOf("target_name").forGetter(Entry::targetName),
-            Codec.STRING.optionalFieldOf("target_type", "").forGetter(Entry::targetType)
+            Codec.STRING.optionalFieldOf("target_type", "").forGetter(Entry::targetType),
+            Codec.intRange(DISABLED, MAX_QUARRY_MANA).optionalFieldOf("quarry_mana", DISABLED)
+                .forGetter(Entry::quarryMana)
         ).apply(instance, Entry::new));
 
         private static Entry from(final BlockPos pos, final SympatheticBinding binding) {
-            return new Entry(pos.asLong(), binding.targetId().toString(), binding.targetName(), binding.targetType());
+            return new Entry(pos.asLong(), binding.targetId().toString(), binding.targetName(), binding.targetType(), DISABLED);
+        }
+
+        private Optional<SympatheticBinding> playerBinding() {
+            return targetType.isEmpty() || targetType.equals("minecraft:player") ? binding() : Optional.empty();
         }
 
         private Optional<SympatheticBinding> binding() {

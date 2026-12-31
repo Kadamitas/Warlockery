@@ -129,6 +129,30 @@ public final class SupernaturalAdvancement {
         if (!transition.advanced()) {
             return new ProgressUpdate(false, false, transition.after().level(), transition.diagnostic().messageKey());
         }
+        grantVampireLevel(player, transition.after().level());
+        return new ProgressUpdate(true, true, transition.after().level(), transition.diagnostic().messageKey());
+    }
+
+    public static boolean drinkMatriarchsBlood(final ServerPlayer player) {
+        if (SupernaturalState.getForm(player) == SupernaturalForm.WEREWOLF) {
+            return false;
+        }
+        final int current = SupernaturalProgression.level(player, VAMPIRE);
+        if (SupernaturalState.getForm(player) == SupernaturalForm.NONE || current == 0) {
+            if (!beginVampire(player)) {
+                return false;
+            }
+            player.sendSystemMessage(Component.translatable("message.warlockery.creature.vampire_initiated",
+                player.getDisplayName()));
+        } else if (current == SupernaturalProgression.MAX_LEVEL) {
+            SupernaturalState.addReserve(player, 2000);
+        } else {
+            grantVampireLevel(player, current + 1);
+        }
+        return true;
+    }
+
+    private static void grantVampireLevel(final ServerPlayer player, final int level) {
         final int manual = SupernaturalProgression.counter(
             player,
             VAMPIRE,
@@ -139,7 +163,7 @@ public final class SupernaturalAdvancement {
             VAMPIRE,
             VampireProgressionRules.Metric.TORN_PAGES_INSERTED
         );
-        SupernaturalProgression.setLevel(player, VAMPIRE, transition.after().level());
+        SupernaturalProgression.setLevel(player, VAMPIRE, level);
         SupernaturalProgression.clearCounters(player, VAMPIRE);
         SupernaturalProgression.setCounter(
             player,
@@ -156,9 +180,8 @@ public final class SupernaturalAdvancement {
         player.sendSystemMessage(Component.translatable(
             "message.warlockery.progression.level_up",
             Component.translatable("path.warlockery.vampire"),
-            transition.after().level()
+            level
         ).withStyle(ChatFormatting.DARK_RED));
-        return new ProgressUpdate(true, true, transition.after().level(), transition.diagnostic().messageKey());
     }
 
     public static ProgressUpdate recordWerewolf(

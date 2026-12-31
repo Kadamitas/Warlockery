@@ -69,7 +69,7 @@ public final class ModernBlockFactory {
             return RunedDoorBlock.class;
         }
         if ("hex_ladder".equals(id)) {
-            return WitchLadderBlock.class;
+            return WarlockLadderBlock.class;
         }
         if ("stockade".equals(id) || "icestockade".equals(id)) {
             return StockadeBlock.class;
@@ -81,7 +81,7 @@ public final class ModernBlockFactory {
             case FENCE_GATE -> FenceGateBlock.class;
             case LADDER -> LadderBlock.class;
             case PRESSURE_PLATE -> PressurePlateBlock.class;
-            case SLAB -> SlabBlock.class;
+            case SLAB -> id.endsWith("doubleslab") ? DoubleSlabBlock.class : SlabBlock.class;
             case STAIRS -> StairBlock.class;
         };
     }
@@ -104,13 +104,13 @@ public final class ModernBlockFactory {
                 ? new StockadeBlock(properties)
                 : new FenceBlock(properties);
             case FENCE_GATE -> new FenceGateBlock(WoodType.OAK, properties);
-            case LADDER -> new WitchLadderBlock(
+            case LADDER -> new WarlockLadderBlock(
                 properties.noOcclusion().sound(SoundType.LADDER).pushReaction(PushReaction.POPPED));
             case PRESSURE_PLATE -> "icepressureplate".equals(id)
                 ? new IcyPressurePlateBlock(properties.noCollision().pushReaction(PushReaction.POPPED))
                 : new PressurePlateBlock(specification.blockSetType(),
                     properties.noCollision().pushReaction(PushReaction.POPPED));
-            case SLAB -> new SlabBlock(properties);
+            case SLAB -> id.endsWith("doubleslab") ? new DoubleSlabBlock(properties) : new SlabBlock(properties);
             case STAIRS -> new StairBlock(specification.family().baseBlock().defaultBlockState(), properties);
         };
     }

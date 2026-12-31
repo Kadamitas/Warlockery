@@ -2,15 +2,33 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
-    { "ingredient": "warlockery:ingredient_infusion_base" },
-    { "ingredient": "warlockery:ingredient_brew_depths" },
-    { "ingredient": "#c:foods" }
+    {
+      "ingredient": "#warlockery:brew_reagents/mandrake_roots"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/water_artichokes"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/odours_of_purity"
+    },
+    {
+      "ingredient": "warlockery:ingredient_tear_of_the_goddess"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/lily_pads"
+    },
+    {
+      "ingredient": "minecraft:ink_sac"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:brew_depths", "count": 1 }
+    {
+      "item": "warlockery:brew_depths",
+      "count": 3
+    }
   ],
   "processing_time": 240
 }

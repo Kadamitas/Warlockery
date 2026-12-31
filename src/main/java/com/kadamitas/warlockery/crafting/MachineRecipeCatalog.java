@@ -11,8 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 
 record MachineRecipeCatalog(
     Map<Identifier, MachineRecipeDefinition> definitions,
@@ -149,13 +152,32 @@ record MachineRecipeCatalog(
                     (first, _) -> first,
                     LinkedHashMap::new
                 ));
+            final boolean revealing = entry.getKey().equals(
+                Identifier.fromNamespaceAndPath("warlockery", "kettle_brew_revealing"));
+            final boolean animus = entry.getKey().equals(
+                Identifier.fromNamespaceAndPath("warlockery", "kettle_infernal_animus"))
+                || entry.getKey().equals(Identifier.fromNamespaceAndPath("warlockery", "kettle_infernal_animus_splash"));
             return new PreparedRecipe(
                 entry.getKey(),
                 definition,
                 List.copyOf(ingredientsByValue.values()),
                 IngredientAllocationPlan.create(
                     definition.inputs(),
-                    input -> ingredientsByValue.get(input.ingredient())::matches
+                    input -> {
+                        final ItemIngredient ingredient = ingredientsByValue.get(input.ingredient());
+                        if (animus && (input.ingredient().equals("minecraft:potion")
+                            || input.ingredient().equals("minecraft:splash_potion"))) {
+                            return stack -> ingredient.matches(stack) && stack
+                                .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(Potions.STRONG_HARMING);
+                        }
+                        // Metadata 8198 is the ordinary Night Vision potion. Check the same
+                        // component for selection, diagnostics and consumption.
+                        if (revealing && input.ingredient().equals("minecraft:potion")) {
+                            return stack -> ingredient.matches(stack) && stack
+                                .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(Potions.NIGHT_VISION);
+                        }
+                        return ingredient::matches;
+                    }
                 ),
                 definition.fluid()
                     .map(MachineRecipeDefinition.FluidInput::ingredient)

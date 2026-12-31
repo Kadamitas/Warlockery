@@ -56,6 +56,12 @@ public final class ImpGameTests {
                 "the original owner key survives the conflicting attempt untouched");
             helper.assertFalse(CreatureBehaviorState.bind(imp, strangerB.getUUID()),
                 "the shared owner transaction refuses silent retargeting");
+            strangerB.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            helper.assertTrue(imp.mobInteract(strangerB, InteractionHand.MAIN_HAND).consumesAction(),
+                "a visitor can give a bound imp a gift");
+            helper.assertTrue(strangerB.getMainHandItem().isEmpty(), "the imp takes exactly one diamond");
+            helper.assertValueEqual(CreatureBehaviorState.owner(imp).orElseThrow(), ownerA.getUUID(),
+                "the visitor's gift does not transfer ownership");
 
             WarlockeryEntityData.get(imp).putString(InfernalPactEffects.OWNER_KEY, strangerB.getStringUUID());
             final long now = helper.getLevel().getGameTime();

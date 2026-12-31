@@ -29,6 +29,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,6 +40,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -71,7 +74,67 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
     private static final EntityDataAccessor<Integer> DATA_PRESENTATION_ASSAULT_WAVE =
         SynchedEntityData.defineId(GoblinEntity.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<Boolean> DATA_RETURNING_LOAD =
+        SynchedEntityData.defineId(GoblinEntity.class, EntityDataSerializers.BOOLEAN);
+
     final GoblinFamily family = new GoblinFamily();
+    private final GoblinQuarry quarry = new GoblinQuarry();
+
+    boolean returningLoad() {
+        return entityData.get(DATA_RETURNING_LOAD);
+    }
+
+    void setReturningLoad(final boolean returning) {
+        entityData.set(DATA_RETURNING_LOAD, returning);
+    }
+
+    GoblinQuarry quarry() {
+        return quarry;
+    }
+
+    public boolean isQuarryWorker() {
+        return quarry.assigned();
+    }
+
+    /** Let crewmates pass on single-block stairs without shoving each other into the shaft. */
+    @Override
+    public void push(final Entity other) {
+        if (other instanceof GoblinEntity coworker && getTarget() == null && coworker.getTarget() == null
+            && quarry.sharesPit(coworker.quarry, Math.min(getBlockY(), coworker.getBlockY()))
+            && colony().owner().equals(coworker.colony().owner())) return;
+        super.push(other);
+    }
+
+    @Override
+    public int getMaxFallDistance() {
+        return isQuarryWorker() && getTarget() == null ? 1 : super.getMaxFallDistance();
+    }
+
+    /** A miner on a narrow stair may walk down one step, but must not cut a corner over the shaft. */
+    @Override
+    protected Vec3 maybeBackOffFromEdge(final Vec3 move, final MoverType type) {
+        if (type != MoverType.SELF || !isQuarryWorker() || getTarget() != null || move.horizontalDistanceSqr() < 1.0E-8
+            || getY() <= level().getMinY() + 4 || hasFooting(move.x, move.z)) {
+            return super.maybeBackOffFromEdge(move, type);
+        }
+        if (hasFooting(move.x, 0)) return new Vec3(move.x, move.y, 0);
+        if (hasFooting(0, move.z)) return new Vec3(0, move.y, move.z);
+        return new Vec3(0, move.y, 0);
+    }
+
+    private boolean hasFooting(final double x, final double z) {
+        // Check beneath the feet even during a jump. A wall beside the worker isn't a landing.
+        final AABB box = getBoundingBox().deflate(getBbWidth() * 0.3, 0, getBbWidth() * 0.3).move(x, 0, z);
+        // The stone under a shallow pool must not be mistaken for a safe landing.
+        final BlockPos landing = BlockPos.containing(getX() + x, box.minY - .01D, getZ() + z);
+        if (!level().getFluidState(landing).isEmpty() || !level().getFluidState(landing.below()).isEmpty()) {
+            if (!level().getBlockState(landing).isFaceSturdy(level(), landing, net.minecraft.core.Direction.UP)) return false;
+        }
+        final double drop = onGround() ? 1.01 : 1.5;
+        final AABB below = new AABB(box.minX, box.minY - drop, box.minZ, box.maxX, box.minY, box.maxZ);
+        return level().getBlockCollisions(this, below).iterator().hasNext();
+    }
+
     private final CreatureBehavior contractBehavior = CreatureBehavior.forKind(CreatureKind.GOBLIN);
     private final GoblinEnclaveRuntime.Counters enclaveCounters = new GoblinEnclaveRuntime.Counters();
     private final GoblinEnclaveRuntime.TransientState enclaveTransient =
@@ -102,6 +165,7 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
             EntityPresentationSync.encode(GoblinEnclaveRules.Intent.IDLE));
         builder.define(DATA_PRESENTATION_ASSAULT_FLAGS, (byte) 0);
         builder.define(DATA_PRESENTATION_ASSAULT_WAVE, 0);
+        builder.define(DATA_RETURNING_LOAD, false);
     }
 
     @Override
@@ -219,9 +283,9 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
     @Override
     protected void customServerAiStep(final ServerLevel level) {
         super.customServerAiStep(level);
-        if (!tickPrayer()) {
+        if (colony().assigned() || !tickPrayer()) {
             GoblinEnclaveRuntime.tick(this, level);
-            GoblinFamily.tick(this, level);
+            if (!colony().assigned()) GoblinFamily.tick(this, level);
         }
         syncPresentationFromRuntime();
     }
@@ -329,7 +393,7 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
 
     @Override
     public boolean requiresCustomPersistence() {
-        return persistenceReason().isPresent() || super.requiresCustomPersistence();
+        return colony().assigned() || persistenceReason().isPresent() || super.requiresCustomPersistence();
     }
 
     /**
@@ -391,6 +455,16 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
 
     @Override
     protected InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+        final var order = colony().interact(this, player, hand);
+        if (order != InteractionResult.PASS) return order;
+        final ItemStack offering = player.getItemInHand(hand);
+        if (offering.is(net.minecraft.world.item.Items.COBBLESTONE)
+            && enclaveState.patron().id().filter(player.getUUID()::equals).isPresent()) {
+            if (level().isClientSide() || GoblinQuarrySupplies.offer(this, player, offering)) {
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.CONSUME.withoutItem();
+        }
         final InteractionResult contractResult;
         suppressContractPersistenceLatch = true;
         try {
@@ -515,6 +589,7 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
             family.save(output);
         }
         output.store(STATE_KEY, CompoundTag.CODEC, enclaveState.write());
+        quarry.save(output);
         if (assaultCenter != null) {
             output.putLong(ASSAULT_CENTER_KEY, assaultCenter.asLong());
             output.putInt(ASSAULT_WAVE_KEY, assaultWave);
@@ -531,6 +606,7 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
     @Override
     protected void readAdditionalSaveData(final ValueInput input) {
         super.readAdditionalSaveData(input);
+        setReturningLoad(false);
         family.load(input);
         final String dimension = level().dimension().identifier().toString();
         enclaveState = input.read(STATE_KEY, CompoundTag.CODEC)
@@ -550,6 +626,7 @@ public final class GoblinEntity extends AbstractGoblinMerchantEntity {
         assaultCenter = encodedCenter == Long.MIN_VALUE ? null : BlockPos.of(encodedCenter);
         assaultWave = input.getIntOr(ASSAULT_WAVE_KEY, 0);
         assaultLeader = input.getBooleanOr(ASSAULT_LEADER_KEY, false);
+        quarry.load(input, dimension);
         enclaveTransient.resetForLoad();
         syncPresentationFromRuntime();
     }

@@ -772,14 +772,7 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         context.waitTicks(2);
         context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
-        final String title = context.computeOnClient(client -> Component.translatable(book.translatedSectionTitleKey(section)).getString());
-        ManualClientAcceptance.search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-        }
-        ManualClientAcceptance.clickButton(context, Component.translatable(book.chapterFor(section).titleKey()).getString());
-        ManualClientAcceptance.clickButton(context, title);
-        context.waitFor(client -> field(client.gui.screen(), "selectedSection").equals(section));
+        ManualClientAcceptance.selectSection(context, section);
         final String text = context.computeOnClient(client -> ManualArticleCatalog.article(book, section).body().getString());
         result.put("book", book.id());
         result.put("book_section", section);

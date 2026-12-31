@@ -53,9 +53,7 @@ public final class RunedDoorBlock extends DoorBlock {
         }
         final ItemStack key = new ItemStack(ModItems.ALL.get("ingredient_door_key").get());
         new RowanKeyState(List.of(door(level, pos))).write(key);
-        if (!player.getInventory().add(key)) {
-            Block.popResource(level, pos, key);
-        }
+        Block.popResource(level, pos, key);
     }
 
     @Override
@@ -70,10 +68,13 @@ public final class RunedDoorBlock extends DoorBlock {
     ) {
         final BlockPos doorPos = lower(state, pos);
         if (itemStack.getItem() instanceof RowanKeyItem key) {
-            if (key.opens(itemStack, level, doorPos) || mayOpen(player, level, doorPos)) {
-                return super.useWithoutItem(state, level, pos, player, hitResult);
+            if (!key.opens(itemStack, level, doorPos) && !mayOpen(player, level, doorPos)) {
+                return locked(player, level);
             }
-            return key.isKeyring() ? locked(player, level) : key.interactDoor(itemStack, level, doorPos, player);
+            if (!key.isKeyring() && RowanKeyState.read(itemStack).doors().isEmpty()) {
+                return key.interactDoor(itemStack, level, doorPos, player);
+            }
+            return super.useWithoutItem(state, level, pos, player, hitResult);
         }
         if (itemStack.is(WarlockeryTags.Items.ROWAN_DOOR_KEYS) || mayOpen(player, level, doorPos)) {
             return super.useWithoutItem(state, level, pos, player, hitResult);

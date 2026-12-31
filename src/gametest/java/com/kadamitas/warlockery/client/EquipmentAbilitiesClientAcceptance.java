@@ -58,7 +58,7 @@ public final class EquipmentAbilitiesClientAcceptance implements FabricClientGam
         "werewolf_hunter_coat", "werewolf_hunter_coat_dawn", "werewolf_hunter_coat_silvered",
         "werewolf_hunter_hat", "werewolf_hunter_hat_dawn", "werewolf_hunter_hat_silvered",
         "werewolf_hunter_leggings", "werewolf_hunter_leggings_dawn", "werewolf_hunter_leggings_silvered",
-        "witchhat", "witchrobe");
+        "warlockhat", "warlockrobe");
     private static final Set<String> ORDINARY_ARMOR = Set.of(
         "delvealloyboots", "delvealloychestplate", "delvealloyhelm", "delvealloyleggings",
         "hellhound_head", "vampireboots", "vampirechaincoat", "vampirechaincoat_female", "vampirecoat",

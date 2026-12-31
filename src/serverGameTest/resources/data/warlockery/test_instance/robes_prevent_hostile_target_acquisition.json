@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:robes_prevent_hostile_target_acquisition",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "robes_prevent_hostile_target_acquisition",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

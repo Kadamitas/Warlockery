@@ -235,14 +235,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
         final ManualProfile book = ManualProfile.find("ingredient_book_circle_magic").orElseThrow();
-        final String title = Component.translatable(book.translatedSectionTitleKey(section)).getString();
-        ManualClientAcceptance.search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-        }
-        ManualClientAcceptance.clickButton(context, Component.translatable(book.chapterFor(section).titleKey()).getString());
-        ManualClientAcceptance.clickButton(context, title);
-        context.waitFor(client -> field(client.gui.screen(), "selectedSection").equals(section));
+        ManualClientAcceptance.selectSection(context, section);
         final var article = context.computeOnClient(client -> ManualArticleCatalog.article(book, section));
         report.put("book_text_" + section, context.computeOnClient(client -> article.body().getString()));
         report.put("book_section_" + section, section);
@@ -1720,19 +1713,13 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         final ManualProfile distilling = ManualProfile.find("ingredient_book_distilling").orElseThrow();
         final String label = Component.translatable("screen.warlockery.manual.book_link",
             Component.translatable(distilling.translatedTitleKey()),
-            Component.translatable(distilling.translatedSectionTitleKey("machine_recipe_distill_vitriol"))).getString();
+            distilling.sectionTitle("machine_recipe_distill_vitriol")).getString();
         context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1);
         context.runOnClient(client -> client.player.setXRot(-60));
         context.waitTicks(2);
         context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
-        final String title = Component.translatable(circle.translatedSectionTitleKey("golden_chalk")).getString();
-        ManualClientAcceptance.search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-        }
-        ManualClientAcceptance.clickButton(context, Component.translatable(circle.chapterFor("golden_chalk").titleKey()).getString());
-        ManualClientAcceptance.clickButton(context, title);
+        ManualClientAcceptance.selectSection(context, "golden_chalk");
         for (int page = 0; page < 60 && !referenceVisible(context, label); page++) {
             ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.next").getString());
             check(context.computeOnClient(client -> field(client.gui.screen(), "selectedSection").equals("golden_chalk")),

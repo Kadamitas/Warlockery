@@ -7,8 +7,8 @@ import net.minecraft.core.BlockPos;
 
 public final class VeilWaystoneRules {
     public static final int ATTUNEMENT_TICKS = 40;
-    public static final int POSITION_BINDING_POWER = 500;
-    public static final int CREATURE_BINDING_POWER = 1_600;
+    public static final int POSITION_BINDING_POWER = 0;
+    public static final int CREATURE_BINDING_POWER = 4_000;
     public static final int TELEPORT_POWER = 1_000;
     public static final int MAX_POSITION_WAYSTONES = 8;
     public static final int INHIBITOR_RADIUS = 10;
@@ -66,7 +66,7 @@ public final class VeilWaystoneRules {
     }
 
     public static BindingMode bindingMode(final int plainWaystones, final boolean livingTargetPresent) {
-        return plainWaystones == 1 && livingTargetPresent
+        return plainWaystones > 0 && livingTargetPresent
             ? BindingMode.CREATURE
             : BindingMode.POSITION;
     }

@@ -12,12 +12,32 @@
       "conditions": {
         "items": [
           {
-            "items": "#warlockery:crafting/flints"
+            "items": "#c:ingots/gold"
           }
         ]
       }
     },
     "has_ingredient_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:gold_nugget"
+          }
+        ]
+      }
+    },
+    "has_ingredient_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:gems/emerald"
+          }
+        ]
+      }
+    },
+    "has_ingredient_3": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -32,7 +52,9 @@
     [
       "has_the_recipe",
       "has_ingredient_0",
-      "has_ingredient_1"
+      "has_ingredient_1",
+      "has_ingredient_2",
+      "has_ingredient_3"
     ]
   ],
   "rewards": {

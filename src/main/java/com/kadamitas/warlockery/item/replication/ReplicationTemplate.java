@@ -6,7 +6,7 @@ import com.kadamitas.warlockery.block.RunedDoorBlock;
 import com.kadamitas.warlockery.block.SpiritPortalBlock;
 import com.kadamitas.warlockery.block.VoidBrambleBlock;
 import com.kadamitas.warlockery.block.WickerBundleBlock;
-import com.kadamitas.warlockery.block.WitchLadderBlock;
+import com.kadamitas.warlockery.block.WarlockLadderBlock;
 import com.kadamitas.warlockery.block.trap.CritterSnareBlock;
 import com.kadamitas.warlockery.block.trap.PlantMineBlock;
 import com.kadamitas.warlockery.block.trap.PlantMinePayload;
@@ -64,7 +64,7 @@ record ReplicationTemplate(int width, int height, int depth, List<BlockState> pa
             case VoidBrambleBlock _, SpiritPortalBlock _, RunedDoorBlock _ -> false;
             case CritterSnareBlock _ -> !state.getValue(CritterSnareBlock.PAYLOAD).occupied();
             case PlantMineBlock _ -> state.getValue(PlantMineBlock.PAYLOAD) == PlantMinePayload.UNARMED;
-            case WitchLadderBlock _ -> !state.getValue(WitchLadderBlock.BOUND);
+            case WarlockLadderBlock _ -> !state.getValue(WarlockLadderBlock.BOUND);
             case WickerBundleBlock _ -> !state.getValue(WickerBundleBlock.BLOODIED);
             case AltarChaliceBlock _ -> !state.getValue(AltarChaliceBlock.FILLED);
             default -> !state.is(ModBlocks.ALL.get("leechchest").get());

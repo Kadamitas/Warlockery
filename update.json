@@ -3,11 +3,12 @@
   "promos": {
     "26.2-latest": "1.5.5",
     "26.2-recommended": "1.5.5",
-    "26.3-latest": "2.0.0",
-    "26.3-recommended": "2.0.0"
+    "26.3-latest": "2.0.4",
+    "26.3-recommended": "2.0.4"
   },
   "26.3": {
     "1.5.6": "Updates active loader editions to Minecraft 26.3, preserving magical world generation and adapting fuel, block, entity, and rendering APIs.",
+    "2.0.4": "New guidebook indexes and shortcuts, illustrated quarry plan, equipment updates and Crystal Ball camera recovery.",
     "2.0.0": "Major update for Minecraft 26.3 with new creature and machine models, fortified villages and wilderness landmarks, expanded Spirit World, World of Mirrors and Abyss, 22 timed boss and enemy attacks, new rites, 105 Mystic Branch gestures and Tidal Infusion."
   },
   "26.2": {

@@ -5,9 +5,12 @@ import com.kadamitas.warlockery.magic.SymbolMagicRuntime;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -38,6 +41,26 @@ public final class InfusedBrewItem extends Item {
 
     public static boolean grave(final Player player) {
         return active(player, GRAVE);
+    }
+
+    public static void onDeath(final LivingEntity victim, final DamageSource source) {
+        // Feeding requires a direct kill. A projectile's owner does not qualify.
+        if (!(source.getDirectEntity() instanceof ServerPlayer killer)
+            || killer == victim || !killer.isAlive() || !grave(killer)) {
+            return;
+        }
+        if (victim instanceof Player) {
+            feed(killer, 20, 0.9F, 0.6F);
+        } else if (victim instanceof Villager) {
+            feed(killer, 20, 0.9F, 0.4F);
+        } else if (victim instanceof Animal) {
+            feed(killer, 8, 0.8F, 0.1F);
+        }
+    }
+
+    private static void feed(final ServerPlayer player, final int food, final float saturation, final float fraction) {
+        player.getFoodData().eat(food, saturation);
+        player.heal(player.getMaxHealth() * fraction);
     }
 
     public static boolean soaring(final Player player) {

@@ -9,6 +9,7 @@ import com.kadamitas.warlockery.entity.boss.BossFighter;
 import com.kadamitas.warlockery.entity.infernal.InfernalHierarchyRules.Intent;
 import com.kadamitas.warlockery.entity.infernal.InfernalHierarchyRules.PhaseState;
 import com.kadamitas.warlockery.entity.infernal.InfernalHierarchyRules.Rank;
+import com.kadamitas.warlockery.item.divination.BeastSpeechCharmItem;
 import com.kadamitas.warlockery.magic.BranchAbyss;
 import java.util.HashSet;
 import java.util.List;
@@ -23,6 +24,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -185,7 +188,8 @@ public final class InfernalHierarchyEntity extends ArcaneMob implements BossFigh
 
     @Override
     public boolean canAttack(final LivingEntity target) {
-        return archfiendRiseTicks == 0 && super.canAttack(target) && InfernalHierarchyRuntime.eligibleTarget(this, target);
+        return archfiendRiseTicks == 0 && !(rank == Rank.DEMON && BeastSpeechCharmItem.holdsSilverTongue(target))
+            && super.canAttack(target) && InfernalHierarchyRuntime.eligibleTarget(this, target);
     }
 
     @Override
@@ -206,8 +210,18 @@ public final class InfernalHierarchyEntity extends ArcaneMob implements BossFigh
     }
 
     @Override
+    protected InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+        if (rank == Rank.DEMON && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()
+            && !player.isSecondaryUseActive() && !BeastSpeechCharmItem.holdsSilverTongue(player)) {
+            return BeastSpeechCharmItem.demonShop(player, this, hand);
+        }
+        return super.mobInteract(player, hand);
+    }
+
+    @Override
     public boolean doHurtTarget(final ServerLevel level, final net.minecraft.world.entity.Entity target) {
-        if (specialLocked()) return false;
+        if (specialLocked() || rank == Rank.DEMON && target instanceof LivingEntity living
+            && BeastSpeechCharmItem.holdsSilverTongue(living)) return false;
         final boolean hurt = super.doHurtTarget(level, target);
         if (hurt) {
             InfernalHierarchyRuntime.recordSuccessfulMelee(this, level);

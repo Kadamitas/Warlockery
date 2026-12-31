@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:records_and_keys_preserve_bindings",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "records_and_keys_preserve_bindings",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

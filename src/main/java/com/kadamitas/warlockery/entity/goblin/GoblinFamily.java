@@ -55,8 +55,8 @@ final class GoblinFamily {
             : ((HobgoblinEntity) member).journeyState().caravan().key();
     }
 
-    private static boolean calm(final AbstractGoblinMerchantEntity member) {
-        if (!member.isAlive() || member.isNoAi() || member.hurtTime > 0 || member.isOnFire()
+    static boolean calm(final AbstractGoblinMerchantEntity member) {
+        if (member.colony().assigned() || !member.isAlive() || member.isNoAi() || member.hurtTime > 0 || member.isOnFire()
             || member.isTrading() || member.isWorshipping() || member.getTarget() != null) {
             return false;
         }

@@ -1,10 +1,15 @@
 package com.kadamitas.warlockery.block;
 
+import com.kadamitas.warlockery.item.BloodGobletItem;
+import com.kadamitas.warlockery.item.BloodGobletState;
 import com.kadamitas.warlockery.item.ResourceCompatibilityTags;
+import com.kadamitas.warlockery.registry.ModItems;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -35,12 +40,14 @@ public final class WickerBundleBlock extends Block {
         final ItemStack stack,
         final BlockState state,
         final Level level,
-        final net.minecraft.core.BlockPos pos,
+        final BlockPos pos,
         final Player player,
         final InteractionHand hand,
         final BlockHitResult hitResult
     ) {
-        if (!stack.is(ResourceCompatibilityTags.Items.BLOOD_SOURCES)) {
+        final boolean demonic = stack.is(ModItems.ALL.get("ingredient_infernal_blood").get());
+        final boolean goblet = stack.getItem() instanceof BloodGobletItem;
+        if (!demonic && (!stack.is(ResourceCompatibilityTags.Items.BLOOD_SOURCES) || goblet && !BloodGobletState.isFull(stack))) {
             if (!level.isClientSide()) {
                 player.sendOverlayMessage(Component.translatable(state.getValue(BLOODIED)
                     ? "message.warlockery.wicker_bundle.bloodied"
@@ -54,19 +61,42 @@ public final class WickerBundleBlock extends Block {
             }
             return InteractionResult.FAIL;
         }
-        if (!level.isClientSide()) {
-            level.setBlockAndUpdate(pos, state.setValue(BLOODIED, true));
-            stack.consume(1, player);
+        if (level instanceof ServerLevel server) {
+            final boolean changed = demonic ? stainNearby(server, pos, player)
+                : server.setBlockAndUpdate(pos, state.setValue(BLOODIED, true));
+            if (!changed) return InteractionResult.FAIL;
+            if (goblet) {
+                if (!player.hasInfiniteMaterials()) BloodGobletState.setFull(stack, false);
+            } else {
+                stack.consume(1, player);
+            }
             player.sendOverlayMessage(Component.translatable("message.warlockery.wicker_bundle.ready"));
         }
         return InteractionResult.SUCCESS;
+    }
+
+    private boolean stainNearby(final ServerLevel level, final BlockPos center, final Player player) {
+        int stained = 0;
+        // The order matters when more than five bundles compete for one dose.
+        for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    final BlockPos pos = center.offset(x, y, z);
+                    if (!level.isLoaded(pos)) continue;
+                    final BlockState state = level.getBlockState(pos);
+                    if (!state.is(this) || state.getValue(BLOODIED) || !MagicBlockProtection.mayReplace(level, pos, player)) continue;
+                    if (level.setBlockAndUpdate(pos, state.setValue(BLOODIED, true)) && ++stained == 5) return true;
+                }
+            }
+        }
+        return stained > 0;
     }
 
     @Override
     protected InteractionResult useWithoutItem(
         final BlockState state,
         final Level level,
-        final net.minecraft.core.BlockPos pos,
+        final BlockPos pos,
         final Player player,
         final BlockHitResult hitResult
     ) {

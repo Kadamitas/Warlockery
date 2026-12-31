@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#minecraft:wool"
+            "items": "minecraft:leather"
           }
         ]
       }
@@ -22,7 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:strings"
+            "items": "#minecraft:wool"
           }
         ]
       }

@@ -3,12 +3,12 @@
   "category": "equipment",
   "pattern": [
     " S ",
-    "AAA",
+    "BBB",
     " F "
   ],
   "key": {
     "S": "#c:strings",
-    "A": "#warlockery:projectile_reagents/standard_arrows",
+    "B": "warlockery:ingredient_bolt_stake",
     "F": "#c:feathers"
   },
   "result": {

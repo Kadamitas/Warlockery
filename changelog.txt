@@ -1,3 +1,11 @@
+Warlockery 2.0.4 for Minecraft 26.3
+===================================
+
+* Open any of the 16 books for direct links to common tasks. Search across unlocked chapters and use Esc to return to your previous page.
+* Hobs and Goblins keeps both tribes together and adds an illustrated quarry plan. Collecting Fumes links saplings to oven recipes.
+* Find plants, rites, signs, creatures, biomes and brew effects from the new indexes. Recipe pages put materials and costs first.
+* Includes the item and equipment updates, fixed overhead Crystal Ball view and /warlockery camerafix recovery command.
+
 Warlockery 2.0.0
 ================
 

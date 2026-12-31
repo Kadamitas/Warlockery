@@ -29,8 +29,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class AlluringSkullBlock extends Block {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
-    private static final int LURE_INTERVAL = 20;
-    private static final int LURE_RADIUS = 16;
+    private static final int LURE_INTERVAL = 100;
+    private static final int LURE_RADIUS = 64;
     private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 12.0, 13.0);
 
     public AlluringSkullBlock(final BlockBehaviour.Properties properties) {
@@ -82,6 +82,11 @@ public final class AlluringSkullBlock extends Block {
             return InteractionResult.FAIL;
         }
         final boolean active = !state.getValue(ACTIVE);
+        if (!active && !player.isSecondaryUseActive()) {
+            if (!level.mayInteract(player, pos)) return InteractionResult.FAIL;
+            if (level.removeBlock(pos, false)) Block.popResource(level, pos, new ItemStack(this));
+            return InteractionResult.SUCCESS;
+        }
         level.setBlockAndUpdate(pos, state.setValue(ACTIVE, active));
         if (active) {
             level.scheduleTick(pos, this, LURE_INTERVAL);
@@ -115,8 +120,9 @@ public final class AlluringSkullBlock extends Block {
         if (!state.getValue(ACTIVE)) {
             return;
         }
-        final var targets = level.getEntitiesOfClass(Mob.class, new AABB(pos).inflate(LURE_RADIUS), mob ->
-            mob.isAlive() && mob.typeHolder().is(WarlockeryTags.EntityTypes.ALLURING_SKULL_TARGETS)
+        final var targets = level.getEntitiesOfClass(Mob.class, lureBounds(pos, (int) ((level.getGameTime() / LURE_INTERVAL) & 7L)), mob ->
+            mob.isAlive() && (mob.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                || mob.typeHolder().is(WarlockeryTags.EntityTypes.ALLURING_SKULL_TARGETS))
         );
         targets.forEach(mob -> {
             if (mob instanceof EldritchWatcherEntity watcher) {
@@ -144,6 +150,19 @@ public final class AlluringSkullBlock extends Block {
             );
         }
         level.scheduleTick(pos, this, LURE_INTERVAL);
+    }
+
+    static AABB lureBounds(final BlockPos pos, final int sector) {
+        final int dx = switch (sector) {
+            case 0, 2, 5, 7 -> LURE_RADIUS;
+            default -> -LURE_RADIUS;
+        };
+        final int dz = switch (sector) {
+            case 0, 1, 4, 7 -> -LURE_RADIUS;
+            default -> LURE_RADIUS;
+        };
+        return new AABB(pos.getX(), pos.getY() + (sector < 4 ? -10 : 1), pos.getZ(),
+            pos.getX() + dx, pos.getY() + (sector < 4 ? 0 : 10), pos.getZ() + dz);
     }
 
     private static void show(final Player player, final boolean active, final boolean changed) {

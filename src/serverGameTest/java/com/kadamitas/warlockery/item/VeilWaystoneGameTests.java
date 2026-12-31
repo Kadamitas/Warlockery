@@ -60,7 +60,7 @@ public final class VeilWaystoneGameTests {
         });
     }
 
-    private static void placeSupportedRing(
+    static void placeSupportedRing(
         final GameTestHelper helper,
         final BlockPos center,
         final List<BlockPos> offsets
@@ -78,7 +78,7 @@ public final class VeilWaystoneGameTests {
         });
     }
 
-    private static ItemEntity drop(
+    static ItemEntity drop(
         final GameTestHelper helper,
         final BlockPos relativePosition,
         final ItemStack stack

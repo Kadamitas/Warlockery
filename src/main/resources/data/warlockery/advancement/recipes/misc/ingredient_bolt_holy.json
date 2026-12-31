@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:arrow"
+            "items": "warlockery:ingredient_bolt_stake"
           }
         ]
       }
@@ -22,22 +22,12 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:bones"
+            "items": "minecraft:bone"
           }
         ]
       }
     },
     "has_ingredient_2": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:glowstone_dust"
-          }
-        ]
-      }
-    },
-    "has_ingredient_3": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -53,8 +43,7 @@
       "has_the_recipe",
       "has_ingredient_0",
       "has_ingredient_1",
-      "has_ingredient_2",
-      "has_ingredient_3"
+      "has_ingredient_2"
     ]
   ],
   "rewards": {

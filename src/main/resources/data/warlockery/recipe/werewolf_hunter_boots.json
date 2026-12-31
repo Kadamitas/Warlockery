@@ -3,11 +3,10 @@
   "category": "equipment",
   "pattern": [
     "L L",
-    "LSL"
+    "L L"
   ],
   "key": {
-    "L": "warlockery:ingredient_nullifiedleather",
-    "S": "#c:ingots/silver"
+    "L": "warlockery:ingredient_nullifiedleather"
   },
   "result": {
     "id": "warlockery:werewolf_hunter_boots"

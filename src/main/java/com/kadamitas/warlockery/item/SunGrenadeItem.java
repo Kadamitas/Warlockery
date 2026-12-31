@@ -1,6 +1,16 @@
 package com.kadamitas.warlockery.item;
 
 import com.kadamitas.warlockery.registry.WarlockeryTags;
+import com.kadamitas.warlockery.block.MagicBlockProtection;
+import com.kadamitas.warlockery.block.WarlockLightBlock;
+import com.kadamitas.warlockery.registry.ModBlocks;
+import com.kadamitas.warlockery.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import com.kadamitas.warlockery.block.SunCollectorRules;
 import java.util.Optional;
 import net.minecraft.core.Position;
@@ -53,6 +63,9 @@ public final class SunGrenadeItem extends SplashPotionItem {
     }
 
     private static final class SunCharge extends ThrownSplashPotion {
+        private boolean lodged;
+        private @Nullable BlockPos light;
+
         private SunCharge(final Level level, final LivingEntity owner, final ItemStack stack) {
             super(level, owner, stack);
         }
@@ -62,20 +75,88 @@ public final class SunGrenadeItem extends SplashPotionItem {
         }
 
         @Override
+        public void shootFromRotation(final Entity thrower, final float pitch, final float yaw,
+            final float offset, final float speed, final float spread) {
+            final double angle = Math.toRadians(yaw);
+            final double horizontal = Math.cos(Math.toRadians(pitch));
+            setPos(thrower.getX() - Math.cos(angle) * 0.16, thrower.getEyeY() - 0.1,
+                thrower.getZ() - Math.sin(angle) * 0.16);
+            shoot(-Math.sin(angle) * horizontal, -Math.sin(Math.toRadians(pitch - 20.0F)),
+                Math.cos(angle) * horizontal, 0.75F, 1.0F);
+        }
+
+        private static boolean vulnerable(final LivingEntity target) {
+            return target.typeHolder().is(WarlockeryTags.EntityTypes.SUNLIGHT_VULNERABLE)
+                || target.typeHolder().is(EntityTypeTags.UNDEAD)
+                || com.kadamitas.warlockery.entity.CreatureCombat.isVampireTarget(target);
+        }
+
+        @Override
+        public void tick() {
+            if (!lodged) super.tick();
+            if (isRemoved() || !(level() instanceof ServerLevel level)) return;
+            if (tickCount >= 200) {
+                clearLight(level);
+                spawnAtLocation(level, new ItemStack(ModItems.ALL.get("ingredient_quartz_sphere").get()), 0.5F);
+                for (final var target : level.getEntitiesOfClass(LivingEntity.class,
+                    getBoundingBox().inflate(3.0, 2.0, 3.0), Entity::isAlive)) {
+                    if (vulnerable(target)) target.igniteForSeconds(5.0F);
+                    target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200 + 20 * random.nextInt(3), 0, true, true));
+                }
+                discard();
+                return;
+            }
+            if (tickCount % 5 == 4) moveLight(level);
+            if (!lodged) return;
+            if (tickCount % 4 == 0) level.sendParticles(ParticleTypes.END_ROD, getX(), getY(), getZ(),
+                2, 0.1, 0.1, 0.1, 0.01);
+            for (final var target : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.0),
+                Entity::isAlive)) {
+                if (vulnerable(target)) target.igniteForSeconds(3.0F);
+            }
+        }
+
+        private void clearLight(final ServerLevel level) {
+            if (light != null && level.isLoaded(light)) {
+                final var state = level.getBlockState(light);
+                if (state.getBlock() instanceof WarlockLightBlock && state.getValue(WarlockLightBlock.TEMPORARY)) {
+                    level.removeBlock(light, false);
+                }
+            }
+            light = null;
+        }
+
+        private void moveLight(final ServerLevel level) {
+            if (light != null && (light.equals(blockPosition()) || light.equals(blockPosition().above()))) return;
+            clearLight(level);
+            for (final BlockPos pos : java.util.List.of(blockPosition(), blockPosition().above())) {
+                if (!level.isLoaded(pos) || !level.isEmptyBlock(pos) || !MagicBlockProtection.mayReplace(level, pos, getOwner())) continue;
+                final var block = ModBlocks.ALL.get("glowglobe").get();
+                if (level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(WarlockLightBlock.TEMPORARY, true))) {
+                    light = pos;
+                    level.scheduleTick(pos, block, 201 - tickCount);
+                    break;
+                }
+            }
+        }
+
+        @Override
         protected void onHit(final HitResult hit) {
             final Level current = level();
-            if (current instanceof ServerLevel serverLevel) {
+            if (!lodged && current instanceof ServerLevel serverLevel) {
                 final var center = hit.getLocation();
+                lodged = true;
+                setPos(center);
+                setNoGravity(true);
+                setDeltaMovement(Vec3.ZERO);
+                moveLight(serverLevel);
                 serverLevel.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, 36, 2.5, 1.5, 2.5, 0.08);
                 serverLevel.getEntitiesOfClass(
                     LivingEntity.class,
                     AABB.ofSize(center, 10.0, 6.0, 10.0),
                     Entity::isAlive
                 ).forEach(target -> {
-                    final boolean vulnerable = target.typeHolder().is(WarlockeryTags.EntityTypes.SUNLIGHT_VULNERABLE)
-                        || target instanceof net.minecraft.world.entity.player.Player player
-                            && com.kadamitas.warlockery.transformation.SupernaturalState.getForm(player)
-                                == com.kadamitas.warlockery.transformation.SupernaturalForm.VAMPIRE;
+                    final boolean vulnerable = vulnerable(target);
                     final int strength = getItem().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                         .copyTag().getIntOr("WarlockerySunlightStrength", 3);
                     final float damage = SunlightRules.grenadeDamage(
@@ -92,7 +173,6 @@ public final class SunGrenadeItem extends SplashPotionItem {
                     }
                 });
             }
-            super.onHit(hit);
         }
     }
 }

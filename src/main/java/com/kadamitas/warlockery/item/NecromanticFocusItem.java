@@ -21,9 +21,23 @@ public final class NecromanticFocusItem extends Item {
     }
 
     @Override
+    public InteractionResult useOn(final net.minecraft.world.item.context.UseOnContext context) {
+        if (context.getPlayer() == null || !context.isSecondaryUseActive()) return InteractionResult.PASS;
+        final var level = context.getLevel();
+        final var pos = context.getClickedPos();
+        final var state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof com.kadamitas.warlockery.block.AlluringSkullBlock)) return InteractionResult.PASS;
+        // Sneaking normally bypasses the block interaction. Forward that click to preserve the on/off toggle.
+        final var hit = new net.minecraft.world.phys.BlockHitResult(
+            context.getClickLocation(), context.getClickedFace(), pos, false);
+        return state.useItemOn(context.getItemInHand(), level, context.getPlayer(), context.getHand(), hit);
+    }
+
+    @Override
     public InteractionResult use(final net.minecraft.world.level.Level level, final Player player, final InteractionHand hand) {
         final var start = player.getEyePosition();
-        final var end = player.pick(15.0, 1.0F, false).getLocation();
+        final var hit = player.pick(15.0, 1.0F, false);
+        final var end = hit.getLocation();
         final var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1.0);
         LivingEntity found = null;
         double nearest = start.distanceToSqr(end);
@@ -35,7 +49,25 @@ public final class NecromanticFocusItem extends Item {
                 found = mob;
             }
         }
-        return found == null ? InteractionResult.PASS : interactLivingEntity(player.getItemInHand(hand), player, found, hand);
+        if (found != null) return interactLivingEntity(player.getItemInHand(hand), player, found, hand);
+        if (!(hit instanceof net.minecraft.world.phys.BlockHitResult block)
+            || block.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK
+            || block.getDirection() != net.minecraft.core.Direction.UP
+            || level.getBlockState(block.getBlockPos()).getBlock() instanceof com.kadamitas.warlockery.block.AlluringSkullBlock) {
+            return InteractionResult.PASS;
+        }
+        final var destination = block.getBlockPos().above();
+        final var minions = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(50, 15, 50),
+            mob -> mob.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                && CreatureBehaviorState.isOwnedBy(mob, player.getUUID()));
+        if (!level.isClientSide()) {
+            for (final Mob mob : minions) {
+                mob.setTarget(null);
+                mob.setLastHurtByMob(null);
+                mob.getNavigation().moveTo(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5, 1.0);
+            }
+        }
+        return minions.isEmpty() ? InteractionResult.PASS : InteractionResult.SUCCESS;
     }
 
     @Override

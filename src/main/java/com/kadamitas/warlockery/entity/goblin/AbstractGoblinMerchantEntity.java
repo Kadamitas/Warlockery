@@ -60,6 +60,11 @@ public abstract class AbstractGoblinMerchantEntity extends AbstractVillager impl
     protected static final String PROFESSION_KEY = "WarlockeryGoblinProfession";
 
     private int tradeRecovery;
+    private final GoblinColony colony = new GoblinColony();
+    private final GoblinRescue rescue = new GoblinRescue();
+
+    public final GoblinColony colony() { return colony; }
+    final GoblinRescue rescue() { return rescue; }
 
     public enum WorkGesture { NONE, EARTH, TIMBER, FIT, PASS, GREET }
 
@@ -83,6 +88,9 @@ public abstract class AbstractGoblinMerchantEntity extends AbstractVillager impl
     private static final EntityDataAccessor<BlockPos> DATA_WORK_TARGET =
         SynchedEntityData.defineId(AbstractGoblinMerchantEntity.class, EntityDataSerializers.BLOCK_POS);
 
+    private static final EntityDataAccessor<Byte> DATA_COLONY_ROLE =
+        SynchedEntityData.defineId(AbstractGoblinMerchantEntity.class, EntityDataSerializers.BYTE);
+
     private int pickApproachTicks;
     private @Nullable BlockState miningBlock;
     private ItemStack miningTool = ItemStack.EMPTY;
@@ -92,16 +100,36 @@ public abstract class AbstractGoblinMerchantEntity extends AbstractVillager impl
 
     private int prayerTicks;
     private int prayerDuration;
+    private @Nullable BlockPos prayerStatue;
 
     public final boolean isWorshipping() {
         return prayerTicks > 0;
     }
 
+    public final boolean isPrayingTo(final BlockPos statue) {
+        return isWorshipping() && statue.equals(prayerStatue);
+    }
+
+    public final void endPrayer() {
+        prayerTicks = 0;
+        prayerStatue = null;
+    }
+
+    /** Assigned prayer replaces the ordinary AI tick. Renew it without the random invitation delay. */
+    public final void sustainPrayer(final BlockPos statue) {
+        tickPrayer();
+        if (!isPrayingTo(statue)) {
+            prayerStatue = statue.immutable();
+            prayerTicks = 600;
+        }
+    }
+
     public final void inviteToPrayer(final BlockPos statue) {
         if (!(this instanceof GoblinEntity || this instanceof HobgoblinEntity)
-            || isWorshipping() || getRandom().nextInt(3) == 0) return;
+            || colony().assigned() || isWorshipping() || getRandom().nextInt(3) == 0) return;
         if (prayerDuration == 0) prayerDuration = 601 + getRandom().nextInt(10);
         prayerTicks = prayerDuration;
+        prayerStatue = statue.immutable();
         getNavigation().moveTo(statue.getX(), statue.getY(), statue.getZ(), .4);
     }
 
@@ -132,6 +160,7 @@ public abstract class AbstractGoblinMerchantEntity extends AbstractVillager impl
         builder.define(DATA_WORK_GESTURE, EntityPresentationSync.encode(WorkGesture.NONE));
         builder.define(DATA_WORK_START, -1L);
         builder.define(DATA_WORK_TARGET, BlockPos.ZERO);
+        builder.define(DATA_COLONY_ROLE, EntityPresentationSync.encode(GoblinColony.Role.FREE));
     }
 
     /** Temporary vanilla geometry has no inventory, collision, loot or saved counterpart. */
@@ -349,9 +378,39 @@ public abstract class AbstractGoblinMerchantEntity extends AbstractVillager impl
         return EntityPresentationSync.decode(entityData.get(DATA_PRESENTATION_PROFESSION), GoblinProfession.FALLBACK);
     }
 
+    final void syncColonyRole() {
+        EntityPresentationSync.setPhase(entityData, DATA_COLONY_ROLE, colony.role());
+    }
+
+    private GoblinColony.Role colonyRole() {
+        return EntityPresentationSync.decode(entityData.get(DATA_COLONY_ROLE), GoblinColony.Role.FREE);
+    }
+
+    /** The collar changes the visible job without replacing the merchant's name tag or trade data. */
+    @Override
+    public Component getName() {
+        final String key = switch (colonyRole()) {
+            case FREE -> null;
+            case PRAY -> "message.warlockery.colony." + speciesTranslationKey() + "_prayer";
+            case PROCESS -> "message.warlockery.colony.smelter";
+            case MINE -> getMainHandItem().is(WarlockeryTags.Items.HOBGOBLIN_MINING_TOOLS)
+                ? professionDisplayNameKey("goblin", GoblinProfession.MINER) : "message.warlockery.colony.hauler";
+        };
+        if (key == null) return super.getName();
+        final var job = Component.translatable(key);
+        final var label = isProfessionDisplayName(getCustomName(), speciesTranslationKey())
+            ? job : super.getName().copy().append(" · ").append(job);
+        if (this instanceof GoblinEntity goblin && goblin.returningLoad()) {
+            label.append(" · ").append(Component.translatable("message.warlockery.colony.returning"));
+        }
+        return label;
+    }
+
     final boolean canAcceptMiningTool() {
         final GoblinProfession job = level().isClientSide() ? presentationProfession() : goblinProfession();
-        return isAlive() && !isBaby() && job == GoblinProfession.MINER;
+        final var role = colonyRole();
+        return isAlive() && !isBaby() && (role == GoblinColony.Role.FREE
+            ? job == GoblinProfession.MINER : role == GoblinColony.Role.MINE);
     }
 
     /**
@@ -648,17 +707,23 @@ public abstract class AbstractGoblinMerchantEntity extends AbstractVillager impl
     @Override
     protected void addAdditionalSaveData(final ValueOutput output) {
         super.addAdditionalSaveData(output);
+        colony.save(output);
         output.putString(PROFESSION_KEY, goblinProfession.id());
         output.putInt("WarlockeryPrayerTicks", prayerTicks);
+        if (isWorshipping() && prayerStatue != null) output.store("WarlockeryPrayerStatue", BlockPos.CODEC, prayerStatue);
         if (tradeRecovery > 0) output.putInt("WarlockeryTradeRecovery", tradeRecovery);
     }
 
     @Override
     protected void readAdditionalSaveData(final ValueInput input) {
         super.readAdditionalSaveData(input);
+        colony.load(input);
+        syncColonyRole();
         clearMining();
         clearWork();
-        prayerTicks = Math.clamp(input.getIntOr("WarlockeryPrayerTicks", 0), 0, 610);
+        prayerStatue = input.read("WarlockeryPrayerStatue", BlockPos.CODEC).orElse(null);
+        // Old saves had no prayer destination. Let the next pulse invite the worker again.
+        prayerTicks = prayerStatue == null ? 0 : Math.clamp(input.getIntOr("WarlockeryPrayerTicks", 0), 0, 610);
         goblinProfession = GoblinProfession.byId(
             input.getStringOr(PROFESSION_KEY, GoblinProfession.FALLBACK.id())
         );
@@ -718,7 +783,7 @@ public abstract class AbstractGoblinMerchantEntity extends AbstractVillager impl
     }
 
     static int miningCooldown(final boolean enhancedTool) {
-        return enhancedTool ? 20 : 1_200;
+        return enhancedTool ? 4 : 60;
     }
 
     @Override

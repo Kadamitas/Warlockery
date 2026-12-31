@@ -1,8 +1,8 @@
 package com.kadamitas.warlockery.block.fetish;
 
 import com.kadamitas.warlockery.block.StatueWardData;
-import com.kadamitas.warlockery.block.WitchLadderBlock;
-import com.kadamitas.warlockery.block.WitchcraftCompatibilityTags;
+import com.kadamitas.warlockery.block.WarlockLadderBlock;
+import com.kadamitas.warlockery.block.WarlockCompatibilityTags;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.entity.BoundedEntityQuery;
 import com.kadamitas.warlockery.ritual.ManifestationRuntime;
@@ -99,18 +99,23 @@ public final class FetishRuntime {
             return false;
         }
         final BlockPos center = target.blockPosition();
-        return StatueWardData.get(level).protectsHex(center) || BlockPos.betweenClosedStream(
-                center.offset(-FetishMode.RADIUS, -FetishMode.RADIUS, -FetishMode.RADIUS),
-                center.offset(FetishMode.RADIUS, FetishMode.RADIUS, FetishMode.RADIUS)
-            )
+        return StatueWardData.get(level).protectsHex(center) || nearbyProtection(level, center, FetishMode.RADIUS);
+    }
+
+    public static boolean enhancesDolls(final LivingEntity target) {
+        return target.level() instanceof ServerLevel level && nearbyProtection(level, target.blockPosition(), 16);
+    }
+
+    private static boolean nearbyProtection(final ServerLevel level, final BlockPos center, final int radius) {
+        return BlockPos.betweenClosedStream(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))
+            .filter(pos -> pos.distSqr(center) <= radius * radius)
             .filter(level::isLoaded)
-            .filter(pos -> pos.distSqr(center) <= FetishMode.RADIUS * FetishMode.RADIUS)
             .map(level::getBlockState)
             .anyMatch(state -> state.getBlock() instanceof FetishBlock
                 && state.getValue(FetishBlock.BOUND)
                 && state.getValue(FetishBlock.ENABLED)
                 && state.getValue(FetishBlock.MODE) == FetishMode.VOODOO_PROTECTION
-                || WitchLadderBlock.isActiveProtection(state));
+                || WarlockLadderBlock.isActiveProtection(state));
     }
 
     public static int attractZombies(final ServerLevel level, final BlockPos center) {
@@ -138,7 +143,7 @@ public final class FetishRuntime {
             && !(entity instanceof Player player && player.getAbilities().invulnerable)
             && !(entity instanceof SpectreEntity)
             && !(entity instanceof IronboundSentinelEntity sentinel && sentinel.isRitualGuard())
-            && !entity.typeHolder().is(WitchcraftCompatibilityTags.FETISH_IMMUNE);
+            && !entity.typeHolder().is(WarlockCompatibilityTags.FETISH_IMMUNE);
     }
 
     static boolean isThreat(final LivingEntity entity) {

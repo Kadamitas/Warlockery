@@ -78,11 +78,19 @@ public final class WarlockeryClient implements ClientModInitializer {
         }
         ModFluids.families().forEach(WarlockeryClient::registerFluidRenderer);
         ClientTickEvents.START_CLIENT_TICK.register(PreyDriveControls::tick);
+        ClientTickEvents.START_CLIENT_TICK.register(CrystalBallView::beforeInput);
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.BEFORE_INIT.register(
+            (minecraft, screen, width, height) -> CrystalBallView.cancel(minecraft));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register(
+            (minecraft, level) -> CrystalBallView.reset(minecraft));
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             SupernaturalControls.tick(minecraft);
             BroomControls.tick(minecraft);
+            CrystalBallView.tick(minecraft);
+            EarmuffSound.tick(minecraft);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> {
+            CrystalBallView.reset(minecraft);
             PreyDriveControls.disconnect();
             ClientSupernaturalState.clear();
             PlayerWolfVisualState.clear();

@@ -43,7 +43,7 @@ public final class ManifestationRuntime {
         if (target == null) {
             return Diagnostic.MISSING_BOUND_TARGET;
         }
-        if (!target.isSleeping() && !SpiritWorldRuntime.isDreaming(target)) {
+        if (!com.kadamitas.warlockery.block.CoffinRest.isResting(target) && !SpiritWorldRuntime.isDreaming(target)) {
             return Diagnostic.TARGET_AWAKE;
         }
         return SpiritManifestationState.granted(target, target.level().getServer().getTickCount())

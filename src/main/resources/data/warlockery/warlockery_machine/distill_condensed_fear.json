@@ -2,7 +2,7 @@
   "machine": "distillery",
   "inputs": [
     {
-      "ingredient": "warlockery:bucketspirit"
+      "ingredient": "warlockery:brew_flowing_spirit"
     },
     {
       "ingredient": "warlockery:ingredient_oil_of_vitriol"
@@ -20,10 +20,12 @@
       "item": "warlockery:ingredient_condensed_fear"
     },
     {
-      "item": "warlockery:buckethollowtears"
+      "item": "warlockery:brew_hollow_tears",
+      "count": 4
     },
     {
-      "item": "minecraft:bucket"
+      "item": "warlockery:brew_hollow_tears",
+      "count": 4
     }
   ],
   "processing_time": 800,

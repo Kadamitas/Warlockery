@@ -219,7 +219,7 @@ public final class DreamAndBoundDevicesClientAcceptance implements FabricClientG
         });
         world.getConnection().waitForClientboundPackets(); context.waitTicks(3);
         if (protectedCase) check(serverValue(player -> player.level().getBlockState(new BlockPos(1, 100, 6))
-            .is(com.kadamitas.warlockery.block.WitchcraftCompatibilityTags.DREAM_PROTECTIVE_PLANTS)), "Staged Wispy Cotton counts as a dream-protective plant within four blocks of the bed");
+            .is(com.kadamitas.warlockery.block.WarlockCompatibilityTags.DREAM_PROTECTIVE_PLANTS)), "Staged Wispy Cotton counts as a dream-protective plant within four blocks of the bed");
         // Control: the same weave placed twelve blocks from the bed is outside the documented eight-block reach.
         position(context, new Vec3(FAR_WEAVER.getX() + .5, 100, FAR_WEAVER.getZ() - 2.5));
         place(context, new ItemStack(item(mode.itemId())), FAR_WEAVER, "dreamcatcher");

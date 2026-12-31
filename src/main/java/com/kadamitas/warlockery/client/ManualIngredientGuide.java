@@ -81,7 +81,6 @@ final class ManualIngredientGuide {
         add(result, "infusions", "oil", "ingredient_happenstance_oil");
         add(result, "infusions", "rite_infuse_mystic_branch", "mysticbranch");
         add(result, "infusions", "rite_infuse_seer_stone", "ingredient_seer_stone");
-        add(result, "infusions", "rite_infuse_mirror", "mirror");
         add(result, "wands", "splinter", "ingredient_heartwood_splinter");
         add(result, "brews", "machines", "cauldron");
         return java.util.Collections.unmodifiableMap(result);

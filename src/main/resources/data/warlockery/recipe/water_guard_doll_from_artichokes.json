@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BDB",
+    " A "
+  ],
+  "key": {
+    "A": "warlockery:ingredient_artichoke",
+    "B": "minecraft:ink_sac",
+    "D": "warlockery:doll"
+  },
+  "result": {
+    "id": "warlockery:water_guard_doll"
+  }
+}

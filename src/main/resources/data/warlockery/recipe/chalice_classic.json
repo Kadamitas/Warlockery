@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NAN",
+    "NGN",
+    " G "
+  ],
+  "key": {
+    "N": "#c:nuggets/gold",
+    "G": "#c:ingots/gold",
+    "A": "warlockery:ingredient_attuned_stone"
+  },
+  "result": {
+    "id": "warlockery:chalice"
+  }
+}

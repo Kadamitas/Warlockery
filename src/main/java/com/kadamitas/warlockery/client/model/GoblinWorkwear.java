@@ -3,6 +3,7 @@ package com.kadamitas.warlockery.client.model;
 import com.kadamitas.warlockery.entity.goblin.AbstractGoblinMerchantEntity;
 import com.kadamitas.warlockery.entity.goblin.AbstractGoblinMerchantEntity.WorkGesture;
 import com.kadamitas.warlockery.entity.goblin.GoblinProfession;
+import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -10,6 +11,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 
 /** Both penguin rigs share the same trades. All costume pieces are cosmetic. */
 final class GoblinWorkwear {
@@ -18,6 +20,7 @@ final class GoblinWorkwear {
     private static final int SHAFT = 12, LENS = 13, RED = 14, BARK = 16;
     private static final int PATINA = -3, JADE = -2, MINT = -1;
 
+    private final ModelPart collar;
     private final ModelPart lamp;
     private final ModelPart goggles;
     private final ModelPart apron;
@@ -46,6 +49,7 @@ final class GoblinWorkwear {
         tip = right.getChild("right_flipper_tip");
         left = root.getChild("left_flipper");
         leftTip = left.getChild("left_flipper_tip");
+        collar = body.getChild("servitude_collar");
         lamp = head.getChild("lamp_cap");
         goggles = head.getChild("smith_goggles");
         apron = body.getChild("smith_apron");
@@ -83,6 +87,17 @@ final class GoblinWorkwear {
         final float brow = traveler ? -5.05F : -4.24F;
         final float front = traveler ? -4.85F : -4.24F;
         final float width = traveler ? 9 : 8;
+
+        // The band follows the shoulders, keeping the lock below the moving beak.
+        final float span = width + 0.5F;
+        new Piece().box(IRON, -span / 2, -0.68F, 0, span, 1.36F, traveler ? 11 : 10)
+            .box(STEEL, -3.52F, -0.38F, -0.18F, 0.8F, 0.8F, 0.52F)
+            .box(STEEL, 2.72F, -0.38F, -0.18F, 0.8F, 0.8F, 0.52F)
+            .box(STEEL, -0.72F, -0.48F, -0.35F, 1.44F, 1.45F, 0.7F)
+            .box(BRASS, -1.1F, 0.12F, -0.74F, 2.2F, 1.96F, 1.28F)
+            .box(IRON, -0.25F, 0.68F, -0.84F, 0.5F, 0.82F, 0.45F)
+            .mount(body, "servitude_collar", PartPose.offset(0, -1.08F, front - 1.32F));
+
         if (traveler) {
             new Piece().box(PATINA, -2, -1, -1, 4, 3, 2)
                 .box(BRASS, -1.5F, -0.95F, -1.42F, 3, 2.7F, 1)
@@ -209,10 +224,12 @@ final class GoblinWorkwear {
         WorkGesture gesture = WorkGesture.NONE;
         float phase;
         float slope;
+        boolean collared;
         boolean emptyMain;
         boolean emptyHands;
 
         void extractWorkwear(final AbstractGoblinMerchantEntity entity, final float partialTicks) {
+            collared = entity.getItemBySlot(EquipmentSlot.CHEST).is(WarlockeryTags.Items.SERVITUDE_COLLARS);
             profession = entity.presentationProfession();
             emptyMain = entity.getMainHandItem().isEmpty();
             emptyHands = emptyMain && entity.getOffhandItem().isEmpty();
@@ -245,6 +262,7 @@ final class GoblinWorkwear {
     }
 
     void animate(final State state, final float available) {
+        collar.visible = state.collared;
         lamp.visible = state.miner();
         goggles.visible = apron.visible = !state.isBaby && state.profession == GoblinProfession.SMITH;
         headdress.visible = shawl.visible = !state.isBaby && state.profession == GoblinProfession.SHAMAN;

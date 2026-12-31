@@ -42,7 +42,7 @@ public final class CreativeInventoryCatalog {
         "ingredient_book_biomes", "ingredient_book_burning", "ingredient_book_circle_magic",
         "ingredient_book_distilling", "ingredient_book_herbology", "ingredient_book_infusions",
         "ingredient_book_oven", "ingredient_book_wands",
-        "ingredient_book_worlds", "ingredient_book_villages", "ingredient_book_creatures"
+        "ingredient_book_worlds", "ingredient_book_villages", "ingredient_book_creatures", "ingredient_book_satchel"
     );
     private static final Set<String> MACHINES = Set.of(
         "alchemical_oven", "altar", "bloodcrucible", "brazier", "cauldron", "daylightcollector",
@@ -53,7 +53,7 @@ public final class CreativeInventoryCatalog {
     private static final Set<String> BREW_CONTAINERS = Set.of("brewbag", "bucketbrew");
     private static final Set<String> RITUAL_OBJECTS = Set.of(
         "alluringskull", "broken_hexes_statue", "candelabra", "chalice", "crystalball", "demonheart", "dreamcatcher",
-        "occluded_summons_statue", "pentacle", "scarecrow", "statuegoddess", "statueofworship",
+        "occluded_summons_statue", "pentacle", "scarecrow", "servitude_collar", "statuegoddess", "statueofworship",
         "trent", "wickerbundle", "wolfhead", "wolftrap"
     );
     private static final Set<String> BLOCK_IDS = ContentCatalog.BLOCKS.stream()

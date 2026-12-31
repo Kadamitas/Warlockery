@@ -1,6 +1,11 @@
 package com.kadamitas.warlockery.item.divination;
 
+import com.kadamitas.warlockery.brew.custom.CustomBrewBottling;
 import com.kadamitas.warlockery.dream.SpiritManifestationState;
+import com.kadamitas.warlockery.entity.EntityPresence;
+import com.kadamitas.warlockery.item.ArcaneFocusItem;
+import com.kadamitas.warlockery.magic.SymbolSpell;
+import com.kadamitas.warlockery.ritual.hex.HexState;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import java.util.List;
@@ -58,6 +63,10 @@ public final class SeerStoneItem extends Item {
 
     @Override
     public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+        if (player.isSecondaryUseActive()) {
+            if (player instanceof ServerPlayer reader) inspect(reader, reader);
+            return InteractionResult.SUCCESS;
+        }
         player.startUsingItem(hand);
         if (level.isClientSide()) return InteractionResult.CONSUME;
         final InteractionHand otherHand = hand == InteractionHand.MAIN_HAND
@@ -93,6 +102,33 @@ public final class SeerStoneItem extends Item {
             progression.totalPathReserve()
         ).withStyle(ChatFormatting.AQUA));
         return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public InteractionResult interactLivingEntity(final ItemStack stack, final Player player,
+                                                   final LivingEntity target, final InteractionHand hand) {
+        if (!player.isSecondaryUseActive() || !(target instanceof Player) || player.distanceToSqr(target) > 9.0
+                || !player.hasLineOfSight(target) || target.isSpectator()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer reader && target instanceof ServerPlayer subject) inspect(reader, subject);
+        return InteractionResult.SUCCESS;
+    }
+
+    private static void inspect(final ServerPlayer reader, final ServerPlayer subject) {
+        final var familiar = EntityPresence.familiarBody(subject.level(), subject.getUUID())
+            .map(LivingEntity::getDisplayName).orElse(Component.translatable("gui.none"));
+        final var spells = java.util.EnumSet.noneOf(SymbolSpell.class);
+        final var inventory = subject.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            final ItemStack focus = inventory.getItem(slot);
+            if (focus.getItem() instanceof ArcaneFocusItem) {
+                SymbolSpell.VALUES.stream().filter(spell -> spell.unlocked(focus)).forEach(spells::add);
+            }
+        }
+        final var hexes = HexState.active(subject);
+        reader.sendSystemMessage(Component.translatable("message.warlockery.divination.reading",
+            subject.getDisplayName(), familiar, SeerCovenRuntime.countOwnedMages(subject.level(), subject),
+            spells.size(), CustomBrewBottling.skill(subject), hexes.size()).withStyle(ChatFormatting.AQUA));
+        hexes.forEach(kind -> reader.sendSystemMessage(Component.translatable(kind.ritualTitleKey()).withStyle(ChatFormatting.DARK_PURPLE)));
     }
 
     private static Component pathList(final List<MagicPath> paths) {

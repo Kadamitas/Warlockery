@@ -12,7 +12,6 @@ import com.kadamitas.warlockery.entity.lycan.WerewolfEntity;
 import com.kadamitas.warlockery.entity.lycan.WerewolfHunterEntity;
 import com.kadamitas.warlockery.entity.undead.DeathRules;
 import com.kadamitas.warlockery.fabric.event.LivingDamageContext;
-import com.kadamitas.warlockery.item.EquipmentSetEffects;
 import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
@@ -21,6 +20,7 @@ import com.kadamitas.warlockery.transformation.SupernaturalState;
 import com.kadamitas.warlockery.world.VillageGuardRuntime;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,12 +48,15 @@ public final class CreatureCombat {
         final boolean hunterShot = event.getSource().getEntity() instanceof WerewolfHunterEntity
             && projectile.getItem() instanceof HunterBoltItem;
         final boolean wooden = projectile.is(ModItems.ALL.get("ingredient_bolt_stake").get())
-            || hunterShot && projectile.is(ModItems.ALL.get("ingredient_bolt_anti_magic").get());
+            || projectile.is(ModItems.ALL.get("ingredient_bolt_anti_magic").get())
+            || weapon != null && weapon.is(ModItems.ALL.get("thorn_spear").get());
         final boolean holy = projectile.is(ModItems.ALL.get("ingredient_bolt_holy").get());
 
-        if (hunterShot && silver && isWerewolfTarget(event.getEntity())) {
+        final boolean silverWeapon = projectile.is(ModItems.ALL.get("ingredient_bolt_silver").get())
+            || weapon != null && weapon.is(ModItems.ALL.get("silversword").get());
+        if ((hunterShot || silverWeapon) && silver && isWerewolfTarget(event.getEntity())) {
             event.setAmount(HunterBoltItem.silverDamage(event.getEntity(), event.getAmount()));
-        } else if (hunterShot && holy && HunterBoltItem.holyWeakness(event.getEntity())) {
+        } else if (holy && HunterBoltItem.holyWeakness(event.getEntity())) {
             final float damage = event.getAmount();
             // The legacy bolt rounds its raw damage down. Keep fractional damage after modern armor.
             final float consecrated = damage == (int) damage ? (int) (damage * 1.5F) : damage * 1.5F;
@@ -79,15 +82,13 @@ public final class CreatureCombat {
         if (isNullifyingHunterShot(event)) {
             event.getEntity().getActiveEffects().stream()
                 .map(effect -> effect.getEffect())
-                .filter(effect -> !persistsThroughNullification(effect) && (!hunterShot || effect != MobEffects.NAUSEA))
+                .filter(effect -> !persistsThroughNullification(effect) && effect != MobEffects.NAUSEA)
                 .toList()
                 .forEach(event.getEntity()::removeEffect);
             if (event.getEntity() instanceof Player target) {
                 MagicPathState.active(target).forEach(path -> {
                     final int reserve = MagicPathState.reserve(target, path);
-                    final int cost = hunterShot
-                        ? Math.min(reserve, Math.max(1, MagicPathState.maximumReserve(target, path) / 2))
-                        : (reserve + 2) / 3;
+                    final int cost = Math.min(reserve, Math.max(1, MagicPathState.maximumReserve(target, path) / 2));
                     if (cost > 0) MagicPathState.spend(target, path, cost);
                 });
             }
@@ -96,7 +97,7 @@ public final class CreatureCombat {
         if (meleeWeapon != null
             && meleeWeapon.is(ModItems.ALL.get("ingredient_stake").get())
             && isVampireTarget(event.getEntity())
-            && event.getEntity().isSleeping()) {
+            && com.kadamitas.warlockery.block.CoffinRest.isResting(event.getEntity())) {
             event.setAmount(Math.max(event.getAmount(), event.getEntity().getMaxHealth() * 100.0F));
         }
         transferDamageToFamiliar(event);
@@ -140,11 +141,15 @@ public final class CreatureCombat {
     }
 
     public static boolean isNullifyingHunterShot(final LivingDamageContext event) {
-        return event.getSource().getDirectEntity() instanceof AbstractArrow arrow
+        return isNullifyingHunterShot(event.getSource());
+    }
+
+    public static boolean isNullifyingHunterShot(final DamageSource source) {
+        return source.getDirectEntity() instanceof AbstractArrow arrow
             && arrow.getPickupItemStackOrigin().is(ModItems.ALL.get("ingredient_bolt_anti_magic").get())
-            && (event.getSource().getEntity() instanceof WerewolfHunterEntity
-                || event.getSource().getEntity() instanceof Player shooter && EquipmentSetEffects.wearsCompleteHunterSet(shooter)
-                || event.getSource().getEntity() instanceof MimicEntity mirror && mirror.isMirrorGuardian());
+            && (source.getEntity() instanceof WerewolfHunterEntity
+                || arrow.entityTags().contains(HunterBoltItem.POWERED)
+                || source.getEntity() instanceof MimicEntity mirror && mirror.isMirrorGuardian());
     }
 
     static boolean persistsThroughNullification(final Holder<MobEffect> effect) {

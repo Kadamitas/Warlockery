@@ -314,7 +314,7 @@ public final class HobgoblinModel extends EntityModel<HobgoblinModel.State>
         hoodCrown.visible = state.miner() || state.isBaby;
         hoodCape.visible = state.miner() || state.isBaby;
         torso.getChild("scarf").visible = state.miner() || state.isBaby;
-        torso.getChild("scarf_clasp").visible = state.miner();
+        torso.getChild("scarf_clasp").visible = state.miner() && !state.collared;
         travelPack.visible = state.miner() || state.surveyor();
         torso.getChild("side_pack").visible = state.miner();
         travelPack.getChild("tool_holster").visible = state.miner() && state.emptyMain;

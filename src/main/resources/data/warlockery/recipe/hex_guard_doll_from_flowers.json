@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "YRP",
+    "BDA",
+    "PNY"
+  ],
+  "key": {
+    "A": "warlockery:ingredient_mandrake_root",
+    "B": "warlockery:ingredient_belladonna",
+    "Y": "minecraft:dandelion",
+    "P": "minecraft:poppy",
+    "R": "minecraft:red_mushroom",
+    "N": "minecraft:brown_mushroom",
+    "D": "warlockery:doll"
+  },
+  "result": {
+    "id": "warlockery:hex_guard_doll"
+  }
+}

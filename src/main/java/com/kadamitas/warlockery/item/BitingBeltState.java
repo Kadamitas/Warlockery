@@ -27,6 +27,12 @@ public record BitingBeltState(Optional<StoredEffect> helpful, Optional<StoredEff
         return new BitingBeltState(readEffect(data, HELPFUL), readEffect(data, HARMFUL));
     }
 
+    BitingBeltState append(final StoredEffect dose) {
+        final Optional<StoredEffect> next = Optional.of(dose);
+        if (helpful.isEmpty()) return new BitingBeltState(next, harmful);
+        return new BitingBeltState(harmful.isPresent() ? harmful : helpful, next);
+    }
+
     public void write(final ItemStack stack) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, this::write);
     }

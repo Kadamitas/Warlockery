@@ -11,11 +11,19 @@ import com.kadamitas.warlockery.registry.ContentCatalog;
 import com.kadamitas.warlockery.testutil.JsonFixtureLoader;
 import com.mojang.serialization.JsonOps;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 final class BrewResourceContractTest {
+    private static final Set<String> CLASSIC = Set.of(
+        "vines", "webs", "thorns", "ink", "sprouting", "erosion", "raising", "grotesque", "love", "frost",
+        "depths", "infection", "sleeping", "flowing_spirit", "wasting", "bats", "substitution", "revealing",
+        "solidify_dirt", "solidify_stone", "solidify_sand", "solidify_sandstone", "solidify_erosion",
+        "cursed_leaping", "frogs_tongue", "bodega"
+    );
     private static final Path RECIPES = Path.of(
         "src", "main", "resources", "data", "warlockery", "warlockery_machine"
     );
@@ -53,11 +61,51 @@ final class BrewResourceContractTest {
         assertEquals("kettle", recipe.machine(), itemId);
         assertTrue(recipe.fluid().isPresent(), itemId);
         assertEquals("#minecraft:water", recipe.fluid().orElseThrow().ingredient(), itemId);
-        assertTrue(recipe.inputs().stream().map(MachineRecipeDefinition.Input::ingredient)
-            .anyMatch(ingredient -> ingredient.startsWith("#c:") || ingredient.startsWith("#minecraft:")), itemId);
+        final boolean classic = CLASSIC.contains(kind.id());
+        if (classic) {
+            assertEquals(6, recipe.inputs().stream().mapToInt(MachineRecipeDefinition.Input::count).sum(), itemId);
+            final int power = switch (kind.id()) {
+                case "raising", "grotesque" -> 500;
+                case "frost" -> 1000;
+                default -> kind.id().startsWith("solidify_") ? 2000 : 0;
+            };
+            assertEquals(power, recipe.altarPower(), itemId);
+        } else {
+            assertTrue(recipe.inputs().stream().map(MachineRecipeDefinition.Input::ingredient)
+                .anyMatch(ingredient -> ingredient.startsWith("#c:") || ingredient.startsWith("#minecraft:")), itemId);
+        }
+        assertEquals(classic ? 1000 : 250, recipe.fluid().orElseThrow().amount(), itemId);
         assertEquals("warlockery:" + itemId, recipe.outputs().getFirst().item(), itemId);
-        assertEquals(1, recipe.outputs().getFirst().count(), itemId);
+        assertEquals(classic ? 3 : 1, recipe.outputs().getFirst().count(), itemId);
         assertTrue(kind.hasPotionEffects() || !kind.behaviors().isEmpty(), itemId);
+    }
+
+    @Test
+    void frogsTongueUsesWebsInTheKettleAndSlimeInTheCauldron() throws java.io.IOException {
+        final var tongue = ACQUISITION_RECIPES.get("kettle_brew_frogs_tongue");
+        assertEquals(Set.of("minecraft:red_mushroom", "minecraft:wheat", "warlockery:brew_webs",
+            "warlockery:ingredient_artichoke", "minecraft:slime_ball", "warlockery:ingredient_toe_of_frog"),
+            tongue.inputs().stream().map(MachineRecipeDefinition.Input::ingredient).collect(Collectors.toSet()));
+        final var component = JsonParser.parseString(java.nio.file.Files.readString(
+            RECIPES.resolveSibling("custom_brew_component/effect/frogs_tongue.json"))).getAsJsonObject();
+        assertEquals("minecraft:slime_ball", component.get("ingredient").getAsString());
+        assertEquals("frogs_tongue", component.get("source_brew").getAsString());
+        assertEquals(150, component.get("altar_power").getAsInt());
+    }
+
+    @Test
+    void ingredientBottlesRequireTheMatchingFinishedBrew() {
+        final var conversions = JsonFixtureLoader.load(RECIPES, MachineRecipeDefinition.CODEC).stream()
+            .filter(fixture -> fixture.id().startsWith("kettle_ingredient_brew_")).toList();
+        assertEquals(12, conversions.size());
+        for (final var fixture : conversions) {
+            final var recipe = fixture.value();
+            final var output = recipe.outputs().getFirst();
+            final var kind = BrewFactory.legacyKind(output.item().substring("warlockery:".length())).orElseThrow();
+            assertEquals(1, output.count(), fixture.id());
+            assertEquals(List.of(new MachineRecipeDefinition.Input("warlockery:" + BrewFactory.itemId(kind), 1)),
+                recipe.inputs(), fixture.id());
+        }
     }
 
     @Test

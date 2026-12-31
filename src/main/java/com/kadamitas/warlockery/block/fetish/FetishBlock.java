@@ -1,6 +1,6 @@
 package com.kadamitas.warlockery.block.fetish;
 
-import com.kadamitas.warlockery.block.WitchcraftCompatibilityTags;
+import com.kadamitas.warlockery.block.WarlockCompatibilityTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -143,7 +143,7 @@ public class FetishBlock extends Block {
         if (state.getValue(BOUND) && FetishWatch.isTool(itemStack)) {
             return FetishWatch.configure(level, pos, state, player, hand, itemStack);
         }
-        final boolean focus = itemStack.is(WitchcraftCompatibilityTags.CONFIGURATION_FOCI);
+        final boolean focus = itemStack.is(WarlockCompatibilityTags.CONFIGURATION_FOCI);
         final boolean dye = state.hasProperty(ROBE) && itemStack.getItem() instanceof DyeItem;
         if (level.isClientSide()) {
             return focus || dye ? InteractionResult.SUCCESS : InteractionResult.FAIL;

@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.AABB;
 /** The open kettle shares its ingredient and result slots with the menu and hoppers. */
 public final class KettleBrewing {
     private ItemStack glass = ItemStack.EMPTY;
+    private final KettleBottleRolls rolls = new KettleBottleRolls();
 
     public void tick(final ServerLevel level, final MagicMachineBlockEntity kettle, final boolean filled) {
         final BlockPos pos = kettle.getBlockPos();
@@ -56,7 +58,7 @@ public final class KettleBrewing {
         if (glass.isEmpty()) return;
         final int slot = kettle.machineProfile().outputStart();
         final ItemStack result = kettle.getItem(slot);
-        if (!(result.getItem() instanceof BrewItem)) return;
+        if (!bottleable(result)) return;
         final ItemEntity bottle = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 1.25,
             pos.getZ() + 0.5, result.copyWithCount(1));
         bottle.setDefaultPickUpDelay();
@@ -66,6 +68,11 @@ public final class KettleBrewing {
             kettle.setChanged();
             level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.7F, 1.0F);
         }
+    }
+
+    private static boolean bottleable(final ItemStack stack) {
+        return stack.getItem() instanceof BrewItem
+            || stack.getItem() instanceof com.kadamitas.warlockery.item.InfernalAnimusItem;
     }
 
     private static boolean insert(final MagicMachineBlockEntity kettle, final ItemStack input) {
@@ -81,51 +88,77 @@ public final class KettleBrewing {
         final BlockPos pos = kettle.getBlockPos();
         final int slot = kettle.machineProfile().outputStart();
         if (!"kettle".equals(kettle.machineKind()) || !MagicBlockProtection.accessible(level, pos, player)
-            || !(kettle.getItem(slot).getItem() instanceof BrewItem)) return ItemStack.EMPTY;
+            || !bottleable(kettle.getItem(slot))) return ItemStack.EMPTY;
+        final ItemStack stored = kettle.getItem(slot);
+        if (stored.getItem() instanceof BrewItem brew) {
+            final var chance = chances(player, brew.kind());
+            final int adjustment = kettle.kettleBrewing().rolls.collect(stored.getCount(), chance.first(), chance.second());
+            if (adjustment < 0) stored.shrink(-adjustment);
+            if (adjustment > 0) addBonus(level, kettle, stored, adjustment);
+            kettle.kettleBrewing().rolls.afterBatch(stored.getCount() - 1);
+        }
         final ItemStack result = kettle.removeItem(slot, 1);
         level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.7F, 1.0F);
         return result;
     }
 
-    /** Roll exactly once per base bottle when the paid batch completes, regardless of how it is collected. */
-    public static void award(final ServerLevel level, final MagicMachineBlockEntity kettle, final List<ItemStack> outputs) {
-        final ServerPlayer brewer = kettle.kettleBrewer(level);
-        if (brewer == null || !brewer.isAlive()) return;
+    private record Chance(int first, int second) {}
+
+    private static Chance chances(final @org.jspecify.annotations.Nullable ServerPlayer brewer,
+                                  final @org.jspecify.annotations.Nullable BrewKind kind) {
+        if (brewer == null || !brewer.isAlive()) return new Chance(0, 0);
         final ItemStack hat = brewer.getItemBySlot(EquipmentSlot.HEAD);
         final ItemStack robe = brewer.getItemBySlot(EquipmentSlot.CHEST);
         final boolean crone = hat.is(ModItems.ALL.get("hedge_crones_hat").get());
-        final int hatChance = crone ? 25 : hat.is(ModItems.ALL.get("witchhat").get()) ? 35 : 0;
+        final int hatChance = crone ? 25 : hat.is(ModItems.ALL.get("warlockhat").get()) ? 35 : 0;
         final int toad = EntityPresence.hasActiveFamiliar(brewer, ModEntities.ALL.get("toad").get()) ? 5 : 0;
+        final String robes = kind == BrewKind.RAISING ? "necromancerrobe" : "warlockrobe";
+        return new Chance(hatChance + toad + (robe.is(ModItems.ALL.get(robes).get()) ? 35 : 0), crone ? 25 + toad : 0);
+    }
+
+    /** Menu and hopper collections keep the brewer's award. A hand draw substitutes the collector on the same roll. */
+    public static void award(final ServerLevel level, final MagicMachineBlockEntity kettle, final List<ItemStack> outputs) {
+        final ServerPlayer brewer = kettle.kettleBrewer(level);
         for (int index = 0; index < outputs.size(); index++) {
             final ItemStack output = outputs.get(index);
+            final ItemStack stored = kettle.getItem(kettle.machineProfile().outputStart() + index);
+            final var ledger = kettle.kettleBrewing().rolls;
+            if (index == 0) ledger.reconcile(stored.getCount() - output.getCount());
+            if (BrewFactory.supportsLegacy(BuiltInRegistries.ITEM.getKey(output.getItem()).getPath())) continue;
             final BrewKind kind = output.getItem() instanceof BrewItem brew ? brew.kind() : null;
             if (kind == null && !output.is(ModItems.ALL.get("ingredient_infusion_base").get())
                 || kind == BrewKind.INFECTION || kind == BrewKind.FLOWING_SPIRIT || output.getMaxStackSize() < 2) continue;
-            final String robes = kind == BrewKind.RAISING ? "necromancerrobe" : "witchrobe";
-            final int chance = hatChance + toad + (robe.is(ModItems.ALL.get(robes).get()) ? 35 : 0);
-            int extra = 0;
+            final var chance = chances(brewer, kind);
             for (int bottle = 0; bottle < output.getCount(); bottle++) {
-                if (chance > 0 && level.getRandom().nextInt(100) < chance) extra++;
-                if (crone && level.getRandom().nextInt(100) < 25 + toad) extra++;
+                final int roll = level.getRandom().nextInt(10_000);
+                final int extra = KettleBottleRolls.copies(roll, chance.first(), chance.second());
+                final boolean fits = stored.getCount() + extra <= stored.getMaxStackSize();
+                if (extra > 0) addBonus(level, kettle, stored, extra);
+                if (index == 0 && kind != null && fits) ledger.record(roll, extra);
             }
-            if (extra == 0) continue;
-            final ItemStack stored = kettle.getItem(kettle.machineProfile().outputStart() + index);
-            final int room = Math.max(0, stored.getMaxStackSize() - stored.getCount());
-            stored.grow(Math.min(room, extra));
-            if (extra > room) {
-                final BlockPos pos = kettle.getBlockPos();
-                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5,
-                    output.copyWithCount(extra - room));
-            }
+            if (index == 0) ledger.afterBatch(stored.getCount());
+        }
+    }
+
+    private static void addBonus(final ServerLevel level, final MagicMachineBlockEntity kettle, final ItemStack stored,
+                                 final int extra) {
+        final int room = Math.max(0, stored.getMaxStackSize() - stored.getCount());
+        stored.grow(Math.min(room, extra));
+        if (extra > room) {
+            final BlockPos pos = kettle.getBlockPos();
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5,
+                stored.copyWithCount(extra - room));
         }
     }
 
     public void load(final ValueInput input) {
+        rolls.load(input.getIntArray("KettleBottleRolls").orElse(new int[0]));
         glass = input.read("KettleBottles", ItemStack.CODEC)
             .filter(stack -> stack.is(Items.GLASS_BOTTLE)).orElse(ItemStack.EMPTY);
     }
 
     public void save(final ValueOutput output) {
+        if (!rolls.isEmpty()) output.putIntArray("KettleBottleRolls", rolls.save());
         if (!glass.isEmpty()) output.store("KettleBottles", ItemStack.CODEC, glass);
     }
 

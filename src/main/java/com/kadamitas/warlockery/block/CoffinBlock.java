@@ -2,6 +2,10 @@ package com.kadamitas.warlockery.block;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
+import static net.minecraft.world.level.block.state.properties.BlockStateProperties.OCCUPIED;
+import static net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
+
+import com.kadamitas.warlockery.item.PlacementAliasItem;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -54,13 +58,13 @@ public final class CoffinBlock extends FacingUtilityBlock {
         super(properties.noOcclusion().sound(SoundType.WOOD).pushReaction(PushReaction.IMMOVEABLE),
             UtilityDeviceProfile.COFFIN);
         // Existing worlds lack "part". Keep their compact coffin without claiming an adjacent block.
-        registerDefaultState(defaultBlockState().setValue(PART, Part.SINGLE));
+        registerDefaultState(defaultBlockState().setValue(PART, Part.SINGLE).setValue(OPEN, true).setValue(OCCUPIED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(PART);
+        builder.add(PART, OPEN, OCCUPIED);
     }
 
     @Override
@@ -81,7 +85,8 @@ public final class CoffinBlock extends FacingUtilityBlock {
         final Direction facing = context.getHorizontalDirection();
         final BlockPos foot = context.getClickedPos();
         final BlockPos head = foot.relative(facing);
-        final BlockState state = defaultBlockState().setValue(HORIZONTAL_FACING, facing).setValue(PART, Part.FOOT);
+        final BlockState state = defaultBlockState().setValue(HORIZONTAL_FACING, facing).setValue(PART, Part.FOOT)
+            .setValue(OPEN, !(context.getItemInHand().getItem() instanceof PlacementAliasItem));
         final BlockState headState = state.setValue(PART, Part.HEAD);
         if (!level.getWorldBorder().isWithinBounds(head) || !state.canSurvive(level, foot)
             || !headState.canSurvive(level, head) || !level.getBlockState(head).canBeReplaced(context)
@@ -131,6 +136,7 @@ public final class CoffinBlock extends FacingUtilityBlock {
         final BlockState state, final ServerLevel level, final BlockPos pos, final boolean moved
     ) {
         super.affectNeighborsAfterRemoval(state, level, pos, moved);
+        CoffinRest.forget(level, headPosition(state, pos));
         final Part part = state.getValue(PART);
         if (part == Part.SINGLE) {
             return;
@@ -142,6 +148,11 @@ public final class CoffinBlock extends FacingUtilityBlock {
             // Only the original break evaluates loot, including creative and explosion rules.
             level.removeBlock(otherPos, false);
         }
+    }
+
+    @Override
+    protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+        CoffinRest.tick(level, pos, state);
     }
 
     public enum Part implements StringRepresentable {

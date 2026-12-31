@@ -513,7 +513,12 @@ public final class AltarBlockEntity extends BlockEntity {
                 .filter(stack -> !stack.isEmpty())
                 .ifPresent(stack -> attachments.set(0, stack));
         }
-        registerRangeIndex();
+        if (level instanceof ServerLevel server && !isRemoved() && server.hasChunkAt(worldPosition)
+            && server.getBlockEntity(worldPosition) == this) {
+            synchronizeAttachments();
+        } else {
+            registerRangeIndex();
+        }
     }
 
     @Override

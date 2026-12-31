@@ -39,7 +39,7 @@ public final class SignContractRecipe extends CustomRecipe {
             if (stack.is(ModItems.ALL.get("sympathetic_vial").get())) {
                 vial = stack;
             } else if (stack.is(WarlockeryTags.Items.INFERNAL_CONTRACTS)
-                && !(stack.getItem() instanceof TormentContractItem) && SympatheticBinding.read(stack).isEmpty()) {
+                && !(stack.getItem() instanceof TormentContractItem)) {
                 contract = stack;
             }
         }

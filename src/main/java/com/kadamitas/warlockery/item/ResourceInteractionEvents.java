@@ -39,6 +39,21 @@ public final class ResourceInteractionEvents {
                 new ItemStack(Items.MUTTON)
             ));
         }
+        final var victim = event.getEntity();
+        final var types = com.kadamitas.warlockery.registry.ModEntities.ALL;
+        if (victim.getType() == types.get("pale_steed").get()
+            && victim.entityTags().contains(SummoningFocusItem.PLACED_STEED)) {
+            event.getDrops().clear();
+            event.getDrops().add(new ItemEntity(level, victim.getX(), victim.getY(), victim.getZ(),
+                new ItemStack(com.kadamitas.warlockery.registry.ModItems.ALL.get("ingredient_fool_skull").get())));
+            return;
+        }
+        if ((victim instanceof net.minecraft.world.entity.monster.Witch || victim.getType() == types.get("circle_mage").get())
+            && event.getSource().getDirectEntity() instanceof Player killer
+            && level.getRandom().nextDouble() < (killer.getMainHandItem().is(WarlockeryTags.Items.ARTHANAS) ? 0.50 : 0.33)) {
+            event.getDrops().add(new ItemEntity(level, victim.getX(), victim.getY(), victim.getZ(),
+                new ItemStack(com.kadamitas.warlockery.registry.ModItems.ALL.get("arcane_focus").get())));
+        }
         ArthanaHarvestRuntime.addDrops(event, level);
     }
 
@@ -56,7 +71,7 @@ public final class ResourceInteractionEvents {
         if (!(target.level() instanceof ServerLevel level)) {
             return;
         }
-        target.hurtServer(level, projectile.damageSources().thrown(projectile, projectile.getOwner()), 2.0F);
+        target.hurtServer(level, projectile.damageSources().thrown(projectile, projectile.getOwner()), 6.0F);
         final var movement = projectile.getDeltaMovement().normalize().scale(0.4);
         target.push(movement.x, 0.15, movement.z);
     }

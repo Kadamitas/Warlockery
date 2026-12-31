@@ -9,6 +9,17 @@ import com.kadamitas.warlockery.dream.SpiritWorldGameTests;
 import com.kadamitas.warlockery.entity.undead.CorpseGameTests;
 import com.kadamitas.warlockery.entity.goblin.GoblinBuildingGameTests;
 import com.kadamitas.warlockery.entity.goblin.GoblinMiningGameTests;
+import com.kadamitas.warlockery.entity.goblin.GoblinDefenseGameTests;
+import com.kadamitas.warlockery.entity.goblin.GoblinQuarrySuppliesGameTests;
+import com.kadamitas.warlockery.entity.goblin.GoblinQuarryHaulingGameTests;
+import com.kadamitas.warlockery.entity.goblin.GoblinQuarryCaveGameTests;
+import com.kadamitas.warlockery.entity.goblin.GoblinQuarryGameTests;
+import com.kadamitas.warlockery.entity.goblin.GoblinTransportGameTests;
+import com.kadamitas.warlockery.entity.goblin.QuarryWorshipGameTests;
+import com.kadamitas.warlockery.entity.goblin.StarterColonyGameTests;
+import com.kadamitas.warlockery.entity.goblin.GoblinRescueGameTests;
+import com.kadamitas.warlockery.entity.goblin.GoblinInventoryGameTests;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinProcessingGameTests;
 import com.kadamitas.warlockery.entity.goblin.GoblinPatronGameTests;
 import com.kadamitas.warlockery.entity.guardian.BossCombatGameTests;
 import com.kadamitas.warlockery.entity.behavior.HazardEscapeGameTests;
@@ -54,6 +65,72 @@ public final class ModGameTests {
     private static final TestRegistrar REGISTRY = new TestRegistrar();
 
     static {
+        REGISTRY.register("icy_slippers_freeze_footprint_and_activate_plate",
+            () -> com.kadamitas.warlockery.item.SlipperGameTests::icySlippersFreezeFootprintAndActivatePlate);
+        REGISTRY.register("seeping_shoes_cleanse_and_grow_exposed_crops",
+            () -> com.kadamitas.warlockery.item.SlipperGameTests::seepingShoesCleanseAndGrowExposedCrops);
+        REGISTRY.register("beast_speech_saves_animal_stock",
+            () -> com.kadamitas.warlockery.item.divination.BeastSpeechGameTests::beastSpeechSavesAnimalStock);
+        REGISTRY.register("silver_tongue_prices_and_wear",
+            () -> com.kadamitas.warlockery.item.divination.BeastSpeechGameTests::silverTonguePricesAndWear);
+        REGISTRY.register("bat_ball_craft_capture_throw_and_scatter",
+            () -> com.kadamitas.warlockery.item.BatBallGameTests::batBallCraftCaptureThrowAndScatter);
+        REGISTRY.register("moon_charm_shifts_and_spends_on_trigger",
+            () -> com.kadamitas.warlockery.item.MoonCharmGameTests::moonCharmShiftsAndSpendsOnTrigger);
+        REGISTRY.register("robes_prevent_hostile_target_acquisition",
+            () -> com.kadamitas.warlockery.item.GarbGameTests::robesPreventHostileTargetAcquisition);
+        REGISTRY.register("drawn_cane_guards_without_spear_retaliation",
+            () -> com.kadamitas.warlockery.item.GarbGameTests::drawnCaneGuardsWithoutSpearRetaliation);
+        REGISTRY.register("fixed_brew_frogs_tongue_pull",
+            () -> com.kadamitas.warlockery.brew.FixedBrewGameTests::frogsTonguePull);
+        REGISTRY.register("fixed_brew_kettle_inputs",
+            () -> com.kadamitas.warlockery.brew.FixedBrewGameTests::kettleInputs);
+        REGISTRY.register("dolls_cover_hazards_and_emergency_repairs",
+            () -> com.kadamitas.warlockery.item.DollProtectionGameTests::dollsCoverHazardsAndEmergencyRepairs);
+        REGISTRY.register("grave_feeds_only_direct_kills",
+            () -> com.kadamitas.warlockery.item.ConsumableGameTests::graveFeedsOnlyDirectKills);
+        REGISTRY.register("blood_initiates_advances_and_replenishes",
+            () -> com.kadamitas.warlockery.item.ConsumableGameTests::bloodInitiatesAdvancesAndReplenishes);
+        REGISTRY.register("food_and_reagents_restore_original_effects",
+            () -> com.kadamitas.warlockery.item.ConsumableGameTests::foodAndReagentsRestoreOriginalEffects);
+        REGISTRY.register("contract_and_wicker_blood",
+            () -> com.kadamitas.warlockery.item.divination.BeastSpeechGameTests::contractAndWickerBlood);
+        REGISTRY.register("crystal_ball_views_without_moving",
+            () -> com.kadamitas.warlockery.item.ItemInteractionGameTests::crystalBallViewsWithoutMoving);
+        REGISTRY.register("quicklime_throws_blinds_and_recovers",
+            () -> com.kadamitas.warlockery.item.ItemInteractionGameTests::quicklimeThrowsBlindsAndRecovers);
+        REGISTRY.register("ruby_slippers_travel_only_on_success",
+            () -> com.kadamitas.warlockery.item.ItemInteractionGameTests::rubySlippersTravelOnlyOnSuccess);
+        REGISTRY.register("dispenser_pours_one_measure",
+            () -> com.kadamitas.warlockery.brew.BrewDispenserGameTests::dispenserPoursOneMeasure);
+        REGISTRY.register("camera_recovery_is_isolated",
+            () -> com.kadamitas.warlockery.item.ItemInteractionGameTests::cameraRecoveryIsIsolated);
+        REGISTRY.register("vials_bind_shelved_blood_links_and_needles",
+            () -> com.kadamitas.warlockery.item.SympatheticMagicGameTests::vialsBindShelvedBloodLinksAndNeedles);
+        REGISTRY.register("handbow_cycles_bolts_and_captures_its_shot",
+            () -> com.kadamitas.warlockery.item.HunterEquipmentGameTests::handbowCyclesBoltsAndCapturesItsShot);
+        REGISTRY.register("hunter_suit_and_dose_crafts",
+            () -> com.kadamitas.warlockery.item.HunterEquipmentGameTests::hunterSuitAndDoseCrafts);
+        REGISTRY.register("heart_and_wolfsbane",
+            () -> com.kadamitas.warlockery.item.HerbAndReagentGameTests::heartAndWolfsbane);
+        REGISTRY.register("verdant_mutations_and_slabs",
+            () -> com.kadamitas.warlockery.item.HerbAndReagentGameTests::verdantMutationsAndSlabs);
+        REGISTRY.register("torn_pages_and_distant_biomes",
+            () -> com.kadamitas.warlockery.item.BookAndWeaverGameTests::tornPagesAndDistantBiomes);
+        REGISTRY.register("nearby_weaves_stack_and_corrupt",
+            () -> com.kadamitas.warlockery.item.BookAndWeaverGameTests::nearbyWeavesStackAndCorrupt);
+        REGISTRY.register("records_and_keys_preserve_bindings",
+            () -> com.kadamitas.warlockery.item.DivinationGameTests::recordsAndKeysPreserveBindings);
+        REGISTRY.register("chalk_and_diviners_spend_one_use",
+            () -> com.kadamitas.warlockery.item.DivinationGameTests::chalkAndDivinersSpendOneUse);
+        REGISTRY.register("waystones_bind_and_follow_creatures",
+            () -> com.kadamitas.warlockery.item.DivinationGameTests::waystonesBindAndFollowCreatures);
+        REGISTRY.register("coffin_rest_completes_at_night",
+            () -> com.kadamitas.warlockery.item.BookAndWeaverGameTests::coffinRestCompletesAtNight);
+        REGISTRY.register("placed_doors_drop_keys_and_hold_on_ice",
+            () -> com.kadamitas.warlockery.item.BookAndWeaverGameTests::placedDoorsDropKeysAndHoldOnIce);
+        REGISTRY.register("vial_views_follow_and_release_on_logout",
+            () -> com.kadamitas.warlockery.item.VialScryingGameTests::vialViewsFollowAndReleaseOnLogout);
         REGISTRY.register("hex_sapling_native_bonemeal_grows_tree",
             () -> com.kadamitas.warlockery.block.LegacyPlantGameTests::hexSaplingNativeBonemealGrowsExistingWoodAndDecayableLeaves);
         REGISTRY.register("placed_mirrors_travel_to_exact_nearest_usable_partner",
@@ -65,7 +142,7 @@ public final class ModGameTests {
         REGISTRY.register("doll_remote_actions_cannot_cross_dream",
             () -> com.kadamitas.warlockery.dream.DollSpiritBoundaryGameTests::remoteDollHexesAndDamageLinksCannotCrossTheDream);
         REGISTRY.register("overworld_magnet_respects_ritual_offerings",
-            () -> com.kadamitas.warlockery.magic.MagicPathOfferingGameTests::passiveMagnetPreservesOfferingsAndResumesAfterHeartRemoval);
+            () -> com.kadamitas.warlockery.magic.MagicPathOfferingGameTests::paidExtractionPreservesOfferingsAndResumesAfterHeartRemoval);
         REGISTRY.register("spectral_familiar_owner_defense_interrupts_then_returns",
             () -> SpectralFamiliarGameTests::spectralFamiliarOwnerDefenseInterruptsThenReturns);
         REGISTRY.register("grass_drops_herbs_and_keeps_vanilla_seeds",
@@ -162,6 +239,34 @@ public final class ModGameTests {
             () -> GoblinMiningGameTests::professionsAndPickOffers);
         REGISTRY.register("goblin_mining_windup_and_revalidation",
             () -> GoblinMiningGameTests::miningWindupAndRevalidation);
+        REGISTRY.register("goblin_defends_crew",
+            () -> GoblinDefenseGameTests::goblinDefendsCrew);
+        REGISTRY.register("goblin_quarry_stock_and_seal",
+            () -> GoblinQuarrySuppliesGameTests::stockAndSeal);
+        REGISTRY.register("goblin_quarry_haul_to_rim",
+            () -> GoblinQuarryHaulingGameTests::deliverToRim);
+        REGISTRY.register("goblin_quarry_digs_and_persists",
+            () -> GoblinQuarryGameTests::quarryDigsAndPersists);
+        REGISTRY.register("goblin_quarry_crosses_cave",
+            () -> GoblinQuarryCaveGameTests::crossCaveAndHaul);
+        REGISTRY.register("goblin_quarry_repairs_return_stairs",
+            () -> GoblinQuarryCaveGameTests::repairStairsOnReturn);
+        REGISTRY.register("goblin_transport_and_bind",
+            () -> GoblinTransportGameTests::rideAndBind);
+        REGISTRY.register("quarry_worship_and_patrons",
+            () -> QuarryWorshipGameTests::prayerAndPatrons);
+        REGISTRY.register("goblin_colony_starter",
+            () -> GoblinQuarryGameTests::starterColony);
+        REGISTRY.register("starter_colony_mine_to_ingots",
+            () -> StarterColonyGameTests::mineToIngots);
+        REGISTRY.register("goblin_quarry_crew",
+            () -> StarterColonyGameTests::crewMineAndSmelt);
+        REGISTRY.register("goblin_rescue",
+            () -> GoblinRescueGameTests::freeTheirKin);
+        REGISTRY.register("goblin_sided_automation",
+            () -> GoblinInventoryGameTests::sidedAutomation);
+        REGISTRY.register("hobgoblin_process_and_store",
+            () -> HobgoblinProcessingGameTests::processAndStore);
         REGISTRY.register("huntsman_calls_six_wolves",
             () -> BossCombatGameTests::huntCallsSixWolves);
         REGISTRY.register("huntsman_avoids_blocked_flank",

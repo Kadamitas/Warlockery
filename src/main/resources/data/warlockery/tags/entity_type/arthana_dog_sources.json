@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "minecraft:wolf"
+    "minecraft:wolf",
+    "minecraft:fox"
   ]
 }

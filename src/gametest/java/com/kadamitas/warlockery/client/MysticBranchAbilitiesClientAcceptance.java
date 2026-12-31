@@ -184,10 +184,10 @@ public final class MysticBranchAbilitiesClientAcceptance implements FabricClient
         supply(context, new ItemStack(ModItems.ALL.get("mysticbranch").get()));
         select(context, spell);
         prepareTarget(spell, mode);
-        if (spell == SymbolSpell.WITCHLIGHT && mode == SymbolSpell.Target.BLOCK) {
+        if (spell == SymbolSpell.WARLOCKLIGHT && mode == SymbolSpell.Target.BLOCK) {
             cast(context, mode);
             check(serverValue(player -> player.level().getBlockState(BLOCK.above()).isAir()),
-                "Missing infusion refuses Witchlight without placing light");
+                "Missing infusion refuses Warlock's Light without placing light");
             row.put("missing_infusion_refusal", "Observed native cast left the prepared air space unchanged.");
         }
         server(player -> {
@@ -310,7 +310,7 @@ public final class MysticBranchAbilitiesClientAcceptance implements FabricClient
             case HOBBLE -> recipient.hasEffect(MobEffects.SLOWNESS) && recipient.getEffect(MobEffects.SLOWNESS).getAmplifier() == 1;
             case DOMINATE -> mob(player).getTarget() == null && BranchDomination.protects(mob(player), player);
             case KINDLE -> player.level().getBlockState(BLOCK.above()).is(Blocks.FIRE);
-            case WITCHLIGHT -> player.level().getBlockState(BLOCK.above()).is(ModBlocks.ALL.get("glowglobe").get());
+            case WARLOCKLIGHT -> player.level().getBlockState(BLOCK.above()).is(ModBlocks.ALL.get("glowglobe").get());
             case CALM_SKIES -> !player.level().getWeatherData().isRaining() && !player.level().getWeatherData().isThundering();
             case SNUFF_LIGHT -> player.level().getBlockState(BLOCK.above()).isAir()
                 && !player.level().getEntitiesOfClass(ItemEntity.class, new AABB(BLOCK).inflate(4), item -> item.getItem().is(Items.TORCH)).isEmpty();

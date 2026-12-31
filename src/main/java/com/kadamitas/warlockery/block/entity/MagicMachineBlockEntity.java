@@ -124,6 +124,7 @@ public final class MagicMachineBlockEntity extends BaseContainerBlockEntity impl
     private boolean brazierRedstonePowered;
     private int brazierBurnExtension;
     private final SilverVatFurnaceObserver silverVatFurnaceObserver = new SilverVatFurnaceObserver();
+    private final int[] observedGold = {-1, -1, -1, -1};
     private int pendingSilverDeposits;
     private List<ItemStack> legacyMachineOverflow = List.of();
     private boolean pendingInventoryMigrationSave;
@@ -757,18 +758,46 @@ public final class MagicMachineBlockEntity extends BaseContainerBlockEntity impl
             && (!heat.hasProperty(BlockStateProperties.LIT) || heat.getValue(BlockStateProperties.LIT));
     }
 
+    private int watchGoldOutputs(final ServerLevel level, final BlockPos vatPos) {
+        int generated = 0;
+        int side = 0;
+        for (final Direction direction : Direction.Plane.HORIZONTAL) {
+            final int index = side++;
+            final BlockPos pos = vatPos.relative(direction);
+            if (!level.isLoaded(pos)) continue;
+            int count = 0;
+            if (level.getBlockEntity(pos) instanceof WorldlyContainer inventory) {
+                final Direction face = direction.getOpposite();
+                for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                    final ItemStack stack = inventory.getItem(slot);
+                    if (stack.is(Items.GOLD_INGOT) && inventory.canTakeItemThroughFace(slot, stack, face)
+                        && !inventory.canPlaceItemThroughFace(slot, stack, face)) count += stack.getCount();
+                }
+            }
+            if (observedGold[index] == count) continue;
+            if (SilverVatFurnaceObserver.outputIncreased(observedGold[index], count) && level.getRandom().nextInt(5) == 0) {
+                generated++;
+            }
+            observedGold[index] = count;
+            setChanged();
+        }
+        return generated;
+    }
+
     private void tickSilverVatFurnaces(
         final ServerLevel level,
         final BlockPos vatPos,
         final MachineProfile profile
     ) {
-        final List<SilverVatFurnaceObserver.FurnaceCycle> furnaces = Stream.of(Direction.values())
+        // The horizontal sides use actual output increases. Retain the extra vertical ore route.
+        final List<SilverVatFurnaceObserver.FurnaceCycle> furnaces = Stream.of(Direction.UP, Direction.DOWN)
             .map(vatPos::relative)
+            .filter(level::isLoaded)
             .map(pos -> furnaceCycle(level, pos))
             .flatMap(Optional::stream)
             .toList();
         final Map<Long, Integer> previousProgress = silverVatFurnaceObserver.snapshot();
-        final int generated = silverVatFurnaceObserver.observe(furnaces);
+        final int generated = watchGoldOutputs(level, vatPos) + silverVatFurnaceObserver.observe(furnaces);
         pendingSilverDeposits = (int) Math.min(Integer.MAX_VALUE, (long) pendingSilverDeposits + generated);
         final int inserted = insertSilverDeposits(pendingSilverDeposits, profile);
         if (inserted > 0) {
@@ -1059,6 +1088,10 @@ public final class MagicMachineBlockEntity extends BaseContainerBlockEntity impl
 
     public Optional<UUID> kettleBrewerId(final long gameTime) {
         return "kettle".equals(machineKind()) ? kettleBrewer.brewer(gameTime) : Optional.empty();
+    }
+
+    public KettleBrewing kettleBrewing() {
+        return kettle;
     }
 
     public void claimKettleBrewer(final Player player) {
@@ -1431,6 +1464,8 @@ public final class MagicMachineBlockEntity extends BaseContainerBlockEntity impl
         );
         brazierRedstonePowered = input.getBooleanOr("BrazierRedstonePowered", false);
         pendingSilverDeposits = input.getIntOr("PendingSilverDeposits", 0);
+        input.getIntArray("ObservedGold").filter(saved -> saved.length == observedGold.length)
+            .ifPresent(saved -> System.arraycopy(saved, 0, observedGold, 0, saved.length));
         kettleBrewer = KettleBrewerContext.restored(input.read("KettleBrewer", UUIDUtil.CODEC));
         kettle.load(input);
         silverVatFurnaceObserver.restore(input.childrenListOrEmpty("SilverVatFurnaces").stream().collect(
@@ -1471,6 +1506,9 @@ public final class MagicMachineBlockEntity extends BaseContainerBlockEntity impl
         output.putBoolean("BrazierIgnited", brazierIgnited);
         output.putBoolean("BrazierRedstonePowered", brazierRedstonePowered);
         output.putInt("PendingSilverDeposits", pendingSilverDeposits);
+        if (observedGold[0] >= 0 || observedGold[1] >= 0 || observedGold[2] >= 0 || observedGold[3] >= 0) {
+            output.putIntArray("ObservedGold", observedGold.clone());
+        }
         kettleBrewer.activeBrewer().ifPresent(brewer -> output.store("KettleBrewer", UUIDUtil.CODEC, brewer));
         kettle.save(output);
         final ValueOutput.ValueOutputList observedFurnaces = output.childrenList("SilverVatFurnaces");

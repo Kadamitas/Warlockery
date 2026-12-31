@@ -218,7 +218,7 @@ public final class MagicPathRuntime {
             case LIGHT -> LightInfusion.wall(player, position, face);
             case OTHERWHERE -> OtherwhereInfusion.release(player, secondary, 0);
             case OVERWORLD -> secondary ? OverworldInfusion.convert(player, position, 2)
-                : face == Direction.UP ? OverworldInfusion.raise(player, position) : launchEarthBlock(player, position);
+                : face == Direction.UP ? OverworldInfusion.raise(player, position) : launchEarthBlock(player, position, face);
             case SKY -> updraft(player, position);
         };
     }
@@ -802,20 +802,34 @@ public final class MagicPathRuntime {
         );
     }
 
-    private static InteractionResult launchEarthBlock(final ServerPlayer player, final BlockPos position) {
+    private static InteractionResult launchEarthBlock(final ServerPlayer player, final BlockPos position, final Direction face) {
         final ServerLevel level = (ServerLevel) player.level();
         final BlockState state = level.getBlockState(position);
-        final boolean valid = state.is(MagicCompatibilityTags.EARTH_CONTROLLED_BLOCKS)
+        final boolean rock = face.getAxis().isHorizontal();
+        // A loose rock needs a free edge clockwise from the selected side.
+        final BlockPos edge = rock ? position.relative(face.getClockWise()) : position;
+        final boolean valid = state.is(rock ? MagicCompatibilityTags.THROWABLE_ROCKS : MagicCompatibilityTags.EARTH_CONTROLLED_BLOCKS)
             && !state.isAir()
+            && (!rock || level.isLoaded(edge) && !com.kadamitas.warlockery.util.BlockSupport.blocksMotion(level.getBlockState(edge)))
             && MagicBlockProtection.mayReplace(level, position, player);
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OVERWORLD,
-            MagicPathRules.ActionKind.WORLD,
-            valid
-        );
+        final MagicPathRules.Decision decision = rock
+            ? MagicPathRules.decide(MagicPathState.has(player, MagicPath.OVERWORLD),
+                MagicPathState.reserve(player, MagicPath.OVERWORLD), 3, valid)
+            : decision(player, MagicPath.OVERWORLD, MagicPathRules.ActionKind.WORLD, valid);
         if (!decision.success()) {
             return fail(player, MagicPath.OVERWORLD, decision);
+        }
+        if (rock) {
+            final var stone = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(level, player,
+                new net.minecraft.world.item.ItemStack(com.kadamitas.warlockery.registry.ModItems.ALL.get("ingredient_rock").get()));
+            stone.setPos(Vec3.atCenterOf(position));
+            stone.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, 1.5F, 1.0F);
+            if (!level.removeBlock(position, false)) return InteractionResult.FAIL;
+            if (!level.addFreshEntity(stone)) {
+                level.setBlockAndUpdate(position, state);
+                return InteractionResult.FAIL;
+            }
+            return succeed(player, MagicPath.OVERWORLD, decision);
         }
         final FallingBlockEntity projectile = FallingBlockEntity.fall(level, position, state);
         final Vec3 look = player.getLookAngle();

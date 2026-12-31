@@ -17,6 +17,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import com.kadamitas.warlockery.registry.ModEntities;
+import com.kadamitas.warlockery.registry.ModItems;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -132,6 +135,50 @@ public final class SpiritLocatorRuntime {
             horizontalDistance(center, position)
         ));
         pointToward(level, center, position);
+        if (entity.getItem().is(ModItems.ALL.get("ingredient_attuned_stone").get())
+                && ModEntities.ALL.get("spirit").get().spawn(level, center.above(),
+                    net.minecraft.world.entity.EntitySpawnReason.EVENT) instanceof Mob guide) {
+            guide(level, guide, position);
+            entity.discard();
+        }
+    }
+
+    public static void guideVillageSpirit(final ServerLevel level, final Mob spirit, final BlockPos origin) {
+        final var target = LocatorTarget.forDimension(level.dimension());
+        if (target.isEmpty()) return;
+        final var destination = level.findNearestMapStructure(target.get().structures(), origin, SEARCH_RADIUS_CHUNKS, false);
+        if (destination != null) guide(level, spirit, destination);
+    }
+
+    private static void guide(final ServerLevel level, final Mob spirit, final BlockPos destination) {
+        final var data = WarlockeryEntityData.get(spirit);
+        data.putLong("WarlockeryGuideTo", destination.asLong());
+        data.putLong("WarlockeryGuideUntil", level.getGameTime() + 3600);
+        data.putString("WarlockeryGuideRealm", level.dimension().identifier().toString());
+    }
+
+    public static boolean tickGuide(final ServerLevel level, final Mob spirit, final boolean bound) {
+        final var data = WarlockeryEntityData.get(spirit);
+        if (!data.contains("WarlockeryGuideTo")) return false;
+        final var end = BlockPos.of(data.getLongOr("WarlockeryGuideTo", 0));
+        final var offset = new net.minecraft.world.phys.Vec3(end.getX() + 0.5 - spirit.getX(), 0,
+            end.getZ() + 0.5 - spirit.getZ());
+        if (bound || offset.horizontalDistanceSqr() < 16
+                || !level.dimension().identifier().toString().equals(data.getStringOr("WarlockeryGuideRealm", ""))
+                || level.getGameTime() >= data.getLongOr("WarlockeryGuideUntil", 0L)) {
+            data.remove("WarlockeryGuideTo");
+            data.remove("WarlockeryGuideUntil");
+            data.remove("WarlockeryGuideRealm");
+            return false;
+        }
+        final var step = spirit.position().add(offset.normalize().scale(4.0));
+        final var ahead = BlockPos.containing(step);
+        if (!level.hasChunkAt(ahead)) return true;
+        final double height = level.getBlockState(ahead).isAir() ? step.y : step.y + 1.5;
+        spirit.getMoveControl().setWantedPosition(step.x, height, step.z, 1.0);
+        if (spirit.tickCount % 5 == 0) level.sendParticles(ParticleTypes.SOUL,
+            spirit.getX(), spirit.getY(), spirit.getZ(), 2, 0.1, 0.1, 0.1, 0.01);
+        return true;
     }
 
     private static void markOfferingsUsed(final ServerLevel level, final BlockPos center) {

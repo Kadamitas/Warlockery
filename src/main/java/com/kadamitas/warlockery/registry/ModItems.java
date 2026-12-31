@@ -62,7 +62,7 @@ public final class ModItems {
         "ritual_knife", "boline", "canesword", "coffin", "deathscowl", "deathshand", "divinerlava", "divinerwater",
         "replication_staff", "hornofthehunt", "thorn_spear", "delvealloypickaxe", "mirror", "mysticbranch",
         "playercompass", "stonebrokers_quiver", "shelfcompass", "silversword", "sympathetic_vial", "arcane_focus",
-        "louse"
+        "louse", "servitude_collar"
     );
     private static final Map<String, String> SEED_TO_CROP = Map.of(
         "garlic", "garlicplant",
@@ -96,6 +96,7 @@ public final class ModItems {
                 && !"pentacle".equals(id)) {
                 register(id, () -> "leapinglily".equals(id)
                     ? new PlaceOnWaterBlockItem(block.get(), properties(id))
+                    : "demonheart".equals(id) ? new com.kadamitas.warlockery.item.DemonHeartItem(block.get(), properties(id))
                     : new BlockItem(block.get(), properties(id)));
             }
         });
@@ -181,12 +182,15 @@ public final class ModItems {
 
     private static Item createChalk(final String id, final Item.Properties properties) {
         if ("chalkheart".equals(id)) {
-            return new ChalkItem(properties.durability(64), context ->
-                ModBlocks.ALL.get(context.isSecondaryUseActive() ? "circleglyphgolden" : "circle").get());
+            return new ChalkItem(properties, context -> ModBlocks.ALL.get(
+                context.isSecondaryUseActive() && context.getPlayer() != null
+                    && context.getPlayer().getOffhandItem().is(ALL.get("chalkheart").get())
+                    && context.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                    ? "circleglyphgolden" : "circle").get());
         }
         final String glyphId = Optional.ofNullable(CHALK_GLYPHS.get(id))
             .orElseThrow(() -> new IllegalArgumentException("Unknown chalk item: " + id));
-        return new ChalkItem(properties.durability(64), ModBlocks.ALL.get(glyphId));
+        return new ChalkItem(properties, ModBlocks.ALL.get(glyphId));
     }
 
     private static void register(final String id, final java.util.function.Supplier<? extends Item> factory) {
@@ -227,6 +231,8 @@ public final class ModItems {
 
     public static void register() {
         ALL.values().forEach(handle -> handle.register(BuiltInRegistries.ITEM));
+        BuiltInRegistries.ITEM.addAlias(Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "witchhat"), ALL.get("warlockhat").id());
+        BuiltInRegistries.ITEM.addAlias(Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "witchrobe"), ALL.get("warlockrobe").id());
     }
 
     private static Item.Properties applyEquipmentProperties(final String id, final Item.Properties properties) {
@@ -234,7 +240,8 @@ public final class ModItems {
             return properties;
         }
         final Item.Properties toolProperties = switch (id) {
-            case "ritual_knife", "boline" -> properties.sword(ToolMaterial.IRON, 3.0F, -2.4F);
+            case "ritual_knife" -> properties.sword(ToolMaterial.GOLD, 3.0F, -2.4F).durability(ToolMaterial.IRON.durability());
+            case "boline" -> properties.sword(ToolMaterial.IRON, 3.0F, -2.4F);
             case "canesword" -> CaneSwordItem.applyProperties(properties);
             case "deathshand" -> properties.sword(ToolMaterial.DIAMOND, 4.0F, -2.2F);
             default -> properties;
@@ -319,11 +326,12 @@ public final class ModItems {
 
     private static Item.Properties applyFoodProperties(final String id, final Item.Properties properties) {
         return switch (id) {
-            case "stew" -> properties.stacksTo(1).food(food(10, 0.8F)).usingConvertsTo(Items.BOWL);
-            case "stewraw" -> properties.stacksTo(1).food(food(4, 0.3F)).usingConvertsTo(Items.BOWL);
+            case "stew" -> properties.stacksTo(1).food(food(12, 1.0F)).usingConvertsTo(Items.BOWL);
+            case "stewraw" -> properties.stacksTo(1).food(food(1, 0.1F)).usingConvertsTo(Items.BOWL);
             case "ingredient_odd_porkchop_raw" -> properties.food(food(3, 0.3F));
             case "ingredient_odd_porkchop_cooked" -> properties.food(food(8, 0.8F));
-            case "ingredient_sleeping_apple" -> properties.food(food(4, 0.3F)).component(
+            case "ingredient_sleeping_apple" -> properties.food(new FoodProperties.Builder()
+                .nutrition(3).saturationModifier(3.0F).alwaysEdible().build()).component(
                 DataComponents.CONSUMABLE,
                 Consumable.builder()
                     .consumeSeconds(1.6F)

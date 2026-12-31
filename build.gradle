@@ -227,6 +227,7 @@ tasks.named('processGametestResources') {
                 resource_items: ['ResourceItemsAbilitiesClientAcceptance'],
                 remaining_tools: ['RemainingToolsAbilitiesClientAcceptance'],
                 other_devices: ['OtherDevicesAbilitiesClientAcceptance'],
+                crystal_ball: ['CrystalBallClientAcceptance'],
                 device_combat: ['DeviceAbilitiesClientAcceptance', 'BrewCombatAbilitiesClientAcceptance'],
                 brew_regressions: ['BrewCombatAbilitiesClientAcceptance', 'BrewSummoningAbilitiesClientAcceptance', 'BrewTerrainAbilitiesClientAcceptance'],
                 utility_resources: ['UtilityToolsAbilitiesClientAcceptance', 'ResourceItemsAbilitiesClientAcceptance'],
@@ -280,6 +281,19 @@ tasks.named('processGametestResources') {
                 return '    "fabric-client-gametest": [' + selected.collect { '"com.kadamitas.warlockery.client.' + it + '"' }.join(', ') + '],'
             }
             return line
+        }
+    }
+}
+
+// Limit concurrent resource loading in Windows development clients. High parallelism
+// can crash native OpenGL during atlas upload. Leave Gradle, servers and shipped mods alone.
+if (System.getProperty('os.name').startsWith('Windows')) {
+    tasks.matching { it.name == 'runClient' || it.name == 'runClientGameTest' }.configureEach {
+        systemProperty 'max.bg.threads', providers.systemProperty('max.bg.threads').getOrElse('3')
+        if (name == 'runClientGameTest') {
+            // Bound the other test JVM pools too, including native buffer allocation.
+            jvmArgs '-XX:ActiveProcessorCount=4'
+            systemProperty 'org.lwjgl.system.allocator', 'system'
         }
     }
 }

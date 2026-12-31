@@ -269,7 +269,8 @@ final class VillageShops {
             wares("ingredient_book_circle_magic", 1), wares("ingredient_book_herbology", 1),
             wares("ingredient_book_wands", 1), wares("ingredient_book_infusions", 1), new ItemStack(Items.PAPER, 5),
             wares("ingredient_book_getting_started", 1), wares("ingredient_book_worlds", 1),
-            wares("ingredient_book_villages", 1), wares("ingredient_book_creatures", 1));
+            wares("ingredient_book_villages", 1), wares("ingredient_book_creatures", 1),
+            wares("ingredient_book_satchel", 1));
 
         // The ladder rises through the reading room floor, beside the back shelves.
         line(-2, 4, -2, 2, 5, -2, Blocks.BOOKSHELF.defaultBlockState());

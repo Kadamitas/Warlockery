@@ -1,17 +1,18 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "ingredients": [
-    "minecraft:arrow",
-    "minecraft:arrow",
-    "minecraft:arrow",
-    "minecraft:arrow",
-    "#c:bones",
-    "minecraft:glowstone_dust",
-    "minecraft:ghast_tear"
+  "pattern": [
+    "WBW",
+    "WTW",
+    "WBW"
   ],
+  "key": {
+    "W": "warlockery:ingredient_bolt_stake",
+    "B": "minecraft:bone",
+    "T": "minecraft:ghast_tear"
+  },
   "result": {
     "id": "warlockery:ingredient_bolt_holy",
-    "count": 4
+    "count": 12
   }
 }

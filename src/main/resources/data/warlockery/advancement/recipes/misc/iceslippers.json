@@ -42,7 +42,17 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:strings"
+            "items": "#warlockery:utility_reagents/golden_threads"
+          }
+        ]
+      }
+    },
+    "has_ingredient_4": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#warlockery:brew_reagents/odours_of_purity"
           }
         ]
       }
@@ -54,7 +64,8 @@
       "has_ingredient_0",
       "has_ingredient_1",
       "has_ingredient_2",
-      "has_ingredient_3"
+      "has_ingredient_3",
+      "has_ingredient_4"
     ]
   ],
   "rewards": {

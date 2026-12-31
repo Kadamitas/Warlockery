@@ -23,7 +23,7 @@
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_brew_sprouting",
+        "ingredient": "#warlockery:brew_reagents/sprouting_brews",
         "count": 1,
         "consume": true
       },
