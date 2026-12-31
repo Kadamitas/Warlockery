@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["PPP", "LBL", "LLL"],
+  "key": {"P": "#minecraft:planks", "L": "#minecraft:logs", "B": "#minecraft:beds"},
+  "result": {"id": "warlockery:coffin"}
+}

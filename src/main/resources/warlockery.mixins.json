@@ -4,6 +4,7 @@
   "package": "com.kadamitas.warlockery.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "LegacyGearCodecMixin",
     "ImpHarvestMixin",
     "ImpTouchMixin",
     "FortuneHurtMixin",
@@ -19,6 +20,7 @@
     "VillageReputationMixin"
   ],
   "client": [
+    "client.ScryingCameraAccessor",
     "client.BrewTintRendererMixin",
     "client.MirrorNameMixin",
     "client.MirrorSkinMixin",

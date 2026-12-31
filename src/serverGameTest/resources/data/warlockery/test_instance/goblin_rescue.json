@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:goblin_rescue",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "goblin_rescue",
+    "delegate": "warlockery:goblin_mining"
+  },
+  "structure": "forge:empty15x15x15",
+  "max_ticks": 340
+}

@@ -5,6 +5,8 @@ import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +15,9 @@ import net.minecraft.world.item.ItemStack;
 
 public final class InfernalAnimusItem extends Item {
     public InfernalAnimusItem(final Properties properties) {
-        super(properties);
+        super(RitualDrink.configure(properties,
+            new MobEffectInstance(MobEffects.POISON, 1200, 1),
+            new MobEffectInstance(MobEffects.WITHER, 3600, 2)));
     }
 
     @Override

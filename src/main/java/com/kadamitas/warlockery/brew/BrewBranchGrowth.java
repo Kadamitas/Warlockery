@@ -45,7 +45,8 @@ final class BrewBranchGrowth {
         final BlockState log = wood.log().defaultBlockState().trySetValue(RotatedPillarBlock.AXIS, face.getAxis());
         final BlockState leaves = wood.leaves().defaultBlockState();
         int changed = 0;
-        int step = face == Direction.UP && source.getCollisionShape(level, root).isEmpty() ? 0 : 1;
+        final boolean openRoot = fixed ? !FixedBrewTerrain.solid(source) : source.getCollisionShape(level, root).isEmpty();
+        int step = face == Direction.UP && openRoot ? 0 : 1;
         // The fixed brew stops before its end point. A custom branch includes it.
         final int last = fixed ? extent - 1 : extent;
         for (; step <= last; step++) {
@@ -87,7 +88,7 @@ final class BrewBranchGrowth {
             return false;
         }
         final BlockState existing = level.getBlockState(pos);
-        final boolean open = fixed ? existing.getCollisionShape(level, pos).isEmpty() : existing.canBeReplaced();
+        final boolean open = fixed ? !FixedBrewTerrain.solid(existing) : existing.canBeReplaced();
         return open && MagicBlockProtection.mayReplace(level, pos, owner) && level.setBlockAndUpdate(pos, state);
     }
 

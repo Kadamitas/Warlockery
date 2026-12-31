@@ -68,8 +68,8 @@ public final class ImpContractRuntime {
             player.sendSystemMessage(Component.translatable("message.warlockery.creature.bound", imp.getDisplayName()));
             return InteractionResult.SUCCESS;
         }
-        // A signed spell names its beneficiary. Ownership only controls tending and binding.
-        if (!owner.get().equals(player.getUUID()) && (ownership || !contract)) {
+        // Visitors can offer gifts and signed spells. Binding and tending stay with the owner.
+        if (!owner.get().equals(player.getUUID()) && (ownership || heart || needle)) {
             return refuse(player, "bound_elsewhere");
         }
         if (heart || needle) {
@@ -171,6 +171,12 @@ public final class ImpContractRuntime {
         final int half = outer - inner;
         final int roll = level.getRandom().nextInt(2 * half + 1);
         return roll - outer + (roll > half ? inner * 2 : 0);
+    }
+
+    public static void clearTouchEffects(final ServerPlayer player) {
+        final var data = player.getPersistentData();
+        EFFECTS.forEach(data::remove);
+        data.remove(LEGACY_MELTING);
     }
 
     public static void tick(final ServerPlayer player) {

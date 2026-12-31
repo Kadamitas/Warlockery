@@ -1,6 +1,7 @@
 package com.kadamitas.warlockery.entity.spirit;
 
 import com.kadamitas.warlockery.registry.ModSounds;
+import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.kadamitas.warlockery.entity.ArcaneCreature.CreatureKind;
 import com.kadamitas.warlockery.entity.BoundedEntityQuery;
 import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
@@ -25,6 +26,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -643,12 +645,14 @@ public final class BansheeRuntime {
             state.cadence().routeFailures(), state.cadence().routeRetryTicks(),
             state.cadence().reacquireTicks(), state.cadence().anchorUnavailableTicks()
         ));
-        attacker.addEffect(new MobEffectInstance(
-            MobEffects.WEAKNESS, BansheeRules.TABOO_EFFECT_TICKS, 0
-        ), banshee);
-        attacker.addEffect(new MobEffectInstance(
-            MobEffects.MINING_FATIGUE, BansheeRules.TABOO_EFFECT_TICKS, 0
-        ), banshee);
+        if (!attacker.getItemBySlot(EquipmentSlot.HEAD).is(WarlockeryTags.Items.SOUND_DAMPENING_ARMOR)) {
+            attacker.addEffect(new MobEffectInstance(
+                MobEffects.WEAKNESS, BansheeRules.TABOO_EFFECT_TICKS, 0
+            ), banshee);
+            attacker.addEffect(new MobEffectInstance(
+                MobEffects.MINING_FATIGUE, BansheeRules.TABOO_EFFECT_TICKS, 0
+            ), banshee);
+        }
         state = state.withAttacker(BansheeState.Attacker.recoiling(
             attacker.getUUID(), dimensionOf(level)
         )).withMode(Mode.RECOIL);

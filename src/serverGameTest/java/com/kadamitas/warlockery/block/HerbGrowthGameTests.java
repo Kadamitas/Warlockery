@@ -53,7 +53,7 @@ public final class HerbGrowthGameTests {
         helper.startSequence().thenWaitUntil(() -> {
             for (int i = 0; i < HERBS.size(); i++) {
                 final BlockPos pos = helper.absolutePos(BED.east(i * 2));
-                helper.assertTrue(helper.getLevel().getRawBrightness(pos, 0) >= 9, "waiting for grow lights");
+                helper.assertTrue(helper.getLevel().getMaxLocalRawBrightness(pos.above()) >= 9, "waiting for grow lights");
             }
         }).thenExecute(() -> {
             for (int i = 0; i < HERBS.size(); i++) checkHerb(helper, BED.east(i * 2), HERBS.get(i));

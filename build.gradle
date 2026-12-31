@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '7.0.17'
 }
 
-version = '2.0.0'
+version = '2.0.4'
 group = 'com.kadamitas.warlockery'
 
 java {
@@ -147,3 +147,11 @@ def developmentGameTestMod = tasks.register('prepareDevelopmentGameTestMod', Syn
 sourceSets.main.runtimeClasspath = sourceSets.main.runtimeClasspath
     .minus(sourceSets.main.output).minus(sourceSets.serverGameTest.output)
     .plus(files(developmentGameTestMod.map { it.destinationDir }))
+
+// Limit concurrent resource loading in Windows development clients. High parallelism
+// can crash native OpenGL during atlas upload. Leave Gradle, servers and shipped mods alone.
+if (System.getProperty('os.name').startsWith('Windows')) {
+    tasks.matching { it.name == 'runClient' || it.name == 'runClientGameTest' }.configureEach {
+        systemProperty 'max.bg.threads', providers.systemProperty('max.bg.threads').getOrElse('3')
+    }
+}

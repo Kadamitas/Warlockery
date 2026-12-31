@@ -3,7 +3,8 @@
   "category": "misc",
   "ingredients": [
     "warlockery:ingredient_contract",
-    "minecraft:blaze_rod"
+    "minecraft:blaze_rod",
+    "warlockery:ingredient_hint_of_rebirth"
   ],
   "result": {
     "id": "warlockery:ingredient_contract_blaze",

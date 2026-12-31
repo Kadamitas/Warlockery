@@ -12,7 +12,27 @@
       "conditions": {
         "items": [
           {
+            "items": "warlockery:garlic"
+          }
+        ]
+      }
+    },
+    "has_ingredient_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
             "items": "warlockery:werewolf_hunter_leggings_silvered"
+          }
+        ]
+      }
+    },
+    "has_ingredient_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:strings"
           }
         ]
       }
@@ -21,7 +41,9 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_ingredient_0"
+      "has_ingredient_0",
+      "has_ingredient_1",
+      "has_ingredient_2"
     ]
   ],
   "rewards": {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "ILI",
+    "IGI"
+  ],
+  "key": {
+    "I": "#c:nuggets/iron",
+    "L": "minecraft:lead",
+    "G": "#c:ingots/gold"
+  },
+  "result": {
+    "id": "warlockery:servitude_collar"
+  }
+}

@@ -22,7 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#warlockery:projectile_reagents/standard_arrows"
+            "items": "warlockery:ingredient_bolt_stake"
           }
         ]
       }

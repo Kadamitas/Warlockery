@@ -30,6 +30,10 @@ public enum HexKind implements StringIdentified {
         return id;
     }
 
+    public String ritualTitleKey() {
+        return "ritual.warlockery.hex_" + id + ".title";
+    }
+
     public List<EffectSpec> markerEffects() {
         return markerEffects;
     }

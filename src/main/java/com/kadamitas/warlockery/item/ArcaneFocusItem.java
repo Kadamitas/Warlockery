@@ -70,7 +70,7 @@ public final class ArcaneFocusItem extends Item {
 
     @Override
     public int getUseDuration(final ItemStack stack, final LivingEntity user) {
-        return 36_000;
+        return isMysticBranch(stack) ? 36_000 : 400;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.magic;
 
+import com.kadamitas.warlockery.item.CaneSwordItem;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.util.Map;
 import java.util.Optional;
@@ -38,9 +39,12 @@ public final class BranchDrawing {
     /** Old blocking softened an ordinary hit before armor, in any direction. */
     public static float guardedDamage(final LivingEntity target, final DamageSource source, final float amount) {
         if (target instanceof Player player && player.isUsingItem()
-                && player.getUseItem().is(ModItems.ALL.get("mysticbranch").get())
                 && amount > 0 && !source.is(DamageTypeTags.BYPASSES_ARMOR)) {
-            return (amount + 1.0F) * 0.5F;
+            final ItemStack held = player.getUseItem();
+            if (held.is(ModItems.ALL.get("mysticbranch").get())
+                    || held.getItem() instanceof CaneSwordItem && CaneSwordItem.isDrawn(held)) {
+                return (amount + 1.0F) * 0.5F;
+            }
         }
         return amount;
     }

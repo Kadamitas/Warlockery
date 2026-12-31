@@ -12,8 +12,12 @@ import java.util.stream.StreamSupport;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.material.Fluid;
 
 public final class RecipeViewerIngredients {
@@ -50,6 +54,18 @@ public final class RecipeViewerIngredients {
 
     public static List<ItemStack> machineInputs(final MachineRecipeManager.Match match, final int ingredientIndex) {
         final var input = match.recipe().inputs().get(ingredientIndex);
+        if (input.ingredient().equals("minecraft:potion")
+            && match.id().equals(Identifier.fromNamespaceAndPath("warlockery", "kettle_infernal_animus"))) {
+            return List.of(PotionContents.createItemStack(Items.POTION, Potions.STRONG_HARMING).copyWithCount(input.count()));
+        }
+        if (input.ingredient().equals("minecraft:splash_potion")
+            && match.id().equals(Identifier.fromNamespaceAndPath("warlockery", "kettle_infernal_animus_splash"))) {
+            return List.of(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.STRONG_HARMING).copyWithCount(input.count()));
+        }
+        if (input.ingredient().equals("minecraft:potion")
+            && match.id().equals(Identifier.fromNamespaceAndPath("warlockery", "kettle_brew_revealing"))) {
+            return List.of(PotionContents.createItemStack(Items.POTION, Potions.NIGHT_VISION).copyWithCount(input.count()));
+        }
         final var choices = itemStacks(input.ingredient(), input.count());
         if (ingredientIndex != 0 || !match.recipe().machine().equals("alchemical_oven")) return choices;
         final var profile = MachineProfiles.forRecipeType(match.recipe().machine()).orElseThrow();

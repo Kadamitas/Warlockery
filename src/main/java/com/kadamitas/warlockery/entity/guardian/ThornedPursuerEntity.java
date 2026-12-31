@@ -113,7 +113,21 @@ public final class ThornedPursuerEntity extends ArcaneMonster implements BossFig
         entityData.set(DATA_NET_READY, snareCooldown == 0);
     }
 
+    private int hornEntranceTicks;
+
+    public void beginHornEntrance() {
+        hornEntranceTicks = 150;
+        setHealth(getMaxHealth() / 4.0F);
+    }
+
     @Override protected void customServerAiStep(ServerLevel level) {
+        if (hornEntranceTicks > 0) {
+            if (hornEntranceTicks % 10 == 0) heal(20.0F);
+            if (--hornEntranceTicks == 0) {
+                level.explode(this, getX(), getEyeY(), getZ(), 6.0F, net.minecraft.world.level.Level.ExplosionInteraction.MOB);
+            }
+            return;
+        }
         super.customServerAiStep(level);
         snareCooldown = Ticks.decrementLoaded(snareCooldown);
         escortCooldown = Ticks.decrementLoaded(escortCooldown);
@@ -129,6 +143,7 @@ public final class ThornedPursuerEntity extends ArcaneMonster implements BossFig
     }
 
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (hornEntranceTicks > 0) return false;
         float beforeHealth = getHealth();
         float beforeAbsorption = getAbsorptionAmount();
         boolean accepted = super.hurtServer(level, source, amount);
@@ -152,6 +167,7 @@ public final class ThornedPursuerEntity extends ArcaneMonster implements BossFig
         super.addAdditionalSaveData(output);
         var tag = new CompoundTag();
         tag.putInt("SchemaVersion", 1);
+        tag.putInt("HornEntrance", hornEntranceTicks);
         tag.putInt("SnareCooldownRemaining", snareCooldown);
         tag.putInt("EscortCooldownRemaining", escortCooldown);
         tag.putInt("EpisodeCooldownRemaining", episodeCooldown);
@@ -167,6 +183,7 @@ public final class ThornedPursuerEntity extends ArcaneMonster implements BossFig
         super.readAdditionalSaveData(input);
         var tag = input.read(STATE_KEY, CompoundTag.CODEC)
             .filter(saved -> saved.getIntOr("SchemaVersion", 0) == 1).orElseGet(CompoundTag::new);
+        hornEntranceTicks = readCooldown(tag, "HornEntrance", 150);
         snareCooldown = readCooldown(tag, "SnareCooldownRemaining", ThornedPursuerRules.SNARE_COOLDOWN);
         escortCooldown = readCooldown(tag, "EscortCooldownRemaining", ThornedPursuerRules.ESCORT_COOLDOWN);
         episodeCooldown = readCooldown(tag, "EpisodeCooldownRemaining", ThornedPursuerRules.EPISODE_COOLDOWN);

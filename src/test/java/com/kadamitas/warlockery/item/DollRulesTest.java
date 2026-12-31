@@ -9,6 +9,38 @@ import org.junit.jupiter.api.Test;
 
 final class DollRulesTest {
     @Test
+    void collectingASampleUsesTheWrappedHeadAngleAndStealth() {
+        assertEquals(0.3, DollRules.sampleChance(350, 5, false, true), 0.0001);
+        assertEquals(0.6, DollRules.sampleChance(-15, 10, true, false), 0.0001);
+        assertEquals(0.01, DollRules.sampleChance(45, 0, false, false), 0.0001);
+        assertEquals(0.1, DollRules.sampleChance(0, 180, true, false), 0.0001);
+        assertEquals(0.2, DollRules.sampleChance(0, 180, true, true), 0.0001);
+    }
+
+    @Test
+    void shoveScalesInWholeSecondsOfTheFourSecondDraw() {
+        assertEquals(0, DollRules.shoveStrength(61));
+        assertEquals(1, DollRules.shoveStrength(60));
+        assertEquals(3, DollRules.shoveStrength(1));
+        assertEquals(4, DollRules.shoveStrength(0));
+    }
+
+    @Test
+    void starvationCanTriggerBeforeTheHitIsLethal() {
+        assertFalse(DollRules.needsHungerGuard(3.1F, 1.0F));
+        assertTrue(DollRules.needsHungerGuard(3.0F, 1.0F));
+        assertFalse(DollRules.needsHungerGuard(2.0F, 0.0F));
+    }
+
+    @Test
+    void emergencyRepairUsesTheOriginalFlooredThreshold() {
+        assertFalse(DollRules.needsEmergencyRepair(0, 0));
+        assertFalse(DollRules.needsEmergencyRepair(89, 100));
+        assertTrue(DollRules.needsEmergencyRepair(90, 100));
+        assertTrue(DollRules.needsEmergencyRepair(53, 59));
+    }
+
+    @Test
     void empoweredHexesRequireTwoDistinctGuards() {
         assertFalse(DollRules.hasRequiredGuards(1, 2));
         assertTrue(DollRules.hasRequiredGuards(2, 2));

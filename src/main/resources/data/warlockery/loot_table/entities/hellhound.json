@@ -8,25 +8,7 @@
           "name": "warlockery:ingredient_dog_tongue"
         }
       ],
-      "rolls": 1,
-      "condition": {
-        "type": "minecraft:all_of",
-        "terms": [
-          {
-            "type": "minecraft:killed_by_player"
-          },
-          {
-            "enchanted_chance": {
-              "type": "minecraft:linear",
-              "base": 0.3,
-              "per_level_above_first": 0.1
-            },
-            "enchantment": "minecraft:looting",
-            "unenchanted_chance": 0.2,
-            "type": "minecraft:random_chance_with_enchanted_bonus"
-          }
-        ]
-      }
+      "rolls": 1
     },
     {
       "rolls": 1,
@@ -37,22 +19,19 @@
         }
       ],
       "condition": {
-        "type": "minecraft:all_of",
-        "terms": [
-          {
-            "type": "minecraft:killed_by_player"
+        "unenchanted_chance": 0.08333333333333333,
+        "enchanted_chance": {
+          "type": "minecraft:clamped",
+          "value": {
+            "type": "minecraft:linear",
+            "base": 0.16666666666666666,
+            "per_level_above_first": 0.08333333333333333
           },
-          {
-            "unenchanted_chance": 0.025,
-            "enchanted_chance": {
-              "type": "minecraft:linear",
-              "base": 0.05,
-              "per_level_above_first": 0.025
-            },
-            "enchantment": "minecraft:looting",
-            "type": "minecraft:random_chance_with_enchanted_bonus"
-          }
-        ]
+          "min": 0,
+          "max": 0.3333333333333333
+        },
+        "enchantment": "minecraft:looting",
+        "type": "minecraft:random_chance_with_enchanted_bonus"
       }
     }
   ],

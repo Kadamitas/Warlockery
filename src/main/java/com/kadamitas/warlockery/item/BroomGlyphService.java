@@ -30,6 +30,7 @@ public final class BroomGlyphService {
                 center.offset(radius, 0, radius)
             )
             .filter(level::isLoaded)
+            .filter(pos -> player.mayBuild() && level.mayInteract(player, pos))
             .filter(pos -> level.getBlockState(pos).is(WarlockeryTags.Blocks.CHALK_GLYPHS))
             .limit(maxCandidates(radius))
             .map(BlockPos::immutable)
@@ -47,9 +48,6 @@ public final class BroomGlyphService {
         final long cleared = glyphs.stream().filter(pos -> level.destroyBlock(pos, false, player)).count();
         if (cleared == 0) {
             return InteractionResult.FAIL;
-        }
-        if (!player.hasInfiniteMaterials()) {
-            context.getItemInHand().hurtAndBreak(1, player, context.getHand());
         }
         player.sendOverlayMessage(Component.translatable("message.warlockery.broom.glyphs_cleared", cleared)
             .withStyle(ChatFormatting.GREEN));

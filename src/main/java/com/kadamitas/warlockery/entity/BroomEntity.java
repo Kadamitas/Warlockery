@@ -1,6 +1,6 @@
 package com.kadamitas.warlockery.entity;
 
-import com.kadamitas.warlockery.block.WitchcraftCompatibilityTags;
+import com.kadamitas.warlockery.block.WarlockCompatibilityTags;
 import com.kadamitas.warlockery.item.FlyingBroomRules;
 import com.kadamitas.warlockery.registry.ModEffects;
 import com.kadamitas.warlockery.registry.ModItems;
@@ -58,11 +58,34 @@ public final class BroomEntity extends VehicleEntity {
         builder.define(DATA_HAND, (byte) InteractionHand.MAIN_HAND.ordinal());
     }
 
+    // A placed broom remains in the world between rides. Air-use retains the instant
+    // mount and inventory-return behavior of earlier Warlockery versions.
+    private boolean placed;
+
+    public void markPlaced() {
+        placed = true;
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult interact(final Player player, final InteractionHand hand, final Vec3 hit) {
+        if (isVehicle() || player.isPassenger()) return net.minecraft.world.InteractionResult.PASS;
+        if (!level().isClientSide()) {
+            if (!placed || getBroomStack().isEmpty()) return net.minecraft.world.InteractionResult.FAIL;
+            if (player.isSecondaryUseActive()) returnBroomTo(player);
+            else if (!player.startRiding(this, true, true)) return net.minecraft.world.InteractionResult.FAIL;
+        }
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
             getInterpolation().interpolate();
+            return;
+        }
+        if (placed && !isVehicle() && !getBroomStack().isEmpty()) {
+            setDeltaMovement(Vec3.ZERO);
             return;
         }
         if (!(getControllingPassenger() instanceof ServerPlayer rider) || !rider.isAlive()) {
@@ -80,7 +103,7 @@ public final class BroomEntity extends VehicleEntity {
         final boolean infused = com.kadamitas.warlockery.item.InfusedBrewItem.soaring(rider);
         final FlyingBroomRules.FlightDecision decision = FlyingBroomRules.decide(
             true,
-            broom.is(WitchcraftCompatibilityTags.FLYING_BROOMS),
+            broom.is(WarlockCompatibilityTags.FLYING_BROOMS),
             controlsFresh && isGliding(),
             infused || rider.hasEffect(ModEffects.SOARING.getHolder().orElseThrow()),
             owl
@@ -111,7 +134,7 @@ public final class BroomEntity extends VehicleEntity {
         rider.resetFallDistance();
         resetFallDistance();
         syncVelocity = true;
-        if (tickCount % 20 == 0) {
+        if (!placed && tickCount % 20 == 0) {
             broom.hurtAndBreak(1, rider, preferredHand());
             setBroomStack(broom);
             if (broom.isEmpty()) {
@@ -243,14 +266,14 @@ public final class BroomEntity extends VehicleEntity {
         setGliding(false);
         controlInput = FlyingBroomRules.ControlInput.IDLE;
         lastControlTick = Long.MIN_VALUE;
-        if (!level().isClientSide()) {
+        if (!placed && !level().isClientSide()) {
             releaseBroom(passenger instanceof Player player && player.isAlive() ? player : null);
         }
     }
 
     @Override
     public void remove(final RemovalReason reason) {
-        if (!level().isClientSide() && !getBroomStack().isEmpty()) {
+        if (!level().isClientSide() && (!placed || reason.shouldDestroy()) && !getBroomStack().isEmpty()) {
             releaseBroom(getFirstPassenger() instanceof Player player && player.isAlive() ? player : null);
         }
         super.remove(reason);
@@ -268,6 +291,7 @@ public final class BroomEntity extends VehicleEntity {
 
     @Override
     protected void addAdditionalSaveData(final ValueOutput output) {
+        output.putBoolean("Placed", placed);
         output.putBoolean("Gliding", isGliding());
         output.putByte("PreferredHand", (byte) preferredHand().ordinal());
         if (!getBroomStack().isEmpty()) {
@@ -277,6 +301,7 @@ public final class BroomEntity extends VehicleEntity {
 
     @Override
     protected void readAdditionalSaveData(final ValueInput input) {
+        placed = input.getBooleanOr("Placed", false);
         setGliding(input.getBooleanOr("Gliding", false));
         setBroomStack(input.read("Broom", ItemStack.CODEC).orElse(ItemStack.EMPTY));
         entityData.set(DATA_HAND, input.getByteOr("PreferredHand", (byte) 0));

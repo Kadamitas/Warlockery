@@ -58,7 +58,20 @@ public final class ChalkItem extends Item {
             if (!context.getLevel().setBlockAndUpdate(target, placement)) return InteractionResult.FAIL;
             context.getLevel().playSound(null, target, ModSounds.CHALK.get(), SoundSource.BLOCKS, 0.7F, 0.9F + context.getLevel().getRandom().nextFloat() * 0.2F);
             if (context.getPlayer() != null && !context.getPlayer().hasInfiniteMaterials()) {
-                context.getItemInHand().hurtAndBreak(1, context.getPlayer(), context.getHand());
+                final var player = context.getPlayer();
+                final var chalk = context.getItemInHand();
+                // Damageable stacks must be singles. Keep the used stick in hand until it wears out.
+                final var spare = chalk.getCount() > 1 ? chalk.split(chalk.getCount() - 1)
+                    : net.minecraft.world.item.ItemStack.EMPTY;
+                if (!chalk.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE)) {
+                    chalk.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
+                    chalk.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, 64);
+                    if (!chalk.has(net.minecraft.core.component.DataComponents.DAMAGE)) {
+                        chalk.set(net.minecraft.core.component.DataComponents.DAMAGE, 0);
+                    }
+                }
+                chalk.hurtAndBreak(1, player, context.getHand());
+                if (!spare.isEmpty() && !player.getInventory().add(spare)) player.drop(spare, false, net.minecraft.util.Prediction.SERVER_ONLY);
             }
         }
         return InteractionResult.SUCCESS;

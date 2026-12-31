@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
@@ -38,16 +39,16 @@ public final class EquipmentFactory {
         0.5F, 0.0F, SILVER, asset("silver")
     );
     private static final ArmorMaterial HUNTER = new ArmorMaterial(
-        15, defense(2, 6, 5, 2, 11), 15, SoundEvents.ARMOR_EQUIP_LEATHER,
+        15, defense(1, 3, 2, 1, 3), 15, SoundEvents.ARMOR_EQUIP_LEATHER,
         0.0F, 0.0F, repairTag("leathers"), asset("werewolf_hunter")
     );
     private static final ArmorMaterial SILVERED = new ArmorMaterial(
-        20, defense(2, 6, 5, 2, 11), 12, SoundEvents.ARMOR_EQUIP_CHAIN,
-        1.0F, 0.0F, SILVER, asset("werewolf_hunter_silvered")
+        15, defense(1, 3, 2, 1, 3), 15, SoundEvents.ARMOR_EQUIP_CHAIN,
+        0.0F, 0.0F, SILVER, asset("werewolf_hunter_silvered")
     );
     private static final ArmorMaterial DAWN = new ArmorMaterial(
-        33, defense(3, 8, 6, 3, 14), 10, SoundEvents.ARMOR_EQUIP_DIAMOND,
-        2.0F, 0.0F, repairTag("ingots/gold"), asset("werewolf_hunter_dawn")
+        15, defense(1, 3, 2, 1, 3), 15, SoundEvents.ARMOR_EQUIP_DIAMOND,
+        0.0F, 0.0F, repairTag("ingots/gold"), asset("werewolf_hunter_dawn")
     );
     private static final Map<String, Function<Item.Properties, Item>> FACTORIES = Map.ofEntries(
         Map.entry("delvealloysword", p -> new Item(p.fireResistant().sword(GOBLINITE_TOOL, 3.0F, -2.4F))),
@@ -57,14 +58,14 @@ public final class EquipmentFactory {
                 Component.translatable("tooltip.warlockery.goblinite_pickaxe.hobgoblin"),
                 Component.translatable("tooltip.warlockery.goblinite_pickaxe.ores")
             )))
-            .pickaxe(GOBLINITE_TOOL, 1.0F, -2.8F))),
+            .pickaxe(ToolMaterial.DIAMOND, 1.0F, -2.8F).repairable(GOBLINITE))),
         Map.entry("delvealloyshovel", p -> new Item(p.fireResistant().shovel(GOBLINITE_TOOL, 1.5F, -3.0F))),
         Map.entry("delvealloyhoe", p -> new Item(p.fireResistant().hoe(GOBLINITE_TOOL, -4.0F, 0.0F))),
         Map.entry("delvealloyhelm", p -> new Item(p.fireResistant().humanoidArmor(GOBLINITE_ARMOR, ArmorType.HELMET))),
         Map.entry("delvealloychestplate", p -> new Item(p.fireResistant().humanoidArmor(GOBLINITE_ARMOR, ArmorType.CHESTPLATE))),
         Map.entry("delvealloyleggings", p -> new Item(p.fireResistant().humanoidArmor(GOBLINITE_ARMOR, ArmorType.LEGGINGS))),
         Map.entry("delvealloyboots", p -> new Item(p.fireResistant().humanoidArmor(GOBLINITE_ARMOR, ArmorType.BOOTS))),
-        Map.entry("silversword", p -> new Item(p.sword(SILVER_TOOL, 3.0F, -2.4F))),
+        Map.entry("silversword", p -> new Item(p.sword(ToolMaterial.GOLD, 3.0F, -2.4F).enchantable(14).repairable(SILVER))),
         Map.entry("silveraxe", p -> new Item(p.axe(SILVER_TOOL, 5.0F, -3.1F))),
         Map.entry("silverpickaxe", p -> new Item(p.pickaxe(SILVER_TOOL, 1.0F, -2.8F))),
         Map.entry("silvershovel", p -> new Item(p.shovel(SILVER_TOOL, 1.5F, -3.0F))),
@@ -104,7 +105,7 @@ public final class EquipmentFactory {
 
     public static ArmorMaterial withOutfit(final String id, final ArmorMaterial base) {
         final String outfit = switch (id) {
-            case "witchhat", "witchrobe" -> "circle_mage";
+            case "warlockhat", "warlockrobe" -> "circle_mage";
             case "necromancerrobe" -> "necromancer_robes";
             case "vampirehat", "vampirecoat", "vampirelegs", "vampireboots" -> "vampire_court";
             case "vampirecoat_female", "vampirelegs_kilt" -> "vampire_court_feminine";
@@ -115,12 +116,20 @@ public final class EquipmentFactory {
             case "stonebrokers_quiver", "forgewardens_girdle" -> id;
             default -> null;
         };
-        if (outfit == null) {
-            return base;
-        }
+        if (outfit == null && !"twisting_band".equals(id)) return base;
+        // The cloth outfits retained their light protection but wore as slowly as iron.
+        final boolean vampire = id.startsWith("vampire");
+        final boolean band = "twisting_band".equals(id);
+        final ArmorMaterial protection = band || id.startsWith("death") || "vampirehelmet".equals(id) ? ArmorMaterials.IRON : base;
+        final int durability = switch (id) {
+            case "twisting_band" -> ArmorMaterials.DIAMOND.durability();
+            case "forgewardens_girdle", "stonebrokers_quiver" -> ArmorMaterials.IRON.durability();
+            default -> vampire ? ArmorMaterials.IRON.durability() : base.durability();
+        };
         return new ArmorMaterial(
-            base.durability(), base.defense(), base.enchantmentValue(), base.equipSound(),
-            base.toughness(), base.knockbackResistance(), base.repairIngredient(), asset(outfit)
+            durability, protection.defense(), vampire ? ArmorMaterials.GOLD.enchantmentValue() : protection.enchantmentValue(),
+            protection.equipSound(), protection.toughness(), protection.knockbackResistance(), protection.repairIngredient(),
+            outfit == null ? base.assetId() : asset(outfit)
         );
     }
 

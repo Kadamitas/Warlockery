@@ -15,10 +15,7 @@ authors="Kadamitas"
 displayTest="MATCH_VERSION"
 features={java_version="[25,)"}
 
-description='''A standalone ritual-magic mod for Forge 66 and Minecraft 26.3.
-Warlockery includes data-driven circles and machines, magical plants, sympathetic magic,
-dolls, supernatural forms, creatures and bosses, goblin village enclaves,
-silver-equipped Werewolf Hunters, and modern ore progression.'''
+description='''Draw chalk circles, brew potions and gather a coven. Ride a broom over fortified villages, step through a mirror or sound the horn of the Wild Hunt. Become a vampire or a werewolf and see how the night changes.'''
 
 [[dependencies.warlockery]]
     modId="forge"

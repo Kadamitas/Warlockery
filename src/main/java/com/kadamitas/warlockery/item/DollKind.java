@@ -81,7 +81,7 @@ public enum DollKind implements StringIdentified {
                 || source.is(DamageTypes.FLY_INTO_WALL);
             case WATER_GUARD -> source.is(DamageTypeTags.IS_DROWNING);
             case HUNGER_GUARD -> source.is(DamageTypes.STARVE);
-            case FIRE_GUARD -> source.is(DamageTypeTags.IS_FIRE);
+            case FIRE_GUARD -> source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_EXPLOSION);
             case DEATH_GUARD -> true;
             default -> false;
         };
@@ -100,7 +100,16 @@ public enum DollKind implements StringIdentified {
             case HUNGER_GUARD -> {
                 player.getFoodData().setFoodLevel(20);
                 player.getFoodData().setSaturation(10.0F);
-                player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 20, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 60, 0));
+            }
+            case DEATH_GUARD -> {
+                if (player.isOnFire() || FIRE_GUARD.protectsAgainst(source)) {
+                    player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 120, 0));
+                } else if (WATER_GUARD.protectsAgainst(source)) {
+                    player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 120, 0));
+                } else if (HUNGER_GUARD.protectsAgainst(source)) {
+                    player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 120, 0));
+                }
             }
             case FIRE_GUARD -> {
                 player.clearFire();

@@ -94,7 +94,7 @@ public final class BranchCasting {
             case DEATH_KNELL, BEWILDER, AGONY, AWAKEN, DISARM, REPULSE, HOBBLE, STUN, BECKON, DOMINATE ->
                 BranchEnchantments.cast(spell, caster, point, target, rank, velocity);
             case SOULFIRE_LANCE, DREAD_SIGIL, ABYSSAL_BANISHMENT -> BranchSouls.cast(spell, caster, point, target);
-            case REINFORCE, WELLSPRING, DELVE, KINDLE, UNSEAL, SEAL, WITCHLIGHT -> {
+            case REINFORCE, WELLSPRING, DELVE, KINDLE, UNSEAL, SEAL, WARLOCKLIGHT -> {
                 if (hit instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK) {
                     BranchTerrain.cast(spell, caster, block, rank);
                 } else if (target != null && spell == SymbolSpell.KINDLE) {

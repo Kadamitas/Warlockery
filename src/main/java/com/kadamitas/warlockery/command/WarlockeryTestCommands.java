@@ -2,6 +2,7 @@ package com.kadamitas.warlockery.command;
 
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
 import com.kadamitas.warlockery.crafting.AltarPowerNetwork;
+import com.kadamitas.warlockery.item.divination.ScryingEye;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModBlocks;
@@ -25,6 +26,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,8 +40,11 @@ public final class WarlockeryTestCommands {
             events.then(Commands.literal(kind.serializedName()).executes(context -> event(context.getSource(), kind)));
         }
         dispatcher.register(Commands.literal("warlockery")
-            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            .then(Commands.literal("test").executes(context -> help(context.getSource()))
+            .then(Commands.literal("camerafix").requires(CommandSourceStack::isPlayer)
+                .executes(context -> cameraFix(context.getSource())))
+            .then(Commands.literal("test")
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .executes(context -> help(context.getSource()))
                 .then(Commands.literal("help").executes(context -> help(context.getSource())))
                 .then(Commands.literal("circle")
                     .then(Commands.argument("ritual", IdentifierArgument.id())
@@ -56,6 +61,15 @@ public final class WarlockeryTestCommands {
                             Arrays.stream(MagicPath.values()).map(MagicPath::id), builder))
                         .executes(context -> infusion(context.getSource(), StringArgumentType.getString(context, "path")))))
                 .then(events)));
+    }
+
+    private static int cameraFix(final CommandSourceStack source) throws CommandSyntaxException {
+        final var player = source.getPlayerOrException();
+        if (ScryingEye.channeling(player)) player.stopUsingItem();
+        // Re-send the authoritative camera even if no use flag survives. setCamera would teleport the player.
+        player.connection.send(new ClientboundSetCameraPacket(player.getCamera()));
+        source.sendSuccess(() -> Component.translatable("message.warlockery.divination.camera_reset"), false);
+        return 1;
     }
 
     private static int help(final CommandSourceStack source) {

@@ -42,9 +42,23 @@ public final class FlyingBroomItem extends Item implements GlyphClearingTool {
         if (player == null) {
             return InteractionResult.PASS;
         }
-        return player.isSecondaryUseActive()
-            ? clearGlyphs(context)
-            : use(context.getLevel(), player, context.getHand());
+        if (player.isSecondaryUseActive()) return clearGlyphs(context);
+        if (context.getLevel().getBlockState(context.getClickedPos())
+            .is(com.kadamitas.warlockery.registry.WarlockeryTags.Blocks.CHALK_GLYPHS)) {
+            return BroomGlyphService.clear(context, 0);
+        }
+        if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        final var pos = context.getClickedPos().relative(context.getClickedFace());
+        if (!player.mayBuild() || !level.mayInteract(player, pos) || !level.isLoaded(pos)) return InteractionResult.FAIL;
+        final var broom = new BroomEntity(ModEntities.BROOM.get(), level);
+        broom.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0);
+        if (!level.noCollision(broom)) return InteractionResult.FAIL;
+        final ItemStack stack = context.getItemInHand();
+        broom.takeBroom(stack.copyWithCount(1), context.getHand());
+        broom.markPlaced();
+        if (!level.addFreshEntity(broom)) return InteractionResult.FAIL;
+        stack.consume(1, player);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

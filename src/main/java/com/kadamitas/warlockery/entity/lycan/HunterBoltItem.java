@@ -2,6 +2,7 @@ package com.kadamitas.warlockery.entity.lycan;
 
 import com.kadamitas.warlockery.entity.ArcaneCreature;
 import com.kadamitas.warlockery.entity.CreatureCombat;
+import com.kadamitas.warlockery.item.EquipmentSetEffects;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModItems;
@@ -22,6 +23,8 @@ import org.jspecify.annotations.Nullable;
 
 /** A hunter fits the tip when firing, since the quarry can change during a crossbow charge. */
 public final class HunterBoltItem extends ArrowItem {
+    public static final String POWERED = "warlockery_powered_nullifying_bolt";
+
     public HunterBoltItem(final Properties properties) {
         super(properties);
     }
@@ -70,6 +73,13 @@ public final class HunterBoltItem extends ArrowItem {
     public AbstractArrow createArrow(final Level level, final ItemStack stack, final LivingEntity owner,
         final @Nullable ItemStack firedFromWeapon) {
         final AbstractArrow arrow = super.createArrow(level, stack, owner, firedFromWeapon);
+        if (level instanceof net.minecraft.server.level.ServerLevel && owner instanceof Player shooter
+            && stack.is(bolt("anti_magic")) && EquipmentSetEffects.wearsCompleteHunterSet(shooter)) {
+            arrow.addTag(POWERED);
+            for (final var path : MagicPathState.active(shooter)) {
+                MagicPathState.spend(shooter, path, MagicPathState.reserve(shooter, path));
+            }
+        }
         if (owner instanceof WerewolfHunterEntity hunter) {
             arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
             arrow.setBaseDamage(hunter.shotPower() * 2.0 + hunter.getRandom().nextGaussian() * 0.25

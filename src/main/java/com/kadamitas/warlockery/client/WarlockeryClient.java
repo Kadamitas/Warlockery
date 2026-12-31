@@ -179,9 +179,30 @@ public final class WarlockeryClient {
     }
 
     @SubscribeEvent
+    public static void beforeInput(final TickEvent.ClientTickEvent.Pre event) {
+        CrystalBallView.beforeInput(Minecraft.getInstance());
+    }
+
+    @SubscribeEvent
+    public static boolean onScreenOpening(final net.minecraftforge.client.event.ScreenEvent.Opening event) {
+        if (event.getNewScreen() != null) CrystalBallView.cancel(Minecraft.getInstance());
+        return false;
+    }
+
+    @SubscribeEvent
+    public static void onKey(final net.minecraftforge.client.event.InputEvent.Key event) {
+        if (event.getKey() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE
+                && event.getAction() == com.mojang.blaze3d.platform.InputConstants.PRESS) {
+            CrystalBallView.cancel(Minecraft.getInstance());
+        }
+    }
+
+    @SubscribeEvent
     public static void clientTick(final TickEvent.ClientTickEvent.Post event) {
         SupernaturalControls.tick(event);
         BroomControls.tick(event);
+        CrystalBallView.tick(Minecraft.getInstance());
+        EarmuffSound.tick(Minecraft.getInstance());
     }
 
     @SubscribeEvent
@@ -203,6 +224,7 @@ public final class WarlockeryClient {
 
     @SubscribeEvent
     public static void clientLogout(final ClientPlayerNetworkEvent.LoggingOut event) {
+        CrystalBallView.reset(Minecraft.getInstance());
         RecipeViewerCatalogSync.disconnect(event.getConnection());
         PlayerWolfVisualState.clear();
         ClientSupernaturalState.clear();

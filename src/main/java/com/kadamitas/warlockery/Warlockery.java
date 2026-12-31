@@ -72,6 +72,7 @@ import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingGetProjectileEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
 import net.minecraftforge.eventbus.api.listener.Priority;
 import net.minecraftforge.fml.common.Mod;
@@ -95,6 +96,10 @@ public final class Warlockery {
         ModItems.registerSpawnEggs(ModEntities.ALL);
         ModBlocks.REGISTRY.register(modBus);
         ModItems.REGISTRY.register(modBus);
+        net.minecraftforge.registries.MissingMappingsEvent.BUS.addListener(ModItems::remapLegacyGear);
+        net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.getBus(modBus).addListener(event -> {
+            event.enqueueWork(com.kadamitas.warlockery.brew.BrewDispensers::register);
+        });
         ModVillagers.POI_TYPES.register(modBus);
         ModVillagers.PROFESSIONS.register(modBus);
         ModSounds.REGISTRY.register(modBus);
@@ -106,8 +111,11 @@ public final class Warlockery {
         EntityAttributeCreationEvent.BUS.addListener(ModEntities::registerAttributes);
         SpawnPlacementRegisterEvent.BUS.addListener(ModEntities::registerSpawnPlacements);
         ModNetwork.init();
-        net.minecraftforge.event.RegisterCommandsEvent.BUS.addListener(event ->
-            com.kadamitas.warlockery.command.WarlockeryTestCommands.register(event.getDispatcher()));
+        net.minecraftforge.event.RegisterCommandsEvent.BUS.addListener(event -> {
+            com.kadamitas.warlockery.command.WarlockeryTestCommands.register(event.getDispatcher());
+            HomewardSlippersItem.registerCommand(event.getDispatcher());
+            com.kadamitas.warlockery.item.manual.BiomeBookSelection.register(event.getDispatcher());
+        });
         net.minecraftforge.event.OnDatapackSyncEvent.BUS.addListener(event ->
             ModNetwork.queueRecipeViewerCatalog(event.getPlayerList().getServer(), event.getPlayers()));
         EntityPresence.registerEvents();
@@ -157,6 +165,14 @@ public final class Warlockery {
             }
         });
         LivingHurtEvent.BUS.addListener(EquipmentSetEffects::applyOffensiveEquipment);
+        LivingHurtEvent.BUS.addListener(Priority.LOWEST, event -> {
+            DollItem.protectWornArmor(event.getEntity(), event.getSource(), event.getAmount());
+        });
+        LivingDamageEvent.BUS.addListener(event -> {
+            if (event.getAmount() > 0 && event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                com.kadamitas.warlockery.item.BatBallItem.dropOnHit(player);
+            }
+        });
         LivingDamageEvent.BUS.addListener(CreatureCombat::handleDamage);
         LivingDamageEvent.BUS.addListener(EquipmentSetEffects::handleDamage);
         LivingDamageEvent.BUS.addListener(FancifulCharmRuntime::handleDamage);
@@ -169,6 +185,24 @@ public final class Warlockery {
         });
         LivingDamageEvent.BUS.addListener(RitualWardData::handleDamage);
         LivingDamageEvent.BUS.addListener(Priority.LOWEST, DollItem::handleDamage);
+        PlayerInteractEvent.LeftClickBlock.BUS.addListener(event -> {
+            if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) {
+                DollItem.protectHeldTool(event.getEntity());
+            }
+        });
+        PlayerInteractEvent.RightClickBlock.BUS.addListener(event -> {
+            DollItem.protectHeldTool(event.getEntity());
+            final var player = event.getEntity();
+            if (!player.isSpectator() && com.kadamitas.warlockery.item.SympatheticVialItem.sampleBed(
+                    player, event.getItemStack(), event.getPos())) {
+                event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return true;
+            }
+            return false;
+        });
+        PlayerInteractEvent.RightClickItem.BUS.addListener(event -> {
+            DollItem.protectHeldTool(event.getEntity());
+        });
         LivingGetProjectileEvent.BUS.addListener(EquipmentSetEffects::handleGetProjectile);
         EntityJoinLevelEvent.BUS.addListener(EquipmentSetEffects::handleEntityJoinLevel);
         LivingDeathEvent.BUS.addListener(SeerCovenRuntime::handleDeath);
@@ -181,7 +215,8 @@ public final class Warlockery {
         });
         net.minecraftforge.event.entity.living.LivingChangeTargetEvent.BUS.addListener(event -> {
             if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && event.getNewTarget() != null
-                    && BranchDomination.protects(mob, event.getNewTarget())) event.setNewTarget(null);
+                    && (BranchDomination.protects(mob, event.getNewTarget())
+                        || EquipmentSetEffects.robesPreventTargeting(mob, event.getNewTarget()))) event.setNewTarget(null);
         });
         LivingEvent.LivingTickEvent.BUS.addListener(HexRuntime::tick);
         LivingEvent.LivingTickEvent.BUS.addListener(WarlockVillagerFarming::handleTick);

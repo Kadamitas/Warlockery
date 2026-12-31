@@ -1,6 +1,8 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.block.CrystalBallBlock;
 import com.kadamitas.warlockery.brew.BrewMarkerState;
+import com.kadamitas.warlockery.item.divination.ScryingEye;
 import com.kadamitas.warlockery.magic.MagicPathRuntime;
 import com.kadamitas.warlockery.registry.ModItems;
 import net.minecraft.ChatFormatting;
@@ -23,7 +25,7 @@ public final class WaystoneItem extends Item {
     private final Kind kind;
 
     public WaystoneItem(final Properties properties, final Kind kind) {
-        super(properties.stacksTo(1));
+        super(properties.stacksTo(kind == Kind.BASE ? 64 : 1));
         this.kind = kind;
     }
 
@@ -38,7 +40,27 @@ public final class WaystoneItem extends Item {
     }
 
     @Override
+    public int getUseDuration(final ItemStack stack, final LivingEntity user) {
+        return kind == Kind.POSITION ? ScryingEye.DURATION : super.getUseDuration(stack, user);
+    }
+
+    @Override
+    public void onUseTick(final Level level, final LivingEntity user, final ItemStack stack, final int remaining) {
+        if (kind == Kind.POSITION && user instanceof ServerPlayer player
+                && (player.getCamera() != player || player.containerMenu != player.inventoryMenu
+                    || player.isRemoved() || player.hurtTime > 0 || WaystoneState.read(stack)
+                        .filter(target -> target.dimension().equals(level.dimension().identifier())).isEmpty())) {
+            player.stopUsingItem();
+        }
+    }
+
+    @Override
     public InteractionResult useOn(final UseOnContext context) {
+        // Sneaking skips the block's ordinary use handler. Never overwrite a binding on the ball.
+        if (kind == Kind.POSITION && context.getPlayer() != null
+                && context.getLevel().getBlockState(context.getClickedPos()).getBlock() instanceof CrystalBallBlock) {
+            return CrystalBallBlock.scry(context.getPlayer(), context.getHand(), context.getItemInHand(), context.getClickedPos());
+        }
         if (!(context.getLevel() instanceof ServerLevel level) || context.getPlayer() == null) {
             return InteractionResult.SUCCESS;
         }
@@ -60,7 +82,7 @@ public final class WaystoneItem extends Item {
             context.getClickedPos().getY() + 1,
             context.getClickedPos().getZ()
         ))));
-        context.getPlayer().setItemInHand(context.getHand(), bound);
+        if (kind == Kind.BASE) replaceOne(context.getPlayer(), context.getHand(), bound);
         show(context.getPlayer(), UtilityDecision.success("bound"));
         return InteractionResult.SUCCESS;
     }
@@ -84,7 +106,7 @@ public final class WaystoneItem extends Item {
                 "tooltip.warlockery.waystone.creature",
                 binding.targetName()
             ))));
-            player.setItemInHand(hand, bound);
+            replaceOne(player, hand, bound);
             show(player, UtilityDecision.success("creature_bound"));
         }
         return InteractionResult.SUCCESS;
@@ -104,6 +126,16 @@ public final class WaystoneItem extends Item {
             case POSITION -> teleport(stack, player, serverLevel);
             case CREATURE -> inspectCreature(stack, player, serverLevel);
         };
+    }
+
+    private static void replaceOne(final Player player, final InteractionHand hand, final ItemStack bound) {
+        final ItemStack original = player.getItemInHand(hand);
+        if (original.getCount() == 1) {
+            player.setItemInHand(hand, bound);
+        } else {
+            original.shrink(1);
+            if (!player.getInventory().add(bound)) player.drop(bound, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
     }
 
     private static InteractionResult teleport(

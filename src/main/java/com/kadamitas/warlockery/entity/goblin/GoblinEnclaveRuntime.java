@@ -40,6 +40,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.InventoryCarrier;
@@ -116,6 +117,7 @@ public final class GoblinEnclaveRuntime {
         int miningCooldownTicks;
         boolean hazardActive;
         boolean evadingGuard;
+        BlockPos defenseOrigin;
         boolean sheltered;
         /**
          * The overworld day this body last observed. Seeded from the live clock on load rather than
@@ -140,6 +142,7 @@ public final class GoblinEnclaveRuntime {
             miningCooldownTicks = 0;
             hazardActive = false;
             evadingGuard = false;
+            defenseOrigin = null;
             sheltered = false;
             observedDay = UNSEEDED_DAY;
             work = WorkAvailability.none();
@@ -227,6 +230,12 @@ public final class GoblinEnclaveRuntime {
             goblin.goblinTransient().evadingGuard = false;
             return;
         }
+        if (goblin.colony().assigned()) {
+            if (defendQuarry(goblin, level)) goblin.endPrayer();
+            else goblin.colony().tick(goblin, level);
+            return;
+        }
+        if (GoblinRescue.tick(goblin, level)) return;
         if (evadeGuard(goblin, level)) return;
         decide(goblin, level);
         execute(goblin, level);
@@ -435,7 +444,7 @@ public final class GoblinEnclaveRuntime {
     }
 
     /** Releases the claim, target, destination, and every material reservation transactionally. */
-    private static void cancelAction(
+    static void cancelAction(
         final GoblinEntity goblin,
         final ServerLevel level,
         final String reason
@@ -467,7 +476,7 @@ public final class GoblinEnclaveRuntime {
         final TransientState scratch = goblin.goblinTransient();
         if (GoblinEnclaveRules.isDue(scratch.perceptionCooldownTicks)) {
             scratch.perceptionCooldownTicks = GoblinEnclaveRules.PERCEPTION_INTERVAL_TICKS;
-            acquireTarget(goblin, level);
+            acquireTarget(goblin, level, false);
         }
         scratch.sheltered = !level.canSeeSky(goblin.blockPosition())
             || level.getMaxLocalRawBrightness(goblin.blockPosition())
@@ -479,33 +488,85 @@ public final class GoblinEnclaveRuntime {
         }
     }
 
-    private static void acquireTarget(final GoblinEntity goblin, final ServerLevel level) {
+    private static void acquireTarget(final GoblinEntity goblin, final ServerLevel level,
+                                      final boolean quarry) {
         if (goblin.isBaby()) {
             goblin.setTarget(null);
             return;
         }
         final LivingEntity current = goblin.getTarget();
-        if (current != null && current.isAlive() && goblin.canAttack(current)) {
-            return;
-        }
-        goblin.setTarget(null);
-        final List<Villager> visited = BoundedEntityQuery.collect(
-            level,
-            Villager.class,
-            goblin.getBoundingBox().inflate(GoblinEnclaveRules.PERCEPTION_RADIUS, 8.0D,
-                GoblinEnclaveRules.PERCEPTION_RADIUS),
-            Villager::isAlive,
-            GoblinEnclaveRules.MAX_ENTITY_VISITS
+        final boolean raiding = goblin.isAssaultMember();
+        if (current != null && current.isAlive() && goblin.canAttack(current)
+            && (raiding || current.getType() != EntityTypes.VILLAGER)) return;
+
+        final int radius = quarry ? GoblinEnclaveRules.DEFENSE_RADIUS : GoblinEnclaveRules.PERCEPTION_RADIUS;
+        final List<Mob> visited = BoundedEntityQuery.collect(
+            level, Mob.class, goblin.getBoundingBox().inflate(radius, 8.0D, radius),
+            mob -> mob.isAlive() && ((!quarry && mob.getType() == EntityTypes.VILLAGER)
+                || (!raiding && GoblinDefense.threat(mob))), GoblinEnclaveRules.MAX_ENTITY_VISITS
         );
         goblin.goblinCounters().entityVisits += visited.size();
-        visited.stream()
-            .filter(villager -> villager.getType() == EntityTypes.VILLAGER)
+        // A raid stays on its objective. A working Goblin never leaves the shaft for a villager.
+        final Mob target = visited.stream()
             .filter(goblin::canAttack)
             .limit(GoblinEnclaveRules.MAX_ENTITY_RETAINED)
-            .min(Comparator.comparingDouble(goblin::distanceToSqr))
-            .ifPresent(villager -> {
-                goblin.setTarget(villager);
-            });
+            .filter(mob -> mob.getType() == EntityTypes.VILLAGER ||
+                (goblin.distanceToSqr(mob) <= GoblinEnclaveRules.DEFENSE_RADIUS * GoblinEnclaveRules.DEFENSE_RADIUS
+                    && goblin.getSensing().hasLineOfSight(mob)))
+            .min(Comparator.comparing((Mob mob) -> mob.getType() == EntityTypes.VILLAGER)
+                .thenComparingDouble(goblin::distanceToSqr))
+            .orElse(null);
+        if (current != target) goblin.setTarget(target);
+    }
+
+    /** Quarry assignments remain in place while the ordinary melee executor defends the crew. */
+    static boolean defendQuarry(final GoblinEntity goblin, final ServerLevel level) {
+        final TransientState scratch = goblin.goblinTransient();
+        if (goblin.isBaby() || goblin.isAssaultMember() || goblin.isTrading() || scratch.hazardActive) return false;
+        if (goblin.getTarget() instanceof Villager) goblin.setTarget(null);
+        if (GoblinEnclaveRules.isDue(scratch.perceptionCooldownTicks)) {
+            scratch.perceptionCooldownTicks = GoblinEnclaveRules.PERCEPTION_INTERVAL_TICKS;
+            acquireTarget(goblin, level, true);
+        }
+        return defend(goblin, level);
+    }
+
+    private static boolean defend(final GoblinEntity goblin, final ServerLevel level) {
+        final TransientState scratch = goblin.goblinTransient();
+        final LivingEntity target = goblin.getTarget();
+        if (target == null || target instanceof Villager || !goblin.canAttack(target)
+            || !level.isLoaded(target.blockPosition()) || !level.getWorldBorder().isWithinBounds(target.blockPosition())
+            || goblin.distanceToSqr(target) > GoblinEnclaveRules.PERCEPTION_RADIUS * GoblinEnclaveRules.PERCEPTION_RADIUS
+            || (scratch.defenseOrigin != null
+                && !scratch.defenseOrigin.closerThan(target.blockPosition(), GoblinEnclaveRules.PERCEPTION_RADIUS))) {
+            if (target != null && !(target instanceof Villager)) goblin.setTarget(null);
+            if (scratch.defenseOrigin != null) endDefense(goblin, level);
+            return false;
+        }
+        if (scratch.defenseOrigin == null) {
+            scratch.defenseOrigin = goblin.blockPosition();
+            goblin.getNavigation().stop();
+        }
+        cancelAction(goblin, level, "defending crew");
+        if (goblin.isWithinMeleeAttackRange(target)) {
+            goblin.getNavigation().stop();
+            return true;
+        }
+        if (!GoblinEnclaveRules.isDue(scratch.navigationCooldownTicks)) return true;
+        if (GoblinEnclaveRules.isDue(goblin.goblinEnclaveState().cadence().retryRemainingTicks())) {
+            scratch.navigationCooldownTicks = GoblinEnclaveRules.NAVIGATION_INTERVAL_TICKS;
+            goblin.goblinCounters().navigationRequests++;
+            if (GoblinDefense.approach(goblin, level, target, URGENT_SPEED)) return true;
+        }
+        goblin.setTarget(null);
+        endDefense(goblin, level);
+        return false;
+    }
+
+    private static void endDefense(final GoblinEntity goblin, final ServerLevel level) {
+        goblin.goblinTransient().defenseOrigin = null;
+        goblin.getNavigation().stop();
+        releaseRole(goblin, level);
     }
 
     /**
@@ -556,6 +617,10 @@ public final class GoblinEnclaveRuntime {
     // ================================================================ execution
 
     private static void execute(final GoblinEntity goblin, final ServerLevel level) {
+        if (!goblin.isAssaultMember()
+            && (goblin.goblinTransient().defenseOrigin != null
+                || (goblin.getTarget() instanceof Mob mob && GoblinDefense.threat(mob)))
+            && defend(goblin, level)) return;
         final GoblinEnclaveState state = goblin.goblinEnclaveState();
         // A claim-bearing intent may never execute without a live lease. Checking only when the
         // action still believes it holds one would let a lapsed Goblin keep mutating a worksite.
@@ -721,6 +786,10 @@ public final class GoblinEnclaveRuntime {
             return;
         }
         final BlockState original = level.getBlockState(position);
+        if (GoblinQuarryDig.supportingWorker(level, position)) {
+            cancelAction(goblin, level, "occupied footing");
+            return;
+        }
         final PickStep step = goblin.advancePick(level, position, original);
         if (step == PickStep.CANCEL) {
             cancelAction(goblin, level, "mining interrupted");
@@ -1495,13 +1564,14 @@ public final class GoblinEnclaveRuntime {
             return false;
         }
         final GoblinEnclaveState state = goblin.goblinEnclaveState();
-        if (state.patron().id().map(patron -> patron.equals(target.getUUID())).orElse(false)) {
+        if (goblin.colony().owner().filter(target.getUUID()::equals).isPresent()
+            || state.patron().id().map(patron -> patron.equals(target.getUUID())).orElse(false)) {
             return false;
         }
         // Every goblinfolk body is non-prey: the exact Goblin and the exact Hobgoblin. Both
         // dedicated bodies must stay named here or Goblins turn hostile to their own kin.
-        if (target instanceof GoblinEntity
-            || target instanceof HobgoblinEntity) {
+        if (target instanceof GoblinEntity || target instanceof HobgoblinEntity
+            || target instanceof GoblinPatronEntity || goblin.isAlliedTo(target)) {
             return false;
         }
         final boolean sameOwner = target instanceof Player player
@@ -1532,7 +1602,7 @@ public final class GoblinEnclaveRuntime {
         if (target instanceof Player) {
             return TargetClass.PLAYER;
         }
-        return TargetClass.OTHER_FAMILY;
+        return GoblinDefense.threat(target) ? TargetClass.HOSTILE_MOB : TargetClass.OTHER_FAMILY;
     }
 
     /** Called from {@code GoblinEntity.hurtServer} for every accepted damage event. */

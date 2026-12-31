@@ -5,7 +5,6 @@ import com.kadamitas.warlockery.item.ResourceCompatibilityTags;
 import com.kadamitas.warlockery.item.SympatheticBinding;
 import com.kadamitas.warlockery.registry.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -14,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.EntityBlock;
@@ -73,11 +71,8 @@ public final class BloodPoppyBlock extends BushBlock implements EntityBlock {
             player.sendOverlayMessage(Component.translatable("message.warlockery.blood_poppy.missing_sample"));
             return InteractionResult.FAIL;
         }
-        SympatheticBinding.from(target).write(stack);
+        com.kadamitas.warlockery.item.SympatheticVialItem.collect(stack, player, SympatheticBinding.from(target));
         flower.clearSample();
-        stack.set(DataComponents.LORE, new ItemLore(java.util.List.of(
-            Component.translatable("tooltip.warlockery.blood_poppy.sample", target.getDisplayName())
-        )));
         player.sendOverlayMessage(Component.translatable(
             "message.warlockery.blood_poppy.collected",
             target.getDisplayName()

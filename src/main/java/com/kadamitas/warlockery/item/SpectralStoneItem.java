@@ -60,25 +60,56 @@ public final class SpectralStoneItem extends Item {
             show(player, UtilityDecision.failure("empty"));
             return InteractionResult.FAIL;
         }
-        if (level instanceof ServerLevel serverLevel) {
-            final var spawn = player.blockPosition().relative(player.getDirection(), 2).above();
-            final var entity = BuiltInRegistries.ENTITY_TYPE.getValue(state.captured().getFirst())
-                .create(serverLevel, EntitySpawnReason.EVENT);
-            if (entity == null) {
-                show(player, UtilityDecision.failure("invalid_capture"));
-                return InteractionResult.FAIL;
-            }
-            entity.snapTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5);
-            if (entity instanceof Mob mob) {
-                CreatureBehaviorState.bind(mob, player.getUUID());
-                mob.setTarget(null);
-                mob.setPersistenceRequired();
-            }
-            serverLevel.addFreshEntity(entity);
-            state.withoutFirst().write(stack);
-            show(player, UtilityDecision.success("released"));
-        }
+        player.startUsingItem(hand);
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public int getUseDuration(final ItemStack stack, final LivingEntity user) {
+        return 72_000;
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemUseAnimation getUseAnimation(final ItemStack stack) {
+        return net.minecraft.world.item.ItemUseAnimation.BLOCK;
+    }
+
+    @Override
+    public boolean releaseUsing(final ItemStack stack, final Level level, final LivingEntity user, final int remaining) {
+        if (!(user instanceof Player player) || getUseDuration(stack, user) - remaining < 40) return false;
+        if (!(level instanceof ServerLevel server)) return true;
+        final var hit = player.pick(16, 1.0F, false);
+        final var start = player.getEyePosition();
+        final var end = hit.getLocation();
+        final var bounds = player.getBoundingBox().expandTowards(end.subtract(start)).inflate(1);
+        final var entityHit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
+            player, start, end, bounds, entity -> entity != player && entity.isPickable(), start.distanceToSqr(end));
+        final net.minecraft.core.BlockPos spawn;
+        if (entityHit != null) spawn = entityHit.getEntity().blockPosition();
+        else if (hit instanceof net.minecraft.world.phys.BlockHitResult block
+            && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            spawn = block.getBlockPos().relative(block.getDirection());
+        } else return false;
+        if (!server.isLoaded(spawn) || !server.mayInteract(player, spawn)) return false;
+        final var stored = SpectralStoneState.read(stack);
+        int released = 0;
+        for (final var id : stored.captured()) {
+            final var type = BuiltInRegistries.ENTITY_TYPE.getValue(id);
+            if (type == null || !(type.create(server, EntitySpawnReason.EVENT) instanceof Mob mob)
+                || !mob.typeHolder().is(WarlockeryTags.EntityTypes.SPECTRAL)) break;
+            mob.snapTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5);
+            CreatureBehaviorState.bind(mob, player.getUUID());
+            mob.setTarget(null);
+            mob.setPersistenceRequired();
+            if (!server.addFreshEntity(mob)) break;
+            released++;
+        }
+        if (released == 0) return false;
+        if (!player.hasInfiniteMaterials()) {
+            new SpectralStoneState(stored.captured().subList(released, stored.captured().size())).write(stack);
+        }
+        show(player, UtilityDecision.success("released"));
+        return true;
     }
 
     @Override

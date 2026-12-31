@@ -55,10 +55,12 @@ public final class IcyNeedleItem extends Item {
         final boolean dreamEffects = player.hasEffect(MobEffects.DARKNESS)
             || player.hasEffect(MobEffects.NAUSEA)
             || player.hasEffect(MobEffects.BLINDNESS);
-        if (!player.isSleeping() && !HexState.isActive(player, HexKind.WAKING_NIGHTMARE)
+        player.hurtServer(serverLevel, player.damageSources().playerAttack(player), 1.0F);
+        final boolean leftCoffin = com.kadamitas.warlockery.block.CoffinRest.interrupt(player);
+        if (!leftCoffin && !player.isSleeping() && !HexState.isActive(player, HexKind.WAKING_NIGHTMARE)
             && !dreamEffects && nightmares.isEmpty()) {
-            player.sendOverlayMessage(Component.translatable("message.warlockery.icy_needle.not_dreaming"));
-            return InteractionResult.FAIL;
+            player.getItemInHand(hand).consume(1, player);
+            return InteractionResult.SUCCESS;
         }
         if (player.isSleeping()) {
             player.stopSleeping();

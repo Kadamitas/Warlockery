@@ -45,6 +45,10 @@ public final class CustomBrewBottling extends SavedData {
         return player.level().getServer().overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
+    public static int skill(final ServerPlayer player) {
+        return practice(player).skills.getOrDefault(player.getUUID(), 0);
+    }
+
     /** A smaller remainder may be usable by a more practiced brewer. */
     public static CustomBrewCauldronState checkLiquid(final @Nullable ServerPlayer brewer,
                                                      final CustomBrewCauldronState state, final int liquid) {
@@ -112,8 +116,8 @@ public final class CustomBrewBottling extends SavedData {
         final ItemStack hat = player.getItemBySlot(EquipmentSlot.HEAD);
         final ItemStack robe = player.getItemBySlot(EquipmentSlot.CHEST);
         final int head = hat.is(ModItems.ALL.get("hedge_crones_hat").get()) ? 2
-            : hat.is(ModItems.ALL.get("witchhat").get()) ? 1 : 0;
-        return head + (robe.is(ModItems.ALL.get("witchrobe").get())
+            : hat.is(ModItems.ALL.get("warlockhat").get()) ? 1 : 0;
+        return head + (robe.is(ModItems.ALL.get("warlockrobe").get())
             || robe.is(ModItems.ALL.get("necromancerrobe").get()) ? 1 : 0);
     }
 

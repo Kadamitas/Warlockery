@@ -1,18 +1,13 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "pattern": [
-    "AM",
-    "BS"
+  "ingredients": [
+    "warlockery:seedsartichoke",
+    "warlockery:seedsmandrake",
+    "warlockery:seedsbelladonna",
+    "warlockery:seedssnowbell"
   ],
-  "key": {
-    "A": "warlockery:seedsartichoke",
-    "M": "warlockery:seedsmandrake",
-    "B": "warlockery:seedsbelladonna",
-    "S": "warlockery:seedssnowbell"
-  },
   "result": {
-    "id": "warlockery:ingredient_annointing_paste",
-    "count": 4
+    "id": "warlockery:ingredient_annointing_paste"
   }
 }

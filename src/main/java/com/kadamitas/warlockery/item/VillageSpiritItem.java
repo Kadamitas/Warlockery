@@ -33,7 +33,19 @@ public final class VillageSpiritItem extends Item {
     @Override
     public InteractionResult useOn(final UseOnContext context) {
         if (!vessel || !context.getLevel().getBlockState(context.getClickedPos()).is(Blocks.BELL)) {
-            return InteractionResult.PASS;
+            final var player = context.getPlayer();
+            if (player == null) return InteractionResult.PASS;
+            if (!(context.getLevel() instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+            final var pos = context.getClickedPos().relative(context.getClickedFace());
+            if (!server.isLoaded(pos) || !server.mayInteract(player, pos)
+                || !server.getBlockState(pos).getCollisionShape(server, pos).isEmpty()) return InteractionResult.FAIL;
+            final var type = com.kadamitas.warlockery.registry.ModEntities.ALL.get("spirit").get();
+            if (!(type.spawn(server, pos, net.minecraft.world.entity.EntitySpawnReason.EVENT)
+                instanceof net.minecraft.world.entity.Mob spirit)) return InteractionResult.FAIL;
+            spirit.setPersistenceRequired();
+            if (!vessel) SpiritLocatorRuntime.guideVillageSpirit(server, spirit, pos);
+            context.getItemInHand().consume(1, player);
+            return InteractionResult.SUCCESS;
         }
         if (!(context.getLevel() instanceof ServerLevel level)) {
             return InteractionResult.SUCCESS;

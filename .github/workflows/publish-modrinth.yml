@@ -9,7 +9,7 @@ on:
       tag:
         description: GitHub release tag to publish
         required: true
-        default: v2.0.0
+        default: v2.0.4
       loader:
         description: Mod loader versions to publish
         required: true
@@ -141,6 +141,8 @@ jobs:
           if len(targets) != 1:
               raise SystemExit("Release JARs target different Minecraft versions")
           target = targets.pop()
+          if os.environ.get("RELEASE_TAG") == "v2.0.0" and target != "26.3":
+              raise SystemExit("The unsuffixed 2.0.0 release files must target Minecraft 26.3")
           if os.environ.get("SUPPORTER_NEOFORGE_ONLY") == "true" and target != "26.2":
               raise SystemExit("The supporter release must remain on Minecraft 26.2")
           with open(os.environ["GITHUB_ENV"], "a") as output:

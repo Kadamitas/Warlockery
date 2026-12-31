@@ -192,9 +192,9 @@ public final class HobgoblinEntity extends AbstractGoblinMerchantEntity {
     @Override
     protected void customServerAiStep(final ServerLevel level) {
         super.customServerAiStep(level);
-        if (!tickPrayer()) {
+        if (colony().assigned() || !tickPrayer()) {
             HobgoblinJourneyRuntime.tick(this, level);
-            GoblinFamily.tick(this, level);
+            if (!colony().assigned()) GoblinFamily.tick(this, level);
         }
         syncPresentationFromRuntime();
     }
@@ -298,7 +298,7 @@ public final class HobgoblinEntity extends AbstractGoblinMerchantEntity {
 
     @Override
     public boolean requiresCustomPersistence() {
-        return persistenceReason().isPresent() || super.requiresCustomPersistence();
+        return colony().assigned() || persistenceReason().isPresent() || super.requiresCustomPersistence();
     }
 
     public Optional<HobgoblinJourneyRules.PersistenceReason> persistenceReason() {
@@ -363,6 +363,8 @@ public final class HobgoblinEntity extends AbstractGoblinMerchantEntity {
 
     @Override
     protected InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+        final var order = colony().interact(this, player, hand);
+        if (order != InteractionResult.PASS) return order;
         final InteractionResult contractResult;
         suppressContractPersistenceLatch = true;
         try {

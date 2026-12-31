@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
-import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
@@ -22,7 +21,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.inventory.DispenserMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +31,7 @@ import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 
-/** Eight fixed pockets around the empty center of the vanilla three-by-three grid. */
+/** Pockets are displayed in gesture order but retain their saved compass positions. */
 public final class BrewSatchelItem extends Item {
     private static final int[] CLOCKWISE = {1, 2, 5, 8, 7, 6, 3, 0};
     private static final Map<ServerPlayer, Draw> ACTIVE = new WeakHashMap<>();
@@ -155,22 +155,26 @@ public final class BrewSatchelItem extends Item {
         return true;
     }
 
-    private static final class BagMenu extends DispenserMenu {
+    // Up, down, right, left, up-right, down-left, up-left, down-right.
+    private static final int[] DISPLAY_POCKETS = {1, 7, 5, 3, 2, 6, 0, 8, 4};
+
+    static int pocketAt(final int slot) {
+        return DISPLAY_POCKETS[slot];
+    }
+
+    private static final class BagMenu extends ChestMenu {
         private final ItemStack bag;
         private final InteractionHand hand;
 
         BagMenu(final int id, final Inventory inventory, final InteractionHand hand,
                 final ItemStack bag, final SimpleContainer contents) {
-            super(id, inventory, contents);
+            super(MenuType.GENERIC_9x1, id, inventory, contents, 1);
             this.bag = bag;
             this.hand = hand;
-        }
-
-        @Override
-        protected void add3x3GridSlots(final Container contents, final int x, final int y) {
             for (int i = 0; i < 9; i++) {
-                final boolean pocket = i != 4;
-                addSlot(new Slot(contents, i, x + i % 3 * 18, y + i / 3 * 18) {
+                final boolean pocket = i < 8;
+                final Slot original = slots.get(i);
+                final Slot replacement = new Slot(contents, pocketAt(i), original.x, original.y) {
                     @Override
                     public boolean mayPlace(final ItemStack stack) {
                         return pocket && throwable(stack);
@@ -180,7 +184,9 @@ public final class BrewSatchelItem extends Item {
                     public boolean isActive() {
                         return pocket;
                     }
-                });
+                };
+                replacement.index = i;
+                slots.set(i, replacement);
             }
         }
 
@@ -191,7 +197,7 @@ public final class BrewSatchelItem extends Item {
 
         @Override
         public void clicked(final int index, final int button, final ContainerInput input, final Player player) {
-            if (!stillValid(player) || index == 4
+            if (!stillValid(player) || index == 8
                 || index >= 0 && index < slots.size() && slots.get(index).getItem() == bag
                 || input == ContainerInput.SWAP && button == (hand == InteractionHand.OFF_HAND
                     ? 40 : player.getInventory().getSelectedSlot())) return;
@@ -200,7 +206,7 @@ public final class BrewSatchelItem extends Item {
 
         @Override
         public ItemStack quickMoveStack(final Player player, final int index) {
-            if (!stillValid(player) || index >= 9 && !throwable(slots.get(index).getItem())) return ItemStack.EMPTY;
+            if (!stillValid(player) || index == 8 || index >= 9 && !throwable(slots.get(index).getItem())) return ItemStack.EMPTY;
             return super.quickMoveStack(player, index);
         }
     }

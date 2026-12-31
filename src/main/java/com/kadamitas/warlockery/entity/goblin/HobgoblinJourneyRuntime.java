@@ -240,6 +240,13 @@ public final class HobgoblinJourneyRuntime {
         reconcileOnLoad(traveler, level);
         advanceLoadedTimers(traveler, level);
         observeHazard(traveler);
+        if (!traveler.journeyTransient().hazardActive) {
+            if (traveler.colony().assigned()) {
+                traveler.colony().tick(traveler, level);
+                return;
+            }
+            if (GoblinRescue.tick(traveler, level)) return;
+        }
         decide(traveler, level);
         execute(traveler, level);
         emitFeedback(traveler, level);
@@ -477,7 +484,7 @@ public final class HobgoblinJourneyRuntime {
     }
 
     /** Releases the claim, the target, and the mode transactionally. */
-    private static void cancelJob(
+    static void cancelJob(
         final HobgoblinEntity traveler,
         final ServerLevel level,
         final String reason
@@ -1265,8 +1272,15 @@ public final class HobgoblinJourneyRuntime {
         traveler.confirmPickHit();
         traveler.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
         state.spawnAfterBreak(level, position, tool, false);
-        drops.forEach(stack -> Block.popResource(level, position, stack));
-        if (traveler.getRandom().nextFloat() < (enhancedTool ? 0.05F : 0.01F)) {
+        boolean ore = false;
+        for (final var stack : drops) {
+            if (HobgoblinProcessing.oreDrop(stack)) {
+                ore = true;
+                if (enhancedTool && HobgoblinProcessing.smeltMinedOre(level, position, stack)) continue;
+            }
+            Block.popResource(level, position, stack);
+        }
+        if (traveler.getRandom().nextDouble() < GoblinPickRules.dustChance(enhancedTool, ore)) {
             Block.popResource(level, position, new ItemStack(
                 com.kadamitas.warlockery.registry.ModItems.ALL.get("ingredient_delvealloydust").get()
             ));

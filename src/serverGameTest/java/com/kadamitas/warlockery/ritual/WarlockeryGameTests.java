@@ -713,7 +713,7 @@ public final class WarlockeryGameTests {
         replacement.setRemoved();
         helper.assertValueEqual(com.kadamitas.warlockery.crafting.AltarPowerNetwork.available(
             level, position.west(64)), 0, "unloading the current instance removes its power");
-        replacement.clearRemoved();
+        chunk.setBlockEntity(replacement);
         helper.assertValueEqual(com.kadamitas.warlockery.crafting.AltarPowerNetwork.available(
             level, position.west(64)), 180, "reinstalling a loaded altar restores service before ticking");
 

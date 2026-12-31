@@ -29,7 +29,7 @@ public enum SymbolSpell implements StringIdentified {
     HOBBLE("hobble", targets(Target.ENTITY)),
     DOMINATE("dominate", targets(Target.ENTITY), true),
     KINDLE("kindle", targets(Target.BLOCK)),
-    WITCHLIGHT("witchlight", targets(Target.BLOCK)),
+    WARLOCKLIGHT("warlocklight", targets(Target.BLOCK)),
     CALM_SKIES("calm_skies", targets(Target.SELF)),
     SNUFF_LIGHT("snuff_light", targets(Target.SELF, Target.BLOCK)),
     STUN("stun", targets(Target.ENTITY)),
@@ -104,7 +104,7 @@ public enum SymbolSpell implements StringIdentified {
 
     public static SymbolSpell selected(final ItemStack stack) {
         final var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return find(data.getStringOr(SELECTED, WITCHLIGHT.id())).orElse(WITCHLIGHT);
+        return find(data.getStringOr(SELECTED, WARLOCKLIGHT.id())).orElse(WARLOCKLIGHT);
     }
 
     public static SymbolSpell cycle(final ItemStack stack) {
@@ -134,7 +134,7 @@ public enum SymbolSpell implements StringIdentified {
     }
 
     public static Optional<SymbolSpell> find(final String id) {
-        return LOOKUP.find(id);
+        return LOOKUP.find("witchlight".equals(id) ? WARLOCKLIGHT.id() : id);
     }
 
     private static Set<Target> targets(final Target first, final Target... rest) {

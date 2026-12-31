@@ -31,7 +31,11 @@ public final class ArcaneFocusEntityInteraction {
 
     public static void registerEvents() {
         net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific.BUS.addListener(event -> {
-            final var result = dispatch(event.getEntity(), event.getTarget(), event.getHand());
+            var result = dispatch(event.getEntity(), event.getTarget(), event.getHand());
+            if (result == InteractionResult.PASS) {
+                result = com.kadamitas.warlockery.item.divination.BeastSpeechCharmItem.dispatch(
+                    event.getEntity(), event.getTarget(), event.getHand());
+            }
             if (result == InteractionResult.PASS) return false;
             event.setCancellationResult(result);
             return true;

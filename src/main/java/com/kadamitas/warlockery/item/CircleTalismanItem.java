@@ -47,10 +47,13 @@ public final class CircleTalismanItem extends Item {
             }
             return InteractionResult.FAIL;
         }
-        CircleTalismanState.clear(context.getItemInHand());
-        context.getItemInHand().set(DataComponents.LORE, new ItemLore(java.util.List.of(
-            Component.translatable("tooltip.warlockery.circle_talisman.empty")
-        )));
+        final ItemStack held = context.getItemInHand();
+        final ItemStack empty = held.getCount() > 1 ? held.split(1) : held;
+        CircleTalismanState.clear(empty);
+        empty.remove(DataComponents.LORE);
+        if (empty != held && (context.getPlayer() == null || !context.getPlayer().getInventory().add(empty))) {
+            net.minecraft.world.level.block.Block.popResource(level, center, empty);
+        }
         level.playSound(null, center, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.8F, 1.2F);
         if (context.getPlayer() != null) {
             context.getPlayer().sendOverlayMessage(
@@ -82,7 +85,10 @@ public final class CircleTalismanItem extends Item {
         if (talisman.isEmpty() || !state.orElseThrow().removeCaptured(level, center, caster)) {
             return false;
         }
-        final ItemStack stack = talisman.orElseThrow().getItem();
+        final ItemStack stack = talisman.orElseThrow().getItem().copy();
+        if (stack.getCount() > 1) {
+            net.minecraft.world.level.block.Block.popResource(level, center, stack.split(stack.getCount() - 1));
+        }
         state.orElseThrow().write(stack);
         stack.set(DataComponents.LORE, new ItemLore(java.util.List.of(
             Component.translatable("tooltip.warlockery.circle_talisman.bound", state.orElseThrow().glyphs().size())

@@ -23,7 +23,7 @@ public final class RedstoneSoupItem extends Item {
             .component(
                 DataComponents.CONSUMABLE,
                 Consumable.builder()
-                    .consumeSeconds(1.2F)
+                    .consumeSeconds(1.6F)
                     .animation(ItemUseAnimation.DRINK)
                     .sound(SoundEvents.GENERIC_DRINK)
                     .hasConsumeParticles(false)
@@ -33,17 +33,18 @@ public final class RedstoneSoupItem extends Item {
 
     @Override
     public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity consumer) {
-        final boolean grantsHealth = !(consumer instanceof Player player)
-            || grantsHealthBoost(player.getFoodData().getFoodLevel());
+        final boolean full = !(consumer instanceof Player player) || player.getFoodData().getFoodLevel() >= 20;
         final ItemStack result = super.finishUsingItem(stack, level, consumer);
-        if (!level.isClientSide() && grantsHealth) {
-            consumer.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 3_600, 1));
-            consumer.heal(8.0F);
+        if (!level.isClientSide()) {
+            consumer.addEffect(healthBoost(full));
+            if (full) {
+                consumer.heal(8.0F);
+            }
         }
         return result;
     }
 
-    static boolean grantsHealthBoost(final int foodLevel) {
-        return foodLevel >= 20;
+    static MobEffectInstance healthBoost(final boolean full) {
+        return new MobEffectInstance(MobEffects.HEALTH_BOOST, full ? 3_600 : 2_400, 1);
     }
 }

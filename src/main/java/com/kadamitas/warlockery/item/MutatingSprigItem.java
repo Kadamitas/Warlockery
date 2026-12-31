@@ -2,6 +2,7 @@ package com.kadamitas.warlockery.item;
 
 import com.kadamitas.warlockery.mutation.AdvancedMutationResolver;
 import com.kadamitas.warlockery.mutation.AdvancedMutationTags;
+import com.kadamitas.warlockery.block.MagicBlockProtection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
@@ -14,7 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class MutatingSprigItem extends Item {
-    public static final int DURABILITY = 128;
+    public static final int DURABILITY = 15;
 
     public MutatingSprigItem(final Properties properties) {
         super(properties.stacksTo(1).durability(DURABILITY));
@@ -22,6 +23,32 @@ public final class MutatingSprigItem extends Item {
 
     @Override
     public InteractionResult useOn(final UseOnContext context) {
+        final BlockPos root = context.getClickedPos();
+        final var world = context.getLevel();
+        final var state = world.getBlockState(root);
+        final boolean clay = state.is(Blocks.DIRT) && world.getBlockState(root.above()).is(Blocks.WATER);
+        if (clay || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MYCELIUM)) {
+            if (!(world instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+            final var actor = context.getPlayer();
+            if (actor == null || !MagicBlockProtection.mayReplace(server, root, actor)) return InteractionResult.FAIL;
+            boolean changed = false;
+            if (clay) {
+                for (final BlockPos pos : java.util.List.of(root, root.north(), root.south(), root.west(), root.east())) {
+                    if (server.isLoaded(pos) && server.getBlockState(pos).is(Blocks.DIRT)
+                        && server.getBlockState(pos.above()).is(Blocks.WATER)
+                        && MagicBlockProtection.mayReplace(server, pos, actor)) {
+                        changed |= server.setBlockAndUpdate(pos, Blocks.CLAY.defaultBlockState());
+                    }
+                }
+            } else {
+                final Block replacement = state.is(Blocks.GRASS_BLOCK) ? Blocks.MYCELIUM : Blocks.GRASS_BLOCK;
+                changed = server.setBlockAndUpdate(root, replacement.defaultBlockState());
+            }
+            if (!changed) return InteractionResult.FAIL;
+            if (!actor.hasInfiniteMaterials()) context.getItemInHand().hurtAndBreak(1, actor, context.getHand().asEquipmentSlot());
+            return InteractionResult.SUCCESS;
+        }
+        if (WormwoodMutation.matches(world, root)) return WormwoodMutation.apply(context);
         final var center = AdvancedMutationResolver.findCenter(context.getLevel(), context.getClickedPos());
         if (center.isEmpty()) {
             return InteractionResult.PASS;

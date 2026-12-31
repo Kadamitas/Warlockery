@@ -5,6 +5,10 @@ import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.entity.BoundedEntityQuery;
 import com.kadamitas.warlockery.entity.CreatureCombat;
 import com.kadamitas.warlockery.magic.MagicPathState;
+import com.kadamitas.warlockery.brew.BrewMarkerKind;
+import com.kadamitas.warlockery.brew.BrewMarkerState;
+import com.kadamitas.warlockery.ritual.hex.HexKind;
+import com.kadamitas.warlockery.ritual.hex.HexState;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -35,7 +39,6 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -71,12 +74,15 @@ public final class EquipmentSetEffects {
             rechargeBark(player, level);
             applyPatronArmorSynergy(player, level);
         }
-        if (player.tickCount % 20 != 0) return;
-        if (player.getItemBySlot(EquipmentSlot.FEET).is(WarlockeryTags.Items.POISON_REDIRECTING_FOOTWEAR)
-            && player.hasEffect(MobEffects.POISON)) {
-            player.removeEffect(MobEffects.POISON);
-            growNearbyPlants(level, player.blockPosition());
+        SlipperEffects.tick(level, player);
+        if (player.tickCount % 20 == 2) checkHunterClothing(player, level);
+        if (player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.ALL.get("deathsfeet").get())
+            && (player.isInWater() || player.isInLava()) && player.getDeltaMovement().y < 0.0
+            && !HexState.isActive(player, HexKind.SINKING) && !BrewMarkerState.isActive(player, BrewMarkerKind.SINKING)) {
+            player.setDeltaMovement(player.getDeltaMovement().add(0.0, 0.1, 0.0));
+            player.syncVelocity = true;
         }
+        if (player.tickCount % 20 != 0) return;
         if (player.getItemBySlot(EquipmentSlot.CHEST).is(WarlockeryTags.Items.NECROMANCER_GARB)) {
             level.getEntitiesOfClass(Mob.class, new AABB(player.blockPosition()).inflate(16), mob ->
                 mob.getTarget() == player && mob.typeHolder().is(EntityTypeTags.UNDEAD)
@@ -133,12 +139,19 @@ public final class EquipmentSetEffects {
         CreatureCombat.capDeathDamage(event);
     }
 
+    public static boolean robesPreventTargeting(final Mob attacker, final @Nullable LivingEntity target) {
+        if (!(target instanceof Player player)) return false;
+        final ItemStack robe = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (robe.isEmpty()) return false;
+        if (attacker instanceof Creeper) return robe.is(ModItems.ALL.get("warlockrobe").get());
+        return attacker.typeHolder().is(EntityTypeTags.UNDEAD) && robe.is(WarlockeryTags.Items.NECROMANCER_GARB);
+    }
+
     public static boolean tryBlockHex(final LivingEntity target) {
         if (!(target instanceof Player player) || !wearsCompleteHunterSet(player)) {
             return false;
         }
-        ARMOR.forEach(slot -> player.getItemBySlot(slot).hurtAndBreak(1, player, slot));
-        return true;
+        return player.getRandom().nextDouble() < 0.9;
     }
 
     public static boolean suppressesProtectionDolls(final LivingEntity target) {
@@ -194,9 +207,6 @@ public final class EquipmentSetEffects {
             return;
         }
         final LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity living ? living : null;
-        if (wearsDeathSet(player) && player.getMainHandItem().is(WarlockeryTags.Items.DEATH_WEAPONS)) {
-            event.setAmount(Math.min(event.getAmount(), 7.0F));
-        }
         if (tryHedgeCroneEvasion(player, event)
             || event.getSource().getEntity() != null && blockWithBark(player, event)) {
             event.setAmount(0.0F);
@@ -208,14 +218,22 @@ public final class EquipmentSetEffects {
         }
         final boolean dawn = wearsFullSet(player, WarlockeryTags.Items.DAWN_HUNTER_ARMOR);
         final boolean silvered = wearsFullSet(player, WarlockeryTags.Items.SILVERED_HUNTER_ARMOR);
-        if ((dawn || silvered) && attacker != null && attacker.typeHolder().is(WarlockeryTags.EntityTypes.WEREWOLVES)) {
-            event.setAmount(event.getAmount() * (dawn ? 0.25F : 0.4F));
-            attacker.igniteForSeconds(4.0F);
-        } else if (dawn && attacker != null && attacker.typeHolder().is(WarlockeryTags.EntityTypes.VAMPIRES)) {
-            event.setAmount(event.getAmount() * 0.25F);
-        } else if (event.getSource().is(DamageTypeTags.WITCH_RESISTANT_TO)
-            && (dawn || silvered || wearsFullSet(player, WarlockeryTags.Items.WARLOCK_HUNTER_ARMOR))) {
+        if (event.getSource().is(DamageTypeTags.WITCH_RESISTANT_TO) && wearsCompleteHunterSet(player)) {
+            if (player.getRandom().nextFloat() < 0.25F) {
+                event.setAmount(0.0F);
+                return;
+            }
             event.setAmount(event.getAmount() * 0.5F);
+        }
+        if (attacker != null && attacker != player) {
+            final boolean wolf = CreatureCombat.isWerewolfTarget(attacker);
+            if (wolf || CreatureCombat.isVampireTarget(attacker)) {
+                // Vanilla armor has already contributed the first 1x. Add the other 1.5x for each treated piece.
+                final int points = treatedDefense(player, wolf);
+                final float multiplier = dawn ? 0.25F : wolf && silvered ? 0.4F : 1.0F - points * 1.5F / 25.0F;
+                event.setAmount(event.getAmount() * multiplier);
+                if (wolf && (dawn || silvered)) attacker.igniteForSeconds(4.0F);
+            }
         }
         if (attacker != null && attacker != player
             && ParasyticLouseItem.discharge(player, attacker)) {
@@ -235,7 +253,9 @@ public final class EquipmentSetEffects {
                 level.addFreshEntity(wolf);
             }
         }
-        final int silverPieces = countArmor(player, WarlockeryTags.Items.SILVER_ARMOR);
+        final int silverPieces = countArmor(player, WarlockeryTags.Items.SILVER_ARMOR)
+            + countArmor(player, WarlockeryTags.Items.SILVERED_HUNTER_ARMOR)
+            + countArmor(player, WarlockeryTags.Items.DAWN_HUNTER_ARMOR);
         if (silverPieces > 0
             && attacker != null
             && !RETALIATING.get()
@@ -262,10 +282,14 @@ public final class EquipmentSetEffects {
         }
     }
 
-    // Apply the strike before vanilla armor. Protection and damage caps stay in handleDamage.
+    // Apply the strike and the death disguise cap before vanilla armor.
     public static void applyOffensiveEquipment(final LivingHurtEvent event) {
-        if (event.getEntity().level().isClientSide() || event.getAmount() <= 0.0F
-            || !(event.getSource().getEntity() instanceof Player attacker)) {
+        if (event.getEntity().level().isClientSide() || event.getAmount() <= 0.0F) return;
+        if (event.getEntity() instanceof Player wearer && wearsDeathSet(wearer)
+            && wearer.getMainHandItem().is(WarlockeryTags.Items.DEATH_WEAPONS)) {
+            event.setAmount(Math.min(event.getAmount(), 7.0F));
+        }
+        if (!(event.getSource().getEntity() instanceof Player attacker)) {
             return;
         }
         if (event.getSource().is(DamageTypes.PLAYER_ATTACK) && attacker.getMainHandItem().isEmpty()
@@ -296,9 +320,38 @@ public final class EquipmentSetEffects {
     }
 
     public static boolean wearsCompleteHunterSet(final Player player) {
-        return wearsFullSet(player, WarlockeryTags.Items.WARLOCK_HUNTER_ARMOR)
-            || wearsFullSet(player, WarlockeryTags.Items.SILVERED_HUNTER_ARMOR)
-            || wearsFullSet(player, WarlockeryTags.Items.DAWN_HUNTER_ARMOR);
+        for (final var slot : ARMOR) {
+            final var stack = player.getItemBySlot(slot);
+            if (!stack.is(WarlockeryTags.Items.WARLOCK_HUNTER_ARMOR)
+                && !stack.is(WarlockeryTags.Items.SILVERED_HUNTER_ARMOR)
+                && !stack.is(WarlockeryTags.Items.DAWN_HUNTER_ARMOR)) return false;
+        }
+        return true;
+    }
+
+    private static void checkHunterClothing(final Player player, final ServerLevel level) {
+        final boolean wolf = CreatureCombat.isWerewolfTarget(player);
+        final boolean vampire = CreatureCombat.isVampireTarget(player);
+        if (!wolf && !vampire) return;
+        for (final var slot : ARMOR) {
+            final var stack = player.getItemBySlot(slot);
+            if (stack.is(WarlockeryTags.Items.DAWN_HUNTER_ARMOR)
+                || wolf && stack.is(WarlockeryTags.Items.SILVERED_HUNTER_ARMOR)) {
+                player.hurtServer(level, player.damageSources().inFire(), 1.0F);
+            }
+        }
+    }
+
+    private static int treatedDefense(final Player player, final boolean wolf) {
+        int points = 0;
+        for (final var slot : ARMOR) {
+            final var stack = player.getItemBySlot(slot);
+            if (stack.is(WarlockeryTags.Items.DAWN_HUNTER_ARMOR)
+                || wolf && stack.is(WarlockeryTags.Items.SILVERED_HUNTER_ARMOR)) {
+                points += slot == EquipmentSlot.CHEST ? 3 : slot == EquipmentSlot.LEGS ? 2 : 1;
+            }
+        }
+        return points;
     }
 
     private static int countArmor(
@@ -332,11 +385,11 @@ public final class EquipmentSetEffects {
             copies += rollCopy(level, 25) + rollCopy(level, 25);
             remaining--;
         }
-        if (head.is(ModItems.ALL.get("witchhat").get())) {
+        if (head.is(ModItems.ALL.get("warlockhat").get())) {
             copies += rollCopy(level, 35);
             remaining--;
         }
-        if (chest.is(ModItems.ALL.get("witchrobe").get())) {
+        if (chest.is(ModItems.ALL.get("warlockrobe").get())) {
             copies += rollCopy(level, 35);
             remaining--;
         }
@@ -369,6 +422,7 @@ public final class EquipmentSetEffects {
             }
             return;
         }
+        if (!DeathHoodItem.gazeEnabled(wearer.getItemBySlot(EquipmentSlot.HEAD))) return;
         final Vec3 eye = wearer.getEyePosition();
         final Vec3 ray = wearer.getLookAngle().scale(16.0);
         final var hit = ProjectileUtil.getEntityHitResult(wearer, eye, eye.add(ray),
@@ -386,7 +440,7 @@ public final class EquipmentSetEffects {
     }
 
     private static int barkCapacity(final Player player) {
-        // The belt itself and each other piece of witch clothing contribute two charges.
+        // The belt itself and each other piece of warlock clothing contribute two charges.
         int pieces = 1 + countArmor(player, WarlockeryTags.Items.BREWING_GARB);
         if (player.getItemBySlot(EquipmentSlot.CHEST).is(WarlockeryTags.Items.NECROMANCER_GARB)) pieces++;
         final var feet = player.getItemBySlot(EquipmentSlot.FEET);
@@ -411,9 +465,12 @@ public final class EquipmentSetEffects {
         if (!belt.is(WarlockeryTags.Items.BARK_ARMOR) || !(wearer.level() instanceof ServerLevel level)) return false;
         final var direct = event.getSource().getDirectEntity();
         if (direct instanceof LivingEntity attacker && (attacker.getMainHandItem().is(Items.WOODEN_SWORD)
+            || attacker.getMainHandItem().getItem() instanceof ThornSpearItem
+            || attacker.getMainHandItem().getItem() instanceof WoodenStakeItem
             || attacker.getType() == com.kadamitas.warlockery.registry.ModEntities.ALL.get("thorned_pursuer").get())
             || direct instanceof AbstractArrow arrow
-            && arrow.getPickupItemStackOrigin().is(ModItems.ALL.get("ingredient_bolt_stake").get())) return false;
+            && (arrow.getPickupItemStackOrigin().is(ModItems.ALL.get("ingredient_bolt_stake").get())
+                || arrow.getPickupItemStackOrigin().is(ModItems.ALL.get("ingredient_bolt_anti_magic").get()))) return false;
         final int charge = Math.min(barkCapacity(wearer), barkCharge(belt));
         if (charge == 0) return false;
         final int cost = charge > 1 && wearer.getRandom().nextFloat() < 0.25F ? 2 : 1;
@@ -435,25 +492,26 @@ public final class EquipmentSetEffects {
             || !MagicPathState.spend(player, selected.orElseThrow(), HEDGE_CRONE_RESERVE_COST)) {
             return false;
         }
-        player.randomTeleport(
-            player.getX() + player.getRandom().nextIntBetweenInclusive(-6, 6),
-            player.getY(),
-            player.getZ() + player.getRandom().nextIntBetweenInclusive(-6, 6), true, com.kadamitas.warlockery.util.BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE);
+        evadeInColumn(player);
         return true;
     }
 
-    private static void growNearbyPlants(final ServerLevel level, final BlockPos center) {
-        BlockPos.betweenClosedStream(center.offset(-3, -1, -3), center.offset(3, 2, 3))
-            .filter(pos -> level.getBlockState(pos).getBlock() instanceof BonemealableBlock)
-            .limit(16)
-            .forEach(pos -> {
-                final var state = level.getBlockState(pos);
-                final BonemealableBlock growable = (BonemealableBlock) state.getBlock();
-                if (growable.isValidBonemealTarget(level, pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)
-                    && growable.isBonemealSuccess(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)) {
-                    growable.performBonemeal(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
-                }
-            });
+    private static void evadeInColumn(final Player player) {
+        final var level = player.level();
+        BlockPos floor = player.blockPosition().offset(player.getRandom().nextInt(12) - 6, 0,
+            player.getRandom().nextInt(12) - 6);
+        if (!level.hasChunkAt(floor) || !level.getWorldBorder().isWithinBounds(floor)) return;
+        final int ceiling = Math.min(floor.getY() + 64, level.getMaxY() - 2);
+        while (floor.getY() > level.getMinY() && !level.getBlockState(floor).isSolid()) floor = floor.below();
+        while (floor.getY() < ceiling) {
+            final var state = level.getBlockState(floor);
+            if (state.isSolid() && !state.is(Blocks.BEDROCK) && level.isEmptyBlock(floor.above())
+                && level.isEmptyBlock(floor.above(2)) && level.isEmptyBlock(floor.above(3))) {
+                player.teleportTo(floor.getX() + 0.5, floor.getY() + 1.0, floor.getZ() + 0.5);
+                return;
+            }
+            floor = floor.above();
+        }
     }
 
     private static void applyTwistingBand(final Player wearer, final ServerLevel level) {
@@ -470,7 +528,9 @@ public final class EquipmentSetEffects {
             if (distance < 1.0E-6 || observer.getLookAngle().dot(offset.normalize()) <= 1.0 - 0.025 / distance
                 || !observer.hasLineOfSight(wearer)) continue;
             if (observer instanceof ServerPlayer player) {
-                final float yaw = (float) Math.toDegrees(Math.atan2(offset.x, -offset.z));
+                // Witchery used the wearer's Z coordinate in both arguments of the turn calculation.
+                final double radians = Math.atan2(player.getZ() - wearer.getZ(), player.getX() - wearer.getZ());
+                final float yaw = ((float) (Math.toDegrees(radians) + 180.0) + 90.0F) % 360.0F;
                 player.forceSetRotation(yaw, false, player.getXRot(), false);
                 player.setYHeadRot(yaw);
                 if (!player.hasEffect(MobEffects.HUNGER)) player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 100));

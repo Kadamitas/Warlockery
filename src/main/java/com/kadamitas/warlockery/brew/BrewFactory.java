@@ -46,7 +46,7 @@ public final class BrewFactory {
         Map.entry("cursed_leaping", "ingredient_brew_hexed_leaping"),
         Map.entry("depths", "ingredient_brew_depths"),
         Map.entry("grotesque", "ingredient_brew_grotesque"),
-        Map.entry("murderous_flock", "ingredient_brew_hitchcock"),
+        Map.entry("bodega", "ingredient_brew_hitchcock"),
         Map.entry("sleeping", "ingredient_brew_sleep"),
         Map.entry("solidify_dirt", "ingredient_brew_solid_dirt"),
         Map.entry("solidify_erosion", "ingredient_brew_solid_erosion"),

@@ -6,7 +6,7 @@ import com.kadamitas.warlockery.entity.EntityPresentationSync;
 import com.kadamitas.warlockery.entity.spirit.SpectreRules.Phase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import com.kadamitas.warlockery.block.WitchcraftCompatibilityTags;
+import com.kadamitas.warlockery.block.WarlockCompatibilityTags;
 import com.kadamitas.warlockery.entity.EntityPresence;
 import com.kadamitas.warlockery.item.HandOfDeathItem;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -85,7 +85,7 @@ public final class SpectreEntity extends ArcaneMonster {
 
     private boolean eligiblePrey(final LivingEntity other) {
         return other != this && other.isAlive() && !other.isSpectator()
-            && !other.typeHolder().is(WitchcraftCompatibilityTags.FETISH_IMMUNE)
+            && !other.typeHolder().is(WarlockCompatibilityTags.FETISH_IMMUNE)
             && !(other instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().invulnerable)
             && !(other instanceof net.minecraft.world.entity.Mob mob && EntityPresence.isBoundFamiliar(mob))
             && super.canAttack(other);

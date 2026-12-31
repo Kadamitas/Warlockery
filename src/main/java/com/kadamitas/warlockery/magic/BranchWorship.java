@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.magic;
 
+import com.kadamitas.warlockery.block.BoundStatueData;
 import com.kadamitas.warlockery.config.WarlockeryConfig;
 import com.kadamitas.warlockery.entity.goblin.AbstractGoblinMerchantEntity;
 import com.kadamitas.warlockery.entity.goblin.GoblinPatronEntity;
@@ -43,18 +44,48 @@ public final class BranchWorship {
         return blessing == null ? 1 : Math.min(3, blessing.getAmplifier() + 2);
     }
 
+    /** Assigned worshippers walk back to their own statue before contributing to its next pulse. */
+    public static void tickPrayer(final AbstractGoblinMerchantEntity worker, final ServerLevel level,
+                                  final BlockPos heart) {
+        if (!worker.colony().prayingAt(heart) || !worker.isAlive() || worker.isBaby()
+            || worker.isTrading() || worker.getTarget() != null || !level.isLoaded(heart)
+            || !BoundStatueData.get(level).isQuarryEnabled(heart)) {
+            worker.endPrayer();
+            return;
+        }
+        if (!heart.closerToCenterThan(worker.position(), 8.0)) {
+            worker.endPrayer();
+            if (worker.tickCount % 20 == 0 && worker.getNavigation().isDone()
+                && heart.closerToCenterThan(worker.position(), 48.0)
+                && level.hasChunksAt(worker.blockPosition(), heart)) {
+                final var path = worker.getNavigation().createPath(heart, 3);
+                if (path != null && path.canReach()) worker.getNavigation().moveTo(path, .8);
+            }
+            return;
+        }
+        if (!worker.getNavigation().isDone()) worker.getNavigation().stop();
+        worker.getLookControl().setLookAt(heart.getX() + .5, heart.getY() + 1, heart.getZ() + .5);
+        worker.sustainPrayer(heart);
+    }
+
     /** A statue counts those already at prayer before inviting new worshippers. */
     public static void pulse(final ServerLevel level, final BlockPos pos, final UUID owner) {
         final Vec3 center = Vec3.atCenterOf(pos);
-        final int worshippers = updatePrayer(nearbyGoblins(level, pos), pos);
-        if (worshippers < 5) {
+        final var data = BoundStatueData.get(level);
+        final boolean quarry = data.isQuarryEnabled(pos);
+        final var nearby = nearbyGoblins(level, pos, quarry);
+        final int worshippers = quarry ? nearby.size() : updatePrayer(nearby, pos);
+        if (quarry) {
+            if (!data.routeQuarryPrayer(pos, owner, worshippers)) return;
+            level.sendParticles(SPARKS, center.x, center.y + 1, center.z, 8, .5, 1, .5, .0);
+        } else if (worshippers < 5) {
             return;
         }
         final ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
         if (player == null || !player.isAlive()) {
             return;
         }
-        if (player.level() == level && player.position().distanceToSqr(center) <= 4096.0) {
+        if (!quarry && player.level() == level && player.position().distanceToSqr(center) <= 4096.0) {
             MagicPathState.selected(player).ifPresent(path -> {
                 if (MagicPathState.reserve(player, path) < MagicPathState.maximumReserve(player, path)) {
                     MagicPathState.recharge(player, path, 30);
@@ -64,7 +95,7 @@ public final class BranchWorship {
                 }
             });
         }
-        if (worshippers >= 10) {
+        if (!quarry && worshippers >= 10) {
             player.addEffect(new MobEffectInstance(effect(), 1200, worshippers >= 15 ? 1 : 0, true, true));
         }
         if (worshippers >= 15) {
@@ -77,7 +108,7 @@ public final class BranchWorship {
 
     public static boolean offerNetherStar(final ServerLevel level, final BlockPos pos,
                                          final ServerPlayer owner, final ItemStack star) {
-        final var goblins = nearbyGoblins(level, pos);
+        final var goblins = nearbyGoblins(level, pos, BoundStatueData.get(level).isQuarryEnabled(pos));
         if (updatePrayer(goblins, pos) < 5 || !summonPatrons(level, pos, owner, 16, 8)) {
             level.sendParticles(ParticleTypes.SMOKE, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5,
                 16, .5, .5, .5, 0);
@@ -97,10 +128,20 @@ public final class BranchWorship {
         return true;
     }
 
-    private static List<AbstractGoblinMerchantEntity> nearbyGoblins(final ServerLevel level, final BlockPos pos) {
+    private static List<AbstractGoblinMerchantEntity> nearbyGoblins(final ServerLevel level, final BlockPos pos,
+                                                                     final boolean quarry) {
         return level.getEntitiesOfClass(
             AbstractGoblinMerchantEntity.class, AABB.ofSize(Vec3.atCenterOf(pos), 16, 16, 16),
-            entity -> entity.isAlive() && (entity instanceof GoblinEntity || entity instanceof HobgoblinEntity)
+            entity -> {
+                if (!entity.isAlive() || !(entity instanceof GoblinEntity || entity instanceof HobgoblinEntity)) return false;
+                if (quarry) {
+                    return entity.colony().prayingAt(pos) && entity.isPrayingTo(pos)
+                        && pos.closerToCenterThan(entity.position(), 8.0)
+                        && !entity.isBaby() && !entity.isTrading() && entity.getTarget() == null;
+                }
+                return !entity.colony().assigned() && !(entity instanceof GoblinEntity goblin && goblin.isQuarryWorker())
+                    && (!entity.isWorshipping() || entity.isPrayingTo(pos));
+            }
         );
     }
 

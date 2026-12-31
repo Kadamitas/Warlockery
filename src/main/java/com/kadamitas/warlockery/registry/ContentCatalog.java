@@ -32,7 +32,7 @@ public final class ContentCatalog {
     public static final List<String> ITEMS = words("""
         ritual_knife hedge_crones_hat barkbelt biomenote bitingbelt boline bookbiomes2 brew.fuel brew.water brewbag
         bucketbrew bucketerosionbrew buckethollowtears bucketspirit canesword cauldronbook chalkheart chalkinfernal chalk_veil
-        chalkritual circletalisman coffin deathscowl deathsfeet deathshand deathsrobe silver_tongue_charm divinerlava
+        chalkritual circletalisman coffin handbow deathscowl deathsfeet deathshand deathsrobe silver_tongue_charm divinerlava
         divinerwater replication_charge replication_staff earmuffs garlic glassgoblet forgewardens_girdle hornofthehunt werewolf_hunter_boots
         werewolf_hunter_boots_dawn werewolf_hunter_boots_silvered werewolf_hunter_coat werewolf_hunter_coat_dawn werewolf_hunter_coat_silvered werewolf_hunter_hat
         werewolf_hunter_hat_dawn werewolf_hunter_hat_silvered werewolf_hunter_leggings werewolf_hunter_leggings_dawn werewolf_hunter_leggings_silvered thorn_spear
@@ -43,9 +43,9 @@ public final class ContentCatalog {
         blood_link_doll doll_guard armor_mending_doll stonebrokers_quiver emberstep_slippers
         seedsartichoke seedsbelladonna seedsmandrake seedsdreamroot seedssnowbell seedswolfsbane seedswormwood
         seepingshoes shelfcompass silversword silveraxe silverpickaxe silvershovel silverhoe silverhelm silverchestplate
-        silverleggings silverboots wedding_ring snowdoubleslab snowslab spectralstone stew stewraw sungrenade sympathetic_vial
+        silverleggings silverboots servitude_collar wedding_ring snowdoubleslab snowslab spectralstone stew stewraw sungrenade sympathetic_vial
         vampirebook vampireboots vampirechaincoat vampirechaincoat_female vampirecoat vampirecoat_female vampirehat
-        vampirehelmet vampirelegs vampirelegs_kilt arcane_focus witchhat witchrobe hexwooddoubleslab hexwoodslab wolftoken
+        vampirehelmet vampirelegs vampirelegs_kilt arcane_focus warlockhat warlockrobe hexwooddoubleslab hexwoodslab wolftoken
         rawSilver silverIngot silverNugget rawDelvealloy ruby_slippers hellhound_head twisting_band universal_antidote
         dream_weaver_fasting dream_weaver_fleet_foot dream_weaver_intensity dream_weaver_iron_arm dream_weaver_nightmares
         """);
@@ -56,7 +56,7 @@ public final class ContentCatalog {
         annointingPaste appleWormy artichoke ashWood attunedStone attunedStoneCharged batBall batWool belladonna
         berriesRowan foolSkull boltAntiMagic boltHoly boltSilver boltSplitting boltStake boneNeedle bookBiomes
         bookBurning bookCircleMagic bookCreatures bookDistilling bookGettingStarted bookHerbology
-        bookInfusions bookOven bookVillages bookWands bookWorlds
+        bookInfusions bookOven bookSatchel bookVillages bookWands bookWorlds
         breathOfTheGoddess
         brewBats brewCongealedSpirit brewHexedLeaping brewDepths brewErosion brewFrogsTongue brewGrave brewGrotesque
         brewHitchcock brewIce brewInfection brewInk brewLove brewRaising brewRevealing brewSleep brewSoaring

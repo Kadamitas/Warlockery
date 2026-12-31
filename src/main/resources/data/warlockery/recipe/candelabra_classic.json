@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TTT",
+    "IAI",
+    " I "
+  ],
+  "key": {
+    "T": "minecraft:torch",
+    "I": "#c:ingots/iron",
+    "A": "warlockery:ingredient_attuned_stone"
+  },
+  "result": {
+    "id": "warlockery:candelabra"
+  }
+}

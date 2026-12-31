@@ -1,6 +1,10 @@
 package com.kadamitas.warlockery.item;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -14,6 +18,46 @@ import net.minecraft.world.level.gameevent.GameEvent;
 public final class BolineItem extends ShearsItem {
     public BolineItem(final Properties properties) {
         super(properties);
+    }
+
+    static void collectSacrifice(final ServerLevel level, final Player player, final LivingEntity victim) {
+        for (int slot = 0; slot < 9; slot++) {
+            final ItemStack cup = player.getInventory().getItem(slot);
+            if (!(cup.getItem() instanceof BloodGobletItem) || BloodGobletState.isFull(cup)) continue;
+            final var center = victim.blockPosition();
+            for (final var pos : BlockPos.betweenClosed(center.offset(-1, -1, -1), center.offset(1, 1, 1))) {
+                if (!isOfferingCircle(level, pos)) continue;
+                SympatheticBinding.from(victim).write(cup);
+                BloodGobletState.setFull(cup, true);
+                level.sendParticles(DustParticleOptions.REDSTONE, victim.getX(), victim.getEyeY(), victim.getZ(),
+                    16, 0.5, 0.5, 0.5, 0.0);
+                level.playSound(null, center, SoundEvents.GENERIC_DRINK.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
+                return;
+            }
+            return;
+        }
+    }
+
+    private static boolean isOfferingCircle(final ServerLevel level, final BlockPos center) {
+        if (!level.isLoaded(center) || !level.getBlockState(center).is(Blocks.SKELETON_SKULL)) return false;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                final var pos = center.offset(dx, 0, dz);
+                if (!level.isLoaded(pos) || !level.getBlockState(pos.below()).isSolid()
+                    || !level.isEmptyBlock(pos.above()) || !level.isEmptyBlock(pos.above(2))) return false;
+                final int near = Math.min(Math.abs(dx), Math.abs(dz));
+                final int far = Math.max(Math.abs(dx), Math.abs(dz));
+                final var state = level.getBlockState(pos);
+                if (far == 1 && !state.is(Blocks.REDSTONE_WIRE)) return false;
+                if (near == 3) {
+                    if (!state.is(Blocks.TORCH)) return false;
+                } else if ((far == 3 || near == 2) && !(dx < 0 && dz < 0) && !state.is(Blocks.TRIPWIRE)) {
+                    // The original pattern leaves its northwest string segment optional.
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     @Override

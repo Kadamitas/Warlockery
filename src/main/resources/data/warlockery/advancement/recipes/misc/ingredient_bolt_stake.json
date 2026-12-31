@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:arrow"
+            "items": "#c:strings"
           }
         ]
       }
@@ -22,7 +22,17 @@
       "conditions": {
         "items": [
           {
-            "items": "#minecraft:planks"
+            "items": "#c:rods/wooden"
+          }
+        ]
+      }
+    },
+    "has_ingredient_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:feathers"
           }
         ]
       }
@@ -32,7 +42,8 @@
     [
       "has_the_recipe",
       "has_ingredient_0",
-      "has_ingredient_1"
+      "has_ingredient_1",
+      "has_ingredient_2"
     ]
   ],
   "rewards": {

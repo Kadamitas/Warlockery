@@ -42,6 +42,7 @@ public final class GoblinEnclaveRules {
     // ---------------------------------------------------------------- budgets
 
     public static final int PERCEPTION_RADIUS = 24;
+    public static final int DEFENSE_RADIUS = 16;
     public static final int MEMBER_RADIUS = 24;
     public static final int LOOSE_ITEM_RADIUS = 8;
     public static final int ALARM_RECRUIT_RADIUS = 24;
@@ -167,7 +168,7 @@ public final class GoblinEnclaveRules {
 
     /** The classified observation categories a candidate target can fall into. */
     public enum TargetClass {
-        HUMAN_VILLAGER, DIRECT_ATTACKER, CHILD_ATTACKER, PATRON_ATTACKER, ALARM_COPY,
+        HUMAN_VILLAGER, DIRECT_ATTACKER, CHILD_ATTACKER, PATRON_ATTACKER, ALARM_COPY, HOSTILE_MOB,
         PLAYER, PATRON, SAME_PATRON_ALLY, OWN_CHILD, ENCLAVE_MEMBER, OUTSIDER_GOBLIN,
         HOBGOBLIN, PATRON_BOSS, ANIMAL, GOLEM, OTHER_FAMILY
     }
@@ -451,7 +452,7 @@ public final class GoblinEnclaveRules {
             return false;
         }
         return switch (candidate) {
-            case HUMAN_VILLAGER, DIRECT_ATTACKER, CHILD_ATTACKER, PATRON_ATTACKER, ALARM_COPY -> true;
+            case HUMAN_VILLAGER, DIRECT_ATTACKER, CHILD_ATTACKER, PATRON_ATTACKER, ALARM_COPY, HOSTILE_MOB -> true;
             case PLAYER, PATRON, SAME_PATRON_ALLY, OWN_CHILD, ENCLAVE_MEMBER, OUTSIDER_GOBLIN,
                 HOBGOBLIN, PATRON_BOSS, ANIMAL, GOLEM, OTHER_FAMILY -> false;
         };

@@ -2,23 +2,30 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
     {
-      "ingredient": "warlockery:ingredient_infusion_base"
+      "ingredient": "minecraft:carrot"
     },
     {
-      "ingredient": "#c:dusts/glowstone"
+      "ingredient": "minecraft:spider_eye",
+      "count": 2
     },
     {
-      "ingredient": "minecraft:glow_ink_sac"
+      "ingredient": "minecraft:potion"
+    },
+    {
+      "ingredient": "minecraft:brown_mushroom"
+    },
+    {
+      "ingredient": "warlockery:ingredient_odour_of_purity"
     }
   ],
   "outputs": [
     {
       "item": "warlockery:brew_revealing",
-      "count": 1
+      "count": 3
     }
   ],
   "processing_time": 200

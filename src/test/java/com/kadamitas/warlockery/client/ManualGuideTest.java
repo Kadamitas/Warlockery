@@ -31,7 +31,7 @@ final class ManualGuideTest {
         final Set<String> volumes = ManualProfile.profiles().stream()
             .filter(book -> book.sections().contains("preamble"))
             .map(ManualProfile::id).collect(Collectors.toSet());
-        assertEquals(15, volumes.size());
+        assertEquals(16, volumes.size());
         for (final ManualProfile book : ManualProfile.profiles()) {
             if (!volumes.contains(book.id()) || ManualProgress.isObservations(book)) continue;
             final Set<String> linked = new HashSet<>();
@@ -49,31 +49,147 @@ final class ManualGuideTest {
     }
 
     @Test
-    void everyBookOpensWithAnIllustratedProjectAndHelp() throws IOException {
+    void everyBookLeadsFromItsIntroductionToAnIllustratedFirstLessonAndHelp() throws IOException {
         final var languages = RESOURCES.resolve("assets/warlockery/lang");
         final Set<String> required = new HashSet<>();
         for (final var book : ManualProfile.profiles()) {
             if (book.id().equals("ingredient_vbook_page")) continue;
-            assertEquals("preamble", book.sections().getFirst(), book.id());
+            final var introduction = book.chapters().getFirst();
+            assertEquals("introduction", introduction.id(), book.id());
+            assertEquals(java.util.List.of("preamble"), introduction.sections(), book.id());
+            assertEquals(book.translatedSectionTitleKey("preamble"), introduction.titleKey(), book.id());
+            final String lesson = book.sections().get(1);
+            final var routes = ManualBookLinks.references(book, "preamble");
+            assertTrue(routes.size() >= 2 && routes.size() <= 5, book.id());
+            assertEquals(routes.size(), Set.copyOf(routes).size(), book.id());
+            assertTrue(routes.contains(new ManualBookLinks.Reference(book, lesson)), book.id());
+            assertEquals(book.titleKey().equals("villages") ? "trade" : lesson, routes.getFirst().section());
+            for (final var link : routes) {
+                assertEquals(link, ManualBookLinks.decode(link.id()).orElseThrow(), book.id());
+                ManualBookLinks.routeKey(book, link.section()).ifPresent(required::add);
+                if (ManualProgress.isObservations(book)) {
+                    assertTrue(book.sections().subList(0, 4).contains(link.section()));
+                }
+            }
+            if (book.sections().contains("field_index")) {
+                required.add(book.translatedSectionKey("field_index"));
+                required.add(book.translatedSectionTitleKey("field_index"));
+            }
             required.add(book.translatedTitleKey());
+            required.add(introduction.titleKey());
             required.add(book.translatedSectionKey("preamble"));
+            required.add(book.translatedSectionKey(lesson));
+            required.add(book.translatedSectionTitleKey(lesson));
             required.add(book.translatedSectionKey("trouble"));
+            assertTrue(ManualArticleCatalog.article(book, lesson).hasPictograms(), book.id());
             if (ManualProgress.isObservations(book)) {
+                assertEquals("nami", lesson);
                 assertEquals("vampire_level_1", book.sections().get(3));
-                assertTrue(ManualArticleCatalog.article(book, "preamble").body().getString().contains(
+                assertTrue(ManualArticleCatalog.article(book, lesson).body().getString().contains(
                     net.minecraft.network.chat.Component.translatable("manual.warlockery.trouble.title").getString()));
             } else {
-                assertTrue(book.chapters().getFirst().sections().contains("trouble"), book.id());
+                assertEquals("first_project", lesson, book.id());
+                if (book.id().equals("ingredient_book_villages")) {
+                    assertEquals("trade", book.chapterFor("trouble").id());
+                } else {
+                    assertTrue(book.chapterFor(lesson).sections().contains("trouble"), book.id());
+                }
             }
-            assertTrue(ManualArticleCatalog.article(book, "preamble").hasPictograms(), book.id());
         }
         try (var files = Files.list(languages)) {
             for (var file : files.filter(path -> path.toString().endsWith(".json")).toList()) {
                 var text = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                if (file.getFileName().toString().equals("en_us.json")) {
+                    assertEquals("Introduction", text.get("manual.warlockery.preamble.title").getAsString());
+                }
                 for (String key : required) {
                     assertTrue(text.has(key) && !text.get(key).getAsString().isBlank(), file + " " + key);
                 }
             }
+        }
+    }
+
+    @Test
+    void lookupPagesUseRealChaptersAndUnambiguousRecipes() {
+        final var sizes = java.util.Map.of("herbology", 19, "distilling", 10, "symbology", 31,
+            "codex", 10, "circles", 8, "biomes", 7, "biomes_extended", 7, "creatures", 6, "satchel", 16);
+        for (final var book : ManualProfile.profiles()) {
+            assertEquals(sizes.containsKey(book.titleKey()), book.sections().contains("field_index"), book.id());
+            if (!sizes.containsKey(book.titleKey())) continue;
+            final var links = ManualBookLinks.references(book, "field_index");
+            assertEquals(sizes.get(book.titleKey()).intValue(), Set.copyOf(links).size(), book.id());
+            assertEquals(links.size(), Set.copyOf(links).size());
+            for (final var link : links) {
+                assertEquals(book, link.profile());
+                assertEquals(link, ManualBookLinks.decode(link.id()).orElseThrow());
+                if (!book.indexesIndividualEntries()) {
+                    assertEquals(book.chapterFor(link.section()).sections().getFirst(), link.section());
+                }
+            }
+        }
+        final var fumes = ManualProfile.find("ingredient_book_oven").orElseThrow();
+        final var ovens = ManualFumeGuide.references(fumes);
+        assertEquals(9, Set.copyOf(ovens).size());
+        assertTrue(ManualArticleCatalog.article(fumes, "saplings").hasPictograms());
+        for (var oven : ovens) {
+            assertEquals(oven, ManualBookLinks.decode(oven.id()).orElseThrow());
+            assertTrue(oven.section().startsWith("machine_recipe_oven_"));
+        }
+        final var codex = ManualProfile.find("cauldronbook").orElseThrow();
+        assertTrue(ManualBookLinks.references(codex, "kettle").stream()
+            .anyMatch(link -> link.section().equals("brew_entry_fire_resistance")));
+        final var infusions = ManualProfile.find("ingredient_book_infusions").orElseThrow();
+        assertTrue(ManualBookLinks.references(infusions, "preamble")
+            .contains(new ManualBookLinks.Reference(codex, "field_index")));
+    }
+
+    @Test
+    void bothTribesComeBeforeTradeAndServitude() throws IOException {
+        final var book = ManualProfile.find("ingredient_book_villages").orElseThrow();
+        final var starter = ManualProfile.find("ingredient_book_getting_started").orElseThrow();
+        final var text = JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/warlockery/lang/en_us.json"))).getAsJsonObject();
+        assertEquals("Hobs and Goblins", text.get(book.translatedTitleKey()).getAsString());
+        assertEquals(java.util.List.of("trade", "miners", "binding", "quarry", "first_project"),
+            ManualBookLinks.references(book, "preamble").stream().map(ManualBookLinks.Reference::section).toList());
+        assertTrue(!ManualArticleCatalog.article(book, "trade").hasPictograms());
+        assertTrue(ManualQuarryDiagram.height(ManualLayout.calculate(640, 400)) > 0);
+        assertEquals(0, ManualQuarryDiagram.height(ManualLayout.calculate(300, 180)));
+        assertEquals("Hobs and Goblins", text.get("item.warlockery." + book.id()).getAsString());
+        assertEquals(java.util.List.of("introduction", "goblins", "hobgoblins", "trade", "patron", "quarry", "smelting"),
+            book.chapters().stream().limit(7).map(ManualProfile.Chapter::id).toList());
+        assertTrue(text.get(book.translatedSectionKey("first_project")).getAsString().contains("Quillshot"));
+        assertTrue(text.get(book.translatedSectionKey("hobgoblins")).getAsString().contains("Anvilbeak"));
+        assertTrue(book.sections().containsAll(Set.of("miners", "crafting_servitude_collar", "assign_workers",
+            "smelter", "pit_corners", "release")));
+        for (String section : Set.of("shops", "wool", "guard", "trust", "defense")) {
+            assertTrue(!book.sections().contains(section));
+            assertEquals("town", starter.chapterFor(section).id());
+        }
+    }
+
+    @Test
+    void satchelOpensOnFootwearAndReusesTheIllustratedItemLessons() {
+        final var satchel = ManualProfile.find("ingredient_book_satchel").orElseThrow();
+        final var footwear = java.util.List.of("iceslippers", "ruby_slippers", "seepingshoes", "emberstep_slippers");
+        assertEquals(footwear, satchel.sectionsInChapter("footwear", satchel.sections()));
+        assertEquals(java.util.List.of("iceslippers", "ruby_slippers", "seepingshoes", "emberstep_slippers", "trouble"),
+            ManualBookLinks.references(satchel, "first_project").stream().map(ManualBookLinks.Reference::section).toList());
+        for (final var item : footwear) {
+            assertTrue(ManualBookLinks.references(satchel, "first_project").stream()
+                .anyMatch(link -> link.profile() == satchel && link.section().equals(item)), item);
+            assertTrue(ManualBookLinks.references(satchel, item).stream().anyMatch(link ->
+                link.ingredient() && link.section().equals("crafting_" + item)
+                    && ManualBookLinks.decode(link.id()).isPresent()), item);
+        }
+        assertEquals("crafting_handheld_mirror", ManualIngredientGuide.source("warlockery:mirror").orElseThrow().section());
+        assertEquals("crafting_mirror_block", ManualIngredientGuide.source("warlockery:mirrorblock").orElseThrow().section());
+        assertEquals("manual.warlockery.symbology.mirrorwall.title", satchel.translatedSectionTitleKey("mirrorwall"));
+        for (final String section : satchel.sections()) {
+            ManualProfile.itemGuide(section).ifPresent(source -> {
+                assertTrue(source != satchel, section);
+                assertEquals(source.translatedSectionKey(section), satchel.translatedSectionKey(section), section);
+                assertTrue(ManualArticleCatalog.article(satchel, section).hasPictograms(), section);
+            });
         }
     }
 
@@ -97,17 +213,51 @@ final class ManualGuideTest {
         try (var files = Files.list(RESOURCES.resolve("data/warlockery/recipe"))) {
             for (var path : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 final String name = path.getFileName().toString().replace(".json", "");
-                // These recipes preserve stack data. Their inputs are explained in Conjuration.
+                if (name.equals("bind_compass")) {
+                    final var symbology = ManualProfile.find("ingredient_book_wands").orElseThrow();
+                    assertTrue(symbology.sections().contains("playercompass"), name);
+                    final var english = JsonParser.parseString(Files.readString(
+                        RESOURCES.resolve("assets/warlockery/lang/en_us.json"))).getAsJsonObject();
+                    final var page = english.get(symbology.translatedSectionKey("playercompass")).getAsString();
+                    assertTrue(page.contains(english.get("item.warlockery.sympathetic_vial").getAsString()), name);
+                    continue;
+                }
                 final var lesson = switch (name) {
+                    case "combine_rowan_keys" -> "ingredient_door_keyring";
+                    case "copy_biome_note" -> "biomenote";
+                    case "dream_weaver" -> "device_dream_weaver";
+                    case "vampire_book_upgrade" -> "immortal_fragment";
+                    case "parasytic_louse_load" -> "louse";
+                    case "load_biting_belt" -> "bitingbelt";
+                    case "hexing_doll_from_mandrake" -> "hexing_doll";
+                    case "blood_link_doll_from_bat_wool" -> "blood_link_doll";
+                    case "doll_shelf_from_attuned_stones" -> "fetish_doll_shelf";
+                    case "sympathetic_vial_from_bone" -> "sympathetic_vials";
                     case "archfiends_urn_upgrade" -> "archfiends_urn";
+                    case "bat_ball_from_snares" -> "ingredient_bat_ball";
+                    case "bind_doll", "doll_from_spanish_moss" -> "doll";
+                    case "earth_guard_doll_from_feathers" -> "earth_guard_doll";
+                    case "water_guard_doll_from_artichokes" -> "water_guard_doll";
+                    case "fire_guard_doll_from_ember_moss" -> "fire_guard_doll";
+                    case "hunger_guard_doll_from_melons" -> "hunger_guard_doll";
+                    case "death_guard_doll_from_diamond_vapour" -> "death_guard_doll";
+                    case "tool_mending_doll_from_luck" -> "tool_mending_doll";
+                    case "armor_mending_doll_from_luck" -> "armor_mending_doll";
+                    case "hex_guard_doll_from_flowers" -> "hex_guard_doll";
+                    case "doll_guard_from_hex_guard" -> "doll_guard";
                     case "sign_contract" -> "ingredient_contract";
                     default -> null;
                 };
                 if (lesson == null) {
                     assertTrue(recipes.contains(name), name);
                 } else {
-                    final var conjuration = ManualProfile.find("ingredient_book_burning").orElseThrow();
-                    assertTrue(conjuration.sections().contains(lesson), name);
+                    final String book = switch (name) {
+                        case "copy_biome_note" -> "bookbiomes2";
+                        case "vampire_book_upgrade" -> "ingredient_vbook_page";
+                        case "load_biting_belt" -> "ingredient_book_infusions";
+                        default -> "ingredient_book_burning";
+                    };
+                    assertTrue(ManualProfile.find(book).orElseThrow().sections().contains(lesson), name);
                 }
             }
         }
@@ -137,7 +287,7 @@ final class ManualGuideTest {
         try (var files = Files.list(RESOURCES.resolve("assets/warlockery/lang"))) {
             for (var path : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 final var text = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
-                for (var id : Set.of("creatures", "villages", "worlds")) {
+                for (var id : Set.of("creatures", "villages", "worlds", "satchel")) {
                     final var book = ManualProfile.find("ingredient_book_" + id).orElseThrow();
                     for (var chapter : book.chapters()) assertTrue(text.has(chapter.titleKey()), chapter.titleKey());
                     for (var section : book.sections()) {
@@ -164,7 +314,7 @@ final class ManualGuideTest {
                 final var lessons = java.util.Map.of(
                     "item.warlockery.brew_sleeping", Set.of("worlds.dream_entry", "brew.guide.sleeping", "conjuration.spirit_world_entry"),
                     "item.warlockery.ingredient_brew_sleep", Set.of("conjuration.spirit_world_entry"),
-                    "message.warlockery.symbol.spell.witchlight", Set.of("symbology.mysticbranch", "symbology.sign_witchlight", "rite.infuse_mystic_branch"));
+                    "message.warlockery.symbol.spell.warlocklight", Set.of("symbology.mysticbranch", "symbology.sign_warlocklight", "rite.infuse_mystic_branch"));
                 lessons.forEach((key, sections) -> {
                     final var label = text.get(key).getAsString();
                     assertTrue(!label.isBlank(), path + " " + key);
@@ -174,7 +324,7 @@ final class ManualGuideTest {
                     }
                 });
                 final var ladder = text.get("item.warlockery.hex_ladder").getAsString();
-                assertTrue(text.get("ritual.warlockery.bind_witch_ladder.title").getAsString().contains(ladder), path + " " + ladder);
+                assertTrue(text.get("ritual.warlockery.bind_warlock_ladder.title").getAsString().contains(ladder), path + " " + ladder);
             }
         }
     }

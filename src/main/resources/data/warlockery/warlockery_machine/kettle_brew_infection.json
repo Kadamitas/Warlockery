@@ -2,26 +2,32 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
     {
-      "ingredient": "warlockery:ingredient_infusion_base"
+      "ingredient": "warlockery:ingredient_toe_of_frog"
     },
     {
-      "ingredient": "#c:mushrooms"
+      "ingredient": "warlockery:ingredient_creeper_heart"
     },
     {
-      "ingredient": "warlockery:ingredient_whiff_of_magic"
+      "ingredient": "warlockery:ingredient_apple_wormy"
+    },
+    {
+      "ingredient": "warlockery:ingredient_belladonna"
     },
     {
       "ingredient": "minecraft:rotten_flesh"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/verdant_catalysts"
     }
   ],
   "outputs": [
     {
       "item": "warlockery:brew_infection",
-      "count": 1
+      "count": 3
     }
   ],
   "processing_time": 240

@@ -297,6 +297,7 @@ public final class RitualOutcomeGameTests {
     }
 
     public static void escrowedPowerIsReturnedExactlyOnceAndSettledOnlyOnce(final GameTestHelper helper) {
+        helper.setBlock(ALTAR_ORIGIN.below(), Blocks.OAK_LOG);
         GameTestAltars.place(helper, ALTAR_ORIGIN);
         final BlockPos altarPos = helper.absolutePos(ALTAR_ORIGIN);
         final BlockPos circle = preparePortableBindingSite(helper);
