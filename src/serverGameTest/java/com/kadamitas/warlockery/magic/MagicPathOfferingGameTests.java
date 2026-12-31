@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 public final class MagicPathOfferingGameTests {
     private MagicPathOfferingGameTests() { }
 
-    public static void passiveMagnetPreservesOfferingsAndResumesAfterHeartRemoval(final GameTestHelper helper) {
+    public static void paidExtractionPreservesOfferingsAndResumesAfterHeartRemoval(final GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(20, 1, 16)))
             helper.setBlock(pos, Blocks.STONE);
         final BlockPos heart = new BlockPos(5, 2, 8);
@@ -33,7 +33,7 @@ public final class MagicPathOfferingGameTests {
         player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         GameTestMockPlayers.autoDisconnect(helper, player);
         // EmbeddedChannel is not registered in the server connection listener. Supply its normal
-        // network tick so player events and pickup run; never invoke the passive or inject movement.
+        // network tick so player events and pickup run; exercise the real held Focus.
         helper.onEachTick(() -> player.connection.tick());
         final BlockPos stance = helper.absolutePos(new BlockPos(11, 2, 8));
         player.teleportTo(stance.getX() + .5, stance.getY(), stance.getZ() + .5);
@@ -41,24 +41,32 @@ public final class MagicPathOfferingGameTests {
         final ItemEntity offering = drop(helper, heart, Items.GLOWSTONE_DUST);
         final ItemEntity ordinary = drop(helper, new BlockPos(15, 2, 8), Items.IRON_INGOT);
         final double offeringX = offering.getX(), ordinaryX = ordinary.getX();
-        helper.assertTrue(offering.getItem().is(MagicCompatibilityTags.METAL_DROPS), "Glowstone actually qualifies for the passive magnet");
+        helper.assertTrue(offering.getItem().is(MagicCompatibilityTags.METAL_DROPS), "Glowstone qualifies for extraction");
+        final int reserve = MagicPathState.reserve(player, MagicPath.OVERWORLD);
+        final var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        final ItemStack focus = new ItemStack(com.kadamitas.warlockery.registry.ModItems.ALL.get("arcane_focus").get());
+        player.setItemInHand(hand, focus);
+        player.setShiftKeyDown(true);
+        focus.use(helper.getLevel(), player, hand);
         helper.runAfterDelay(30, () -> {
+            helper.assertTrue(player.isUsingItem() && Math.abs(ordinary.getX() - ordinaryX) < .1,
+                "Earth does not pull loose metal before the Focus has charged");
+            helper.assertValueEqual(MagicPathState.reserve(player, MagicPath.OVERWORLD), reserve,
+                "Charging the Focus is free");
+        });
+        helper.runAfterDelay(55, () -> {
             helper.assertTrue(offering.isAlive() && Math.abs(offering.getX() - offeringX) < .1,
-                "Normal player ticks leave an uncast heart's Glowstone offering in place");
+                "Extraction leaves the heart's Glowstone offering in place");
             helper.assertTrue(!ordinary.isAlive() || ordinary.getX() < ordinaryX - .5,
-                "The same passive still attracts ordinary metal outside the offering zone; player=" + player.position()
-                    + " playerTicks=" + player.tickCount + " alive=" + player.isAlive()
-                    + " sameLevel=" + (player.level() == helper.getLevel())
-                    + " infused=" + MagicPathState.has(player, MagicPath.OVERWORLD)
-                    + " ordinary=" + ordinary.position() + " initialX=" + ordinaryX
-                    + " velocity=" + ordinary.getDeltaMovement()
-                    + " tagged=" + ordinary.getItem().is(MagicCompatibilityTags.METAL_DROPS)
-                    + " zones=" + RitualOfferingProtection.nearbyZones(helper.getLevel(), player.getBoundingBox().inflate(6)));
+                "Earth draws ordinary metal outside the offering zone");
+            helper.assertTrue(MagicPathState.reserve(player, MagicPath.OVERWORLD) < reserve,
+                "Held extraction spends Earth reserve");
             helper.setBlock(heart, Blocks.AIR);
         });
         helper.runAfterDelay(120, () -> {
+            player.stopUsingItem();
             helper.assertTrue(!offering.isAlive() && player.getInventory().countItem(Items.GLOWSTONE_DUST) == 1,
-                "Removing the physical heart lets natural passive ticks pull and pick up the former offering");
+                "Removing the heart lets the held Focus pull and collect the former offering");
             helper.succeed();
         });
     }

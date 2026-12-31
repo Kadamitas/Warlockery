@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.block.dreamweaver;
 
 import com.kadamitas.warlockery.block.AnimatedRelic;
-import com.kadamitas.warlockery.block.WitchcraftCompatibilityTags;
+import com.kadamitas.warlockery.block.WarlockCompatibilityTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -44,7 +44,7 @@ public final class DreamWeaverBlock extends Block implements AnimatedRelic {
             // An empty hand reads the block through useWithoutItem, as the guide promises.
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        final boolean focus = itemStack.is(WitchcraftCompatibilityTags.CONFIGURATION_FOCI);
+        final boolean focus = itemStack.is(WarlockCompatibilityTags.CONFIGURATION_FOCI);
         if (level.isClientSide()) {
             return focus ? InteractionResult.SUCCESS : InteractionResult.FAIL;
         }

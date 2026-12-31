@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:mirrorblock",
+    "#c:rods/wooden"
+  ],
+  "result": {
+    "id": "warlockery:mirror"
+  }
+}

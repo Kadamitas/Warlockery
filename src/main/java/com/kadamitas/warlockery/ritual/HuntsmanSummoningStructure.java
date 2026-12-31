@@ -57,7 +57,13 @@ public final class HuntsmanSummoningStructure {
     public static Optional<BlockPos> hornSpawnPoint(final ServerLevel level, final BlockPos origin,
                                                      final Direction facing) {
         final EntityType<?> type = ModEntities.ALL.get("thorned_pursuer").get();
-        for (int distance = 2; distance <= 4; distance++) {
+        // A distant open site must not let the call escape through a low roof.
+        // Check the calling column too, both on first use and at the end of the hold.
+        final AABB clearance = new AABB(origin).expandTowards(0.0, 5.0, 0.0);
+        if (level.getBlockCollisions(null, clearance).iterator().hasNext()) return Optional.empty();
+        final int first = level.getRandom().nextInt(7);
+        for (int step = 0; step < 7; step++) {
+            final int distance = 2 + (first + step) % 7;
             final BlockPos ahead = origin.relative(facing, distance);
             if (clear(level, ahead, type)) return Optional.of(ahead);
             if (clear(level, ahead.above(), type)) return Optional.of(ahead.above());

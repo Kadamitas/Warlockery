@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.registry.ModItems;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 public final class SplittingBoltItem extends ArrowItem {
-    private static final double SIDE_ANGLE = Math.toRadians(9.0);
+    private static final double SIDE_ANGLE = Math.toRadians(20.0);
 
     public SplittingBoltItem(final Properties properties) {
         super(properties);
@@ -43,8 +44,9 @@ public final class SplittingBoltItem extends ArrowItem {
             final ItemStack bolt,
             final @Nullable ItemStack weapon
         ) {
-            super(level, owner, bolt, weapon);
-            this.bolt = bolt.copy();
+            super(level, owner, bolt.transmuteCopy(ModItems.ALL.get("ingredient_bolt_stake").get(), 1), weapon);
+            this.bolt = getPickupItemStackOrigin().copy();
+            setBaseDamage(1.0);
             this.weapon = weapon == null ? null : weapon.copy();
         }
 
@@ -57,7 +59,8 @@ public final class SplittingBoltItem extends ArrowItem {
             split = true;
             sideDirections(new Vec3(x, y, z)).forEach(direction -> {
                 final Arrow arrow = new Arrow(serverLevel, owner, bolt, weapon);
-                arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+                arrow.pickup = pickup;
+                arrow.setCritArrow(isCritArrow());
                 arrow.setBaseDamage(1.0);
                 arrow.shoot(direction.x, direction.y, direction.z, power, uncertainty);
                 serverLevel.addFreshEntity(arrow);

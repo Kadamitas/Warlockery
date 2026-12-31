@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.network.chat.Component;
 
 public record ManualProfile(
     String id,
@@ -39,7 +40,7 @@ public record ManualProfile(
         bind_spectral
         bind_statue_player
         bind_waystone
-        bind_witch_ladder
+        bind_warlock_ladder
         bind_waystone_player
         bind_waystone_player_portable
         bind_waystone_portable
@@ -169,7 +170,7 @@ public record ManualProfile(
         """);
     private static final List<String> DISTILLING_RECIPE_SECTIONS = entries(MACHINE_RECIPE_PREFIX, """
         distill_magic distill_vitriol distill_diamond_vapour distill_ender_dew distill_refined_evil
-        distill_infernal_blood distill_condensed_fear distill_infernal_blood_from_netherrack
+        distill_infernal_blood distill_condensed_fear distill_condensed_fear_from_bucket distill_infernal_blood_from_netherrack
         distill_glowstone
         """);
     private static final List<String> VAMPIRE_PROGRESSION_SECTIONS = entries("vampire_level_", """
@@ -178,10 +179,74 @@ public record ManualProfile(
     private static final List<String> WEREWOLF_PROGRESSION_SECTIONS = entries("werewolf_level_", """
         1 2 3 4 5 6 7 8 9 10
         """);
+    private static final List<Chapter> SATCHEL_CHAPTERS = List.of(
+        chapter("footwear", "manual.warlockery.satchel.chapter.footwear",
+            "iceslippers", "ruby_slippers", "seepingshoes",
+            "emberstep_slippers"),
+        chapter("charms", "manual.warlockery.satchel.chapter.charms",
+            "barkbelt", "bitingbelt", "louse",
+            "twisting_band", "earmuffs", "forgewardens_girdle",
+            "stonebrokers_quiver", "mooncharm"),
+        chapter("robes", "manual.warlockery.satchel.chapter.robes",
+            "warlockhat", "warlockrobe", "hedge_crones_hat",
+            "necromancerrobe", "deathscowl", "deathsrobe",
+            "deathsfeet", "deathshand"),
+        chapter("travel", "manual.warlockery.satchel.chapter.travel",
+            "ingredient_waystone", "ingredient_waystone_bound", "ingredient_waystone_creature_bound",
+            "mirror", "mirrorblock", "mirrorblock2",
+            "mirrorwall", "biomenote"),
+        chapter("scrying", "manual.warlockery.satchel.chapter.scrying",
+            "divinerwater", "divinerlava", "playercompass",
+            "shelfcompass", "ingredient_seer_stone"),
+        chapter("casting", "manual.warlockery.satchel.chapter.casting",
+            "arcane_focus", "mysticbranch", "circletalisman",
+            "ingredient_attuned_stone", "ingredient_attuned_stone_charged", "ingredient_brew_grave"),
+        chapter("escape", "manual.warlockery.satchel.chapter.escape",
+            "replication_charge", "replication_staff", "rowanwooddoor",
+            "ingredient_door_key", "ingredient_door_keyring", "leechchest",
+            "shadedglass", "shadedglass_active"),
+        chapter("healing", "manual.warlockery.satchel.chapter.healing",
+            "universal_antidote", "ingredient_purified_milk", "ingredient_icy_needle",
+            "ingredient_wolfsbane", "boline", "ingredient_artichoke",
+            "seedsdreamroot", "mutator", "ingredient_verdant_catalyst",
+            "ingredient_verdant_catalyst_prime"),
+        chapter("potions", "manual.warlockery.satchel.chapter.potions",
+            "brewbag", "ingredient_redstone_soup", "bucketspirit",
+            "buckethollowtears", "bucketerosionbrew", "bucketbrew"),
+        chapter("dolls", "manual.warlockery.satchel.chapter.dolls",
+            "doll", "earth_guard_doll", "water_guard_doll",
+            "hunger_guard_doll", "fire_guard_doll", "death_guard_doll",
+            "hex_guard_doll", "tool_mending_doll", "armor_mending_doll",
+            "doll_guard", "hexing_doll", "blood_link_doll"),
+        chapter("spirits", "manual.warlockery.satchel.chapter.spirits",
+            "ingredient_bat_ball", "spectralstone", "ingredient_subdued_spirit",
+            "ingredient_subdued_spirit_village", "hornofthehunt", "ingredient_fool_skull",
+            "ingredient_necro_stone", "ingredient_infernal_animus", "ingredient_soul_of_torment",
+            "archfiends_urn"),
+        chapter("contracts", "manual.warlockery.satchel.chapter.contracts",
+            "ingredient_contract", "ingredient_contract_fiery_touch", "ingredient_contract_evaporate",
+            "ingredient_contract_resist_fire", "ingredient_contract_smelting", "ingredient_contract_blaze",
+            "ingredient_contract_torment"),
+        chapter("vampire", "manual.warlockery.satchel.chapter.vampire",
+            "bloodcrucible", "coffinblock", "glassgoblet",
+            "ingredient_warm_blood", "sungrenade", "canesword"),
+        chapter("hunting", "manual.warlockery.satchel.chapter.hunting",
+            "ingredient_bolt_stake", "ingredient_bolt_holy", "ingredient_bolt_splitting",
+            "ingredient_bolt_silver", "ingredient_bolt_anti_magic", "silverhelm",
+            "silverchestplate", "silverleggings", "silverboots"),
+        chapter("gear", "manual.warlockery.satchel.chapter.gear",
+            "werewolf_hunter_hat", "werewolf_hunter_coat", "werewolf_hunter_leggings",
+            "werewolf_hunter_boots", "werewolf_hunter_hat_silvered", "werewolf_hunter_coat_silvered",
+            "werewolf_hunter_leggings_silvered", "werewolf_hunter_boots_silvered", "werewolf_hunter_hat_dawn",
+            "werewolf_hunter_coat_dawn", "werewolf_hunter_leggings_dawn", "werewolf_hunter_boots_dawn"),
+        chapter("ingredients", "manual.warlockery.satchel.chapter.ingredients",
+            "ingredient_bone_needle", "ingredient_creeper_heart", "ingredient_graveyard_dust",
+            "ingredient_rock")
+    );
     private static final List<ManualProfile> PROFILES = List.of(
         gettingStartedProfile(),
         worldsProfile(),
-        villagesProfile(),
+        goblinServitudeProfile(),
         creaturesProfile(),
         biomeProfile("bookbiomes2", "biomes_extended", true),
         brewProfile(),
@@ -194,10 +259,22 @@ public record ManualProfile(
         infusionProfile(),
         fumesProfile(),
         symbologyProfile(),
+        groupedProfile("ingredient_book_satchel", "satchel", SATCHEL_CHAPTERS.toArray(Chapter[]::new)),
         profile("ingredient_vbook_page", "torn_page", "immortal_fragment")
     );
     private static final Map<String, ManualProfile> BY_ID = PROFILES.stream()
         .collect(Collectors.toUnmodifiableMap(ManualProfile::id, Function.identity()));
+
+    // The Satchel collects existing item lessons. Keep one source for their text and illustrations.
+    private static final Map<String, ManualProfile> ITEM_GUIDES = SATCHEL_CHAPTERS.stream()
+        .flatMap(chapter -> chapter.sections().stream())
+        .collect(Collectors.toUnmodifiableMap(Function.identity(), item -> PROFILES.stream()
+            .filter(book -> !book.id().equals("ingredient_book_satchel") && book.sections().contains(item))
+            .findFirst().orElseThrow(() -> new IllegalArgumentException("Missing item lesson: " + item))));
+
+    public static Optional<ManualProfile> itemGuide(final String item) {
+        return Optional.ofNullable(ITEM_GUIDES.get(item));
+    }
 
     public ManualProfile {
         id = normalized(id, "id");
@@ -252,11 +329,20 @@ public record ManualProfile(
     }
 
     public String translatedSectionKey(final String section) {
+        if ("ingredient_book_satchel".equals(id) && ITEM_GUIDES.containsKey(section)) {
+            return ITEM_GUIDES.get(section).translatedSectionKey(section);
+        }
         if (Set.of("bloodcrucible", "coffinblock", "glassgoblet").contains(section)) {
             return "manual.warlockery.immortal." + section;
         }
         if ("fetish_statue_broken_hexes".equals(section)) {
             return "manual.warlockery.conjuration.broken_hexes_ward";
+        }
+        if ("ingredient_book_villages".equals(id) && ("fetish_statue_worship".equals(section) || "patron_challenge".equals(section))) {
+            return "manual.warlockery.conjuration." + section;
+        }
+        if ("field_index".equals(section)) {
+            return "manual.warlockery.field_index." + (indexesIndividualEntries() ? "entry" : "group");
         }
         if (section.startsWith("onboarding_")) {
             return "manual.warlockery.onboarding." + section.substring("onboarding_".length());
@@ -279,7 +365,33 @@ public record ManualProfile(
         return "manual.warlockery." + titleKey + "." + section;
     }
 
+    public Component sectionTitle(final String section) {
+        final Component title = Component.translatable(translatedSectionTitleKey(section));
+        return section.startsWith("crafting_")
+            ? Component.translatable("overlay.warlockery.cauldron.recipe", title)
+            : title;
+    }
+
+    public boolean indexesIndividualEntries() {
+        return switch (titleKey) {
+            case "distilling", "herbology", "symbology" -> true;
+            default -> false;
+        };
+    }
+
+    private static String indexTitleKey(final String title) {
+        return "manual.warlockery." + ("biomes_extended".equals(title) ? "biomes" : title) + ".field_index.title";
+    }
+
     public String translatedSectionTitleKey(final String section) {
+        if ("field_index".equals(section)) return indexTitleKey(titleKey);
+        if ("kettle".equals(section) && "codex".equals(titleKey)) return "block.warlockery.kettle";
+        if ("ingredient_book_satchel".equals(id) && ITEM_GUIDES.containsKey(section)) {
+            return switch (section) {
+                case "mirrorblock2", "mirrorwall", "shadedglass_active" -> ITEM_GUIDES.get(section).translatedSectionTitleKey(section);
+                default -> "item.warlockery." + section;
+            };
+        }
         if (section.startsWith("mob_")) return "entity.warlockery." + section.substring(4);
         if ("trouble".equals(section)) return "manual.warlockery.trouble.title";
         if (section.startsWith("sign_")) {
@@ -295,6 +407,23 @@ public record ManualProfile(
                 case "stew_from_smelting" -> "item.warlockery.stew";
                 case "ingredient_soft_clay_jar" -> "item.warlockery.ingredient_clay_jar_soft";
                 case "critter_snare" -> "item.warlockery.crittersnare";
+                case "bone_meal_with_2_wood_ash" -> "manual.warlockery.crafting.bone_meal";
+                case "bone_meal_with_4_wood_ash" -> "manual.warlockery.crafting.bone_meal";
+                case "bone_meal_with_6_wood_ash" -> "manual.warlockery.crafting.bone_meal";
+                case "bone_meal_with_8_wood_ash" -> "manual.warlockery.crafting.bone_meal";
+                case "coffin_with_bed" -> "item.warlockery.coffin";
+                case "gold_nugget_from_golden_thread" -> "manual.warlockery.crafting.gold_nugget";
+                case "ingredient_bolt_silver_from_ingot" -> "item.warlockery.ingredient_bolt_silver";
+                case "silversword_from_dust" -> "item.warlockery.silversword";
+                case "ingredient_annointing_paste_batch" -> "item.warlockery.ingredient_annointing_paste";
+                case "ingredient_nullcatalyst_duplicate" -> "item.warlockery.ingredient_nullcatalyst";
+                case "handheld_mirror" -> "item.warlockery.mirror";
+                case "alluringskull_classic" -> "item.warlockery.alluringskull";
+                case "candelabra_classic" -> "item.warlockery.candelabra";
+                case "chalice_classic" -> "item.warlockery.chalice";
+                case "ingredient_pentacle_classic" -> "item.warlockery.ingredient_pentacle";
+                case "glass_goblet_classic" -> "item.warlockery.glassgoblet";
+                case "brewbag_classic" -> "item.warlockery.brewbag";
                 case "silver_bolts" -> "item.warlockery.ingredient_bolt_silver";
                 case "voidbramble" -> "manual.warlockery.herbology.void_bramble_recipe.title";
                 case "leech_chest" -> "item.warlockery.leechchest";
@@ -408,14 +537,18 @@ public record ManualProfile(
     private static ManualProfile gettingStartedProfile() {
         return groupedProfile(
             "ingredient_book_getting_started", "start",
-            chapter("materials", "manual.warlockery.ingredient.title", "basics", "trees", "metals",
+            chapter("materials", "manual.warlockery.chapter.supplies", "basics", "trees", "metals",
                 "crafting_ingredient_book_herbology", "crafting_ingredient_book_oven",
                 "crafting_alchemical_oven", "crafting_ingredient_clay_jar_soft", "crafting_ingredient_clay_jar_from_smelting",
                 "machine_recipe_oven_fume_breath_of_the_goddess", "crafting_ingredient_book_distilling",
                 "crafting_altar", "crafting_distilleryidle", "machine_recipe_distill_magic",
                 "crafting_ingredient_book_circle_magic"),
+            chapter("town", "manual.warlockery.chapter.town",
+                "shops", "wool", "trust", "guard", "defense"),
+            chapter("landmarks", "manual.warlockery.start.landmarks.title", "landmarks"),
             chapter("new_books", "manual.warlockery.chapter.new_books",
-                "crafting_ingredient_book_worlds", "crafting_ingredient_book_villages", "crafting_ingredient_book_creatures",
+                "crafting_ingredient_book_satchel", "crafting_ingredient_book_worlds",
+                "crafting_ingredient_book_villages", "crafting_ingredient_book_creatures",
                 "crafting_vampirebook")
         );
     }
@@ -425,6 +558,7 @@ public record ManualProfile(
             "ingredient_book_worlds", "worlds",
             chapter("mirrors", "manual.warlockery.chapter.mirrors",
                 "mirror_exit", "mirror_entry", "crafting_mirror_block",
+                "crafting_handheld_mirror",
                 "mirror_gifts", "mirror_duel", "mirror_passages",
                 "crafting_mirror_surface"),
             chapter("spirit_world", "manual.warlockery.chapter.spirit_world",
@@ -435,38 +569,43 @@ public record ManualProfile(
         );
     }
 
-    private static ManualProfile villagesProfile() {
+    // Keep the existing item ID so copies of the field guide already in the world still work.
+    private static ManualProfile goblinServitudeProfile() {
         return groupedProfile(
             "ingredient_book_villages", "villages",
-            chapter("town", "manual.warlockery.chapter.town",
-                "shops", "trust", "guard",
-                "defense"),
-            chapter("caravans", "manual.warlockery.villages.caravans.title",
-                "trade", "miners", "caravans",
-                "landmarks")
+            chapter("goblins", "manual.warlockery.villages.first_project.title",
+                "first_project", "goblin_huts"),
+            chapter("hobgoblins", "manual.warlockery.villages.hobgoblins.title",
+                "hobgoblins", "caravans"),
+            chapter("trade", "manual.warlockery.villages.chapter.trade",
+                "trade", "miners", "trouble"),
+            chapter("patron", "manual.warlockery.villages.chapter.patron",
+                "binding", "crafting_statue_of_hobgoblin_patron", "fetish_statue_worship", "patron_challenge"),
+            chapter("quarry", "manual.warlockery.villages.chapter.quarry",
+                "quarry", "crafting_servitude_collar", "assign_workers", "hauling"),
+            chapter("smelting", "manual.warlockery.villages.chapter.smelting", "smelter", "sorting_ore"),
+            chapter("crown", "manual.warlockery.villages.chapter.crown", "pit_corners", "rings"),
+            chapter("workers", "manual.warlockery.villages.chapter.workers", "stalled", "release")
         );
     }
 
     private static ManualProfile creaturesProfile() {
         return groupedProfile(
             "ingredient_book_creatures", "creatures",
-            chapter("companions", "manual.warlockery.creatures.bonds.title",
-                "bonds", "couriers", "crafting_ingredient_bramble_colossus_seed",
-                "bosses"),
+            chapter("companions", "manual.warlockery.chapter.companions", "bonds", "couriers"),
             chapter("friends", "manual.warlockery.chapter.friends",
                 "mob_familiar_cat", "mob_owl", "mob_toad",
                 "mob_hellhound", "mob_storm_simian", "mob_spectral_familiar",
-                "mob_bramble_colossus", "mob_pale_steed"),
+                "mob_bramble_colossus", "crafting_ingredient_bramble_colossus_seed", "mob_pale_steed"),
             chapter("town", "manual.warlockery.chapter.town",
-                "mob_village_guard", "mob_circle_mage", "mob_hedge_crone",
-                "mob_nami", "mob_goblin", "mob_hobgoblin",
-                "mob_lycan_villager", "mob_werewolf_hunter"),
+                "mob_village_guard", "mob_nami", "mob_lycan_villager", "mob_werewolf_hunter"),
             chapter("wild", "manual.warlockery.chapter.wild",
+                "mob_goblin", "mob_hobgoblin", "mob_circle_mage",
                 "mob_mandrake", "mob_ent", "mob_dreamroot",
                 "mob_parasytic_louse", "mob_thorned_pursuer", "mob_ironbound_sentinel",
                 "mob_hex_bat"),
             chapter("night", "manual.warlockery.chapter.night",
-                "mob_feral_lycan", "mob_werewolf", "mob_vampire",
+                "mob_hedge_crone", "mob_feral_lycan", "mob_werewolf", "mob_vampire",
                 "mob_blood_thrall", "mob_corpse", "mob_banshee",
                 "mob_death", "mob_eldritch_watcher"),
             chapter("spirits", "manual.warlockery.chapter.spirits",
@@ -475,7 +614,7 @@ public record ManualProfile(
                 "mob_echo_shade", "mob_illusion_creeper", "mob_illusion_spider",
                 "mob_illusion_zombie", "mob_umbral_sigil"),
             chapter("sea", "manual.warlockery.chapter.sea",
-                "mob_demon", "mob_imp", "mob_emberhorn_archfiend",
+                "bosses", "mob_demon", "mob_imp", "mob_emberhorn_archfiend",
                 "mob_forgewarden", "mob_stonebroker", "mob_naamah",
                 "mob_abyssal_regent")
         );
@@ -484,8 +623,6 @@ public record ManualProfile(
     private static ManualProfile ritualProfile() {
         final Map<String, List<String>> grouped = groupSections(RITUAL_SECTIONS, ManualProfile::ritualChapter);
         final List<Chapter> chapters = Stream.of(
-            Stream.of(chapter("introduction", "manual.warlockery.preamble.title",
-                "preamble", "onboarding_cast", "trouble")),
             Stream.of(chapter(
                 "chalk", "manual.warlockery.chapter.chalk",
                 "chalk", "crafting_chalkritual", "crafting_chalkinfernal", "crafting_chalk_veil",
@@ -514,8 +651,9 @@ public record ManualProfile(
                 "crafting_ritual_knife", "crafting_arcane_focus",
                 "crafting_sympathetic_vial", "crafting_wedding_ring",
                 "crafting_scarecrow", "crafting_rowan_planks", "crafting_hex_ladder",
-                "crafting_wolf_altar", "crafting_wolftrap", "crafting_wolftoken",
-                "crafting_wolf_head", "crafting_circletalisman", "crafting_trent_effigy", "crafting_silversword"
+                "crafting_wolf_head", "crafting_wolf_altar", "crafting_wolftrap", "crafting_wolftoken",
+                "crafting_circletalisman", "crafting_trent_effigy", "crafting_silversword",
+                "crafting_silversword_from_dust"
             )),
             grouped.entrySet().stream().map(entry -> chapter(
                 entry.getKey(),
@@ -528,7 +666,7 @@ public record ManualProfile(
                 Stream.concat(WEREWOLF_PROGRESSION_SECTIONS.stream(), Stream.of("mooncharm")).toArray(String[]::new)
             ))
         ).flatMap(Function.identity()).toList();
-        return withBookGuide("ingredient_book_circle_magic", "circles", chapters);
+        return groupedProfile("ingredient_book_circle_magic", "circles", chapters.toArray(Chapter[]::new));
     }
 
     private static ManualProfile brewProfile() {
@@ -537,12 +675,13 @@ public record ManualProfile(
             Stream.of(chapter(
                 "brewing_primer",
                 "manual.warlockery.chapter.brewing_primer",
-                "crafting_kettle",
+                "kettle", "crafting_kettle",
                 "crafting_ingredient_annointing_paste",
+                "crafting_ingredient_annointing_paste_batch",
                 "crafting_ingredient_brew_congealed_spirit",
                 "machines",
                 "machine_recipe_cauldron_colored_brew_water",
-                "machine_recipe_cauldron_drop_of_luck",
+                "machine_recipe_cauldron_drop_of_luck", "machine_recipe_cauldron_drop_of_luck_with_rabbit_foot",
                 "machine_recipe_kettle_redstone_soup",
                 "machine_recipe_kettle_infusion_base",
                 "machine_recipe_cauldron_flowing_spirit",
@@ -570,9 +709,11 @@ public record ManualProfile(
             "crafting_ingredient_apple_wormy", "crafting_ingredient_frozen_heart", "crafting_ingredient_odd_porkchop_raw",
             "crafting_ingredient_ghost_of_the_light", "crafting_ingredient_soul_of_the_world",
             "crafting_ingredient_spirit_of_the_veil", "crafting_ingredient_nullcatalyst",
+                "crafting_ingredient_nullcatalyst_duplicate",
             "crafting_ingredient_impregnated_leather", "crafting_ingredient_web", "crafting_bloodedwool",
             "crafting_ingredient_woven_cruor", "crafting_silver_ingot_from_smelting"),
-            chapter("brew_storage", "manual.warlockery.chapter.brew_storage", "crafting_brewbag", "brewbag")),
+            chapter("brew_storage", "manual.warlockery.chapter.brew_storage", "crafting_brewbag",
+                "crafting_brewbag_classic", "brewbag")),
             grouped.entrySet().stream().map(entry -> chapter(
                 entry.getKey(),
                 "manual.warlockery.chapter." + entry.getKey(),
@@ -679,28 +820,29 @@ public record ManualProfile(
                 "manual.warlockery.chapter.bound_fetishes",
                 "crafting_scarecrow", "fetish_scarecrow",
                 "fetish_trent_effigy",
-                "fetish_dream_weaver_fasting",
-                "fetish_dream_weaver_fleet_foot",
-                "fetish_dream_weaver_intensity",
-                "fetish_dream_weaver_iron_arm",
-                "fetish_dream_weaver_nightmares",
-                "crafting_alluringskull", "device_alluring_skull",
-                "crafting_dreamcatcher", "crafting_dream_weaver_fasting",
-                "crafting_dream_weaver_fleet_foot", "crafting_dream_weaver_intensity",
-                "crafting_dream_weaver_iron_arm", "crafting_dream_weaver_nightmares", "device_dream_weaver",
-                "fetish_alluring_skull",
+                "crafting_dreamcatcher", "device_dream_weaver",
+                "crafting_dream_weaver_fasting", "fetish_dream_weaver_fasting",
+                "crafting_dream_weaver_fleet_foot", "fetish_dream_weaver_fleet_foot",
+                "crafting_dream_weaver_intensity", "fetish_dream_weaver_intensity",
+                "crafting_dream_weaver_iron_arm", "fetish_dream_weaver_iron_arm",
+                "crafting_dream_weaver_nightmares", "fetish_dream_weaver_nightmares",
+                "crafting_alluringskull",
+                "crafting_alluringskull_classic", "device_alluring_skull", "fetish_alluring_skull",
                 "crafting_statuegoddess", "fetish_statue_goddess",
-                "crafting_statue_of_hobgoblin_patron", "fetish_statue_worship",
                 "crafting_broken_hexes_statue", "fetish_statue_broken_hexes",
-                "crafting_occluded_summons_statue", "fetish_statue_occluded_summons",
-                "crafting_doll_shelf", "fetish_doll_shelf"
+                "crafting_occluded_summons_statue", "fetish_statue_occluded_summons"
             ),
+            chapter("goblin_patrons", "manual.warlockery.chapter.goblin_patrons",
+                "crafting_statue_of_hobgoblin_patron", "fetish_statue_worship",
+                "crafting_servitude_collar", "patron_challenge"),
             chapter(
                 "binding_tools",
                 "manual.warlockery.chapter.binding_tools",
                 "crafting_sympathetic_vial", "sympathetic_vials",
                 "crafting_blood_crucible", "bloodcrucible",
-                "crafting_coffin", "coffinblock", "crafting_glass_goblet", "glassgoblet",
+                "crafting_coffin",
+                "crafting_coffin_with_bed", "coffinblock", "crafting_glass_goblet",
+                "crafting_glass_goblet_classic", "glassgoblet",
                 "beast_speech", "crafting_beast_speech_charm", "crafting_silver_tongue_charm",
                 "crafting_replication_charge", "replication_charge",
                 "crafting_ingredient_infernal_animus", "ingredient_infernal_animus",
@@ -725,12 +867,14 @@ public record ManualProfile(
                 "crafting_beartrap", "device_bear_trap",
                 "crafting_wickerbundle", "device_wicker_bundle",
                 "rowanwooddoor", "ingredient_door_key", "crafting_rowan_door_key",
+                "crafting_ingredient_door_alder", "crafting_ingredient_door_rowan",
                 "ingredient_door_keyring", "crafting_rowan_keyring"
             ),
             chapter(
                 "sympathetic_dolls",
                 "manual.warlockery.chapter.sympathetic_dolls",
                 "crafting_doll", "doll",
+                "crafting_doll_shelf", "fetish_doll_shelf",
                 "crafting_earth_guard_doll", "earth_guard_doll",
                 "crafting_water_guard_doll", "water_guard_doll",
                 "crafting_hunger_guard_doll", "hunger_guard_doll",
@@ -783,8 +927,11 @@ public record ManualProfile(
                 "crafting_distilleryidle",
                 "crafting_altar",
                 "power", "onboarding_altar",
-                "crafting_ritual_knife", "crafting_candelabra", "crafting_chalice",
+                "crafting_ritual_knife", "crafting_candelabra",
+                "crafting_candelabra_classic", "crafting_chalice",
+                "crafting_chalice_classic",
                 "crafting_ingredient_chalice_full", "crafting_ingredient_pentacle",
+                "crafting_ingredient_pentacle_classic",
                 "inputs",
                 "outputs",
                 "automation"
@@ -799,6 +946,7 @@ public record ManualProfile(
                 "rite_charge_attuned_stone", "ingredient_attuned_stone_charged"),
             chapter("workshop_tools", "manual.warlockery.chapter.workshop_tools", "crafting_spinningwheel", "spinningwheel",
                 "machine_recipe_spin_wool", "machine_recipe_spin_fanciful_thread", "machine_recipe_spin_golden_thread",
+                "crafting_gold_nugget_from_golden_thread",
                 "machine_recipe_spin_tormented_twine", "crafting_silver_ingot_from_smelting",
                 "crafting_silvervat", "silvervat", "machine_recipe_silver_vat_silver_dust"),
             chapter("smith", "manual.warlockery.chapter.smith",
@@ -864,9 +1012,16 @@ public record ManualProfile(
                 "safe_harvest"
             ),
             chapter(
+                "vampire_gear",
+                "manual.warlockery.chapter.vampire_gear",
+                "crafting_canesword", "canesword",
+                "crafting_vampirehat", "crafting_vampirecoat", "crafting_vampirecoat_female",
+                "crafting_vampirelegs", "crafting_vampirelegs_kilt", "crafting_vampireboots",
+                "crafting_vampirehelmet", "crafting_vampirechaincoat", "crafting_vampirechaincoat_female"
+            ),
+            chapter(
                 "field_tools",
                 "manual.warlockery.chapter.field_tools",
-                "crafting_canesword", "canesword",
                 "crafting_boline",
                 "boline",
                 "ingredient_icy_needle",
@@ -877,7 +1032,7 @@ public record ManualProfile(
                 "crafting_ingredient_verdant_catalyst", "ingredient_verdant_catalyst",
                 "ingredient_verdant_catalyst_prime", "ingredient_redstone_soup"
             ),
-            chapter("planks", "manual.warlockery.start.trees.title",
+            chapter("planks", "manual.warlockery.chapter.planks",
                 "crafting_alder_planks", "crafting_hawthorn_planks")
         );
     }
@@ -889,7 +1044,7 @@ public record ManualProfile(
             chapter(
                 "infusion_practice",
                 "manual.warlockery.chapter.infusion_practice",
-                "brooms", "oil",
+                "oil",
                 "crafting_ingredient_happenstance_oil", "paths",
                 "focus", "arcane_focus", "arcane_focus_targets",
                 "infusion_passives", "imp_attunement",
@@ -912,7 +1067,7 @@ public record ManualProfile(
                 "rite_infuse_brew_grave", "ingredient_brew_grave",
                 "rite_infuse_brew_soaring",
                 "crafting_ingredient_broom",
-                "crafting_ingredient_flying_ointment", "rite_infuse_broom",
+                "crafting_ingredient_flying_ointment", "rite_infuse_broom", "brooms",
                 "rite_infuse_crystal_ball",
                 "rite_infuse_mirror",
                 "crafting_ingredient_mystic_unguent", "rite_infuse_mystic_branch",
@@ -941,8 +1096,8 @@ public record ManualProfile(
             chapter(
                 "brewing_garb",
                 "manual.warlockery.chapter.brewing_garb",
-                "crafting_witchhat", "witchhat",
-                "crafting_witchrobe", "witchrobe", "hedge_crones_hat",
+                "crafting_warlockhat", "warlockhat",
+                "crafting_warlockrobe", "warlockrobe", "hedge_crones_hat",
                 "crafting_necromancerrobe", "necromancerrobe"
             ),
             chapter(
@@ -971,11 +1126,12 @@ public record ManualProfile(
             chapter(
                 "hunter_ammunition",
                 "manual.warlockery.chapter.hunter_ammunition",
-                "crafting_ingredient_bolt_holy", "ingredient_bolt_holy",
+                "crafting_handbow", "crafting_ingredient_stake",
                 "crafting_ingredient_bolt_stake", "ingredient_bolt_stake",
+                "crafting_ingredient_bolt_holy", "ingredient_bolt_holy",
                 "crafting_ingredient_bolt_splitting", "ingredient_bolt_splitting",
-                "crafting_ingredient_bolt_anti_magic", "ingredient_bolt_anti_magic",
-                "crafting_silver_bolts", "ingredient_bolt_silver"
+                "crafting_silver_bolts", "crafting_ingredient_bolt_silver_from_ingot", "ingredient_bolt_silver",
+                "crafting_ingredient_bolt_anti_magic", "ingredient_bolt_anti_magic"
             )
         );
     }
@@ -991,11 +1147,14 @@ public record ManualProfile(
                 "crafting_ingredient_soft_clay_jar",
                 "crafting_ingredient_clay_jar_from_smelting",
                 "crafting_ingredient_ash_wood_from_smelting",
+                "crafting_bone_meal_with_2_wood_ash", "crafting_bone_meal_with_4_wood_ash", "crafting_bone_meal_with_6_wood_ash", "crafting_bone_meal_with_8_wood_ash",
                 "crafting_ingredient_odd_porkchop_cooked_from_smelting",
                 "crafting_stew_from_smelting",
                 "oven",
                 "jars", "saplings",
-                "funnels", "crafting_fume_funnel", "crafting_ingredient_fume_filter", "crafting_filtered_fume_funnel",
+                "funnels", "crafting_fume_funnel", "crafting_ingredient_fume_filter", "crafting_filtered_fume_funnel"
+            ),
+            chapter("sun_collector", "item.warlockery.daylightcollector",
                 "crafting_daylightcollector", "crafting_ingredient_quartz_sphere", "device_sun_collector"
             ),
             chapter(
@@ -1019,7 +1178,7 @@ public record ManualProfile(
             chapter(
                 "oven_transformations",
                 "manual.warlockery.chapter.oven_transformations",
-                recipeSections("oven_acacia_sapling", "oven_dark_oak_sapling", "oven_raw_pork", "oven_stew")
+                recipeSections("oven_acacia_sapling", "oven_dark_oak_sapling", "oven_stew")
             )
         );
     }
@@ -1048,7 +1207,8 @@ public record ManualProfile(
                 "crafting_shelfcompass", "shelfcompass",
                 "rite_infuse_seer_stone", "ingredient_seer_stone"),
             chapter("travel_tools", "manual.warlockery.chapter.travel_tools",
-                "crafting_mirror_block", "crafting_mirror_surface", "mirrorblock", "mirrorblock2", "mirrorwall",
+                "crafting_mirror_block",
+                "crafting_handheld_mirror", "crafting_mirror_surface", "mirrorblock", "mirrorblock2", "mirrorwall",
                 "rite_infuse_mirror", "mirror", "crafting_ruby_slippers", "ruby_slippers")
         );
     }
@@ -1058,27 +1218,34 @@ public record ManualProfile(
         final String title,
         final Chapter... chapters
     ) {
-        final String[] opening = switch (id) {
-            // The first four immortal sections and every torn-page index must stay stable.
-            case "vampirebook" -> new String[] {"preamble"};
-            case "ingredient_book_getting_started" -> new String[] {"preamble", "shelf", "smoke", "light", "trouble"};
-            case "ingredient_book_herbology" -> new String[] {"preamble", "onboarding_seeds", "trouble"};
-            case "ingredient_book_oven" -> new String[] {"preamble", "onboarding_oven", "trouble"};
-            case "ingredient_book_distilling" -> new String[] {"preamble", "onboarding_distillery", "trouble"};
-            default -> new String[] {"preamble", "trouble"};
-        };
-        final Chapter introduction = chapter("introduction", "manual.warlockery.preamble.title", opening);
-        return withBookGuide(id, title, Stream.concat(Stream.of(introduction), Stream.of(chapters)).toList());
-    }
-
-    private static ManualProfile withBookGuide(final String id, final String title, final List<Chapter> chapters) {
-        final List<Chapter> ordered = new java.util.ArrayList<>(chapters);
+        final List<Chapter> ordered = new java.util.ArrayList<>();
+        ordered.add(chapter("introduction", "manual.warlockery.preamble.title", "preamble"));
+        // Torn Pages unlock sections by index. Nami remains the first lesson after the introduction.
+        // Goblin Servitude starts with a chapter for each tribe. Trading help belongs with the trades.
+        if (!"vampirebook".equals(id) && !"ingredient_book_villages".equals(id)) {
+            final String[] lessons = switch (id) {
+                case "ingredient_book_getting_started" -> new String[] {"first_project", "shelf", "smoke", "light", "trouble"};
+                case "ingredient_book_herbology" -> new String[] {"first_project", "onboarding_seeds", "trouble"};
+                case "ingredient_book_oven" -> new String[] {"first_project", "onboarding_oven", "trouble"};
+                case "ingredient_book_distilling" -> new String[] {"first_project", "onboarding_distillery", "trouble"};
+                case "ingredient_book_circle_magic" -> new String[] {"first_project", "onboarding_cast", "trouble"};
+                default -> new String[] {"first_project", "trouble"};
+            };
+            final String firstTitle = "start".equals(title) ? "manual.warlockery.chapter.first_workshop"
+                : "manual.warlockery." + title + ".first_project.title";
+            ordered.add(chapter("first_project", firstTitle, lessons));
+            if (Set.of("herbology", "distilling", "symbology", "codex", "circles",
+                "creatures", "biomes", "biomes_extended", "satchel").contains(title)) {
+                ordered.add(chapter("field_index", indexTitleKey(title), "field_index"));
+            }
+        }
+        ordered.addAll(List.of(chapters));
         if (!"vampirebook".equals(id)) {
             final List<String> guide = new java.util.ArrayList<>(List.of(
                 "onboarding_first_steps", "onboarding_skills", "onboarding_adventures", "onboarding_escape"
             ));
             final String recipe = "crafting_" + id;
-            if (chapters.stream().noneMatch(chapter -> chapter.sections().contains(recipe))) {
+            if (ordered.stream().noneMatch(chapter -> chapter.sections().contains(recipe))) {
                 guide.add(recipe);
             }
             ordered.add(new Chapter("book_guide", "manual.warlockery.chapter.book_guide", guide));

@@ -1,9 +1,14 @@
 package com.kadamitas.warlockery.block;
 
+import com.kadamitas.warlockery.crafting.AltarPowerNetwork;
+import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.SympatheticVialItem;
 import com.kadamitas.warlockery.item.UtilityDecision;
+import com.kadamitas.warlockery.item.WaystoneItem;
 import com.kadamitas.warlockery.item.WaystoneState;
 import com.kadamitas.warlockery.item.divination.DivinationRules;
 import com.kadamitas.warlockery.item.divination.Fortunes;
+import com.kadamitas.warlockery.item.divination.ScryingEye;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.ChatFormatting;
@@ -93,19 +98,9 @@ public final class CrystalBallBlock extends Block {
             show(player, decision);
             return decision.success() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
         }
-        final var location = WaystoneState.read(stack);
-        if (location.isPresent()) {
-            if (!level.isClientSide()) {
-                final WaystoneState.Location target = location.orElseThrow();
-                player.sendSystemMessage(Component.translatable(
-                    "message.warlockery.divination.remote_view",
-                    target.dimension().toString(),
-                    target.position().getX(),
-                    target.position().getY(),
-                    target.position().getZ()
-                ).withStyle(ChatFormatting.AQUA));
-            }
-            return InteractionResult.SUCCESS;
+        if (stack.getItem() instanceof SympatheticVialItem
+                || stack.getItem() instanceof WaystoneItem stone && stone.kind() == WaystoneItem.Kind.POSITION) {
+            return scry(player, hand, stack, pos);
         }
         return stack.is(WarlockeryTags.Items.DIVINATION_CATALYSTS)
             ? read(player, pos) : InteractionResult.TRY_WITH_EMPTY_HAND;
@@ -120,6 +115,44 @@ public final class CrystalBallBlock extends Block {
         final BlockHitResult hit
     ) {
         return read(player, pos);
+    }
+
+    public static InteractionResult scry(final Player player, final InteractionHand hand, final ItemStack stack,
+                                         final BlockPos pos) {
+        // Only the server starts use. Its synced hand flags authorize the client's remote camera.
+        if (!(player instanceof ServerPlayer reader) || reader.isUsingItem() || reader.getCamera() != reader
+                || reader.containerMenu != reader.inventoryMenu || !reader.isAlive() || reader.isSpectator()) {
+            return InteractionResult.SUCCESS;
+        }
+        final var level = reader.level();
+        if (stack.getItem() instanceof SympatheticVialItem) {
+            final var sample = SympatheticBinding.read(stack).orElse(null);
+            final var subject = sample == null ? null : ScryingEye.vialTarget(reader, sample);
+            if (sample == null) {
+                reader.sendOverlayMessage(Component.translatable("message.warlockery.divination.missing_vial"));
+            } else if (subject == null || !ScryingEye.tracked(reader, subject)) {
+                reader.sendOverlayMessage(Component.translatable("message.warlockery.divination.unseen"));
+            } else if (!AltarPowerNetwork.consume(level, pos, 500)) {
+                reader.sendOverlayMessage(Component.translatable("message.warlockery.divination.no_power"));
+            } else {
+                reader.startUsingItem(hand);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        final var target = WaystoneState.read(stack).orElse(null);
+        if (target != null) {
+            reader.sendSystemMessage(Component.translatable("message.warlockery.divination.remote_view",
+                target.dimension().toString(), target.position().getX(), target.position().getY(), target.position().getZ())
+                .withStyle(ChatFormatting.AQUA));
+        }
+        if (!AltarPowerNetwork.consume(level, pos, 500)) {
+            reader.sendOverlayMessage(Component.translatable("message.warlockery.divination.no_power"));
+        } else if (target == null || !DivinationRules.inSight(level.dimension().identifier(), reader.position(), target)) {
+            reader.sendOverlayMessage(Component.translatable("message.warlockery.divination.out_of_range"));
+        } else {
+            reader.startUsingItem(hand);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     private InteractionResult read(final Player player, final BlockPos pos) {

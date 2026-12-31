@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bone",
+    "warlockery:ingredient_ash_wood",
+    "warlockery:ingredient_ash_wood",
+    "warlockery:ingredient_ash_wood",
+    "warlockery:ingredient_ash_wood",
+    "warlockery:ingredient_ash_wood",
+    "warlockery:ingredient_ash_wood",
+    "warlockery:ingredient_ash_wood",
+    "warlockery:ingredient_ash_wood"
+  ],
+  "result": {
+    "id": "minecraft:bone_meal",
+    "count": 7
+  }
+}

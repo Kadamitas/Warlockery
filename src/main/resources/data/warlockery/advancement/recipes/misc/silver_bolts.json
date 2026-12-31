@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:dusts/silver"
+            "items": "warlockery:ingredient_silverdust"
           }
         ]
       }
@@ -22,7 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#minecraft:arrows"
+            "items": "warlockery:ingredient_bolt_stake"
           }
         ]
       }

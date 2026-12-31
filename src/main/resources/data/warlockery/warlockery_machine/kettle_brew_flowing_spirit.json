@@ -2,29 +2,32 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
     {
-      "ingredient": "warlockery:somniancotton"
+      "ingredient": "warlockery:ingredient_fanciful_thread"
     },
     {
-      "ingredient": "#c:dusts/glowstone"
+      "ingredient": "warlockery:ingredient_artichoke"
     },
     {
-      "ingredient": "warlockery:ingredient_subdued_spirit"
+      "ingredient": "warlockery:ingredient_mandrake_root"
     },
     {
-      "ingredient": "warlockery:ingredient_whiff_of_magic"
+      "ingredient": "warlockery:spanishmoss"
     },
     {
-      "ingredient": "warlockery:ingredient_brew_congealed_spirit"
+      "ingredient": "warlockery:glintweed"
+    },
+    {
+      "ingredient": "warlockery:ingredient_bat_wool"
     }
   ],
   "outputs": [
     {
       "item": "warlockery:brew_flowing_spirit",
-      "count": 1
+      "count": 3
     }
   ],
   "processing_time": 240

@@ -47,6 +47,16 @@ public final class WarlockeryClient {
         modBus.addListener(WarlockeryClient::addHudLayers);
         modBus.addListener(WarlockeryFluidClient::registerModels);
         modBus.addListener(ModNetwork::registerClientPayloadHandlers);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> CrystalBallView.beforeInput(Minecraft.getInstance()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening event) -> {
+            if (event.getNewScreen() != null) CrystalBallView.cancel(Minecraft.getInstance());
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.InputEvent.Key event) -> {
+            if (event.getKey() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE
+                    && event.getAction() == com.mojang.blaze3d.platform.InputConstants.PRESS) {
+                CrystalBallView.cancel(Minecraft.getInstance());
+            }
+        });
         NeoForge.EVENT_BUS.addListener(WarlockeryClient::clientTick);
         NeoForge.EVENT_BUS.addListener((MovementInputUpdateEvent event) ->
             PreyDriveControls.suppressMovement(event));
@@ -175,6 +185,7 @@ public final class WarlockeryClient {
     }
 
     private static void clientLogout(final ClientPlayerNetworkEvent.LoggingOut event) {
+        CrystalBallView.reset(Minecraft.getInstance());
         RecipeViewerCatalogSync.disconnect(event.getConnection());
         PlayerWolfVisualState.clear();
         ClientSupernaturalState.clear();
@@ -205,6 +216,8 @@ public final class WarlockeryClient {
     public static void clientTick(final ClientTickEvent.Post event) {
         SupernaturalControls.tick(event);
         BroomControls.tick(event);
+        CrystalBallView.tick(Minecraft.getInstance());
+        EarmuffSound.tick(Minecraft.getInstance());
     }
 
     public static void addHudLayers(final RegisterGuiLayersEvent event) {

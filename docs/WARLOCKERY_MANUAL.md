@@ -8,7 +8,7 @@
 4. Keep breaking grass until you get Belladonna Seeds. Keep Mandrake Seeds, Snowbell Seeds, Water Artichoke Seeds and Garlic too. You can plant the Garlic itself.
 5. Use the hoe on dirt beside water. Plant a Belladonna Seed. Let the plant finish growing, then break it. Keep the flower for **Collecting Fumes** and replant a seed. You will need more flowers for other books.
 
-Open **Make Your First Book** for Herbology. Need supplies? Craft three Paper and one Leather into a Book. Get a Feather from a chicken and turn a squid’s Ink Sac into Black Dye.
+In **Getting Started**, open **Herbology and Collecting Fumes** for both book recipes. Need supplies? Craft three Paper and one Leather into a Book. Get a Feather from a chicken and turn a squid’s Ink Sac into Black Dye.
 
 ## Which book comes next?
 
@@ -26,14 +26,17 @@ Use the same middle row of Black Dye, Book and Feather for these books. Leave th
 | Symbology | Heartwood Splinter | Empty |
 | Book of Biomes | Sapling | Stone |
 | Beyond the Overworld | Flint | Empty |
-| Villages and Caravans | Wheat | Empty |
+| Hobs and Goblins | Wheat | Empty |
 | Creatures and Companions | Bone | Empty |
+| The Warlock’s Satchel | Leather | Empty |
 
 For the Extended Edition, put a Book of Biomes in the center and one Stone above, below, left and right of it. For Observations of an Immortal, see [Vampire path](#vampire-path).
 
-Search looks inside the book you are holding. Use Previous and Next to turn pages. Open **Book Guide** to find a subject. Choose **What Went Wrong?** when a step fails. In the vampire book, help is on the opening page.
+**The Warlock’s Satchel** has 123 illustrated item guides. Start with **Which Shoes Should I Wear?** to compare four pairs of enchanted shoes. You can also find the book in village bookshops.
 
-Click a blue ingredient name to see where it comes from. Try clicking the picture of Belladonna Seeds at the top of **Getting Started**. It opens **Your First Seeds**. You can follow several ingredients in a row. **Back** takes you up one step. A blue book link opens the lesson if you carry that book. Otherwise it shows the recipe. Ingredient help works even when you do not own the other book.
+Follow a blue link on the Introduction or choose Start to read in order. Search covers every unlocked chapter in this book. Clear keeps the selected result. Esc returns to your starting page. Use Previous and Next to turn pages. Open **Book Guide** to find a subject. Choose **What Went Wrong?** when a step fails. In **Observations of an Immortal**, look for help at the end of **Nami, Marriage and the Rite**.
+
+Click a blue ingredient name to see where it comes from. In **Getting Started**, open **Grow Belladonna** and select the picture of Belladonna Seeds. It opens **Your First Seeds**. You can follow several ingredients in a row. **Back** takes you up one step. A blue book link opens the lesson if you carry that book. Otherwise it shows the recipe. Ingredient help works even when you do not own the other book.
 
 To save a place, crouch and use either Book of Biomes on the ground. Each book holds one biome. Saving a new one replaces the old one. To keep a second place, craft a Blank Biome Note with Paper, an Ink Sac and a Compass. Use one note on the ground there. Split stacked notes first or they all change together. Save a biome on a note before upgrading a book. The upgrade erases its record.
 
@@ -48,7 +51,9 @@ To save a place, crouch and use either Book of Biomes on the ground. Each book h
 
 ## Meet the neighbors
 
-**Villages and Caravans** starts at the green cross. Bring an Emerald for the Warlock. Check purple windows for a herb garden and yellow upstairs windows for books. Before hiring a guard, earn 10 trust in that village and look for at least nine villagers. Crouch and use a Leather Tunic on an adult whose trades you can lose. Success replaces the villager permanently. You keep the tunic.
+For shops, guards and village defense, open **Getting Started** and turn to **In Town**. To **Buy Wool of Bat**, bring an Emerald to the Warlock under the green cross. Check purple windows for a herb garden and yellow upstairs windows for books. Before hiring a guard, earn 10 trust in that village and look for at least nine villagers. Crouch and use a Leather Tunic on an adult whose trades you can lose. Success replaces the villager permanently. You keep the tunic.
+
+**Hobs and Goblins** introduces Goblins and Hobgoblins and explains how to trade with both. Approach a calm adult with an empty hand. A Miner may take a pickaxe you’re holding and start digging. The guide then shows how worship powers a quarry, how to smelt the ore and how to free your workers.
 
 **Creatures and Companions** has an entry for each of the 49 creatures. Search for the name you saw. Start with **Your First Familiar** before binding a pet. A fatal hit to a familiar can kill its keeper. Look up **Seawolf** for a different kind of companion. Weaken the same wolf and feed it three ordinary Golden Apples. One apple works if solid walls touch three sides at its feet.
 
@@ -93,7 +98,9 @@ Rite of Total Eclipse holds the server clock at night for its listed duration an
 | Statue of Broken Hexes | Mix a Statue of The Goddess with a Hex Guard Doll. | Place it to block new hexes within 64 blocks. |
 | Statue of Occluded Summons | Mix a Statue of The Goddess with an Ender Pearl and Spectral Dust. | Use an empty hand to turn it on. It can stop your own rituals within 64 blocks too. |
 
-A Hobgoblin Patron statue works differently. Use the Statue binding with a sympathetic sample. The statue blesses the player named by that sample when you make an offering.
+A free Goblin Miner chooses where to dig. To set up a 7 × 7 quarry where you want it, make a **Statue of Hobgoblin Patron**. One collared worker prays to fill the statue with Mana while another digs and delivers ore to your chest. If you leave the worshippers free, five at prayer can restore your own Mana instead.
+
+To bind the statue to your name, open **Rite of Binding: Statue** in **Circle Magic**. Stand alone within four blocks of the golden heart for six seconds. See **Why Make a Statue?** in **Hobs and Goblins** for the full instructions.
 
 ## Dolls and sympathetic links
 

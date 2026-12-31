@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BushBlock;
@@ -86,13 +87,21 @@ public final class CritterSnareBlock extends BushBlock {
 
     @Override
     public @Nullable BlockState getStateForPlacement(final BlockPlaceContext context) {
-        final CompoundTag data = context.getItemInHand()
-            .getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-            .copyTag();
-        return defaultBlockState().setValue(
-            PAYLOAD,
-            CritterSnarePayload.byId(data.getStringOr(STORED_CRITTER, "empty"))
-        );
+        return defaultBlockState().setValue(PAYLOAD, storedCritter(context.getItemInHand()));
+    }
+
+    public static CritterSnarePayload storedCritter(final ItemStack stack) {
+        final CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return CritterSnarePayload.byId(data.getStringOr(STORED_CRITTER, "empty"));
+    }
+
+    public static ItemStack snareStack(final ItemLike snare, final CritterSnarePayload payload) {
+        final ItemStack stack = new ItemStack(snare);
+        if (payload.occupied()) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack,
+                data -> data.putString(STORED_CRITTER, payload.getSerializedName()));
+        }
+        return stack;
     }
 
     @Override
@@ -109,12 +118,7 @@ public final class CritterSnareBlock extends BushBlock {
         if (player.hasInfiniteMaterials()) {
             return;
         }
-        final ItemStack dropped = new ItemStack(this);
-        final CritterSnarePayload payload = state.getValue(PAYLOAD);
-        if (payload.occupied()) {
-            CustomData.update(DataComponents.CUSTOM_DATA, dropped,
-                data -> data.putString(STORED_CRITTER, payload.getSerializedName()));
-        }
+        final ItemStack dropped = snareStack(this, state.getValue(PAYLOAD));
         Block.popResource(level, pos, dropped);
     }
 

@@ -16,7 +16,7 @@ bind_waystone
 bind_waystone_player
 bind_waystone_player_portable
 bind_waystone_portable
-bind_witch_ladder
+bind_warlock_ladder
 blight
 blindness
 blood_audience

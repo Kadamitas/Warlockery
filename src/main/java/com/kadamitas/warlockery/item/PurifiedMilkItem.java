@@ -1,9 +1,11 @@
 package com.kadamitas.warlockery.item;
 
-import java.util.Comparator;
+import java.util.Collection;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,19 +37,15 @@ public final class PurifiedMilkItem extends Item {
     @Override
     public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity consumer) {
         if (!level.isClientSide()) {
-            selectEffect(consumer).ifPresent(consumer::removeEffect);
+            selectEffect(consumer.getActiveEffects(), level.getRandom()).ifPresent(consumer::removeEffect);
         }
         return super.finishUsingItem(stack, level, consumer);
     }
 
-    static java.util.Optional<Holder<MobEffect>> selectEffect(final LivingEntity consumer) {
-        return consumer.getActiveEffects().stream()
-            .sorted(Comparator.comparing(PurifiedMilkItem::beneficial))
-            .map(MobEffectInstance::getEffect)
-            .findFirst();
-    }
-
-    static boolean beneficial(final MobEffectInstance effect) {
-        return effect.getEffect().value().isBeneficial();
+    static Optional<Holder<MobEffect>> selectEffect(final Collection<MobEffectInstance> effects, final RandomSource random) {
+        if (effects.isEmpty() || random.nextInt(2) != 0) {
+            return Optional.empty();
+        }
+        return effects.stream().skip(random.nextInt(effects.size())).findFirst().map(MobEffectInstance::getEffect);
     }
 }

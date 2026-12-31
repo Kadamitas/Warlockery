@@ -7,7 +7,7 @@
     "SCS"
   ],
   "key": {
-    "S": "#warlockery:distillery/spirit_fluid_containers",
+    "S": "warlockery:brew_flowing_spirit",
     "E": "#c:gems/emerald",
     "T": "#warlockery:brew_reagents/ent_twigs",
     "B": "#warlockery:utility_reagents/biting_belts",

@@ -5,16 +5,15 @@
     "amount": 250
   },
   "inputs": [
-    { "ingredient": "#warlockery:brew_reagents/erosion_brews" },
-    { "ingredient": "#warlockery:brew_reagents/foul_fumes" },
-    { "ingredient": "#warlockery:brew_reagents/odours_of_purity" },
-    { "ingredient": "#warlockery:brew_reagents/verdant_catalysts" },
-    { "ingredient": "#warlockery:brew_reagents/wood_ashes" },
-    { "ingredient": "#warlockery:brew_reagents/spanish_mosses" }
+    {
+      "ingredient": "warlockery:brew_solidify_erosion"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:ingredient_brew_solid_erosion", "count": 3 }
+    {
+      "item": "warlockery:ingredient_brew_solid_erosion",
+      "count": 1
+    }
   ],
-  "processing_time": 240,
-  "altar_power": 2000
+  "processing_time": 240
 }

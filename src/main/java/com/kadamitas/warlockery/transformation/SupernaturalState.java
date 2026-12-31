@@ -5,6 +5,7 @@ import com.kadamitas.warlockery.entity.CreatureCombat;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -73,6 +74,18 @@ public final class SupernaturalState {
             return;
         }
         final SupernaturalProgression.Path path = currentPath.orElseThrow();
+        if (form == SupernaturalForm.VAMPIRE && player instanceof ServerPlayer vampire
+            && event.getSource().is(DamageTypeTags.IS_FIRE)
+            && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+            && !event.getSource().is(VampireSunlightRules.VAMPIRE_SUNLIGHT)
+            && event.getNewDamage() >= player.getHealth()) {
+            final int pieces = SupernaturalTargeting.lightVampirePieces(vampire);
+            if (pieces >= 2 && vampire.getRandom().nextInt(4) < (pieces == 4 ? 3 : 1)) {
+                event.setNewDamage(Math.max(0.0F, player.getHealth() - 1.0F));
+                player.causeFoodExhaustion(5.0F);
+                return;
+            }
+        }
         if (isWeakness(form, event)) {
             return;
         }

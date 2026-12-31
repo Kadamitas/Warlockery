@@ -32,7 +32,11 @@ public final class ArcaneFocusEntityInteraction {
     public static void registerEvents() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
             (net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) -> {
-                final var result = dispatch(event.getEntity(), event.getTarget(), event.getHand());
+                var result = dispatch(event.getEntity(), event.getTarget(), event.getHand());
+                if (result == InteractionResult.PASS) {
+                    result = com.kadamitas.warlockery.item.divination.BeastSpeechCharmItem.dispatch(
+                        event.getEntity(), event.getTarget(), event.getHand());
+                }
                 if (result != InteractionResult.PASS) {
                     event.setCancellationResult(result);
                     event.setCanceled(true);

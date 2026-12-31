@@ -77,6 +77,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingGetProjectileEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -98,6 +99,9 @@ public final class Warlockery {
         ModItems.registerSpawnEggs(ModEntities.ALL);
         ModBlocks.REGISTRY.register(modBus);
         ModItems.REGISTRY.register(modBus);
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> {
+            event.enqueueWork(com.kadamitas.warlockery.brew.BrewDispensers::register);
+        });
         ModVillagers.POI_TYPES.register(modBus);
         ModVillagers.PROFESSIONS.register(modBus);
         ModSounds.REGISTRY.register(modBus);
@@ -111,8 +115,11 @@ public final class Warlockery {
         modBus.addListener(ModEntities::registerSpawnPlacements);
         modBus.addListener(WarlockeryCapabilities::register);
         ModNetwork.init(modBus);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent event) ->
-            com.kadamitas.warlockery.command.WarlockeryTestCommands.register(event.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent event) -> {
+            com.kadamitas.warlockery.command.WarlockeryTestCommands.register(event.getDispatcher());
+            HomewardSlippersItem.registerCommand(event.getDispatcher());
+            com.kadamitas.warlockery.item.manual.BiomeBookSelection.register(event.getDispatcher());
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent event) ->
             ModNetwork.queueRecipeViewerCatalog(event.getPlayerList().getServer(), event.getRelevantPlayers().toList()));
         EntityPresence.registerEvents();
@@ -162,6 +169,13 @@ public final class Warlockery {
             }
         });
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> EquipmentSetEffects.applyOffensiveEquipment(event));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingIncomingDamageEvent event) ->
+            DollItem.protectWornArmor(event.getEntity(), event.getSource(), event.getAmount()));
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> {
+            if (event.getNewDamage() > 0 && event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                com.kadamitas.warlockery.item.BatBallItem.dropOnHit(player);
+            }
+        });
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> CreatureCombat.handleDamage(event));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> EquipmentSetEffects.handleDamage(event));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> FancifulCharmRuntime.handleDamage(event));
@@ -172,6 +186,21 @@ public final class Warlockery {
             HomewardSlippersItem.chant(event.getPlayer(), event.getRawText()));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> RitualWardData.handleDamage(event));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DollItem::handleDamage);
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.LeftClickBlock event) -> {
+            if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) {
+                DollItem.protectHeldTool(event.getEntity());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+            DollItem.protectHeldTool(event.getEntity());
+            final var player = event.getEntity();
+            if (!player.isSpectator() && com.kadamitas.warlockery.item.SympatheticVialItem.sampleBed(
+                    player, event.getItemStack(), event.getPos())) {
+                event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickItem event) -> DollItem.protectHeldTool(event.getEntity()));
         NeoForge.EVENT_BUS.addListener((LivingGetProjectileEvent event) -> EquipmentSetEffects.handleGetProjectile(event));
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent event) -> EquipmentSetEffects.handleEntityJoinLevel(event));
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent event) -> SeerCovenRuntime.handleDeath(event));
@@ -185,7 +214,8 @@ public final class Warlockery {
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) -> {
             if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && event.getNewAboutToBeSetTarget() != null
-                    && BranchDomination.protects(mob, event.getNewAboutToBeSetTarget())) event.setCanceled(true);
+                    && (BranchDomination.protects(mob, event.getNewAboutToBeSetTarget())
+                        || EquipmentSetEffects.robesPreventTargeting(mob, event.getNewAboutToBeSetTarget()))) event.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((EntityTickEvent.Post event) -> HexRuntime.tick(event));
         NeoForge.EVENT_BUS.addListener((EntityTickEvent.Post event) -> WarlockVillagerFarming.handleTick(event));

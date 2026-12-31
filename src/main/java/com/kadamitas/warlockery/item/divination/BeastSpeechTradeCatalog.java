@@ -123,6 +123,7 @@ public final class BeastSpeechTradeCatalog {
         Map.entry(EntityTypes.BAT, Partner.BAT),
         Map.entry(EntityTypes.WOLF, Partner.WOLF),
         Map.entry(EntityTypes.CAT, Partner.CAT),
+        Map.entry(EntityTypes.OCELOT, Partner.CAT),
         Map.entry(EntityTypes.COW, Partner.COW),
         Map.entry(EntityTypes.MOOSHROOM, Partner.COW),
         Map.entry(EntityTypes.CHICKEN, Partner.CHICKEN),

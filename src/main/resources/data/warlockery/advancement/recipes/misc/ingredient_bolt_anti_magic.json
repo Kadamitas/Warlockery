@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#warlockery:utility_reagents/null_catalysts"
+            "items": "warlockery:ingredient_nullcatalyst"
           }
         ]
       }
@@ -22,7 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#warlockery:custom_brew/lingering/two"
+            "items": "warlockery:ingredient_belladonna"
           }
         ]
       }
@@ -32,7 +32,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#warlockery:projectile_reagents/holy_arrows"
+            "items": "warlockery:ingredient_bolt_holy"
           }
         ]
       }

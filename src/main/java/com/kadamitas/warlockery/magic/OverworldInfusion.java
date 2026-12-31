@@ -57,7 +57,11 @@ final class OverworldInfusion {
         }
         final ServerLevel level = (ServerLevel) player.level();
         final BlockPos origin = player.blockPosition();
-        for (final ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(6))) {
+        final AABB area = new AABB(origin).inflate(6);
+        final List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, area);
+        final List<AABB> offerings = drops.isEmpty() ? List.of() : RitualOfferingProtection.nearbyZones(level, area);
+        for (final ItemEntity item : drops) {
+            if (offerings.stream().anyMatch(zone -> zone.intersects(item.getBoundingBox()))) continue;
             final var stack = item.getItem();
             if (!stack.is(MagicCompatibilityTags.METAL_DROPS) && !stack.is(MagicCompatibilityTags.METAL_EQUIPMENT)
                 && !stack.is(Items.IRON_INGOT) && !stack.is(Items.GOLD_INGOT) && !stack.is(Items.COPPER_INGOT)) continue;

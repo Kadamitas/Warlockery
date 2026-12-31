@@ -5,7 +5,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.147'
 }
 
-version = '2.0.0'
+version = '2.0.4'
 group = 'com.kadamitas.warlockery'
 
 base {
@@ -168,3 +168,11 @@ tasks.named('jar', Jar) {
 }
 
 apply from: 'gradle/release.gradle'
+
+// Limit concurrent resource loading in Windows development clients. High parallelism
+// can crash native OpenGL during atlas upload. Leave Gradle, servers and shipped mods alone.
+if (System.getProperty('os.name').startsWith('Windows')) {
+    tasks.matching { it.name == 'runClient' || it.name == 'runClientGameTest' }.configureEach {
+        systemProperty 'max.bg.threads', providers.systemProperty('max.bg.threads').getOrElse('3')
+    }
+}

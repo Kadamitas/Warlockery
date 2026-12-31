@@ -89,7 +89,7 @@ public final class BranchGestures {
         add(signs, SymbolSpell.KINDLE, 1, "LUUDD");
         add(signs, SymbolSpell.KINDLE, 2, "LUUUDDD");
         add(signs, SymbolSpell.KINDLE, 3, "LUUUUDDDD");
-        add(signs, SymbolSpell.WITCHLIGHT, 1, "DDDR");
+        add(signs, SymbolSpell.WARLOCKLIGHT, 1, "DDDR");
         add(signs, SymbolSpell.CALM_SKIES, 1, "UUURRDURRDD");
         add(signs, SymbolSpell.SNUFF_LIGHT, 1, "UURDRU");
         add(signs, SymbolSpell.SENTINEL_WARD, 1, "DDU", "DDDUU", "DDDDUUU");

@@ -248,34 +248,21 @@ public class InteractiveUtilityBlock extends Block {
     ) {
         if (!stack.isEmpty() && stack.is(WarlockeryTags.Items.SYMPATHETIC_CONTAINERS)) {
             if (!level.isClientSide()) {
-                SympatheticBinding.from(player).write(stack);
+                if (stack.getItem() instanceof SympatheticVialItem) {
+                    SympatheticVialItem.collect(stack, player, SympatheticBinding.from(player));
+                } else {
+                    SympatheticBinding.from(player).write(stack);
+                }
                 if (stack.getItem() instanceof com.kadamitas.warlockery.item.BloodGobletItem) {
                     com.kadamitas.warlockery.item.BloodGobletState.setFull(stack, true);
                 }
             }
             return show(player, "coffin", UtilityDecision.success("sampled"));
         }
-        final boolean vampire = SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE;
-        final long clock = level.getOverworldClockTime();
-        final long daytime = Math.floorMod(clock, 24_000L);
-        final UtilityDecision decision = UtilityDeviceRules.coffin(vampire, daytime < 13_000L || daytime > 23_000L);
-        if (decision.success() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.setRespawnPosition(new ServerPlayer.RespawnConfig(
-                net.minecraft.world.level.storage.LevelData.RespawnData.of(
-                    serverLevel.dimension(),
-                    pos,
-                    player.getYRot(),
-                    player.getXRot()
-                ),
-                false
-            ), true);
-            serverLevel.getServer().getCommands().performPrefixedCommand(
-                serverLevel.getServer().createCommandSourceStack(), "time set night"
-            );
-            player.heal(6.0F);
-            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
+        if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            CoffinRest.use(serverLevel, pos, serverPlayer);
         }
-        return show(player, "coffin", decision);
+        return InteractionResult.SUCCESS;
     }
 
     private static InteractionResult sampleVictim(
@@ -305,7 +292,11 @@ public class InteractiveUtilityBlock extends Block {
         }
         final UtilityDecision decision = UtilityDeviceRules.leechChest(vial, remembered.isPresent());
         if (decision.success() && level instanceof ServerLevel serverLevel) {
-            remembered.orElseThrow().write(stack);
+            if (stack.getItem() instanceof SympatheticVialItem) {
+                SympatheticVialItem.collect(stack, player, remembered.orElseThrow());
+            } else {
+                remembered.orElseThrow().write(stack);
+            }
             if (stack.getItem() instanceof com.kadamitas.warlockery.item.BloodGobletItem) {
                 com.kadamitas.warlockery.item.BloodGobletState.setFull(stack, true);
             }

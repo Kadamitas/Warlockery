@@ -34,15 +34,8 @@ public final class BitingBeltItem extends Item {
         final var effects = StreamSupport.stream(contents.getAllEffects().spliterator(), false).toList();
         if (effects.isEmpty()) return super.use(level, player, hand);
         // Keep the existing two save keys. Either pocket can hold any single dose.
-        final BitingBeltState state = BitingBeltState.read(belt);
-        if (state.helpful().isPresent() && state.harmful().isPresent()) {
-            show(player, UtilityDecision.failure("full"));
-            return InteractionResult.FAIL;
-        }
         if (!level.isClientSide()) {
-            final var effect = Optional.of(store(effects.getFirst()));
-            if (state.helpful().isEmpty()) new BitingBeltState(effect, state.harmful()).write(belt);
-            else new BitingBeltState(state.helpful(), effect).write(belt);
+            BitingBeltState.read(belt).append(store(effects.getFirst())).write(belt);
             if (!player.hasInfiniteMaterials()) {
                 source.shrink(1);
                 player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE), net.minecraft.util.Prediction.SERVER_ONLY);
@@ -82,7 +75,7 @@ public final class BitingBeltItem extends Item {
         return true;
     }
 
-    private static BitingBeltState.StoredEffect store(final MobEffectInstance effect) {
+    static BitingBeltState.StoredEffect store(final MobEffectInstance effect) {
         return new BitingBeltState.StoredEffect(
             BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value()),
             effect.getDuration(),

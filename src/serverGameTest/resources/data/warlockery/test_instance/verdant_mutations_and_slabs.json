@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:verdant_mutations_and_slabs",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "verdant_mutations_and_slabs",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 400
+}

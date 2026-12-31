@@ -6,7 +6,6 @@ import com.kadamitas.warlockery.world.CreatureWorldIntegration;
 import com.kadamitas.warlockery.world.SilverHuntData;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 
 public final class WerewolfHunterGameTests {
     private WerewolfHunterGameTests() {
@@ -22,20 +22,39 @@ public final class WerewolfHunterGameTests {
     public static void silverHuntTransactionDeduplicatesAndRollsBack(final GameTestHelper helper) {
         final FixtureScope fixture = new FixtureScope(helper);
         try {
-            final BlockPos anchor = helper.absolutePos(new BlockPos(1, 1, 1));
-            final SilverHuntData hunts = SilverHuntData.get(helper.getLevel());
-            final List<UUID> preexisting = hunts.records().stream()
-                .map(SilverHuntData.HuntRecord::huntId).toList();
-            fixture.onClose(() -> hunts.records().stream()
-                .map(SilverHuntData.HuntRecord::huntId)
-                .filter(id -> !preexisting.contains(id))
-                .toList()
-                .forEach(hunts::discard));
+            // Keep both spawn columns and their search offsets inside the loaded test structure.
+            final BlockPos localAnchor = new BlockPos(10, 2, 12);
+            helper.setBlock(localAnchor.below(), Blocks.STONE);
+            helper.setBlock(localAnchor.offset(9, -1, 2), Blocks.STONE);
+            final BlockPos anchor = helper.absolutePos(localAnchor);
+            // Ambient hunts can occupy this area before the fixture starts. Only swap the
+            // ledger for this synchronous transaction and restore it before the next tick.
+            final var level = helper.getLevel();
+            final SilverHuntData original = SilverHuntData.get(level);
+            final SilverHuntData hunts = new SilverHuntData();
+            fixture.onClose(() -> level.getDataStorage().set(SilverHuntData.TYPE, original));
+            level.getDataStorage().set(SilverHuntData.TYPE, hunts);
+
+            // Exercise rollback on the same prepared site, then prove it can be reserved again.
+            final CreatureWorldIntegration.SilverHuntReport rolledBack =
+                CreatureWorldIntegration.runSilverHuntTransaction(helper.getLevel(), anchor, true);
+            helper.assertTrue(rolledBack.reserved() && !rolledBack.committed(),
+                "an injected construction failure aborts the reserved transaction");
+            helper.assertValueEqual(rolledBack.constructedParticipants(), 1,
+                "injected failure must occur after the quarry spawns");
+            helper.assertTrue(hunts.record(rolledBack.huntId().orElseThrow()).isEmpty(),
+                "rollback removes the reserved record in the same tick");
+            helper.assertValueEqual(
+                helper.getLevel().getEntitiesOfClass(
+                    WerewolfEntity.class, new net.minecraft.world.phys.AABB(anchor).inflate(8.0D)
+                ).size(),
+                0,
+                "rollback discards every participant the failed transaction added");
 
             final CreatureWorldIntegration.SilverHuntReport committed =
                 CreatureWorldIntegration.runSilverHuntTransaction(helper.getLevel(), anchor, false);
             helper.assertTrue(committed.reserved() && committed.committed(),
-                "a clear anchor reserves and commits one hunt");
+                "a clear anchor reserves and commits one hunt, got " + committed);
             helper.assertValueEqual(committed.constructedParticipants(),
                 WerewolfHunterRules.HUNT_PARTICIPANT_CONSTRUCTIONS,
                 "the transaction constructs exactly one hunter and one Werewolf quarry, no ordinary Pillager");
@@ -63,19 +82,6 @@ public final class WerewolfHunterGameTests {
             helper.assertFalse(deduplicated.reserved(),
                 "a second hunt within one hundred twenty-eight blocks is rejected before construction");
 
-            final BlockPos distant = anchor.offset(130, 0, 0);
-            final CreatureWorldIntegration.SilverHuntReport rolledBack =
-                CreatureWorldIntegration.runSilverHuntTransaction(helper.getLevel(), distant, true);
-            helper.assertTrue(rolledBack.reserved() && !rolledBack.committed(),
-                "an injected construction failure aborts the reserved transaction");
-            helper.assertTrue(hunts.record(rolledBack.huntId().orElseThrow()).isEmpty(),
-                "rollback removes the reserved record in the same tick");
-            helper.assertValueEqual(
-                helper.getLevel().getEntitiesOfClass(
-                    WerewolfEntity.class, new net.minecraft.world.phys.AABB(distant).inflate(8.0D)
-                ).size(),
-                0,
-                "rollback discards every participant the failed transaction added");
             helper.succeed();
         } finally {
             fixture.close();

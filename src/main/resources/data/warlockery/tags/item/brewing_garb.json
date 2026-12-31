@@ -2,7 +2,7 @@
   "replace": false,
   "values": [
     "warlockery:hedge_crones_hat",
-    "warlockery:witchhat",
-    "warlockery:witchrobe"
+    "warlockery:warlockhat",
+    "warlockery:warlockrobe"
   ]
 }

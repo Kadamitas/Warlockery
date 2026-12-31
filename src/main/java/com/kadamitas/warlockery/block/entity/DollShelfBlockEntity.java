@@ -122,7 +122,7 @@ public final class DollShelfBlockEntity extends BaseContainerBlockEntity {
     }
 
     public boolean requiresChunkTicket() {
-        return items.stream().anyMatch(stack -> stack.getItem() instanceof DollItem && DollItem.isBound(stack));
+        return !isRemoved();
     }
 
     @Override

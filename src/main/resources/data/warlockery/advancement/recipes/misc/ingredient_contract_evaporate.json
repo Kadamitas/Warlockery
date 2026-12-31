@@ -22,7 +22,17 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:sponge"
+            "items": "minecraft:magma_cream"
+          }
+        ]
+      }
+    },
+    "has_ingredient_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:blaze_rod"
           }
         ]
       }
@@ -32,7 +42,8 @@
     [
       "has_the_recipe",
       "has_ingredient_0",
-      "has_ingredient_1"
+      "has_ingredient_1",
+      "has_ingredient_2"
     ]
   ],
   "rewards": {

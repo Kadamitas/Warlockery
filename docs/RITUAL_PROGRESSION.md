@@ -192,7 +192,7 @@ graph TD
     subgraph S4["Stage 4 - Spirits, demons and greater summoning"]
         rSummonSpirits["summon_spectre / summon_banshee / summon_poltergeist / summon_lost_soul"]:::ritual
         rBindSpectral["bind_spectral"]:::ritual
-        rBindFetish["bind_fetish / bind_trent / bind_witch_ladder"]:::ritual
+        rBindFetish["bind_fetish / bind_trent / bind_warlock_ladder"]:::ritual
         rSummonDemon["summon_demon"]:::ritual
         rInfuseMirror["infuse_mirror"]:::ritual
         rManifest["manifestation"]:::ritual
@@ -366,7 +366,7 @@ graph TD
     polt --> bindSpec
     bindSpec --> refilled["Refilled Spectral Stone"]:::feature
 
-    spectre --> fetish["bind_fetish / bind_trent / bind_witch_ladder (2200)"]:::ritual
+    spectre --> fetish["bind_fetish / bind_trent / bind_warlock_ladder (2200)"]:::ritual
     banshee --> fetish
     polt --> fetish
     fetish --> guard["Scarecrow, Trent Effigy or Hex Ladder gains a protective mode"]:::feature
@@ -383,7 +383,7 @@ graph TD
 Sources: `ritual/summon_familiar.json`, `summon_cat_familiar.json`, `bind_familiar.json`,
 `call_familiar.json`, `summon_circle_mage.json`, `summon_spectre.json`, `summon_poltergeist.json`,
 `summon_banshee.json`, `summon_lost_soul.json`, `spectral_stone.json`, `bind_spectral.json`,
-`bind_fetish.json`, `bind_trent.json`, `bind_witch_ladder.json`, `bind_death.json`, `manifestation.json`,
+`bind_fetish.json`, `bind_trent.json`, `bind_warlock_ladder.json`, `bind_death.json`, `manifestation.json`,
 `tags/item/creature_interactions/coven_offerings.json`, `tags/item/congealed_spirits.json`,
 `tags/item/disturbed_fibers.json`, `tags/item/spectral_stone_bases.json`,
 `loot_table/entities/spectre.json`, `banshee.json`, `spirit.json`,
@@ -691,7 +691,7 @@ checked but not consumed. Altar power of `none` means the ritual declares `power
 | `bind_waystone` | Rite of Binding: Waystone | ritual small(16) | 500 | w:ingredient_waystone*; w:ingredient_ender_dew; #c:dusts/glowstone | - | binds a waystone to this spot |
 | `bind_waystone_player` | Rite of Binding: Blooded Waystone | underdepth small(16) + ritual medium(28) | 1600 | w:sympathetic_vial*; w:ingredient_waystone; w:ingredient_warm_blood | - | binds w:ingredient_waystone_creature_bound |
 | `bind_waystone_portable` | Portable Rite of Binding: Waystone | ritual small(16) | none (talisman/free) | w:circletalisman*; w:ingredient_waystone*; w:ingredient_ender_dew | - | binds a waystone to this spot |
-| `bind_witch_ladder` | Rite of Binding: Hex Ladder | underdepth small(16) + ritual medium(28) | 2200 | w:hex_ladder; w:ingredient_spectral_dust x3 | - | binds w:hex_ladder |
+| `bind_warlock_ladder` | Rite of Binding: Hex Ladder | underdepth small(16) + ritual medium(28) | 2200 | w:hex_ladder; w:ingredient_spectral_dust x3 | - | binds w:hex_ladder |
 | `blight` | Hex of Blight | underdepth small(16) + ritual medium(28) | 900 | w:ingredient_reek_of_misfortune; mc:poisonous_potato x2 | - | blight |
 | `blindness` | Hex of Blindness | underdepth small(16) + ritual medium(28) | 1000 | w:ingredient_condensed_fear; #c:dyes/black x2 | - | applies the blindness hex |
 | `blood_audience` | Blood Audience | veil small(16) + ritual medium(28) + underdepth large(40) | 5000 | w:ingredient_necro_stone; #w:luck_essences; mc:wither_rose; mc:ghast_tear <br> sacrifice: w:nami x1* | night, full moon | transform nami |

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:goblin_quarry_repairs_return_stairs",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "goblin_quarry_repairs_return_stairs",
+    "delegate": "warlockery:goblin_mining"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 3000
+}

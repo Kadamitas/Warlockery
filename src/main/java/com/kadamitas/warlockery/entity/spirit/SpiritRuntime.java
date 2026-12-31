@@ -77,6 +77,7 @@ public final class SpiritRuntime {
             return;
         }
         final boolean bound = CreatureBehaviorState.owner(spirit).isPresent();
+        if (com.kadamitas.warlockery.item.SpiritLocatorRuntime.tickGuide(level, spirit, bound)) return;
         if (!bound && isGuarding(spirit)) {
             releaseGuard(spirit);
         }

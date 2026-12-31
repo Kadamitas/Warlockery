@@ -21,6 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 public final class SummoningFocusItem extends Item {
+    static final String PLACED_STEED = "warlockery_placed_pale_steed";
     private static final String OWNER = "WarlockerySummoningOwner";
     private final Supplier<? extends EntityType<?>> entityType;
     private final boolean toggle;
@@ -33,6 +34,30 @@ public final class SummoningFocusItem extends Item {
         super(properties);
         this.entityType = entityType;
         this.toggle = toggle;
+    }
+
+    @Override
+    public InteractionResult useOn(final net.minecraft.world.item.context.UseOnContext context) {
+        if (!toggle) return InteractionResult.PASS;
+        final var player = context.getPlayer();
+        if (player == null || context.getClickedFace() != net.minecraft.core.Direction.UP) return InteractionResult.FAIL;
+        final var pos = context.getClickedPos().above();
+        if (!(context.getLevel() instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+        if (!server.mayInteract(player, pos) || !server.isLoaded(pos)
+            || !server.noCollision(null, entityType().getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))) {
+            return InteractionResult.FAIL;
+        }
+        final var mount = entityType().spawn(server, pos, EntitySpawnReason.EVENT);
+        if (mount == null) return InteractionResult.FAIL;
+        mount.addTag(PLACED_STEED);
+        if (mount instanceof net.minecraft.world.entity.Mob mob) {
+            mob.setPersistenceRequired();
+            com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(mob, player.getUUID());
+            final var speed = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            if (speed != null) speed.setBaseValue(0.3);
+        }
+        context.getItemInHand().consume(1, player);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -100,6 +125,9 @@ public final class SummoningFocusItem extends Item {
             if (summoned instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
             serverLevel.playSound(null, player.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst().value(),
                 SoundSource.PLAYERS, 4.0F, 1.0F);
+            if (summoned instanceof com.kadamitas.warlockery.entity.guardian.ThornedPursuerEntity hunter) {
+                hunter.beginHornEntrance();
+            }
             if (!player.hasInfiniteMaterials()) stack.shrink(1);
         }
         return InteractionResult.SUCCESS;

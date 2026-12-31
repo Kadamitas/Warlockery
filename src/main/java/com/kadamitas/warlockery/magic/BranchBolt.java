@@ -189,7 +189,7 @@ public final class BranchBolt extends Projectile {
             case HOBBLE -> new DustParticleOptions(0x5E79FF, 1.5F);
             case DOMINATE -> new DustParticleOptions(0xA30FFF, 1.5F);
             case KINDLE -> new DustParticleOptions(0xFF3037, 2.0F);
-            case WITCHLIGHT -> new DustParticleOptions(0xFFFF3A, 0.5F);
+            case WARLOCKLIGHT -> new DustParticleOptions(0xFFFF3A, 0.5F);
             case STUN -> new DustParticleOptions(0x0004FF, 1.5F);
             case SOULFIRE_LANCE -> new DustParticleOptions(0xFFE760, 3.0F);
             case DREAD_SIGIL -> new DustParticleOptions(0x000000, 3.0F);

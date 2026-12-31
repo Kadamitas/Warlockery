@@ -8,6 +8,17 @@ public final class DollRules {
     private DollRules() {
     }
 
+    static double sampleChance(final float collector, final float target, final boolean sneaking,
+                               final boolean invisible) {
+        final double difference = Math.abs(target - collector) % 360.0;
+        if (difference < 45.0 || difference > 315.0) return sneaking ? 0.6 : 0.3;
+        return (sneaking ? 0.1 : 0.01) + (invisible ? 0.1 : 0.0);
+    }
+
+    static int shoveStrength(final int remaining) {
+        return Math.clamp((80 - remaining) / 20, 0, 4);
+    }
+
     public static boolean isLethal(final float health, final float finalDamage) {
         return finalDamage >= health;
     }
@@ -19,6 +30,14 @@ public final class DollRules {
 
     public static boolean needsRepair(final int damage, final int maxDamage) {
         return maxDamage > 0 && damage > 0;
+    }
+
+    static boolean needsEmergencyRepair(final int damage, final int maxDamage) {
+        return needsRepair(damage, maxDamage) && damage >= (int) (maxDamage * 0.9F);
+    }
+
+    static boolean needsHungerGuard(final float health, final float damage) {
+        return damage > 0.0F && health - damage <= 2.0F;
     }
 
     public static int repairedDamage(final int damage) {

@@ -1,8 +1,34 @@
 {
   "variants": {
-    "facing=north": { "model": "warlockery:block/wolfhead" },
-    "facing=east": { "model": "warlockery:block/wolfhead", "y": 90 },
-    "facing=south": { "model": "warlockery:block/wolfhead", "y": 180 },
-    "facing=west": { "model": "warlockery:block/wolfhead", "y": 270 }
+    "facing=north,seawolf=false": {
+      "model": "warlockery:block/wolfhead"
+    },
+    "facing=north,seawolf=true": {
+      "model": "warlockery:item/seawolf_head_worn"
+    },
+    "facing=east,seawolf=false": {
+      "model": "warlockery:block/wolfhead",
+      "y": 90
+    },
+    "facing=east,seawolf=true": {
+      "model": "warlockery:item/seawolf_head_worn",
+      "y": 90
+    },
+    "facing=south,seawolf=false": {
+      "model": "warlockery:block/wolfhead",
+      "y": 180
+    },
+    "facing=south,seawolf=true": {
+      "model": "warlockery:item/seawolf_head_worn",
+      "y": 180
+    },
+    "facing=west,seawolf=false": {
+      "model": "warlockery:block/wolfhead",
+      "y": 270
+    },
+    "facing=west,seawolf=true": {
+      "model": "warlockery:item/seawolf_head_worn",
+      "y": 270
+    }
   }
 }

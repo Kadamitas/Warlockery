@@ -117,6 +117,7 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
             final MachineRecipeDefinition recipe = prepared.definition();
             if (count < prepared.requiredItemCount()
                 || profile.rejectsUnexpectedInputs() && count != prepared.requiredItemCount()
+                || mixedConversion(prepared, inputs)
                 || altarPower < recipe.powerMode().requiredAvailablePower(recipe.altarPower())) {
                 continue;
             }
@@ -135,6 +136,14 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
             }
         }
         return Optional.empty();
+    }
+
+    // A partially assembled batch may already contain its prerequisite (for example
+    // Sprouting for Cursed Leaping). Only re-bottle that ingredient when it is alone.
+    private static boolean mixedConversion(final PreparedRecipe recipe, final List<ItemStack> inputs) {
+        return recipe.requiredItemCount() == 1 && recipe.primaryOutput().startsWith("warlockery:ingredient_brew_")
+            && "kettle".equals(recipe.definition().machine())
+            && inputs.stream().anyMatch(stack -> !stack.isEmpty() && !recipe.ingredients().getFirst().matches(stack));
     }
 
     static int specificity(final MachineRecipeDefinition recipe) {
@@ -208,6 +217,7 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
         int bestScore = Integer.MIN_VALUE;
         for (final PreparedRecipe prepared : catalog.forMachine(profile.recipeType())) {
             final MachineRecipeDefinition recipe = prepared.definition();
+            if (mixedConversion(prepared, available)) continue;
             final int power = recipe.powerMode().requiredAvailablePower(recipe.altarPower());
             final boolean fluidMatches = matchesFluid(prepared, fluid);
             final int requiredFluid = recipe.fluid().isPresent() ? recipe.fluid().get().amount() : 0;

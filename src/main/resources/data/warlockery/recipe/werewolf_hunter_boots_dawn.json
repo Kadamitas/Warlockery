@@ -2,15 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " F ",
+    " G ",
     "GAG",
-    " T "
+    " S "
   ],
   "key": {
-    "F": "#warlockery:utility_reagents/sunflowers",
-    "G": "#c:ingots/gold",
+    "G": "warlockery:garlic",
     "A": "warlockery:werewolf_hunter_boots_silvered",
-    "T": "#warlockery:utility_reagents/golden_threads"
+    "S": "#c:strings"
   },
   "result": {
     "id": "warlockery:werewolf_hunter_boots_dawn"

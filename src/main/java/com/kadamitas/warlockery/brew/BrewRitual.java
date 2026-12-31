@@ -48,7 +48,7 @@ public final class BrewRitual {
     public static final int WATER = 3_000;
     public static final int WARMUP = 200;
     public static final int INTERVAL = 10;
-    private static final String HAT = "witchhat";
+    private static final String HAT = "warlockhat";
     private static final String VIAL = "sympathetic_vial";
     private static final String TONGUE = "ingredient_dog_tongue";
     private static final String WAYSTONE = "ingredient_waystone_bound";
@@ -260,12 +260,12 @@ public final class BrewRitual {
     static int countCoven(final ServerLevel level, final BlockPos pot) {
         final AABB bounds = new AABB(pot).inflate(6);
         final Vec3 center = Vec3.atCenterOf(pot);
-        final int witches = level.getEntities(ModEntities.ALL.get("circle_mage").get(), bounds, entity ->
+        final int circleMages = level.getEntities(ModEntities.ALL.get("circle_mage").get(), bounds, entity ->
             entity.isAlive() && entity.distanceToSqr(center) <= 36.0 && CreatureBehaviorState.owner(entity).isPresent()).size();
         final var roster = CovenRosterData.get(level);
         final int players = level.getEntitiesOfClass(Player.class, bounds, player ->
             player.isAlive() && player.distanceToSqr(center) <= 36.0 && roster.count(player.getUUID()) > 0).size();
-        return witches + Math.max(0, players - 1);
+        return circleMages + Math.max(0, players - 1);
     }
 
     static boolean inRange(final ServerLevel level, final BlockPos pot, final GlobalPos point, final int coven) {

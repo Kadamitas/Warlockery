@@ -5,15 +5,15 @@
     "amount": 250
   },
   "inputs": [
-    { "ingredient": "#warlockery:brew_reagents/mandrake_roots" },
-    { "ingredient": "#warlockery:brew_reagents/water_artichokes" },
-    { "ingredient": "#warlockery:brew_reagents/odours_of_purity" },
-    { "ingredient": "#warlockery:brazier/tears" },
-    { "ingredient": "#warlockery:brew_reagents/lily_pads" },
-    { "ingredient": "#c:dyes/black" }
+    {
+      "ingredient": "warlockery:brew_depths"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:ingredient_brew_depths", "count": 3 }
+    {
+      "item": "warlockery:ingredient_brew_depths",
+      "count": 1
+    }
   ],
   "processing_time": 240
 }

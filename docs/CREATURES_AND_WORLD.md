@@ -1,6 +1,6 @@
 # Creatures and modern world integration
 
-Warlockery registers 49 living creature types. Find each one by name in **Creatures and Companions**. For Village Guard recruitment, see **Villages and Caravans**. Every type has a spawn egg, translation, loot table, renderer, and custom texture. Specialized creatures use dedicated entity classes, while simpler creatures share ground, flying, villager, illager, golem, or spirit behavior where appropriate.
+Warlockery registers 49 living creature types. Find each one by name in **Creatures and Companions**. To recruit a Village Guard, open **Getting Started** and turn to **In Town**. Every type has a spawn egg, translation, loot table, renderer, and custom texture. Specialized creatures use dedicated entity classes, while simpler creatures share ground, flying, villager, illager, golem, or spirit behavior where appropriate.
 
 ## Natural ecology
 
@@ -23,6 +23,8 @@ All eight farmland herbs grow like wheat and accept bone meal. In favorable cond
 Harvesting a ripe Mandrake can wake it, with a 75% chance by day and 25% after dark. Gold flecks draw inward for one second before the scream. Take cover before the rings spread. The wail checks up to four nearby targets within eight blocks for line of sight and inflicts six seconds of Nausea. A Mandrake that takes a hit can chase and strike its attacker. It needs 30 seconds before it can wail again.
 
 ## Goblin and Hobgoblin traders
+
+**Hobs and Goblins** covers both peoples, from your first trade to running a quarry and smelting the ore.
 
 Approach a calm adult with an empty hand to trade. Both species have four professions. Watch them between jobs to see their gear.
 

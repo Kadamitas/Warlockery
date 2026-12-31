@@ -3,7 +3,8 @@
   "category": "misc",
   "ingredients": [
     "warlockery:ingredient_contract",
-    "minecraft:blaze_powder"
+    "warlockery:embermoss",
+    "minecraft:blaze_rod"
   ],
   "result": {
     "id": "warlockery:ingredient_contract_fiery_touch",

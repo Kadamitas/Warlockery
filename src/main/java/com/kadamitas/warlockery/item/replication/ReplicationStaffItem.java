@@ -19,7 +19,7 @@ import net.minecraft.world.phys.HitResult;
 
 public final class ReplicationStaffItem extends Item {
     public ReplicationStaffItem(final Properties properties) {
-        super(properties.stacksTo(1).durability(512));
+        super(properties.stacksTo(1));
     }
 
     @Override
@@ -76,7 +76,6 @@ public final class ReplicationStaffItem extends Item {
         final int copied = template.place(level, player, context.getClickedPos().above(), turn);
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(ReplicationTemplate.TURN, turn));
         if (copied == 0) return show(player, UtilityDecision.failure("unchanged"));
-        stack.hurtAndBreak(1, level, player, _ -> { });
         return show(player, UtilityDecision.success("copied"));
     }
 

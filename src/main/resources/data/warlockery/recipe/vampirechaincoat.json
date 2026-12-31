@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " I ",
+    "IPI",
+    " I "
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "P": "warlockery:vampirecoat"
+  },
+  "result": {
+    "id": "warlockery:vampirechaincoat"
+  }
+}

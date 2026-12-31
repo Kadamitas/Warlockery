@@ -5,11 +5,12 @@ import com.kadamitas.warlockery.item.manual.ManualView;
 import com.kadamitas.warlockery.ritual.ChalkCircleLayout;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -37,6 +38,10 @@ public final class ManualScreen extends Screen {
     private String selectedChapter;
     private String query = "";
     private List<String> filteredSections;
+    private record SearchOrigin(String section, int page, boolean index, int offset) {}
+
+    private SearchOrigin searchOrigin;
+    private List<ManualNavigation.Entry> searchIndex;
     private boolean searchDirty;
     private boolean refocusSearch;
     private boolean chapterIndex = true;
@@ -79,6 +84,7 @@ public final class ManualScreen extends Screen {
     }
 
     public static void open(final ManualView view) {
+        if (view.profile().id().equals("bookbiomes2") && BiomeBookScreen.openIfCrouching(Minecraft.getInstance())) return;
         Minecraft.getInstance().gui.setScreen(new ManualScreen(view));
     }
 
@@ -103,6 +109,15 @@ public final class ManualScreen extends Screen {
         final var book = new ManualScreen(ManualView.from(profile, stack));
         book.ritualCasting.attach(center, options);
         client.gui.setScreen(book);
+    }
+
+    @Override
+    public boolean keyPressed(final KeyEvent event) {
+        if (event.isEscape() && searching() && (ritualCasting == null || !ritualCasting.performing())) {
+            clearSearch(true);
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override
@@ -153,13 +168,18 @@ public final class ManualScreen extends Screen {
     @Override
     protected void init() {
         articles.clear();
+        searchIndex = null;
         rebuildWidgets();
     }
 
     @Override
     public void removed() {
         if (!materialPreview && !recipePreview) {
-            ManualReadingPosition.save(readingPreferences, manual.id(), selectedSection, bodyPage);
+            if (filteredSections.isEmpty() && searchOrigin != null) {
+                ManualReadingPosition.save(readingPreferences, manual.id(), searchOrigin.section(), searchOrigin.page());
+            } else {
+                ManualReadingPosition.save(readingPreferences, manual.id(), selectedSection, bodyPage);
+            }
         }
         super.removed();
     }
@@ -173,14 +193,56 @@ public final class ManualScreen extends Screen {
         }
         searchDirty = false;
         refocusSearch = true;
-        filteredSections = searchSections(query);
+        if (query.isBlank()) {
+            clearSearch(false);
+            return;
+        }
+        if (searchOrigin == null) {
+            searchOrigin = new SearchOrigin(selectedSection, bodyPage, chapterIndex, sectionOffset);
+        }
+        if (searchIndex == null) {
+            searchIndex = availableSections.stream().map(section -> new ManualNavigation.Entry(section,
+                manual.sectionTitle(section).getString(), chapterTitle(section).getString(),
+                ManualArticleCatalog.article(manual, section).body().getString())).toList();
+        }
+        filteredSections = ManualNavigation.search(searchIndex, query);
+        chapterIndex = false;
         sectionOffset = 0;
         bodyPage = 0;
-        if (!filteredSections.isEmpty() && !filteredSections.contains(selectedSection)) {
-            selectedSection = filteredSections.getFirst();
-            selectedChapter = manual.chapterFor(selectedSection).id();
-        }
+        if (!filteredSections.isEmpty()) selectSection(filteredSections.getFirst());
         rebuildWidgets();
+    }
+
+    private boolean searching() {
+        return searchOrigin != null;
+    }
+
+    private void selectSection(final String section) {
+        selectedSection = section;
+        selectedChapter = manual.chapterFor(section).id();
+        bodyPage = 0;
+    }
+
+    private void clearSearch(final boolean cancel) {
+        final boolean restore = searchOrigin != null && (cancel || filteredSections.isEmpty());
+        if (restore) {
+            selectSection(searchOrigin.section());
+            bodyPage = searchOrigin.page();
+            chapterIndex = searchOrigin.index();
+            sectionOffset = searchOrigin.offset();
+        } else if (searchOrigin != null) {
+            chapterIndex = false;
+            sectionOffset = 0;
+        }
+        searchOrigin = null;
+        searchDirty = false;
+        query = "";
+        filteredSections = availableSections;
+        rebuildWidgets(!restore);
+    }
+
+    private Component chapterTitle(final String section) {
+        return Component.translatable(manual.chapterFor(section).titleKey());
     }
 
     @Override
@@ -192,8 +254,9 @@ public final class ManualScreen extends Screen {
         if (width <= 0 || height <= 0) {
             return;
         }
+        final int cursor = refocusSearch && searchBox != null ? searchBox.getCursorPosition() : 0;
         clearWidgets();
-        if (ritualCasting != null) ritualCasting.selectSection(selectedSection);
+        if (ritualCasting != null) ritualCasting.selectSection(filteredSections.isEmpty() ? "" : selectedSection);
         final ManualLayout layout = layout();
         if (ritualCasting != null && ritualCasting.performing()) {
             searchBox = null;
@@ -230,6 +293,7 @@ public final class ManualScreen extends Screen {
             refocusSearch = false;
             setInitialFocus(searchBox);
             searchBox.setFocused(true);
+            searchBox.moveCursorTo(cursor, false);
         } else {
             searchBox.setCursorPosition(0);
             searchBox.setHighlightPos(0);
@@ -245,10 +309,15 @@ public final class ManualScreen extends Screen {
                 chapterControls.get(0).width(),
                 chapterControls.get(0).height()
             ).build());
+        final boolean start = chapterIndex && selectedSection.equals("preamble") && availableSections.size() > 1;
+        final String centerKey = searching() ? "clear_search" : start ? "start_reading"
+            : chapterIndex ? "open_chapter" : "table_of_contents";
         final Button chapterTitle = addRenderableWidget(Button.builder(ManualTypography.readable(
-            Component.translatable(chapterIndex
-                ? "screen.warlockery.manual.open_chapter"
-                : "screen.warlockery.manual.table_of_contents")), button -> toggleChapterIndex()).bounds(
+            Component.translatable("screen.warlockery.manual." + centerKey)), button -> {
+                if (searching()) clearSearch(false);
+                else if (start) navigate(1, layout);
+                else toggleChapterIndex();
+            }).bounds(
                 chapterControls.get(1).x(),
                 chapterControls.get(1).y(),
                 chapterControls.get(1).width(),
@@ -262,9 +331,15 @@ public final class ManualScreen extends Screen {
                 chapterControls.get(2).width(),
                 chapterControls.get(2).height()
             ).build());
-        chapterTitle.active = !filteredSections.isEmpty();
-        previousChapter.active = chapterChoices.size() > 1;
-        nextChapter.active = chapterChoices.size() > 1;
+        if (searching()) {
+            chapterTitle.setTooltip(Tooltip.create(Component.translatable("screen.warlockery.manual.clear_hint")));
+        } else if (start) {
+            chapterTitle.setTooltip(Tooltip.create(manual.sectionTitle(availableSections.get(1))));
+        }
+        previousChapter.active = searching() ? resultAvailable(-1) : chapterChoices.size() > 1;
+        nextChapter.active = searching() ? resultAvailable(1) : chapterChoices.size() > 1;
+        if (previousChapter.active) previousChapter.setTooltip(Tooltip.create(chapterDestination(-1)));
+        if (nextChapter.active) nextChapter.setTooltip(Tooltip.create(chapterDestination(1)));
 
         if (chapterIndex) {
             addChapterButtons(layout, navigationInset, navigationLabels);
@@ -273,21 +348,16 @@ public final class ManualScreen extends Screen {
         }
 
         final List<ManualLayout.Bounds> controls = layout.controls();
-        addRenderableWidget(Button.builder(ManualTypography.readable(
-            Component.translatable("screen.warlockery.manual.previous")), button ->
-            navigate(-1, layout)).bounds(
-                controls.get(0).x(), controls.get(0).y(), controls.get(0).width(), controls.get(0).height()
-            ).build());
-        addRenderableWidget(Button.builder(ManualTypography.readable(
-            Component.translatable("screen.warlockery.manual.next")), button ->
-            navigate(1, layout)).bounds(
-                controls.get(1).x(), controls.get(1).y(), controls.get(1).width(), controls.get(1).height()
-            ).build());
+        final int pages = filteredSections.isEmpty() ? 0 : bodyPageCount(layout, selectedSection);
+        bodyPage = Math.clamp(bodyPage, 0, Math.max(0, pages - 1));
+        addPageButton(layout, controls.get(0), -1, pages);
+        addPageButton(layout, controls.get(1), 1, pages);
         addRenderableWidget(Button.builder(ManualTypography.readable(
             Component.translatable(returnScreen == null ? "screen.warlockery.manual.close" : "screen.warlockery.manual.back")), button -> onClose())
             .bounds(
                 controls.get(2).x(), controls.get(2).y(), controls.get(2).width(), controls.get(2).height()
             ).build());
+        if (filteredSections.isEmpty()) return;
         addReferenceButtons(layout);
         if (ritualCasting != null && ritualCasting.hasRitual() && !recipePreview) {
             final int inset = Math.min(14, Math.max(6, layout.contentWidth() / 12));
@@ -300,11 +370,51 @@ public final class ManualScreen extends Screen {
         }
     }
 
+    private boolean resultAvailable(final int direction) {
+        final int index = filteredSections.indexOf(selectedSection) + direction;
+        return index >= 0 && index < filteredSections.size();
+    }
+
+    private boolean canTurn(final int direction, final int pages) {
+        if (pages == 0) return false;
+        if (bodyPage + direction >= 0 && bodyPage + direction < pages) return true;
+        return searching() ? resultAvailable(direction) : availableSections.size() > 1;
+    }
+
+    private Component destination(final int direction, final int pages) {
+        final int page = bodyPage + direction;
+        return page >= 0 && page < pages
+            ? Component.translatable("screen.warlockery.manual.page", page + 1, pages)
+            : manual.sectionTitle(adjacentSection(direction));
+    }
+
+    private void addPageButton(final ManualLayout layout, final ManualLayout.Bounds bounds, final int direction,
+                               final int pages) {
+        final var button = addRenderableWidget(Button.builder(ManualTypography.readable(Component.translatable(
+            direction < 0 ? "screen.warlockery.manual.previous" : "screen.warlockery.manual.next")),
+            _ -> navigate(direction, layout)).bounds(bounds.x(), bounds.y(), bounds.width(), bounds.height()).build());
+        button.active = canTurn(direction, pages);
+        if (button.active) button.setTooltip(Tooltip.create(destination(direction, pages)));
+    }
+
+    private boolean homeShortcut() {
+        return manual.titleKey().equals("worlds") && !selectedSection.equals("onboarding_escape")
+            && availableSections.contains("onboarding_escape");
+    }
+
     private void addReferenceButtons(final ManualLayout layout) {
         final var pages = bodyPages(layout, selectedSection);
         bodyPage = Math.clamp(bodyPage, 0, pages.size() - 1);
         final int inset = Math.min(14, Math.max(6, layout.contentWidth() / 12));
         final int left = layout.contentLeft() + inset;
+        final int width = Math.max(1, layout.contentWidth() - inset * 2);
+        if (!searching() && homeShortcut() && layout.navigationWidth() > 0
+            && font.width(ManualTypography.readable(manual.sectionTitle(selectedSection))) <= width) {
+            final var home = new ManualBookLinks.Reference(manual, "onboarding_escape");
+            final int span = font.width(ManualTypography.readable(manual.sectionTitle(home.section())));
+            addRenderableWidget(new ManualReferenceButton(left, layout.top() + 29, Math.min(span, width),
+                home.label(), button -> openReference(home)));
+        }
         final var article = article(selectedSection);
         if (bodyPage == 0 && article.hasPictograms()) {
             final var row = pictogramRow(layout, left, Math.max(1, layout.contentWidth() - inset * 2), article);
@@ -371,10 +481,10 @@ public final class ManualScreen extends Screen {
             final ManualNavigationButton entry = addRenderableWidget(new ManualNavigationButton(
                 font, layout.navigationLeft() + navigationInset, y,
                 layout.navigationWidth() - navigationInset * 2, labels.get(index), button -> {
-                selectedSection = section;
-                bodyPage = 0;
+                selectSection(section);
                 rebuildWidgets();
             }));
+            if (searching()) entry.setTooltip(Tooltip.create(chapterTitle(section)));
             y += entry.getHeight() + ManualNavigation.GAP;
         }
     }
@@ -386,7 +496,9 @@ public final class ManualScreen extends Screen {
     }
 
     private void navigate(final int direction, final ManualLayout layout) {
+        if (filteredSections.isEmpty()) return;
         final int pageCount = bodyPageCount(layout, selectedSection);
+        if (!canTurn(direction, pageCount)) return;
         if (direction > 0 && bodyPage + 1 < pageCount) {
             bodyPage++;
             rebuildWidgets(false);
@@ -397,50 +509,39 @@ public final class ManualScreen extends Screen {
             rebuildWidgets(false);
             return;
         }
-        selectedSection = adjacentSection(direction);
-        selectedChapter = manual.chapterFor(selectedSection).id();
+        selectSection(adjacentSection(direction));
         chapterIndex = false;
-        query = "";
-        filteredSections = availableSections;
-        sectionOffset = 0;
+        if (!searching()) sectionOffset = 0;
         bodyPage = direction < 0 ? bodyPageCount(layout, selectedSection) - 1 : 0;
         rebuildWidgets();
     }
 
     private String adjacentSection(final int direction) {
-        return view.adjacentSection(selectedSection, direction);
+        return searching() ? filteredSections.get(filteredSections.indexOf(selectedSection) + direction)
+            : view.adjacentSection(selectedSection, direction);
+    }
+
+    private ManualProfile.Chapter adjacentChapter(final int direction) {
+        final List<ManualProfile.Chapter> choices = chapterChoices();
+        final int current = choices.indexOf(manual.chapterFor(selectedSection));
+        return choices.get(Math.floorMod(current + direction, choices.size()));
+    }
+
+    private Component chapterDestination(final int direction) {
+        return searching() ? manual.sectionTitle(adjacentSection(direction))
+            : Component.translatable(adjacentChapter(direction).titleKey());
     }
 
     private void navigateChapter(final int direction) {
-        final List<ManualProfile.Chapter> choices = chapterChoices();
-        if (choices.isEmpty()) {
-            return;
+        if (searching()) {
+            if (!resultAvailable(direction)) return;
+            selectSection(adjacentSection(direction));
+        } else {
+            final var chapter = adjacentChapter(direction);
+            selectSection(chapter.sections().stream().filter(availableSections::contains).findFirst().orElseThrow());
+            sectionOffset = 0;
         }
-        final int current = Math.max(0, java.util.stream.IntStream.range(0, choices.size())
-            .filter(index -> choices.get(index).id().equals(selectedChapter))
-            .findFirst()
-            .orElse(0));
-        final ManualProfile.Chapter chapter = choices.get(Math.floorMod(current + direction, choices.size()));
-        selectedChapter = chapter.id();
-        selectedSection = chapter.sections().stream().filter(filteredSections::contains).findFirst().orElseThrow();
-        sectionOffset = 0;
-        bodyPage = 0;
         rebuildWidgets();
-    }
-
-    private List<String> searchSections(final String value) {
-        final String needle = value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
-        if (needle.isEmpty()) {
-            return availableSections;
-        }
-        return availableSections.stream()
-            .filter(section -> Component.translatable(manual.translatedSectionTitleKey(section)).getString()
-                .toLowerCase(Locale.ROOT).contains(needle)
-                || Component.translatable(manual.chapterFor(section).titleKey()).getString()
-                    .toLowerCase(Locale.ROOT).contains(needle)
-                || ManualArticleCatalog.article(manual, section).body().getString()
-                    .toLowerCase(Locale.ROOT).contains(needle))
-            .toList();
     }
 
     private ManualLayout layout() {
@@ -455,18 +556,18 @@ public final class ManualScreen extends Screen {
     }
 
     private List<String> navigationSections() {
-        return manual.sectionsInChapter(selectedChapter, filteredSections);
+        return searching() ? filteredSections : manual.sectionsInChapter(selectedChapter, availableSections);
     }
 
     private List<Component> navigationLabels() {
         if (chapterIndex) {
             return chapterChoices().stream().map(chapter -> (Component) ManualTypography.readable(
-                Component.literal(chapter.id().equals(selectedChapter) ? "▶ " : "")
+                Component.literal(chapter.id().equals(selectedChapter) ? "â–¶ " : "")
                     .append(Component.translatable(chapter.titleKey())))).toList();
         }
         return navigationSections().stream().map(section -> (Component) ManualTypography.readable(
-            Component.literal(section.equals(selectedSection) ? "▶ " : "")
-                .append(Component.translatable(manual.translatedSectionTitleKey(section))))).toList();
+            Component.literal(section.equals(selectedSection) ? "â–¶ " : "")
+                .append(manual.sectionTitle(section)))).toList();
     }
 
     private void keepNavigationSelectionVisible(final ManualLayout layout, final List<Integer> heights) {
@@ -503,6 +604,7 @@ public final class ManualScreen extends Screen {
             }
             return true;
         }
+        if (filteredSections.isEmpty()) return true;
         if (layout.overContent(mouseX, mouseY) && ritualCasting != null && ritualCasting.scroll(scrollY)) {
             rebuildWidgets(false);
             return true;
@@ -542,28 +644,39 @@ public final class ManualScreen extends Screen {
                 drawScaledText(graphics, navigationTextX, titleY, manualTitle.get(index), ManualTypography.TITLE_SCALE);
                 titleY += ManualTypography.TITLE_LINE_HEIGHT;
             }
-            drawText(graphics, navigationTextX, layout.top() + 40,
-                ManualTypography.readable(Component.translatable("screen.warlockery.manual.chapters"), 0x6B3D27));
-
-            if (filteredSections.isEmpty()) {
-                drawText(graphics, navigationTextX, layout.sectionListTop(),
-                    ManualTypography.readable(Component.translatable("screen.warlockery.manual.no_results"), 0x9C302F));
-            } else {
+            final Component heading = searching()
+                ? Component.translatable("screen.warlockery.manual.results", filteredSections.size())
+                : chapterIndex ? Component.translatable("screen.warlockery.manual.chapters") : chapterTitle(selectedSection);
+            drawFitted(graphics, navigationTextX, layout.top() + 40, navigationTextWidth, heading, 0x6B3D27);
+            if (!filteredSections.isEmpty()) {
                 if (sectionOffset > 0) {
                     drawText(graphics, layout.navigationRight() - navigationInset - 6, layout.top() + 81,
-                        ManualTypography.readable(Component.literal("↑"), 0x795A44));
+                        ManualTypography.readable(Component.literal("â†‘"), 0x795A44));
                 }
                 if (navigationEnd < navigationEntryCount()) {
                     drawText(graphics, layout.navigationRight() - navigationInset - 6, layout.bottom() - 22,
-                        ManualTypography.readable(Component.literal("↓"), 0x795A44));
+                        ManualTypography.readable(Component.literal("â†“"), 0x795A44));
                 }
             }
 
         }
 
+        if (filteredSections.isEmpty()) {
+            drawFitted(graphics, contentTextX, layout.top() + 16, contentTextWidth,
+                Component.translatable("screen.warlockery.manual.no_results"), 0x9C302F);
+            int y = layout.bodyTextTop();
+            for (final var line : font.split(ManualTypography.readable(
+                Component.translatable("screen.warlockery.manual.search_help"), 0x3A271F), contentTextWidth)) {
+                if (y + ManualTypography.BODY_LINE_HEIGHT > layout.bodyTextBottom()) break;
+                drawText(graphics, contentTextX, y, line);
+                y += ManualTypography.BODY_LINE_HEIGHT;
+            }
+            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            return;
+        }
         final List<FormattedCharSequence> sectionTitle = font.split(
             ManualTypography.readable(
-                Component.translatable(manual.translatedSectionTitleKey(selectedSection)),
+                manual.sectionTitle(selectedSection),
                 0x5B1F31
             ),
             ManualTypography.wrappingWidth(contentTextWidth, ManualTypography.TITLE_SCALE)
@@ -575,6 +688,22 @@ public final class ManualScreen extends Screen {
             sectionTitleY += ManualTypography.TITLE_LINE_HEIGHT;
         }
 
+        if (sectionTitle.size() == 1 && layout.navigationWidth() > 0) {
+            if (searching()) {
+                drawFitted(graphics, contentTextX, sectionTitleY + 2, contentTextWidth, chapterTitle(selectedSection), 0x795A44);
+            } else if (homeShortcut()) {
+                drawFitted(graphics, contentTextX, sectionTitleY + 2, contentTextWidth,
+                    manual.sectionTitle("onboarding_escape").copy().withStyle(style -> style.withUnderlined(true)), 0x174B9A);
+            } else if (manual.titleKey().equals("biomes") || manual.titleKey().equals("biomes_extended")) {
+                final var client = Minecraft.getInstance();
+                if (client.level != null && client.player != null) {
+                    client.level.getBiome(client.player.blockPosition()).unwrapKey().ifPresent(key ->
+                        drawFitted(graphics, contentTextX, layout.top() + 29, contentTextWidth,
+                            Component.translatable("screen.warlockery.manual.local_biome",
+                                com.kadamitas.warlockery.item.BiomeNoteState.displayName(key.identifier())), 0x426136));
+                }
+            }
+        }
         if (ritualCasting != null && ritualCasting.performing()) {
             ritualCasting.render(graphics, layout);
             super.extractRenderState(graphics, mouseX, mouseY, partialTick);
@@ -584,6 +713,9 @@ public final class ManualScreen extends Screen {
         final int pageCount = pages.size();
         bodyPage = Math.clamp(bodyPage, 0, pageCount - 1);
         final ManualArticleCatalog.Article article = article(selectedSection);
+        if (bodyPage == 0 && quarryHeight(layout, selectedSection) > 0) {
+            ManualQuarryDiagram.draw(graphics, font, layout, contentTextX, contentTextWidth);
+        }
         if (bodyPage == 0 && article.hasDiagram()) {
             drawCircleDiagram(graphics, layout, contentTextX, contentTextWidth, article);
         }
@@ -596,9 +728,9 @@ public final class ManualScreen extends Screen {
             bodyY += ManualTypography.BODY_LINE_HEIGHT;
         }
 
-        final List<String> currentChapterSections = manual.sectionsInChapter(selectedChapter, availableSections);
+        final List<String> currentChapterSections = navigationSections();
         final Component chapter = Component.translatable(
-            "screen.warlockery.manual.subchapter",
+            searching() ? "screen.warlockery.manual.result" : "screen.warlockery.manual.subchapter",
             currentChapterSections.indexOf(selectedSection) + 1,
             currentChapterSections.size()
         );
@@ -610,8 +742,12 @@ public final class ManualScreen extends Screen {
         final Component readableChapter = ManualTypography.readable(chapter, 0x795A44);
         final Component readablePage = ManualTypography.readable(page, 0x795A44);
         final int counterY = layout.controlTop() - 13;
-        if (font.width(readableChapter) + font.width(readablePage) + 8 <= contentTextWidth) {
-            drawText(graphics, contentTextX, counterY, readableChapter);
+        final int leftWidth = font.width(readableChapter);
+        final int space = contentTextWidth - leftWidth - font.width(readablePage) - 16;
+        if (space >= -8) drawText(graphics, contentTextX, counterY, readableChapter);
+        if (space >= 54 && canTurn(1, pageCount)) {
+            drawFitted(graphics, contentTextX + leftWidth + 8, counterY, space,
+                Component.translatable("screen.warlockery.manual.next_to", destination(1, pageCount)), 0x5B1F31);
         }
         drawText(
             graphics,
@@ -620,6 +756,18 @@ public final class ManualScreen extends Screen {
             readablePage
         );
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private void drawFitted(final GuiGraphicsExtractor graphics, final int x, final int y, final int width,
+                            final Component label, final int color) {
+        final Component value = ManualTypography.readable(label, color);
+        if (font.width(value) <= width) {
+            drawText(graphics, x, y, value);
+            return;
+        }
+        final var ellipsis = ManualTypography.readable(Component.literal("…"), color);
+        final var prefix = font.substrByWidth(value, Math.max(1, width - font.width(ellipsis)));
+        drawText(graphics, x, y, ManualTypography.readable(Component.literal(prefix.getString()), color).append(ellipsis));
     }
 
     private List<FormattedCharSequence> bodyLines(final String section, final int width) {
@@ -640,7 +788,12 @@ public final class ManualScreen extends Screen {
                 Component.translatable(manual.translatedTitleKey())).append("\n\n").append(article.body())
             : section.startsWith("rite_") || section.startsWith("crafting_") || section.startsWith("brew_entry_")
                 ? ManualBookLinks.append(article.body(), manual, section) : article.body();
-        return new ManualArticleCatalog.Article(ManualIngredientGuide.link(body, manual, section),
+        final boolean lastUnlocked = "vampirebook".equals(manual.id()) && !materialPreview
+            && availableSections.size() < manual.sections().size() && section.equals(availableSections.getLast());
+        final Component lesson = lastUnlocked ? body.copy().append("\n\n")
+            .append(Component.translatable("manual.warlockery.torn_page.title").withColor(0x5B1F31)).append("\n")
+            .append(Component.translatable("manual.warlockery.torn_page.immortal_fragment")) : body;
+        return new ManualArticleCatalog.Article(ManualIngredientGuide.link(lesson, manual, section),
             article.glyphs(), article.pictograms());
     }
 
@@ -750,7 +903,7 @@ public final class ManualScreen extends Screen {
         final int available = textWidth - (preview ? CREATURE_SIZE + 8 : 0);
         final int x = textX + (headingWidth + 28 <= available ? headingWidth + 8 : 0);
         final int y = layout.bodyTextTop() + (article.hasDiagram() ? DIAGRAM_HEIGHT : 0)
-            + (preview ? (CREATURE_SIZE - 16) / 2 : 0);
+            + quarryHeight(layout, selectedSection) + (preview ? (CREATURE_SIZE - 16) / 2 : 0);
         final int capacity = Math.max(1, (textX + available - x) / 20);
         return new PictogramRow(x, y, Math.min(capacity, article.pictograms().size()), heading);
     }
@@ -890,9 +1043,13 @@ public final class ManualScreen extends Screen {
         return line.accept((index, style, codePoint) -> Character.isWhitespace(codePoint));
     }
 
-    private static int visualHeight(final ManualLayout layout, final String section, final ManualArticleCatalog.Article article) {
+    private int quarryHeight(final ManualLayout layout, final String section) {
+        return "quarry".equals(section) && "villages".equals(manual.titleKey()) ? ManualQuarryDiagram.height(layout) : 0;
+    }
+
+    private int visualHeight(final ManualLayout layout, final String section, final ManualArticleCatalog.Article article) {
         final int pictogramHeight = hasCreaturePreview(layout, section) ? CREATURE_SIZE + 6 : PICTOGRAM_HEIGHT;
-        return (article.hasDiagram() ? DIAGRAM_HEIGHT : 0)
+        return (article.hasDiagram() ? DIAGRAM_HEIGHT : 0) + quarryHeight(layout, section)
             + (article.hasPictograms() ? pictogramHeight : 0);
     }
 

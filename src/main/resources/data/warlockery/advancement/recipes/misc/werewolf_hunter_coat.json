@@ -16,23 +16,12 @@
           }
         ]
       }
-    },
-    "has_ingredient_1": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "#c:ingots/silver"
-          }
-        ]
-      }
     }
   },
   "requirements": [
     [
       "has_the_recipe",
-      "has_ingredient_0",
-      "has_ingredient_1"
+      "has_ingredient_0"
     ]
   ],
   "rewards": {

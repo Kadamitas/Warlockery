@@ -67,7 +67,7 @@ public final class BranchTerrain {
         return switch (spell) {
             case UNSEAL -> toggleDoor(level, player, pos);
             case SEAL -> replaceDoor(level, player, pos, level.getBlockState(pos), ModBlocks.ALL.get("rowanwooddoor").get());
-            case WITCHLIGHT -> witchlight(level, player, pos.relative(hit.getDirection()));
+            case WARLOCKLIGHT -> warlocklight(level, player, pos.relative(hit.getDirection()));
             case SENTINEL_WARD -> shield(level, player, pos);
             case INFERNAL_GLYPH -> draw(level, player, pos, hit.getDirection());
             case WELLSPRING -> water(level, player, pos, hit.getDirection(), rank);
@@ -128,7 +128,7 @@ public final class BranchTerrain {
         return level.getBlockState(foot).is(door) && level.getBlockState(foot).getValue(DoorBlock.OPEN) == open;
     }
 
-    private static boolean witchlight(final ServerLevel level, final ServerPlayer player, final BlockPos pos) {
+    private static boolean warlocklight(final ServerLevel level, final ServerPlayer player, final BlockPos pos) {
         if (!MagicBlockProtection.accessible(level, pos, player)) return false;
         final BlockState state = level.getBlockState(pos);
         if ((!state.isAir() && !state.is(Blocks.SNOW)) || !MagicBlockProtection.mayReplace(level, pos, player)) return false;

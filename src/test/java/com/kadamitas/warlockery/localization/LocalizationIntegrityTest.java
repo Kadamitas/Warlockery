@@ -17,6 +17,7 @@ import com.kadamitas.warlockery.item.DollHexAction;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.SymbolSpell;
 import com.kadamitas.warlockery.registry.ContentCatalog;
+import com.kadamitas.warlockery.ritual.hex.HexKind;
 import com.kadamitas.warlockery.transformation.SupernaturalForm;
 import com.kadamitas.warlockery.transformation.SupernaturalPower;
 import com.kadamitas.warlockery.transformation.VampireProgressionRules;
@@ -34,6 +35,8 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Test;
 
 final class LocalizationIntegrityTest {
@@ -136,8 +139,13 @@ final class LocalizationIntegrityTest {
                 .flatMap(source -> TRANSLATION_SHAPED_STRING.matcher(source).results())
                 .map(match -> match.group(1))
                 .filter(key -> !key.endsWith("."))
+                .filter(key -> !key.equals("ritual.warlockery.hex_"))
                 .forEach(LocalizationIntegrityTest::assertKey);
         }
+        // HexKind resolves vanilla mob effects when its constants are initialized.
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        Stream.of(HexKind.values()).map(HexKind::ritualTitleKey).forEach(LocalizationIntegrityTest::assertKey);
         Stream.of(SupernaturalForm.values())
             .map(value -> "supernatural_form.warlockery." + value.name().toLowerCase(java.util.Locale.ROOT))
             .forEach(LocalizationIntegrityTest::assertKey);
@@ -275,7 +283,8 @@ final class LocalizationIntegrityTest {
     }
 
     private static List<String> placeholders(final String value) {
-        return PLACEHOLDER.matcher(value).results().map(MatchResult::group).toList();
+        final var tokens = PLACEHOLDER.matcher(value).results().map(MatchResult::group).toList();
+        return tokens.stream().allMatch(token -> token.contains("$")) ? tokens.stream().sorted().toList() : tokens;
     }
 
     private static void assertKey(final String key) {

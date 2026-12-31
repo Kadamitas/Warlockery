@@ -3,13 +3,13 @@
   "category": "equipment",
   "pattern": [
     "ITI",
-    "DRD",
+    "FRF",
     "MMM"
   ],
   "key": {
     "I": "#warlockery:utility_reagents/impregnated_leathers",
     "T": "#warlockery:utility_reagents/golden_threads",
-    "D": "#warlockery:death_weapons",
+    "F": "warlockery:arcane_focus",
     "R": "#warlockery:utility_reagents/redstone_soups",
     "M": "#c:buckets/milk"
   },

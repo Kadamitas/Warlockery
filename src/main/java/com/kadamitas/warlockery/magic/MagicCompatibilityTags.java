@@ -30,6 +30,7 @@ public final class MagicCompatibilityTags {
     public static final TagKey<Item> METAL_DROPS = item("magic/metal_drops");
     public static final TagKey<Item> IMP_GIFTS = item("creature_interactions/imp_gifts");
     public static final TagKey<Block> EARTH_CONTROLLED_BLOCKS = block("magic/earth_controlled_blocks");
+    public static final TagKey<Block> THROWABLE_ROCKS = block("magic/throwable_rocks");
     public static final TagKey<Block> OVERWORLD_TRANSMUTABLE_ORES = block("magic/overworld_transmutable_ores");
     public static final TagKey<Block> OVERWORLD_LANDING_BLOCKS = block("magic/overworld_landing_blocks");
     public static final TagKey<Block> IMP_SMELTABLE_BLOCKS = block("magic/imp_smeltable_blocks");

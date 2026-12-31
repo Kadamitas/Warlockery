@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:ruby_slippers_travel_only_on_success",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "ruby_slippers_travel_only_on_success",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

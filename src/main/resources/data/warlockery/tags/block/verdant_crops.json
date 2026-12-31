@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:carrots",
+    "minecraft:potatoes",
+    "minecraft:wheat",
+    "minecraft:sugar_cane",
+    "minecraft:pumpkin_stem",
+    "minecraft:cactus",
+    "minecraft:melon_stem",
+    "minecraft:nether_wart",
+    "warlockery:belladonna",
+    "warlockery:mandrake",
+    "warlockery:artichoke"
+  ]
+}

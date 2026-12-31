@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BDB",
+    " A "
+  ],
+  "key": {
+    "A": "minecraft:rotten_flesh",
+    "B": "minecraft:glistering_melon_slice",
+    "D": "warlockery:doll"
+  },
+  "result": {
+    "id": "warlockery:hunger_guard_doll"
+  }
+}

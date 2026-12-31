@@ -214,6 +214,7 @@ public final class WarlockeryTags {
         public static final TagKey<Item> PLANT_MINE_SPROUTING_PAYLOADS = create("plant_mine_payloads/sprouting");
         public static final TagKey<Item> PLANT_MINE_THORNS_PAYLOADS = create("plant_mine_payloads/thorns");
         public static final TagKey<Item> PLANT_MINE_WEBS_PAYLOADS = create("plant_mine_payloads/webs");
+        public static final TagKey<Item> SERVITUDE_COLLARS = create("servitude_collars");
         public static final TagKey<Item> HOBGOBLIN_MINING_TOOLS = create("hobgoblin_mining_tools");
         public static final TagKey<Item> ENHANCED_HOBGOBLIN_MINING_TOOLS = create("enhanced_hobgoblin_mining_tools");
         public static final TagKey<Item> ALLURING_SKULL_ACTIVATORS = create("alluring_skull_activators");

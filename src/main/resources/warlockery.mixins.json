@@ -17,6 +17,7 @@
     "VillageReputationMixin"
   ],
   "client": [
+    "client.ScryingCameraAccessor",
     "client.BrewTintRendererMixin",
     "client.MirrorNameMixin",
     "client.MirrorSkinMixin",

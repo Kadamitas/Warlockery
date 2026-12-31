@@ -61,7 +61,9 @@ final class BrewContactActions {
                 case SUMMON_BATS -> affected += bats(c, outside, true);
                 case PULL_TO_OWNER -> {
                     if (!c.skipEntities()) {
-                        for (Entity item : c.level().getEntities((Entity) null, c.bounds(), e -> !(e instanceof LivingEntity))) {
+                        final double radiusSquared = c.radius() * c.radius();
+                        for (Entity item : c.level().getEntities((Entity) null, c.bounds(), e ->
+                            !(e instanceof LivingEntity) && e.distanceToSqr(c.center()) <= radiusSquared)) {
                             if (item != c.directSource() && pull(c, item)) affected++;
                         }
                     }
@@ -190,10 +192,13 @@ final class BrewContactActions {
     }
 
     private static boolean pull(final BrewImpact c, final Entity target) {
-        if (target.getType() == EntityTypes.ENDER_DRAGON) return false;
-        final Vec3 destination = c.strength() > 0 && c.owner() instanceof Player ? c.owner().position() : c.center();
+        if (target.getType() == EntityTypes.ENDER_DRAGON
+            || target.getType() == ModEntities.ALL.get("thorned_pursuer").get()) return false;
+        final Vec3 destination = c.strength() > 0 && c.owner() instanceof LivingEntity caster
+            && (!(caster instanceof Player) || c.level().getServer().getPlayerList().getPlayer(caster.getUUID()) == caster)
+            ? caster.position() : c.center();
         final Vec3 delta = destination.subtract(target.position());
-        if (delta.lengthSqr() < 1) return false;
+        if (delta.lengthSqr() < 0.0001) return false;
         target.setDeltaMovement(delta.x * 0.15, 0.4, delta.z * 0.15);
         target.syncVelocity = true;
         if (target instanceof LivingEntity living) living.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 20, 1));

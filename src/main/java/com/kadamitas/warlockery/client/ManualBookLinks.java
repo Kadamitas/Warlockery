@@ -12,6 +12,14 @@ final class ManualBookLinks {
     private ManualBookLinks() {}
 
     static List<Reference> references(final ManualProfile profile, final String section) {
+        final var guide = ManualProfile.itemGuide(section);
+        if (profile.id().equals("ingredient_book_satchel") && guide.isPresent()) {
+            final var source = guide.orElseThrow();
+            final var links = new java.util.ArrayList<Reference>();
+            ManualIngredientGuide.source("warlockery:" + section).ifPresent(links::add);
+            links.addAll(references(source, section));
+            return List.copyOf(links);
+        }
         if (section.equals("rite_infuse_seer_stone")) return List.of(reference("infusions", "oil"),
             reference("circle_magic", "ritual_ui"), reference("circle_magic", "power"));
         if (section.equals("rite_blood_audience")) return List.of(reference("circle_magic", "rite_necrostone"),
@@ -20,10 +28,12 @@ final class ManualBookLinks {
         if (section.equals("rite_summon_cat_familiar")) return List.of(reference("distilling", "machine_recipe_distill_magic"),
             reference("distilling", "machine_recipe_distill_infernal_blood_from_netherrack"),
             reference("circle_magic", "ritual_ui"), reference("circle_magic", "power"));
-        if (section.equals("rite_bind_witch_ladder")) return List.of(reference("circle_magic", "crafting_hex_ladder"),
+        if (section.equals("rite_bind_warlock_ladder")) return List.of(reference("circle_magic", "crafting_hex_ladder"),
             reference("circle_magic", "ritual_ui"), reference("circle_magic", "power"));
         if (section.equals("rite_cure_vampire") || section.equals("rite_cure_wolf"))
             return List.of(reference("circle_magic", "helpers"), reference("circle_magic", "ritual_ui"), reference("circle_magic", "power"));
+        if (section.equals("rite_bind_statue_player")) return List.of(reference("villages", "fetish_statue_worship"),
+            reference("circle_magic", "ritual_ui"), reference("circle_magic", "power"));
         if (section.startsWith("rite_")) return List.of(reference("circle_magic", "ritual_ui"), reference("circle_magic", "power"));
         if (section.equals("brew_entry_summon_abyssal_regent")) return List.of(reference("worlds", "abyss_exit"),
             reference("creatures", "mob_abyssal_regent"), reference("brews", "machines"));
@@ -43,7 +53,11 @@ final class ManualBookLinks {
             return List.of(reference("brews", "machines"));
 
         return switch (section) {
-            case "preamble" -> openingLinks(profile);
+            case "preamble" -> routes(profile);
+            case "field_index" -> indexLinks(profile);
+            case "kettle" -> local(profile, "crafting_kettle", "machine_recipe_kettle_redstone_soup",
+                "machine_recipe_kettle_infusion_base", "brew_entry_fire_resistance", "machines");
+            case "first_project" -> openingLinks(profile);
             case "mirrorblock" -> List.of(reference("worlds", "mirror_exit"), reference("worlds", "mirror_duel"),
                 reference("wands", "mirrorwall"), reference("wands", "mirrorblock2"));
             case "mirrorblock2" -> List.of(reference("worlds", "mirror_passages"), reference("worlds", "mirror_exit"));
@@ -59,11 +73,33 @@ final class ManualBookLinks {
             case "dream_loot" -> List.of(reference("burning", "spirit_world_harvest"), reference("brews", "brew_entry_flowing_spirit"));
             case "abyss_entry", "sign_abyssal_banishment", "ingredient_contract_torment", "ingredient_soul_of_torment" ->
                 List.of(reference("worlds", "abyss_exit"), reference("brews", "brew_entry_summon_abyssal_regent"));
-            case "shops" -> List.of(reference("herbology", "onboarding_warlock"), reference("circle_magic", "spirit_locator"));
+            case "shops" -> List.of(reference("getting_started", "wool"), reference("getting_started", "trust"),
+                reference("herbology", "onboarding_warlock"), reference("circle_magic", "spirit_locator"));
+            case "wool" -> local(profile, "shops");
             case "trust" -> local(profile, "guard", "defense");
-            case "guard", "defense" -> List.of(reference("villages", "trust"), reference("creatures", "mob_village_guard"));
-            case "trade", "caravans" -> List.of(reference("getting_started", "metals"), reference("villages", "miners"));
-            case "miners" -> List.of(reference("distilling", "crafting_delvealloypickaxe"), reference("villages", "trade"));
+            case "guard", "defense" -> List.of(reference("getting_started", "trust"), reference("creatures", "mob_village_guard"));
+            case "goblin_huts" -> local(profile, "hobgoblins", "trade");
+            case "hobgoblins" -> local(profile, "caravans", "trade");
+            case "caravans" -> local(profile, "trade", "miners");
+            case "trade" -> List.of(reference("villages", "miners"), reference("villages", "trouble"),
+                reference("getting_started", "metals"));
+            case "miners" -> List.of(reference("villages", "binding"), reference("villages", "quarry"),
+                reference("distilling", "crafting_delvealloypickaxe"));
+            case "binding" -> List.of(reference("villages", "crafting_statue_of_hobgoblin_patron"),
+                reference("circle_magic", "rite_bind_statue_player"), reference("villages", "fetish_statue_worship"));
+            case "fetish_statue_worship" -> List.of(reference("villages", "binding"),
+                reference("villages", "patron_challenge"), reference("villages", "quarry"));
+            case "patron_challenge" -> List.of(reference("villages", "fetish_statue_worship"),
+                reference("creatures", "mob_stonebroker"), reference("creatures", "mob_forgewarden"));
+            case "quarry" -> local(profile, "crafting_servitude_collar", "assign_workers", "stalled");
+            case "assign_workers" -> local(profile, "hauling", "smelter", "release");
+            case "hauling" -> local(profile, "smelter", "stalled");
+            case "smelter" -> local(profile, "sorting_ore", "stalled");
+            case "sorting_ore" -> local(profile, "pit_corners", "stalled");
+            case "pit_corners" -> local(profile, "rings");
+            case "rings" -> local(profile, "pit_corners", "stalled");
+            case "stalled" -> local(profile, "quarry", "assign_workers", "smelter", "release");
+            case "release" -> local(profile, "miners", "fetish_statue_worship");
             case "landmarks" -> List.of(reference("creatures", "mob_circle_mage"), reference("creatures", "mob_goblin"));
             case "bonds", "mob_familiar_cat", "mob_toad" -> List.of(reference("circle_magic", "rite_bind_familiar"),
                 reference("circle_magic", "rite_call_familiar"), reference("burning", "summoning"));
@@ -71,14 +107,19 @@ final class ManualBookLinks {
                 reference("circle_magic", "rite_bind_waystone"), reference("creatures", "bonds"));
             case "mob_bramble_colossus" -> List.of(reference("creatures", "crafting_ingredient_bramble_colossus_seed"),
                 reference("herbology", "boline"), reference("burning", "sympathetic_vials"));
-            case "mob_village_guard" -> List.of(reference("villages", "guard"));
-            case "mob_hobgoblin", "mob_goblin" -> List.of(reference("villages", "trade"), reference("villages", "caravans"));
+            case "mob_village_guard" -> List.of(reference("getting_started", "guard"));
+            case "mob_goblin" -> List.of(reference("villages", "first_project"), reference("villages", "trade"),
+                reference("villages", "miners"));
+            case "mob_hobgoblin" -> List.of(reference("villages", "hobgoblins"), reference("villages", "caravans"),
+                reference("villages", "smelter"));
             case "mob_glass_doppelganger" -> List.of(reference("worlds", "mirror_exit"), reference("worlds", "mirror_duel"));
             case "mob_spirit", "mob_spectral_familiar" -> List.of(reference("burning", "spectralstone"),
                 reference("burning", "fetish_scarecrow"));
             case "bosses" -> local(profile, "mob_abyssal_regent", "mob_stonebroker", "mob_forgewarden", "mob_emberhorn_archfiend");
             case "mob_abyssal_regent" -> List.of(reference("worlds", "abyss_exit"), reference("brews", "brew_entry_summon_abyssal_regent"));
-            case "mob_stonebroker", "mob_forgewarden", "mob_circle_mage", "mob_demon", "mob_imp", "mob_spectre",
+            case "mob_stonebroker", "mob_forgewarden" -> List.of(
+                reference("circle_magic", "rite_summon_" + section.substring(4)), reference("villages", "patron_challenge"));
+            case "mob_circle_mage", "mob_demon", "mob_imp", "mob_spectre",
                 "mob_poltergeist", "mob_lost_soul", "mob_banshee", "mob_parasytic_louse", "mob_thorned_pursuer" ->
                 List.of(reference("circle_magic", "rite_summon_" + section.substring(4)));
             case "helpers" -> local(profile, "rite_summon_circle_mage", "rite_infuse_seer_stone", "rite_bind_familiar",
@@ -96,12 +137,14 @@ final class ManualBookLinks {
             case "silvervat" -> List.of(reference("distilling", "crafting_silver_ingot_from_smelting"),
                 reference("distilling", "machine_recipe_silver_vat_silver_dust"), reference("circle_magic", "crafting_wolftrap"));
             case "trouble" -> switch (profile.titleKey()) {
+                case "villages" -> local(profile, "trade", "miners", "stalled");
+                case "satchel" -> local(profile, "ruby_slippers", "ingredient_waystone_bound", "barkbelt");
                 case "circles" -> local(profile, "power", "ritual_ui", "golden_chalk");
                 case "symbology" -> List.of(reference("distilling", "machine_recipe_distill_magic"),
                     reference("wands", "divinerwater"), reference("wands", "focus"));
                 case "infusions" -> local(profile, "oil", "rite_infuse_seer_stone", "paths");
                 case "start" -> local(profile, "basics", "shelf", "onboarding_first_steps");
-                default -> local(profile, "preamble", "onboarding_first_steps");
+                default -> local(profile, "first_project", "onboarding_first_steps");
             };
             case "shelf" -> List.of(reference("getting_started", "basics"),
                 reference("getting_started", "crafting_ingredient_book_herbology"), reference("herbology", "preamble"),
@@ -136,11 +179,11 @@ final class ManualBookLinks {
                 reference("oven", "onboarding_oven"), reference("distilling", "onboarding_distillery"),
                 reference("circle_magic", "onboarding_cast"));
             case "onboarding_skills" -> List.of(reference("brews", "machines"), reference("burning", "doll"),
-                reference("infusions", "preamble"), reference("wands", "preamble"));
+                reference("infusions", "preamble"), reference("wands", "preamble"), reference("satchel", "preamble"));
             case "onboarding_adventures" -> List.of(reference("biomes", "overview"),
                 reference("bookbiomes2", "shifting_rite"), reference("circle_magic", "werewolf_level_1"),
                 reference("vampirebook", "preamble"), reference("worlds", "mirror_exit"),
-                reference("villages", "shops"), reference("creatures", "preamble"));
+                reference("villages", "preamble"), reference("creatures", "preamble"));
             case "onboarding_escape" -> List.of(reference("worlds", "mirror_exit"), reference("worlds", "dream_wake"),
                 reference("worlds", "abyss_exit"));
             case "crafting_ingredient_annointing_paste" -> List.of(reference("herbology", "onboarding_seeds"));
@@ -167,9 +210,9 @@ final class ManualBookLinks {
             case "overview", "shifting_rite", "biome_notes" -> List.of(reference("circle_magic", "rite_climate_change"));
             case "crafting_arcane_focus" -> List.of(reference("herbology", "plant_belladonna"), reference("herbology", "plant_mandrake"));
             case "focus" -> List.of(reference("circle_magic", "crafting_arcane_focus"), reference("infusions", "paths"));
-            case "mysticbranch_signs" -> List.of(reference("burning", "fetish_statue_worship"),
+            case "mysticbranch_signs" -> List.of(reference("villages", "fetish_statue_worship"),
                 reference("burning", "ingredient_contract"));
-            case "mysticbranch" -> List.of(reference("wands", "sign_witchlight"), reference("wands", "mysticbranch_signs"),
+            case "mysticbranch" -> List.of(reference("wands", "sign_warlocklight"), reference("wands", "mysticbranch_signs"),
                 reference("infusions", "rite_infuse_mystic_branch"));
             case "custom_brews" -> List.of(reference("herbology", "plant_mandrake"), reference("brews", "capacity"), reference("brews", "power_duration"),
                 reference("brews", "delivery"));
@@ -201,13 +244,75 @@ final class ManualBookLinks {
         return java.util.Arrays.stream(sections).map(section -> new Reference(book, section)).toList();
     }
 
+    // A shortcut never changes the linear reading order or grants access to a locked page.
+    private static List<Reference> routes(final ManualProfile book) {
+        return switch (book.titleKey()) {
+            case "start" -> local(book, "first_project", "shelf", "smoke", "light", "shops");
+            case "villages" -> local(book, "trade", "miners", "binding", "quarry", "first_project");
+            case "worlds" -> local(book, "first_project", "mirror_exit", "dream_wake", "abyss_exit");
+            case "creatures" -> local(book, "first_project", "field_index", "couriers", "bosses");
+            case "codex" -> local(book, "first_project", "kettle", "field_index", "machines");
+            case "infusions" -> List.of(new Reference(book, "first_project"), new Reference(book, "paths"),
+                new Reference(book, "oil"), reference("brews", "field_index"));
+            case "conjuration" -> local(book, "first_project", "brazier", "fetish_scarecrow", "ingredient_contract");
+            case "circles" -> local(book, "first_project", "chalk", "power", "ritual_ui", "field_index");
+            case "distilling" -> local(book, "first_project", "field_index", "inputs", "power");
+            case "herbology" -> local(book, "first_project", "field_index", "crops", "mutations");
+            case "fumes" -> local(book, "first_project", "saplings", "jars", "trouble");
+            case "symbology" -> local(book, "first_project", "mysticbranch", "field_index", "gestures", "device_crystal_ball");
+            case "satchel" -> local(book, "first_project", "field_index", "doll", "warlockrobe");
+            case "biomes" -> local(book, "first_project", "field_index", "biomenote", "crafting_bookbiomes2");
+            case "biomes_extended" -> local(book, "first_project", "field_index", "biome_notes", "shifting_rite");
+            case "immortal" -> local(book, "nami", "blood_audience");
+            default -> List.of();
+        };
+    }
+
+    // The index follows the registered chapters so that new recipes and entries appear automatically.
+    private static List<Reference> indexLinks(final ManualProfile book) {
+        final String prefix = switch (book.titleKey()) {
+            case "herbology" -> "plant_";
+            case "distilling" -> "machine_recipe_distill_";
+            case "symbology" -> "sign_";
+            case "codex" -> "brew_entry_";
+            case "circles" -> "rite_";
+            case "creatures" -> "mob_";
+            case "biomes", "biomes_extended" -> "biome_entry_";
+            case "satchel" -> "";
+            default -> throw new IllegalArgumentException("No index for " + book.id());
+        };
+        if (book.indexesIndividualEntries()) {
+            return book.sections().stream().filter(section -> section.startsWith(prefix))
+                .map(section -> new Reference(book, section)).toList();
+        }
+        return book.chapters().stream().filter(chapter -> prefix.isEmpty()
+                ? ManualProfile.itemGuide(chapter.sections().getFirst()).isPresent()
+                : chapter.sections().stream().anyMatch(section -> section.startsWith(prefix)))
+            .map(chapter -> new Reference(book, chapter.sections().getFirst())).toList();
+    }
+
+    static Optional<String> routeKey(final ManualProfile book, final String section) {
+        final boolean custom = switch (book.titleKey()) {
+            case "villages", "conjuration" -> true;
+            case "codex" -> section.equals("first_project") || section.equals("kettle");
+            case "infusions" -> section.equals("field_index");
+            case "symbology" -> section.equals("mysticbranch");
+            case "circles" -> section.equals("first_project") || section.equals("chalk");
+            default -> false;
+        };
+        return custom ? Optional.of("manual.warlockery.route." + book.titleKey() + "." + section) : Optional.empty();
+    }
+
     private static List<Reference> openingLinks(final ManualProfile book) {
         return switch (book.id()) {
+            case "ingredient_book_satchel" -> local(book, "iceslippers", "ruby_slippers", "seepingshoes",
+                "emberstep_slippers", "trouble");
             case "ingredient_book_worlds" -> local(book, "mirror_exit", "mirror_gifts", "mirror_entry",
                 "crafting_mirror_block", "trouble", "dream_wake", "abyss_exit");
-            case "ingredient_book_villages" -> local(book, "shops", "trust", "guard", "trade", "trouble");
+            case "ingredient_book_villages" -> local(book, "goblin_huts", "hobgoblins");
             case "ingredient_book_creatures" -> local(book, "bonds", "mob_familiar_cat", "couriers", "bosses", "trouble");
-            case "ingredient_book_getting_started" -> local(book, "shelf", "basics", "trouble", "onboarding_first_steps", "onboarding_adventures", "onboarding_escape");
+            case "ingredient_book_getting_started" -> local(book, "shelf", "basics", "trouble", "shops",
+                "crafting_ingredient_book_satchel", "onboarding_first_steps", "onboarding_adventures", "onboarding_escape");
             case "ingredient_book_herbology" -> local(book, "onboarding_seeds", "crops", "plant_belladonna", "trouble", "onboarding_first_steps");
             case "ingredient_book_oven" -> local(book, "crafting_alchemical_oven", "jars", "onboarding_oven", "trouble", "onboarding_first_steps");
             case "ingredient_book_distilling" -> local(book, "power", "crafting_distilleryidle", "onboarding_distillery", "trouble");
@@ -221,7 +326,6 @@ final class ManualBookLinks {
                 reference("burning", "death_guard_doll"));
             case "ingredient_book_burning" -> local(book, "doll", "earth_guard_doll", "trouble", "summoning", "spirit_world_entry");
             case "ingredient_book_biomes", "bookbiomes2" -> local(book, "crafting_biomenote", "biome_notes", "trouble", "overview");
-            case "vampirebook" -> local(book, "nami", "blood_audience", "vampire_level_1");
             default -> List.of();
         };
     }
@@ -245,14 +349,47 @@ final class ManualBookLinks {
     }
 
     static Component append(final Component body, final ManualProfile profile, final String section) {
-        final var result = body.copy();
-        for (final Reference target : references(profile, section)) {
-            final Component label = target.profile().id().equals(profile.id())
-                ? Component.translatable(profile.translatedSectionTitleKey(target.section())) : target.label();
-            result.append("\n\n").append(label.copy().withStyle(style -> style
-                .withColor(0x174B9A).withUnderlined(true).withClickEvent(new ClickEvent.Custom(target.id(), Optional.empty()))));
+        final var targets = references(profile, section);
+        // Put the links on the shoe names themselves. The icons above them open recipes.
+        if (profile.id().equals("ingredient_book_satchel") && section.equals("first_project")) {
+            return Component.translatable(profile.translatedSectionKey(section),
+                targets.stream().map(target -> link(profile, target)).toArray());
         }
+        final boolean index = section.equals("field_index");
+        final boolean introduction = section.equals("preamble");
+        // Keep both tribes in reach before the full account of Goblin settlements.
+        final boolean tribes = section.equals("first_project") && profile.titleKey().equals("villages");
+        final var result = tribes ? Component.empty() : body.copy();
+        for (int i = 0; i < targets.size(); i++) {
+            final Reference target = targets.get(i);
+            if (i > 0) result.append(index && profile.indexesIndividualEntries()
+                && !profile.titleKey().equals("distilling") ? "  ·  " : "\n");
+            else if (!tribes) result.append("\n\n");
+            if (introduction) {
+                final Component label = routeKey(profile, target.section()).<Component>map(Component::translatable)
+                    .orElseGet(() -> target.profile().sectionTitle(target.section()));
+                result.append("› ").append(link(label, target));
+            } else if (index && !profile.indexesIndividualEntries()) {
+                final var group = profile.chapterFor(target.section());
+                result.append(link(Component.translatable(group.titleKey()), target))
+                    .append(" (" + group.sections().size() + ")");
+            } else {
+                result.append(link(profile, target));
+            }
+        }
+        if (tribes) result.append("\n\n").append(body);
         return result;
+    }
+
+    private static Component link(final ManualProfile profile, final Reference target) {
+        final Component label = target.profile().id().equals(profile.id())
+            ? profile.sectionTitle(target.section()) : target.label();
+        return link(label, target);
+    }
+
+    static Component link(final Component label, final Reference target) {
+        return label.copy().withStyle(style -> style.withColor(0x174B9A).withUnderlined(true)
+            .withClickEvent(new ClickEvent.Custom(target.id(), Optional.empty())));
     }
 
     record Reference(ManualProfile profile, String section, boolean ingredient) {
@@ -271,7 +408,7 @@ final class ManualBookLinks {
                 ? "manual.warlockery.crafting.intro" : "manual.warlockery.ingredient.title")
                 .append(" / ").append(Component.translatable(profile.translatedSectionTitleKey(section)));
             return Component.translatable("screen.warlockery.manual.book_link",
-                Component.translatable(profile.translatedTitleKey()), Component.translatable(profile.translatedSectionTitleKey(section)));
+                Component.translatable(profile.translatedTitleKey()), profile.sectionTitle(section));
         }
 
         Optional<ManualView> ownedView(final List<ManualView> inventory) {

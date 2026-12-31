@@ -103,6 +103,16 @@ public class ConnectedGlyphBlock extends Block {
     }
 
     @Override
+    protected void attack(final BlockState state, final Level level, final BlockPos pos, final Player player) {
+        if (player.getMainHandItem().getItem() instanceof com.kadamitas.warlockery.item.GlyphClearingTool
+            && player.mayBuild() && level.mayInteract(player, pos)) {
+            if (!level.isClientSide()) level.destroyBlock(pos, false, player);
+            return;
+        }
+        super.attack(state, level, pos, player);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos,
         final Player player, final BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty() || player.getOffhandItem().getItem() instanceof ArcaneFocusItem

@@ -135,7 +135,10 @@ public class SpectralSteedEntity extends ArcaneMob {
 
     @Override
     protected void dropFromLootTable(ServerLevel level, DamageSource source, boolean killedByPlayer) {
-        if (apparition == null) super.dropFromLootTable(level, source, killedByPlayer);
+        if (apparition == null && (creatureKind() != CreatureKind.NIGHTMARE
+                || !com.kadamitas.warlockery.dream.SpiritWorldRuntime.isSpiritWorld(level))) {
+            super.dropFromLootTable(level, source, killedByPlayer);
+        }
         else BrewNightmare.drop(level, this, source);
     }
 

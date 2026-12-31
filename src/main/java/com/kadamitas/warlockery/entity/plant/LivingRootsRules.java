@@ -255,7 +255,7 @@ public final class LivingRootsRules {
         public boolean wail() { if (!take(1, wails, 4)) return false; wails++; return true; }
         public boolean dream() { if (!take(1, dreams, 4)) return false; dreams++; return true; }
         public boolean melee() { if (!take(1, melee, 8)) return false; melee++; return true; }
-        public boolean bulb() { if (!take(1, bulbs, 8)) return false; bulbs++; return true; }
+        public boolean bulb() { if (!take(1, bulbs, 64)) return false; bulbs++; return true; }
         public boolean feedback() { if (!take(1, feedback, 8)) return false; feedback++; return true; }
     }
 }

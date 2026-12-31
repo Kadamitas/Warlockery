@@ -16,7 +16,7 @@ import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.level.Level;
 
 public final class WarmBloodItem extends Item {
-    static final int VAMPIRE_RESERVE = 20;
+    static final int VAMPIRE_RESERVE = 500;
 
     public WarmBloodItem(final Properties properties) {
         super(properties
@@ -36,10 +36,11 @@ public final class WarmBloodItem extends Item {
     @Override
     public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity consumer) {
         if (!level.isClientSide() && consumer instanceof Player player) {
-            if (SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE) {
-                SupernaturalState.addReserve(player, VAMPIRE_RESERVE);
+            final int restored = reserveRestored(SupernaturalState.getForm(player));
+            if (restored > 0) {
+                SupernaturalState.addReserve(player, restored);
             } else {
-                player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 600, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 120, 0));
             }
         }
         return super.finishUsingItem(stack, level, consumer);

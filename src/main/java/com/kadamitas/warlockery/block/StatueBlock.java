@@ -171,6 +171,10 @@ public final class StatueBlock extends Block implements AnimatedRelic {
         final BlockPos base = basePosition(state, pos);
         final var binding = BoundStatueData.get(serverLevel).binding(base);
         final var target = binding.flatMap(value -> value.resolve(serverLevel.getServer()));
+        if (stack.isEmpty()) return useWithoutItem(state, level, pos, player, hit);
+        final InteractionResult quarry = com.kadamitas.warlockery.entity.goblin.GoblinColony
+            .interactStatue(serverLevel, base, player, stack);
+        if (quarry != InteractionResult.PASS) return quarry;
         if (stack.is(Items.NETHER_STAR)) {
             if (!(player instanceof ServerPlayer owner) || target.orElse(null) != owner) {
                 player.sendOverlayMessage(Component.translatable("message.warlockery.statue.patron_owner_required")
@@ -234,6 +238,9 @@ public final class StatueBlock extends Block implements AnimatedRelic {
         }
         if (profile.effect() == StatueProfile.Effect.PATRON_BLESSING) {
             if (level instanceof ServerLevel serverLevel) {
+                if (com.kadamitas.warlockery.entity.goblin.GoblinColony.inspect(serverLevel, base, player)) {
+                    return InteractionResult.SUCCESS;
+                }
                 final var binding = BoundStatueData.get(serverLevel).binding(base);
                 if (binding.isPresent()) {
                     player.sendOverlayMessage(Component.translatable(

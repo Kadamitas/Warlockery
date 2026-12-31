@@ -1,9 +1,18 @@
 package com.kadamitas.warlockery.item.divination;
 
 import com.kadamitas.warlockery.item.UtilityDecision;
+import com.kadamitas.warlockery.item.WaystoneState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 
 public final class DivinationRules {
     private DivinationRules() {
+    }
+
+    public static boolean inSight(final Identifier dimension, final Vec3 viewer, final WaystoneState.Location target) {
+        final var pos = target.position();
+        return target.dimension().equals(dimension)
+            && viewer.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= 150.0 * 150.0;
     }
 
     public static UtilityDecision crystalBall(final boolean catalyst, final boolean boundTarget) {

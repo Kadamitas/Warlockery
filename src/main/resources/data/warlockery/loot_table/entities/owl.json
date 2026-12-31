@@ -28,33 +28,6 @@
         }
       ],
       "rolls": 1
-    },
-    {
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "warlockery:ingredient_owlets_wing"
-        }
-      ],
-      "rolls": 1,
-      "condition": {
-        "type": "minecraft:all_of",
-        "terms": [
-          {
-            "type": "minecraft:killed_by_player"
-          },
-          {
-            "enchanted_chance": {
-              "type": "minecraft:linear",
-              "base": 0.15,
-              "per_level_above_first": 0.05
-            },
-            "enchantment": "minecraft:looting",
-            "unenchanted_chance": 0.1,
-            "type": "minecraft:random_chance_with_enchanted_bonus"
-          }
-        ]
-      }
     }
   ],
   "random_sequence": "warlockery:entities/owl"
