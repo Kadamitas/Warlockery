@@ -37,6 +37,28 @@ public final class GameTestMockPlayers {
         return autoDisconnect(helper, player);
     }
 
+    /** Let the new daytime environment and roof both reach the light engine before attempting sleep. */
+    public static void afterShelter(final GameTestHelper helper, final Runnable ready,
+                                    final net.minecraft.core.BlockPos... positions) {
+        // Reapply the environment's clock at fixture start, after the previous batch has cleaned up.
+        helper.setTime(6_000L);
+        helper.startSequence().thenWaitUntil(() -> {
+            final var level = helper.getLevel();
+            helper.assertTrue(level.isBrightOutside(), "waiting for daylight at " + level.getOverworldClockTime()
+                + " (rain " + level.isRaining() + ", thunder " + level.isThundering() + ")");
+            for (final var pos : positions) {
+                helper.assertTrue(!helper.getLevel().canSeeSky(pos), "waiting for the roof to block sunlight");
+            }
+        }).thenExecute(ready);
+    }
+
+    /** The embedded connection has no server network loop to drive the player's normal sleep counter. */
+    public static void tickWhileSleeping(final GameTestHelper helper, final ServerPlayer player) {
+        helper.onEachTick(() -> {
+            if (player.isSleeping()) player.connection.tick();
+        });
+    }
+
     /** Supplies the real bed required by 26.3's low-level sleep transition. */
     public static void sleepInBed(final GameTestHelper helper, final ServerPlayer player,
                                   final net.minecraft.core.BlockPos head) {

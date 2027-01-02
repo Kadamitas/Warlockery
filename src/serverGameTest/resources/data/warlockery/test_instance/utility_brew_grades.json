@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:utility_brew_grades",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "utility_brew_grades",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty15x15x15",
+  "max_ticks": 100
+}

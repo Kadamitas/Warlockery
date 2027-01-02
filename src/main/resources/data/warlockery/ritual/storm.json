@@ -1,24 +1,24 @@
 {
   "title": "ritual.warlockery.storm.title",
   "description": "ritual.warlockery.storm.description",
-  "action": "skys_wrath",
-  "power": 1400,
+  "action": "storm",
+  "power": 1000,
   "radius": 6,
   "duration": 6000,
   "amplifier": 0,
   "casting_time": 140,
   "glyphs": {
-    "circleglyphritual": 12
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_breath_of_the_goddess",
+        "ingredient": "minecraft:wooden_sword",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:lightning_rod",
+        "ingredient": "warlockery:ingredient_ash_wood",
         "count": 1,
         "consume": true
       }
@@ -29,5 +29,7 @@
     "thundering": false,
     "dimension": "",
     "minimum_players": 1
-  }
+  },
+  "count": 8,
+  "relocatable": true
 }

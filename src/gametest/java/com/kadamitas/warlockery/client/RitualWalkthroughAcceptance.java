@@ -3,7 +3,7 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
 import com.kadamitas.warlockery.block.entity.CircleHeartBlockEntity;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModItems;
@@ -63,7 +63,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/new-player-audit"))
+        evidence = ClientEvidence.root()
             .resolve("ritual").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -235,14 +235,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
         final ManualProfile book = ManualProfile.find("ingredient_book_circle_magic").orElseThrow();
-        final String title = Component.translatable(book.translatedSectionTitleKey(section)).getString();
-        ManualClientAcceptance.search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-        }
-        ManualClientAcceptance.clickButton(context, Component.translatable(book.chapterFor(section).titleKey()).getString());
-        ManualClientAcceptance.clickButton(context, title);
-        context.waitFor(client -> field(client.gui.screen(), "selectedSection").equals(section));
+        ManualClientAcceptance.selectSection(context, section);
         final var article = context.computeOnClient(client -> ManualArticleCatalog.article(book, section));
         report.put("book_text_" + section, context.computeOnClient(client -> article.body().getString()));
         report.put("book_section_" + section, section);
@@ -299,7 +292,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             "Ritual Chalk loses one use per actual mark, proving placements used the chalk item");
         if (glyphs.containsKey("circleglyphinfernal")) {
             check(serverValue(player -> player.getInventory().getItem(4).getDamageValue()) == glyphs.get("circleglyphinfernal"),
-                "Infernal Chalk loses one use per actual infernal mark");
+                "Underdepth Chalk loses one use per Underdepth Glyph drawn");
         }
         if (glyphs.containsKey("circleglyph_veil")) {
             check(serverValue(player -> player.getInventory().getItem(5).getDamageValue()) == glyphs.get("circleglyph_veil"),
@@ -591,7 +584,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 final var result = targetEntities(player, definition.target()).stream()
                     .filter(entity -> !existingTargets.contains(entity.getUUID())).findFirst().orElseThrow();
                 if (id.equals("summon_familiar")) {
-                    check(result instanceof com.kadamitas.warlockery.entity.SpectralFamiliarEntity,
+                    check(result instanceof com.kadamitas.warlockery.entity.spectral.SpectralFamiliarEntity,
                         "summon_familiar creates the declared Spectral Familiar, not the separate cat familiar");
                 }
                 return result.getEyePosition();
@@ -666,7 +659,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
             .sorted(java.util.Comparator.comparing(entry -> entry.id().getPath()))
             .forEach(entry -> ritualResults.put(entry.id().getPath(), result("NOT_RUN",
                 "No native activation outcome assertion has completed for this ritual.")));
-        check(ritualResults.size() == 109, "Acceptance catalog must account for all 109 built-in rituals");
+        check(ritualResults.size() == 122, "Acceptance catalog must account for all 122 built-in rituals");
         report.put("ritual_results", ritualResults);
     }
 
@@ -691,6 +684,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
 
     private void walkImplementedActionFamilies(final ClientGameTestContext context) throws Exception {
         final Set<String> implementedActions = Set.of(
+            "cook",
             "summon_item", "summon_entity", "storm", "skys_wrath", "eclipse", "glyph_transform",
             "fertility", "forestation", "natures_power", "drain_growth", "protection_ward",
             "sanctity_ward", "imprisonment_ward", "infuse_path", "recharge_path", "effect",
@@ -865,7 +859,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 mage.setPos(CENTER.getX() - 3.5 + index * 0.7, CENTER.getY(), CENTER.getZ() - 3.5);
                 ((net.minecraft.world.entity.Mob) mage).setNoAi(true);
                 level.addFreshEntity(mage);
-                com.kadamitas.warlockery.entity.CreatureBehaviorState.bind(mage, player.getUUID());
+                com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(mage, player.getUUID());
             }
             if (companions > 0) report.put(id + "_coven_fixture", companions + " living recruited Circle Mages accompany the native caster.");
         }
@@ -938,7 +932,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 check(familiar instanceof net.minecraft.world.entity.Mob, "Familiar recall target can be created");
                 familiar.setPos(Vec3.atBottomCenterOf(CENTER.offset(10, 0, 0)));
                 level.addFreshEntity(familiar);
-                com.kadamitas.warlockery.entity.CreatureBehaviorState.bind(
+                com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(
                     (net.minecraft.world.entity.Mob) familiar, player.getUUID());
                 actionTargets.put(id, familiar.getUUID());
             }
@@ -956,7 +950,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                     check(familiar instanceof net.minecraft.world.entity.Mob, "Corrupted Doll familiar can be created");
                     familiar.setPos(Vec3.atBottomCenterOf(ACTION_BLOCK));
                     level.addFreshEntity(familiar);
-                    com.kadamitas.warlockery.entity.CreatureBehaviorState.bind(familiar, player.getUUID());
+                    com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(familiar, player.getUUID());
                     final ItemStack protection = new ItemStack(ModItems.ALL.get("earth_guard_doll").get());
                     com.kadamitas.warlockery.item.SympatheticBinding.from(player).write(protection);
                     player.getInventory().setItem(9, protection);
@@ -978,9 +972,9 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 level.addFreshEntity(victim);
                 actionTargets.put(id, victim.getUUID());
                 if (definition.action().equals("cleanse")) {
-                    com.kadamitas.warlockery.ritual.HexBehaviors.require(definition.target())
+                    com.kadamitas.warlockery.ritual.HexBehavior.require(definition.target())
                         .apply(victim, 4_000);
-                    check(com.kadamitas.warlockery.ritual.HexBehaviors.isActive(victim, definition.target()),
+                    check(com.kadamitas.warlockery.ritual.HexBehavior.isActive(victim, definition.target()),
                         id + " fixture starts with the exact live hex active");
                 }
             }
@@ -1085,7 +1079,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                 check(familiar instanceof net.minecraft.world.entity.Mob, "Wolf Hex familiar can be created");
                 familiar.setPos(Vec3.atBottomCenterOf(ACTION_BLOCK));
                 level.addFreshEntity(familiar);
-                com.kadamitas.warlockery.entity.CreatureBehaviorState.bind(familiar, player.getUUID());
+                com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(familiar, player.getUUID());
                 for (int index = 0; index < 6; index++) {
                     final var mage = ModEntities.ALL.get("circle_mage").get().create(
                         level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
@@ -1095,7 +1089,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                         CENTER.getZ() + 0.5 + Math.sin(angle) * 5.0);
                     ((net.minecraft.world.entity.Mob) mage).setNoAi(true);
                     level.addFreshEntity(mage);
-                    com.kadamitas.warlockery.entity.CreatureBehaviorState.bind(mage, player.getUUID());
+                    com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(mage, player.getUUID());
                 }
             }
             case "manifest" -> {
@@ -1148,6 +1142,12 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         final com.kadamitas.warlockery.ritual.RitualDefinition definition
     ) {
         switch (definition.action()) {
+            case "cook" -> {
+                check(serverValue(player -> outputItemCount(player, Items.BEEF) == 0),
+                    id + " converts the dropped raw beef");
+                requireBoundOutput(id, Items.COOKED_BEEF, 1, (player, stack) -> true,
+                    "produces exactly one cooked beef on the ground or in the caster's inventory");
+            }
             case "storm" -> check(serverValue(player -> player.level().getWeatherData().isRaining()
                     && player.level().getWeatherData().isThundering()),
                 id + " starts real rain and thunder");
@@ -1336,13 +1336,13 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                             instanceof net.minecraft.world.entity.LivingEntity living
                                 && (definition.target().equals("blindness")
                                     ? living.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
-                                    : com.kadamitas.warlockery.ritual.HexBehaviors.isActive(living, definition.target()))),
+                                    : com.kadamitas.warlockery.ritual.HexBehavior.isActive(living, definition.target()))),
                         id + " applies its exact hex or status effect to the intended victim");
                 }
             }
             case "cleanse" -> check(serverValue(player -> player.level().getEntity(actionTargets.get(id))
                     instanceof net.minecraft.world.entity.LivingEntity living
-                        && !com.kadamitas.warlockery.ritual.HexBehaviors.isActive(living, definition.target())),
+                        && !com.kadamitas.warlockery.ritual.HexBehavior.isActive(living, definition.target())),
                 id + " removes its exact persistent hex behavior from the bound victim");
             case "bind_circle" -> {
                 requireBoundOutput(id, ModItems.ALL.get("circletalisman").get(), 1,
@@ -1368,14 +1368,14 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                     check(serverValue(player -> player.level().getEntities(
                             (net.minecraft.world.entity.Entity) null, new AABB(CENTER).inflate(8), entity ->
                                 entity instanceof net.minecraft.world.entity.Mob
-                                    && com.kadamitas.warlockery.entity.CreatureBehaviorState.isOwnedBy(entity, player.getUUID()))
+                                    && com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.isOwnedBy(entity, player.getUUID()))
                             .stream().anyMatch(entity -> entity.getType() == ModEntities.ALL.get("familiar_cat").get())),
                         "Familiar binding binds the staged creature to the caster");
                 }
             }
             case "bind_fetish" -> requireBoundOutput(id, targetItem(definition.target()), 1,
-                (player, stack) -> com.kadamitas.warlockery.block.FetishBindingState.read(stack)
-                    .orElse(null) == com.kadamitas.warlockery.block.FetishMode.GHOST_WALKING,
+                (player, stack) -> com.kadamitas.warlockery.block.fetish.FetishBindingState.read(stack)
+                    .orElse(null) == com.kadamitas.warlockery.block.fetish.FetishMode.GHOST_WALKING,
                 "creates exactly one fetish with the staged spectral pattern's Ghost Walking mode");
             case "bind_item" -> requireBoundOutput(id, targetItem(definition.target()), Math.clamp(definition.count(), 1, 64),
                 (player, stack) -> com.kadamitas.warlockery.item.SympatheticBinding.read(stack)
@@ -1408,8 +1408,8 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                         .bond(player.getUUID());
                     return bond.isPresent() && bond.orElseThrow().isNami()
                         && bond.orElseThrow().partnerUuid().equals(actionTargets.get(id))
-                        && player.level().getEntity(actionTargets.get(id)) instanceof com.kadamitas.warlockery.entity.NamiEntity nami
-                        && com.kadamitas.warlockery.entity.CreatureBehaviorState.isOwnedBy(nami, player.getUUID())
+                        && player.level().getEntity(actionTargets.get(id)) instanceof com.kadamitas.warlockery.entity.court.NamiEntity nami
+                        && com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.isOwnedBy(nami, player.getUUID())
                         && nami.getName().getString().equals(bond.orElseThrow().spouseName());
                 }), "Marriage creates a persistent bond with the exact staged Nami partner");
                 // The recipe offers two wedding rings with consume=false, so both survive the cast, and the
@@ -1448,7 +1448,7 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
                     !targetEntities(player, definition.target()).isEmpty()
                         && com.kadamitas.warlockery.ritual.HuntsmanSummoningStructure.positions(CENTER).stream()
                             .allMatch(position -> player.level().isEmptyBlock(position))),
-                "Thorned Pursuer summoning creates the entity and consumes all four bloodied bundles");
+                "The Wild Hunt summoning creates the entity and consumes all four bloodied bundles");
             case "climate_shift" -> check(serverValue(player ->
                     player.level().getBiome(CENTER.offset(8, 0, 8)).is(net.minecraft.world.level.biome.Biomes.DESERT)),
                 "Climate Change changes the circle chunk to the recorded Desert biome");
@@ -1614,7 +1614,11 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         final com.kadamitas.warlockery.ritual.RitualDefinition definition
     ) {
         final List<OfferingEvidence> evidence = new ArrayList<>();
-        final var requirements = definition.requirements().ingredients();
+        final var requirements = new ArrayList<>(definition.requirements().ingredients());
+        // Broiling looks for dropped cookable food separately from its consumed reagents.
+        if (definition.action().equals("cook")) {
+            requirements.add(new com.kadamitas.warlockery.ritual.RitualDefinition.Ingredient("minecraft:beef", 1, true));
+        }
         for (int start = 0; start < requirements.size(); start += 5) {
             final int batchStart = start;
             final int batchEnd = Math.min(start + 5, requirements.size());
@@ -1720,19 +1724,13 @@ public final class RitualWalkthroughAcceptance implements FabricClientGameTest {
         final ManualProfile distilling = ManualProfile.find("ingredient_book_distilling").orElseThrow();
         final String label = Component.translatable("screen.warlockery.manual.book_link",
             Component.translatable(distilling.translatedTitleKey()),
-            Component.translatable(distilling.translatedSectionTitleKey("machine_recipe_distill_vitriol"))).getString();
+            distilling.sectionTitle("machine_recipe_distill_vitriol")).getString();
         context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1);
         context.runOnClient(client -> client.player.setXRot(-60));
         context.waitTicks(2);
         context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
-        final String title = Component.translatable(circle.translatedSectionTitleKey("golden_chalk")).getString();
-        ManualClientAcceptance.search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-        }
-        ManualClientAcceptance.clickButton(context, Component.translatable(circle.chapterFor("golden_chalk").titleKey()).getString());
-        ManualClientAcceptance.clickButton(context, title);
+        ManualClientAcceptance.selectSection(context, "golden_chalk");
         for (int page = 0; page < 60 && !referenceVisible(context, label); page++) {
             ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.next").getString());
             check(context.computeOnClient(client -> field(client.gui.screen(), "selectedSection").equals("golden_chalk")),

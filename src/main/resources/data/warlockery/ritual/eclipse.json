@@ -2,24 +2,23 @@
   "title": "ritual.warlockery.eclipse.title",
   "description": "ritual.warlockery.eclipse.description",
   "action": "eclipse",
-  "power": 3200,
+  "power": 3000,
   "radius": 6,
-  "duration": 2400,
+  "duration": 0,
   "amplifier": 0,
   "casting_time": 240,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 16
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#warlockery:ghost_light_reagents",
+        "ingredient": "minecraft:stone_axe",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:clock",
+        "ingredient": "warlockery:ingredient_quicklime",
         "count": 1,
         "consume": true
       }

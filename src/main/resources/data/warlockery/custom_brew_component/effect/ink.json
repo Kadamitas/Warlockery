@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_ink",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "ink"
+  "source_brew": "ink",
+  "altar_power": 1000
 }

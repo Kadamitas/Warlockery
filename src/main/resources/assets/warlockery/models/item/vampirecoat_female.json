@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/vampirecoat_female"
+                     "layer0":  "warlockery:item/vampire_dress_jacket_ladies"
                  }
 }

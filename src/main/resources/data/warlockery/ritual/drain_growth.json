@@ -6,8 +6,8 @@
   "radius": 7,
   "casting_time": 80,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyphinfernal": 4
+    "circleglyphinfernal": 16,
+    "circleglyphritual": 28
   },
   "requirements": {
     "ingredients": [

@@ -49,7 +49,7 @@ public final class BlockVisualRosterAcceptance implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("block-visual-roster").resolve(UUID.randomUUID().toString());
         final String configured = System.getProperty("warlockery.visualIds", "");
         final List<String> requested = configured.isBlank() ? DEFAULT_IDS : Arrays.stream(configured.split(",")).map(String::trim).toList();

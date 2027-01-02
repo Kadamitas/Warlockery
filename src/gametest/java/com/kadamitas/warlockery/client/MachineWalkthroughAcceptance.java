@@ -1,6 +1,7 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
+import com.kadamitas.warlockery.block.AltarChaliceBlock;
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
 import com.kadamitas.warlockery.crafting.MachineProfile;
@@ -9,10 +10,11 @@ import com.kadamitas.warlockery.crafting.MachineRecipeDefinition;
 import com.kadamitas.warlockery.crafting.MachineRecipeManager;
 import com.kadamitas.warlockery.crafting.MachineRecipeSlotPlan;
 import com.kadamitas.warlockery.crafting.MachineStatus;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.menu.MachineMenu;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
+import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.kadamitas.warlockery.util.ItemIngredient;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,23 +24,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class MachineWalkthroughAcceptance implements FabricClientGameTest {
@@ -68,7 +73,7 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/new-player-audit"))
+        evidence = ClientEvidence.root()
             .resolve("machines").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -192,14 +197,14 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         final var recipe = match.recipe();
         final var profile = MachineProfiles.forRecipeType(recipe.machine()).orElseThrow();
         result.put("fixture", "New disposable survival world per recipe; staged machine, supplies, safe floor and natural "
-            + "Demon Heart altar capacity; reserve charged via receivePower. Inputs, buckets, fuel, ignition and output "
+            + "Paradox Egg and filled chalice altar capacity; shared reserve charged via receivePower. Inputs, buckets, fuel, ignition and output "
             + "collection use native mouse/key input. No outputs, progress, matching or completion are injected. "
             + "One actual matcher-winning set of tag alternatives is selected; this is not every tag combination.");
         result.put("processing_ticks", recipe.processingTime());
         result.put("declared_power", recipe.altarPower());
         result.put("power_mode", recipe.powerMode().id());
         stageMachine(context, profile, recipe);
-        if (!serverValue(player -> com.kadamitas.warlockery.crafting.SpiritWorldMachineRules.allows(match.id(),
+        if (!serverValue(player -> com.kadamitas.warlockery.crafting.MachineRecipeManager.allowsDimension(match.id(),
             player.level().dimension().identifier()))) {
             server(player -> {
                 final var destination = player.level().getServer().getLevel(com.kadamitas.warlockery.dream.SpiritWorldRuntime.SPIRIT_WORLD);
@@ -227,27 +232,23 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         server(player -> {
             for (int index = 0; index < witness.size(); index++) player.getInventory().setItem(9 + index, witness.get(index).copy());
             player.getInventory().setItem(18, new ItemStack(Items.COAL, Math.max(1, fuelCount)));
-            for (int x = 0; x < 3; x++) for (int z = 0; z < 2; z++)
-                player.level().setBlockAndUpdate(ALTAR.offset(x, 0, z), ModBlocks.ALTAR.get().defaultBlockState());
-            for (int x = 2; x < 6; x++) for (int z = 2; z < 6; z++)
-                player.level().setBlockAndUpdate(ALTAR.offset(x, -1, z), ModBlocks.ALL.get("demonheart").get().defaultBlockState());
+            stageAltar(player, recipe);
             stageFamiliar(player, match.id(), result);
             player.inventoryMenu.broadcastChanges();
         });
         context.waitTicks(41);
         server(player -> {
-            int available = 0;
-            for (BlockPos pos : altarPositions()) {
-                final var altar = (AltarBlockEntity) player.level().getBlockEntity(pos);
-                check(altar.isMultiblockValid(), "Real fixture altar formed before processing");
-                final int required = Math.max(altar.getCapacity() / 10, recipe.powerMode().requiredAvailablePower(recipe.altarPower()));
-                altar.receivePower(Math.max(0, required - altar.getPower()));
-                available += altar.availablePower();
+            final var altar = ((AltarBlockEntity) player.level().getBlockEntity(ALTAR)).powerSource();
+            for (final var pos : altarPositions()) {
+                final var part = (AltarBlockEntity) player.level().getBlockEntity(pos);
+                check(part.isMultiblockValid() && part.powerSource() == altar, "All six altar tiles share a single reserve");
             }
-            check(available >= recipe.altarPower(), "Staged natural capacity supplies the complete declared power cost");
+            altar.receivePower(Math.max(0, recipe.altarPower() - altar.getPower()));
+            check(altar.availablePower() >= recipe.altarPower(), "One real altar covers the entire declared cost");
+            result.put("altar_capacity", altar.getCapacity());
             check(com.kadamitas.warlockery.crafting.AltarPowerNetwork.available(player.level(), MACHINE)
                 >= recipe.powerMode().requiredAvailablePower(recipe.altarPower()), "One reachable altar meets the actual per-advance/completion requirement");
-            observation = new RecipeObservation(player, match);
+            observation = new RecipeObservation(player, match, altar);
         });
         world.getConnection().waitForClientboundPackets();
         for (int bucket = 0; bucket < buckets; bucket++) {
@@ -267,9 +268,16 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
             clickSlot(context, slots.get(index));
             check(context.computeOnClient(client -> client.player.containerMenu.getCarried().isEmpty()), "Native recipe input accepted");
         }
-        result.put("native_inputs", java.util.stream.IntStream.range(0, witness.size()).mapToObj(index -> Map.of(
-            "slot", slots.get(index), "item", BuiltInRegistries.ITEM.getKey(witness.get(index).getItem()).toString(),
-            "count", witness.get(index).getCount())).toList());
+        result.put("native_inputs", java.util.stream.IntStream.range(0, witness.size()).mapToObj(index -> {
+            final var stack = witness.get(index);
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("slot", slots.get(index));
+            entry.put("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            entry.put("count", stack.getCount());
+            stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion()
+                .ifPresent(potion -> entry.put("potion", BuiltInRegistries.POTION.getKey(potion.value()).toString()));
+            return entry;
+        }).toList());
         if (recipe.requiresFuel()) { clickPlayerSlot(context, 18); clickSlot(context, profile.fuelSlot()); }
         if (profile.requiresExternalHeat()) server(player -> player.level().setBlockAndUpdate(MACHINE.below(), Blocks.CAMPFIRE.defaultBlockState()));
         if (recipe.machine().equals("brazier")) {
@@ -327,13 +335,25 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         }), "Remaining tank contents retain the exact input fluid identity");
         result.put("fluid", Map.of("filled_mB", buckets * 1000, "consumed_mB", recipe.fluid().map(MachineRecipeDefinition.FluidInput::amount).orElse(0),
             "remaining_mB", remainingFluid, "input_fluid", buckets > 0 ? "minecraft:water" : "none"));
+        // Oven cards show the possible fume as well as the cooked product. Without a
+        // clay jar, even a successful capture roll must leave the fume slot empty.
+        final var guaranteed = recipe.outputs().stream().filter(output -> !recipe.machine().equals("alchemical_oven")
+            || !new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(output.item())))
+                .is(WarlockeryTags.Items.ALCHEMICAL_FUMES)).toList();
+        if (guaranteed.size() != recipe.outputs().size()) {
+            check(guaranteed.size() == 1 && guaranteed.getFirst() == recipe.outputs().getFirst()
+                && !slots.contains(profile.dedicatedInputSlot()), "Cooking without a clay jar yields only the food or ash");
+            check(serverValue(player -> machine(player).getItem(profile.dedicatedInputSlot()).isEmpty()
+                && machine(player).getItem(profile.outputStart() + 1).isEmpty()), "An oven cannot bottle fumes without a jar");
+            result.put("fume_collection", "No clay jar supplied. The by-product slot was verified empty.");
+        }
         final Map<String, Integer> expected = new LinkedHashMap<>();
-        recipe.outputs().forEach(output -> expected.merge(output.item(), output.count(), Integer::sum));
+        guaranteed.forEach(output -> expected.merge(output.item(), output.count(), Integer::sum));
         final Map<String, Integer> actual = serverValue(player -> outputCounts(machine(player), profile));
         check(actual.equals(expected), "Every output item/count matches with no missing or extra output: expected=" + expected + ", actual=" + actual);
         check(serverValue(player -> {
-            for (int index = 0; index < recipe.outputs().size(); index++) {
-                final var output = recipe.outputs().get(index);
+            for (int index = 0; index < guaranteed.size(); index++) {
+                final var output = guaranteed.get(index);
                 final var expectedStack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(output.item())), output.count());
                 if (!ItemStack.matches(expectedStack, machine(player).getItem(profile.outputStart() + index))) return false;
             }
@@ -370,9 +390,7 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
 
     private static List<ItemStack> winningInputs(final MachineRecipeManager.Match target, final MachineProfile profile,
         final com.kadamitas.warlockery.util.FluidContents fluid, final Map<String, Object> result) {
-        final List<List<ItemStack>> alternatives = target.recipe().inputs().stream().map(input -> BuiltInRegistries.ITEM.stream()
-            .filter(item -> ItemIngredient.parse(input.ingredient()).orElseThrow().matches(new ItemStack(item)))
-            .map(item -> new ItemStack(item, input.count())).toList()).toList();
+        final List<List<ItemStack>> alternatives = MachineRecipeMatcherAudit.inputChoices(target);
         long combinations = 1;
         for (List<ItemStack> options : alternatives) {
             check(!options.isEmpty(), "Each loaded recipe ingredient resolves to registered items");
@@ -413,9 +431,28 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         check(entity != null, "Required familiar fixture can be created");
         entity.snapTo(2.5, 80, 2.5);
         if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setNoAi(true);
-        check(com.kadamitas.warlockery.entity.CreatureBehaviorState.bind(entity, player.getUUID()), "Fixture familiar belongs to actual native brewer");
+        check(com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(entity, player.getUUID()), "Fixture familiar belongs to actual native brewer");
         check(player.level().addFreshEntity(entity), "Required bound familiar exists in the real world");
         result.put("familiar_fixture", familiar + " staged and bound to brewer; familiar acquisition is outside this processing test.");
+    }
+
+    private static void stageAltar(final ServerPlayer player, final MachineRecipeDefinition recipe) {
+        final var level = player.level();
+        for (final var pos : altarPositions()) level.setBlockAndUpdate(pos, ModBlocks.ALTAR.get().defaultBlockState());
+        level.setBlockAndUpdate(ALTAR.above(), ModBlocks.ALL.get("paradox_egg").get().defaultBlockState());
+        level.setBlockAndUpdate(ALTAR.east().above(), ModBlocks.ALL.get("chalice").get().defaultBlockState()
+            .setValue(AltarChaliceBlock.FILLED, true));
+        // Long brazier burns can regenerate more than the bare upgraded table holds.
+        // Keep the measured reserve below the cap even for the full 12,000-tick burn.
+        if (recipe.processingTime() > 3_000) {
+            final var trees = List.of(Blocks.OAK_LEAVES, Blocks.ACACIA_LEAVES, Blocks.MANGROVE_LEAVES,
+                Blocks.CHERRY_LEAVES, Blocks.AZALEA_LEAVES, Blocks.FLOWERING_AZALEA_LEAVES);
+            for (int layer = 0; layer < trees.size(); layer++) {
+                final var leaves = trees.get(layer).defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+                for (int x = -5; x < 5; x++) for (int z = -5; z < 5; z++)
+                    level.setBlockAndUpdate(ALTAR.offset(x, -2 - layer, z), leaves);
+            }
+        }
     }
 
     private static List<BlockPos> altarPositions() {
@@ -456,11 +493,11 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         private final ServerPlayer player;
         private final MachineRecipeManager.Match recipe;
         private final MachineProfile profile;
-        private final List<AltarBlockEntity> altars;
+        private final AltarBlockEntity altar;
         private final long initialPower;
         private volatile long recharge;
         private long lastTick;
-        private volatile List<Integer> previousPower;
+        private volatile int previousPower;
         private volatile boolean started;
         private volatile boolean continuousDebit;
         private volatile boolean effectObserved;
@@ -469,13 +506,13 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         private final List<BlockPos> drainTargets = new ArrayList<>();
         private net.minecraft.world.entity.monster.zombie.Zombie drainUndead;
 
-        RecipeObservation(final ServerPlayer player, final MachineRecipeManager.Match recipe) {
+        RecipeObservation(final ServerPlayer player, final MachineRecipeManager.Match recipe, final AltarBlockEntity altar) {
             this.player = player;
             this.recipe = recipe;
             profile = MachineProfiles.forRecipeType(recipe.recipe().machine()).orElseThrow();
-            altars = altarPositions().stream().map(pos -> (AltarBlockEntity) player.level().getBlockEntity(pos)).toList();
-            previousPower = altars.stream().map(AltarBlockEntity::getPower).toList();
-            initialPower = previousPower.stream().mapToLong(Integer::longValue).sum();
+            this.altar = altar;
+            previousPower = altar.getPower();
+            initialPower = previousPower;
             lastTick = player.level().getGameTime();
             effect = com.kadamitas.warlockery.crafting.BrazierEffectRuntime.Effect.fromRecipe(recipe.id()).map(Enum::name).orElse("none");
             if (effect.equals("DRAIN_GROWTH")) {
@@ -503,14 +540,13 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
                 final long now = player.level().getGameTime();
                 if (now <= lastTick) return;
                 check(now == lastTick + 1, "Power observer sees every server tick");
-                if (now % 40 == 0) for (int index = 0; index < altars.size(); index++) {
-                    final var altar = altars.get(index);
-                    final var display = altar.getDisplay();
-                    final int regenerated = Math.max(1, display.environmentalPower() / 10) * display.rechargeMultiplier();
-                    check(previousPower.get(index) + regenerated < altar.getCapacity(), "Power fixture retains recharge headroom; capped regeneration is not inferred");
+                // AltarBlockEntity charges the core once per second at a base rate of 10.
+                if (now % 20 == 0) {
+                    final int regenerated = 10 * altar.getDisplay().rechargeMultiplier();
+                    check(previousPower + regenerated < altar.getCapacity(), "Power fixture retains recharge headroom");
                     recharge += regenerated;
                 }
-                previousPower = altars.stream().map(AltarBlockEntity::getPower).toList();
+                previousPower = altar.getPower();
                 lastTick = now;
                 final var machine = machine(player);
                 if (machine.getProgress() > 0) {
@@ -556,7 +592,7 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
             };
         }
 
-        synchronized long spent() { return initialPower + recharge - previousPower.stream().mapToLong(Integer::longValue).sum(); }
+        synchronized long spent() { return initialPower + recharge - previousPower; }
         synchronized Map<String, Object> report() {
             final Map<String, Object> report = new LinkedHashMap<>();
             report.put("started_requested_recipe", started);
@@ -772,14 +808,7 @@ public final class MachineWalkthroughAcceptance implements FabricClientGameTest 
         context.waitTicks(2);
         context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitForScreen(ManualScreen.class);
-        final String title = context.computeOnClient(client -> Component.translatable(book.translatedSectionTitleKey(section)).getString());
-        ManualClientAcceptance.search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-        }
-        ManualClientAcceptance.clickButton(context, Component.translatable(book.chapterFor(section).titleKey()).getString());
-        ManualClientAcceptance.clickButton(context, title);
-        context.waitFor(client -> field(client.gui.screen(), "selectedSection").equals(section));
+        ManualClientAcceptance.selectSection(context, section);
         final String text = context.computeOnClient(client -> ManualArticleCatalog.article(book, section).body().getString());
         result.put("book", book.id());
         result.put("book_section", section);

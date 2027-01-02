@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_jump",
+  "ingredient": "#warlockery:custom_brew/effect/jump",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "jump"
+  "source_brew": "jump",
+  "altar_power": 200
 }

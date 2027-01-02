@@ -1,6 +1,12 @@
 {
-    "model":  {
-                  "type":  "minecraft:model",
-                  "model":  "warlockery:item/vampirelegs"
-              }
+  "model": {
+    "type": "minecraft:model",
+    "model": "warlockery:item/vampirelegs",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -1
+      }
+    ]
+  }
 }

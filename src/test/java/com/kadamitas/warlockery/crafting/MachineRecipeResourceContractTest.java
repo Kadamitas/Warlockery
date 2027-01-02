@@ -37,10 +37,10 @@ final class MachineRecipeResourceContractTest {
         final var profile = MachineProfiles.forRecipeType(recipe.machine()).orElseThrow();
         final var missing = new MachineRecipeManager.Diagnostic("test", recipe.outputs().getFirst().item(),
             recipe.processingTime(), List.of(new MachineRecipeManager.MissingInput("minecraft:stone", 1)), List.of());
-        assertFalse(MachineUiState.from(profile, missing, MachineStatus.READY).showGreenCheck());
+        assertFalse(missing.showGreenCheck(profile, MachineStatus.READY));
         final var ready = completeDiagnostic("test", recipe);
-        assertFalse(MachineUiState.from(profile, ready, MachineStatus.NO_FUEL).showGreenCheck());
-        assertTrue(MachineUiState.from(profile, ready, MachineStatus.READY).showGreenCheck());
+        assertFalse(ready.showGreenCheck(profile, MachineStatus.NO_FUEL));
+        assertTrue(ready.showGreenCheck(profile, MachineStatus.READY));
     }
 
     private static MachineRecipeManager.Diagnostic completeDiagnostic(

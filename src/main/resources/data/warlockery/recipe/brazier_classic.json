@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "INI",
+    " S ",
+    "SSS"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "N": "warlockery:ingredient_necro_stone",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "warlockery:brazier"
+  }
+}

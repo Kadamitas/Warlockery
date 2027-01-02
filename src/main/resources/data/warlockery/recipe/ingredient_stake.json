@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GGG",
+    "GSG",
+    "GGG"
+  ],
+  "key": {
+    "G": "warlockery:garlic",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "warlockery:ingredient_stake"
+  }
+}

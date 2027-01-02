@@ -1,5 +1,7 @@
 package com.kadamitas.warlockery.client;
 
+import com.kadamitas.warlockery.item.manual.ManualProfile;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
@@ -7,6 +9,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -22,7 +25,7 @@ public final class ManualJeiAcceptance implements IModPlugin {
     static void run(final ClientGameTestContext context, final Path evidence,
         final List<String> screenshots, final List<String> checks) throws Exception {
         context.runOnClient(client -> { client.options.guiScale().set(2); client.resizeGui(); });
-        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
+        context.getInput().pressKey(InputConstants.KEY_E);
         context.waitForScreen(InventoryScreen.class);
         context.waitFor(client -> runtime != null && runtime.getIngredientListOverlay().isListDisplayed());
         ManualClientAcceptance.check(context.computeOnClient(client -> runtime.getRecipeManager().createRecipeLookup(
@@ -32,6 +35,18 @@ public final class ManualJeiAcceptance implements IModPlugin {
         craftGoldenChalk(context, evidence, screenshots);
         ManualClientAcceptance.saveScreenshot(context, evidence, "survival-crafted-golden-chalk", screenshots);
         checks.add("Native survival crafting rejects Gypsum with Red Dye, then consumes Gypsum with Yellow Dye and produces one Golden Chalk with 64 uses.");
+        final String originalFilter = context.computeOnClient(client -> runtime.getIngredientFilter().getFilterText());
+        try {
+            checkIngredientLookups(context, evidence, screenshots, checks);
+        } finally {
+            context.runOnClient(client -> runtime.getIngredientFilter().setFilterText(originalFilter));
+        }
+        context.waitFor(client -> originalFilter.equals(runtime.getIngredientFilter().getFilterText()), 30);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+    }
+
+    private static void checkIngredientLookups(final ClientGameTestContext context, final Path evidence,
+        final List<String> screenshots, final List<String> checks) throws Exception {
         for (String item : List.of("chalkheart", "ingredient_gypsum", "ritual_knife")) {
             String query = "@warlockery " + switch (item) {
                 case "chalkheart" -> "Golden Chalk";
@@ -45,9 +60,24 @@ public final class ManualJeiAcceptance implements IModPlugin {
             ManualClientAcceptance.click(context, search[0], search[1]);
             context.waitFor(client -> runtime.getIngredientListOverlay().hasKeyboardFocus());
             int oldLength = context.computeOnClient(client -> runtime.getIngredientFilter().getFilterText().length());
-            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_END);
-            for (int index = 0; index < oldLength; index++) context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE);
-            context.getInput().typeChars(query);
+            context.getInput().pressKey(InputConstants.KEY_END);
+            for (int index = 0; index < oldLength; index++) context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+            if (item.equals("chalkheart")) {
+                // TestInput sends key presses and typed text as separate events. Exercise both over a live result.
+                final var inventory = context.computeOnClient(client -> client.gui.screen());
+                final int h = query.indexOf('h');
+                final String prefix = query.substring(0, h);
+                context.getInput().typeChars(prefix);
+                context.waitFor(client -> runtime.getIngredientFilter().getFilterText().equals(prefix));
+                context.waitTicks(5);
+                hoverIngredient(context, item);
+                context.getInput().pressKey(InputConstants.KEY_H);
+                ManualClientAcceptance.check(context.computeOnClient(client -> client.gui.screen() == inventory
+                    && runtime.getIngredientListOverlay().hasKeyboardFocus()), "H leaves the focused JEI search open");
+                context.getInput().typeChars(query.substring(h));
+            } else {
+                context.getInput().typeChars(query);
+            }
             context.waitFor(client -> runtime.getIngredientFilter().getFilterText().equals(query));
             context.waitTicks(5);
             int[] unfocus = context.computeOnClient(client -> {
@@ -55,25 +85,25 @@ public final class ManualJeiAcceptance implements IModPlugin {
                 return new int[] {properties.guiLeft() + 5, properties.guiTop() + 5};
             });
             ManualClientAcceptance.click(context, unfocus[0], unfocus[1]);
-            final int[] bounds = context.computeOnClient(client -> {
-                var properties = runtime.getScreenHelper().getGuiProperties(client.gui.screen()).orElseThrow();
-                return new int[] {properties.guiRight() + 4, properties.screenWidth(), properties.screenHeight()};
-            });
-            boolean found = false;
-            outer: for (int y = 8; y < bounds[2] - 36; y += 9) {
-                for (int x = bounds[0]; x < bounds[1] - 8; x += 9) {
-                    ManualClientAcceptance.cursor(context, x, y);
-                    if (context.computeOnClient(client -> runtime.getIngredientListOverlay().getIngredientUnderMouse()
-                        .filter(ingredient -> ingredient.getIngredient() instanceof ItemStack stack
-                            && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(Identifier.fromNamespaceAndPath("warlockery", item)))
-                        .isPresent())) {
-                        found = true;
-                        break outer;
-                    }
-                }
+            context.waitFor(client -> !runtime.getIngredientListOverlay().hasKeyboardFocus(), 30);
+            hoverIngredient(context, item);
+            if (item.equals("chalkheart")) {
+                final var inventory = context.computeOnClient(client -> client.gui.screen());
+                ManualClientAcceptance.saveScreenshot(context, evidence, "jei-hover-golden-chalk", screenshots);
+                context.getInput().pressKey(InputConstants.KEY_H);
+                context.waitForScreen(ManualScreen.class);
+                ManualClientAcceptance.check(context.computeOnClient(client ->
+                    "ingredient_book_circle_magic".equals(((ManualProfile) readField(client.gui.screen(), "manual")).id())
+                        && "golden_chalk".equals(readField(client.gui.screen(), "selectedSection"))),
+                    "H over Golden Chalk in JEI opens the Circle Magic lesson");
+                ManualClientAcceptance.saveScreenshot(context, evidence, "jei-explain-golden-chalk", screenshots);
+                ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.back").getString());
+                context.waitFor(client -> client.gui.screen() == inventory && runtime.getIngredientListOverlay().isListDisplayed()
+                    && runtime.getIngredientFilter().getFilterText().equals(query), 30);
+                hoverIngredient(context, item);
+                checks.add("JEI accepts h while typing, H over Golden Chalk opens its lesson, and Back restores the filtered inventory.");
             }
-            ManualClientAcceptance.check(found, "JEI visibly contains " + item);
-            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_R);
+            context.getInput().pressKey(InputConstants.KEY_R);
             try {
                 context.waitFor(client -> client.gui.screen() != null
                     && client.gui.screen().getClass().getSimpleName().equals("RecipesGui"));
@@ -85,10 +115,30 @@ public final class ManualJeiAcceptance implements IModPlugin {
             selectCategory(context, item.equals("ingredient_gypsum") ? "Distillery" : "Crafting");
             ManualClientAcceptance.saveScreenshot(context, evidence, "jei-recipe-" + item, screenshots);
             checks.add("Actual JEI recipe key opens recipes for " + item + ".");
-            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitForScreen(InventoryScreen.class);
         }
-        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
+    }
+
+    private static void hoverIngredient(final ClientGameTestContext context, final String item) {
+        final int[] bounds = context.computeOnClient(client -> {
+            var properties = runtime.getScreenHelper().getGuiProperties(client.gui.screen()).orElseThrow();
+            return new int[] {properties.guiRight() + 4, properties.screenWidth(), properties.screenHeight()};
+        });
+        boolean found = false;
+        outer: for (int y = 8; y < bounds[2] - 36; y += 9) {
+            for (int x = bounds[0]; x < bounds[1] - 8; x += 9) {
+                ManualClientAcceptance.cursor(context, x, y);
+                if (context.computeOnClient(client -> runtime.getIngredientListOverlay().getIngredientUnderMouse()
+                    .filter(ingredient -> ingredient.getIngredient() instanceof ItemStack stack
+                        && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(Identifier.fromNamespaceAndPath("warlockery", item)))
+                    .isPresent())) {
+                    found = true;
+                    break outer;
+                }
+            }
+        }
+        ManualClientAcceptance.check(found, "JEI visibly contains " + item);
     }
 
     private static void selectCategory(final ClientGameTestContext context, final String expected) {
@@ -158,11 +208,15 @@ public final class ManualJeiAcceptance implements IModPlugin {
     }
 
     private static void clickMenuSlot(final ClientGameTestContext context, final int index) {
-        int[] position = context.computeOnClient(client -> {
+        int[] position = menuSlotCenter(context, index);
+        ManualClientAcceptance.click(context, position[0], position[1]);
+    }
+
+    static int[] menuSlotCenter(final ClientGameTestContext context, final int index) {
+        return context.computeOnClient(client -> {
             var properties = runtime.getScreenHelper().getGuiProperties(client.gui.screen()).orElseThrow();
             var slot = client.player.containerMenu.getSlot(index);
             return new int[] {properties.guiLeft() + slot.x + 8, properties.guiTop() + slot.y + 8};
         });
-        ManualClientAcceptance.click(context, position[0], position[1]);
     }
 }

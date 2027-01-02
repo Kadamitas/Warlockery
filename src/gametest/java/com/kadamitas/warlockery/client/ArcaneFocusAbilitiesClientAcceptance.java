@@ -3,13 +3,12 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.item.InfernalPactEffects;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.magic.InfernalPower;
 import com.kadamitas.warlockery.magic.MagicConstructData;
 import com.kadamitas.warlockery.magic.MagicPath;
-import com.kadamitas.warlockery.magic.MagicPathProfile;
-import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.magic.MagicPathRules.ActionKind;
+import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -77,7 +76,7 @@ public final class ArcaneFocusAbilitiesClientAcceptance implements FabricClientG
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("arcane-focus-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -203,7 +202,7 @@ public final class ArcaneFocusAbilitiesClientAcceptance implements FabricClientG
                 await(context, player -> player.level().getEntity(target) == null && MagicPathState.lastPower(player) == InfernalPower.HEALING,
                     "Second crouch-use sacrifices the owned cow and acquires Healing");
                 check(value(player -> MagicPathState.reserve(player, MagicPath.INFERNAL))
-                    == Math.min(MagicPath.INFERNAL.maximumReserve(), before + 24) - MagicPathProfile.forPath(MagicPath.INFERNAL).targetCost(),
+                    == Math.min(MagicPath.INFERNAL.maximumReserve(), before + 24) - MagicPath.INFERNAL.cost(ActionKind.TARGET),
                     "Sacrifice replenishes reserve and pays target cost");
                 server(player -> { player.setHealth(8); player.getFoodData().setFoodLevel(8); });
                 paid(context, ActionKind.SELF, () -> air(context, false, -45), player -> player.getHealth() >= 16 && player.getFoodData().getFoodLevel() >= 14,
@@ -374,7 +373,7 @@ public final class ArcaneFocusAbilitiesClientAcceptance implements FabricClientG
                       final Predicate<ServerPlayer> outcome, final String assertion) {
         final MagicPath path = value(player -> MagicPathState.selected(player).orElseThrow());
         final int before = value(player -> MagicPathState.reserve(player, path));
-        final int cost = MagicPathProfile.forPath(path).cost(kind);
+        final int cost = path.cost(kind);
         input.run();
         try {
             await(context, player -> MagicPathState.reserve(player, path) == before - cost && outcome.test(player), assertion);
@@ -645,6 +644,7 @@ public final class ArcaneFocusAbilitiesClientAcceptance implements FabricClientG
             case FLIGHT -> EntityTypes.BAT;
             case AQUATIC -> EntityTypes.SQUID;
             case UNDEAD -> EntityTypes.ZOMBIE;
+            default -> throw new IllegalArgumentException("No Focus interaction scenario for " + power);
         };
         final UUID sacrifice = spawn(species, TARGET);
         enthrall(context, sacrifice);
@@ -653,7 +653,7 @@ public final class ArcaneFocusAbilitiesClientAcceptance implements FabricClientG
         await(context, player -> player.level().getEntity(sacrifice) == null && MagicPathState.lastPower(player) == power,
             "Native sacrifice acquires " + power.id());
         check(value(player -> MagicPathState.reserve(player, MagicPath.INFERNAL))
-            == Math.min(MagicPath.INFERNAL.maximumReserve(), before + 24) - MagicPathProfile.forPath(MagicPath.INFERNAL).targetCost(),
+            == Math.min(MagicPath.INFERNAL.maximumReserve(), before + 24) - MagicPath.INFERNAL.cost(ActionKind.TARGET),
             "Sacrifice pays its cost after replenishing reserve");
         cases.get(activeCase).put("sacrifice", Map.of("species", species.toString(), "power", power.id()));
         context.waitTicks(22);

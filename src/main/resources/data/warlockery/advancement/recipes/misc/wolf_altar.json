@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:bones"
+            "items": "#warlockery:wolf_altar_heads"
           }
         ]
       }
@@ -22,7 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:foods/raw_meat"
+            "items": "minecraft:stone"
           }
         ]
       }
@@ -32,7 +32,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:stones"
+            "items": "warlockery:ingredient_wolfsbane"
           }
         ]
       }

@@ -1,11 +1,11 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.block.CritterSnareBlock;
-import com.kadamitas.warlockery.block.CritterSnarePayload;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.block.trap.CritterSnareBlock;
+import com.kadamitas.warlockery.block.trap.CritterSnarePayload;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.item.SpectralStoneState;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
@@ -27,16 +27,16 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -58,7 +58,7 @@ public final class SpecialtyToolsClientAcceptance implements FabricClientGameTes
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("specialty-tools").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

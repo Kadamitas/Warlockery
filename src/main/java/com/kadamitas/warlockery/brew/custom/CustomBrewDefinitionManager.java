@@ -1,6 +1,10 @@
 package com.kadamitas.warlockery.brew.custom;
 
 import com.kadamitas.warlockery.Warlockery;
+import com.kadamitas.warlockery.brew.BrewItem;
+import com.kadamitas.warlockery.brew.BrewRitual;
+import com.kadamitas.warlockery.item.BiomeNoteItem;
+import com.kadamitas.warlockery.item.BiomeNoteState;
 import com.kadamitas.warlockery.util.FluidContents;
 import com.kadamitas.warlockery.util.ItemIngredient;
 import java.util.ArrayList;
@@ -22,6 +26,7 @@ import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.tags.FluidTags;
 
 public final class CustomBrewDefinitionManager extends SimpleJsonResourceReloadListener<CustomBrewComponentDefinition> {
@@ -85,17 +90,12 @@ public final class CustomBrewDefinitionManager extends SimpleJsonResourceReloadL
         final ArrayList<CustomBrewComposer.Ingredient> ingredients = new ArrayList<>();
         String invalid = "";
         for (ItemStack stack : orderedStacks) {
-            final Optional<ResolvedDefinition> match = match(stack);
-            if (match.isEmpty()) {
+            final var ingredient = ingredient(stack, orderedStacks, false);
+            if (ingredient.isEmpty()) {
                 invalid = itemId(stack);
                 break;
             }
-            final ResolvedDefinition definition = match.orElseThrow();
-            ingredients.add(new CustomBrewComposer.Ingredient(
-                definition.id().toString(),
-                definition.definition(),
-                color(stack)
-            ));
+            ingredients.add(ingredient.orElseThrow());
         }
 
         final boolean hasEffect = ingredients.stream()
@@ -133,7 +133,63 @@ public final class CustomBrewDefinitionManager extends SimpleJsonResourceReloadL
     }
 
     public boolean acceptsInput(final ItemStack stack) {
-        return !stack.isEmpty() && match(stack).isPresent();
+        return !stack.isEmpty() && (match(stack).isPresent() || BrewRitual.isRitualItem(stack));
+    }
+
+    /** Called after the ritual handler separates the terminal item from its brew. */
+    public CustomBrewCauldronState composeRitual(
+        final List<ItemStack> components, final CustomBrewComposer.Conditions conditions
+    ) {
+        final List<CustomBrewComposer.Ingredient> ingredients = new ArrayList<>();
+        for (ItemStack stack : components) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            final var ingredient = ingredient(stack, components, false);
+            if (ingredient.isEmpty()) {
+                return CustomBrewComposer.invalidInput(ingredients, itemId(stack), conditions);
+            }
+            ingredients.add(ingredient.orElseThrow());
+        }
+        return CustomBrewComposer.compose(ingredients, conditions, true);
+    }
+
+    Optional<CustomBrewComposer.Ingredient> ingredient(final ItemStack stack) {
+        return ingredient(stack, List.of(), false);
+    }
+
+    Optional<CustomBrewComposer.Ingredient> ingredient(
+        final ItemStack stack, final List<ItemStack> batch, final boolean pendingBrew
+    ) {
+        return match(stack).map(match -> {
+            final var entry = contextualIngredient(match, stack, batch, pendingBrew);
+            return new CustomBrewComposer.Ingredient(
+                entry.id().toString(), entry.definition(), color(stack), BiomeNoteState.read(stack)
+            );
+        });
+    }
+
+    // The same item can stand for an effect or for a modifier of a prepared brew.
+    // Resolve from the whole batch so buckets, menu slots and thrown items agree.
+    private ResolvedDefinition contextualIngredient(
+        final ResolvedDefinition entry, final ItemStack stack, final List<ItemStack> batch, final boolean pendingBrew
+    ) {
+        if (entry.definition().role() != CustomBrewComponentRole.EFFECT || stack.getItem() instanceof BrewItem) return entry;
+        final String effect = entry.definition().sourceBrew().orElse("");
+        final boolean fish = effect.equals("water_breathing");
+        if (!fish && !effect.equals("sinking")) return entry;
+        if (!pendingBrew && batch.stream().noneMatch(other -> other.getItem() instanceof BrewItem
+            || (fish ? other.is(Items.GLISTERING_MELON_SLICE) : isExtent(other)))) return entry;
+
+        // Respect tag removals and do not reinterpret a prepared effect or an unrelated pack ingredient.
+        return resolved.stream().filter(option -> fish
+                ? option.definition().modifier() == CustomBrewModifier.UNCAPPED_DAMAGE
+                : option.definition().role() == CustomBrewComponentRole.EXTENT && option.definition().value() == 4)
+            .filter(option -> option.ingredient().matches(stack)).findFirst().orElse(entry);
+    }
+
+    private boolean isExtent(final ItemStack stack) {
+        return match(stack).filter(option -> option.definition().role() == CustomBrewComponentRole.EXTENT).isPresent();
     }
 
     public long revision() {
@@ -141,6 +197,9 @@ public final class CustomBrewDefinitionManager extends SimpleJsonResourceReloadL
     }
 
     private Optional<ResolvedDefinition> match(final ItemStack stack) {
+        if (stack.getItem() instanceof BiomeNoteItem && BiomeNoteState.read(stack).isEmpty()) {
+            return Optional.empty();
+        }
         return resolved.stream().filter(entry -> entry.ingredient().matches(stack)).findFirst();
     }
 

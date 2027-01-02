@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/vampirehat"
+                     "layer0":  "warlockery:item/vampire_top_hat"
                  }
 }

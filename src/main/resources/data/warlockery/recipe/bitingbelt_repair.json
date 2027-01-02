@@ -1,0 +1,14 @@
+{
+  "type": "warlockery:clothing_repair",
+  "category": "equipment",
+  "group": "warlockery:clothing_repair",
+  "input": "warlockery:bitingbelt",
+  "material": "#warlockery:utility_reagents/impregnated_leathers",
+  "material_count": 4,
+  "result": {
+    "id": "warlockery:bitingbelt",
+    "components": {
+      "minecraft:damage": 0
+    }
+  }
+}

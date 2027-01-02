@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/werewolf_hunter_leggings"
+                     "layer0":  "warlockery:item/werewolf_hunter_trousers"
                  }
 }

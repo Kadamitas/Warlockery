@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["PP", "PP", "PP"],
+  "key": {"P": "warlockery:alder_planks"},
+  "result": {"id": "warlockery:ingredient_door_alder"}
+}

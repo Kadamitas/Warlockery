@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -39,21 +40,31 @@ public final class PlacedMirrorGameTests {
             player.getInventory().clearContent();
             final BlockPos source=helper.absolutePos(new BlockPos(10,2,10));
             final BlockPos nearest=source.east(4);
-            final BlockPos farther=source.south(8);
+            final BlockPos farther=source.east(8);
+            final var dimension=server.getLevel(MirrorWorld.DIMENSION);
+            helper.assertTrue(dimension!=null,"World of Mirrors must be registered");
+            final var rooms=MirrorRooms.get(level);
             final List<String> designs=List.of("mirrorblock","mirrorblock2","mirrorwall");
             for(int index=0;index<designs.size();index++) {
-                level.setBlockAndUpdate(source,ModBlocks.ALL.get(designs.get(index)).get().defaultBlockState());
-                level.setBlockAndUpdate(nearest,ModBlocks.ALL.get(designs.get((index+1)%designs.size())).get().defaultBlockState());
-                level.setBlockAndUpdate(farther,ModBlocks.ALL.get(designs.get((index+2)%designs.size())).get().defaultBlockState());
+                level.setBlockAndUpdate(source,ModBlocks.ALL.get(designs.get(index)).get().defaultBlockState().setValue(MirrorBlock.FACING,Direction.WEST));
+                level.setBlockAndUpdate(nearest,ModBlocks.ALL.get(designs.get((index+1)%designs.size())).get().defaultBlockState().setValue(MirrorBlock.FACING,Direction.EAST));
+                level.setBlockAndUpdate(farther,ModBlocks.ALL.get(designs.get((index+2)%designs.size())).get().defaultBlockState().setValue(MirrorBlock.FACING,Direction.EAST));
                 for(BlockPos mirror:List.of(source,nearest,farther)) {
                     level.setBlockAndUpdate(mirror.below(),Blocks.STONE.defaultBlockState());
                     level.setBlockAndUpdate(mirror.above(),Blocks.AIR.defaultBlockState());
                     level.setBlockAndUpdate(mirror.above(2),Blocks.AIR.defaultBlockState());
                 }
-                useAndAssertArrival(helper,player,source,nearest,"nearest different mirror design from "+designs.get(index));
-                level.setBlockAndUpdate(nearest.above(),Blocks.STONE.defaultBlockState());
-                level.setBlockAndUpdate(nearest.above(2),Blocks.STONE.defaultBlockState());
-                useAndAssertArrival(helper,player,source,farther,"farther usable mirror when the nearest arrival is obstructed");
+                final var origin=GlobalPos.of(level.dimension(),source);
+                if(rooms.from(origin)==null) rooms.defeat(rooms.allocate(dimension,origin).door());
+                for(BlockPos landing:List.of(nearest.east(),farther.east())) {
+                    level.setBlockAndUpdate(landing.below(),Blocks.STONE.defaultBlockState());
+                    level.setBlockAndUpdate(landing,Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(landing.above(),Blocks.AIR.defaultBlockState());
+                }
+                useAndAssertArrival(helper,player,source,nearest.east(),"nearest different mirror design from "+designs.get(index));
+                level.setBlockAndUpdate(nearest.east().above(),Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(nearest.east(),Blocks.STONE.defaultBlockState());
+                useAndAssertArrival(helper,player,source,farther.east(),"farther usable mirror when the nearest arrival is obstructed");
             }
         } finally {
             GameTestMockPlayers.disconnect(player);
@@ -74,12 +85,12 @@ public final class PlacedMirrorGameTests {
         } finally {
             player.setShiftKeyDown(false);
         }
-        final Vec3 expected=new Vec3(target.getX()+.5,target.getY()+1,target.getZ()+.5);
+        final Vec3 expected=new Vec3(target.getX()+.5,target.getY()+.01,target.getZ()+.5);
         helper.assertTrue(player.level()==helper.getLevel(),"Mirror travel stays in the source dimension");
         helper.assertTrue(player.position().distanceToSqr(expected)<1.0E-8,
-            "Native block interaction arrives exactly above the "+context+"; expected="+expected+", actual="+player.position());
+            "Native block interaction arrives directly in front of the "+context+"; expected="+expected+", actual="+player.position());
         helper.assertTrue(player.level().noCollision(player),"Selected mirror has collision-free arrival space");
         helper.assertTrue(player.level().getBlockCollisions(player,player.getBoundingBox().move(0,-.02,0)).iterator().hasNext(),
-            "The actual selected mirror supports the arriving player's feet");
+            "The ground before the selected mirror supports the arriving player's feet");
     }
 }

@@ -15,6 +15,7 @@
     "T": "warlockery:ingredient_tear_of_the_goddess"
   },
   "result": {
-    "id": "warlockery:ingredient_bramble_colossus_seed"
+    "id": "warlockery:ingredient_bramble_colossus_seed",
+    "count": 2
   }
 }

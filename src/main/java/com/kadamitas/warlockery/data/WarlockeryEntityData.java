@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import org.jspecify.annotations.Nullable;
 
 public final class WarlockeryEntityData {
     private static final AttachmentType<CompoundTag> DATA = AttachmentRegistry.create(
@@ -29,12 +30,16 @@ public final class WarlockeryEntityData {
         return target(entity).getAttachedOrCreate(DATA);
     }
 
+    public static @Nullable CompoundTag getIfPresent(final Entity entity) {
+        return target(entity).getAttached(DATA);
+    }
+
     public static void replace(final Entity entity, final CompoundTag data) {
         target(entity).setAttached(DATA, Objects.requireNonNull(data, "data").copy());
     }
 
     public static void copy(final Entity source, final Entity destination) {
-        final CompoundTag data = target(source).getAttached(DATA);
+        final CompoundTag data = getIfPresent(source);
         if (data == null) {
             target(destination).removeAttached(DATA);
             return;

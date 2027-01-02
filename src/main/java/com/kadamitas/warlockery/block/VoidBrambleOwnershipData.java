@@ -2,6 +2,7 @@ package com.kadamitas.warlockery.block;
 
 import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.fabric.event.BlockBreakContext;
+import com.kadamitas.warlockery.util.DataParsing;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashMap;
@@ -54,7 +55,8 @@ public final class VoidBrambleOwnershipData extends SavedData {
     }
 
     public boolean permits(final BlockPos pos, final ServerPlayer player) {
-        return VoidBrambleRules.canBreak(owners.get(pos.asLong()), player.getUUID(), player.hasInfiniteMaterials());
+        final var owner = owners.get(pos.asLong());
+        return player.hasInfiniteMaterials() || owner == null || owner.equals(player.getUUID());
     }
 
     public void remove(final BlockPos pos) {
@@ -75,7 +77,7 @@ public final class VoidBrambleOwnershipData extends SavedData {
             player.sendOverlayMessage(Component.translatable("message.warlockery.void_bramble.owner_only"));
             return;
         }
-        data.remove(event.getPos());
+        if (!MagicBlockProtection.checking(player, event.getPos())) data.remove(event.getPos());
     }
 
     private List<Entry> entries() {
@@ -89,11 +91,7 @@ public final class VoidBrambleOwnershipData extends SavedData {
         ).apply(instance, Entry::new));
 
         private Optional<UUID> ownerId() {
-            try {
-                return Optional.of(UUID.fromString(owner));
-            } catch (IllegalArgumentException exception) {
-                return Optional.empty();
-            }
+            return DataParsing.uuid(owner);
         }
     }
 }

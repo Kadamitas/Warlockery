@@ -1,0 +1,7 @@
+{
+  "ingredient": "warlockery:rowan_sapling",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "grow_rowan",
+  "altar_power": 200
+}

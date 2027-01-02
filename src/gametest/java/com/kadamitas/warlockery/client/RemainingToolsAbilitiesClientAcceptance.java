@@ -1,7 +1,13 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.illusion.MirrorFollower;
+import com.kadamitas.warlockery.item.AbyssalBanishment;
+import com.kadamitas.warlockery.item.BiomeNoteState;
+import com.kadamitas.warlockery.item.InfernalPactEffects;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
+import com.kadamitas.warlockery.item.replication.ReplicationSelection;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,14 +30,19 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,19 +50,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.entity.Entity;
-
-import com.kadamitas.warlockery.item.AbyssalBanishment;
-import com.kadamitas.warlockery.item.BiomeNoteState;
-import com.kadamitas.warlockery.item.InfernalPactEffects;
-import com.kadamitas.warlockery.item.ReplicationSelection;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 public final class RemainingToolsAbilitiesClientAcceptance implements FabricClientGameTest {
     private static final List<String> DEVICES = List.of("biomenote", "replication_staff", "replication_charge",
         "universal_antidote", "ingredient_purified_milk", "ingredient_warm_blood", "ingredient_infernal_animus",
@@ -66,7 +66,7 @@ public final class RemainingToolsAbilitiesClientAcceptance implements FabricClie
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("remaining-tools-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -189,51 +189,60 @@ public final class RemainingToolsAbilitiesClientAcceptance implements FabricClie
         row.put("not_run", List.of("rewriting at different biome", "persistence"));
     }
     private void staff(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
-        final BlockPos one = new BlockPos(-1, 100, 0), two = new BlockPos(0, 100, 0), destination = new BlockPos(-1, 100, -1);
+        final BlockPos one = new BlockPos(-1, 100, 0), two = one.east(), destination = new BlockPos(1, 100, -2);
+        final BlockPos first = one.offset(-1, -1, -1), last = two.offset(1, 1, 1);
         server(player -> {
             player.level().setBlockAndUpdate(one, Blocks.GOLD_BLOCK.defaultBlockState());
             player.level().setBlockAndUpdate(two, Blocks.DIAMOND_BLOCK.defaultBlockState());
+            player.level().setBlockAndUpdate(last, Blocks.STONE.defaultBlockState());
         });
         supply(context, 0, item("replication_staff"));
-        use(context, Vec3.atCenterOf(one), one);
-        await(context, player -> ReplicationSelection.read(player.getMainHandItem()).filter(value -> value.first().equals(one)
+        use(context, new Vec3(first.getX() + .5, 99.999, first.getZ() + .5), first);
+        await(context, player -> ReplicationSelection.read(player.getMainHandItem()).filter(value -> value.first().equals(first)
             && value.second().isEmpty()).isPresent(), 20, "First native click records exact first corner only");
         check(serverValue(player -> player.level().getBlockState(destination).isAir() && player.getMainHandItem().getDamageValue() == 0),
             "Incomplete selection produces nothing and uses no durability");
-        use(context, Vec3.atCenterOf(two), two);
-        await(context, player -> ReplicationSelection.read(player.getMainHandItem()).filter(value -> value.second().filter(two::equals).isPresent()
-            && value.volume() == 2).isPresent(), 20, "Second native click completes two-block selection");
+        use(context, Vec3.atCenterOf(last), last);
+        await(context, player -> {
+            final var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+            return data != null && data.copyTag().getCompoundOrEmpty("WarlockeryReplicationTemplate")
+                .getIntArray("Cells").filter(cells -> cells.length == 2).isPresent();
+        }, 20, "Second native click stores only the two enclosed blocks");
         use(context, new Vec3(destination.getX() + .5, 99.999, destination.getZ() + .5), destination.below());
-        await(context, player -> player.level().getBlockState(destination).is(Blocks.GOLD_BLOCK)
-            && player.level().getBlockState(destination.east()).is(Blocks.DIAMOND_BLOCK), 30, "Native third click copies both exact block states at clicked-face destination");
-        check(serverValue(player -> player.getMainHandItem().getDamageValue() == 1 && player.level().getBlockState(one).is(Blocks.GOLD_BLOCK)
-            && player.level().getBlockState(two).is(Blocks.DIAMOND_BLOCK)), "Copy preserves originals and costs exactly one durability");
+        await(context, player -> player.level().getBlockState(destination.south()).is(Blocks.GOLD_BLOCK)
+            && player.level().getBlockState(destination).is(Blocks.DIAMOND_BLOCK), 30, "The first copy turns both cells a quarter turn above the clicked block");
+        check(serverValue(player -> player.getMainHandItem().getDamageValue() == 0 && player.level().getBlockState(one).is(Blocks.GOLD_BLOCK)
+            && player.level().getBlockState(two).is(Blocks.DIAMOND_BLOCK)), "Copy preserves originals without damaging the staff");
         context.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT); context.waitTicks(3);
-        try { use(context, Vec3.atCenterOf(destination), destination); }
+        try { useAir(context); }
         finally { context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT); }
-        await(context, player -> ReplicationSelection.read(player.getMainHandItem()).isEmpty(), 20, "Native crouch click clears selection");
-        row.put("checked", List.of("first/second native corner selection", "exact two-block copy", "one durability", "originals preserved", "native crouch clear"));
-        row.put("not_run", List.of("block-entity copy exclusion (native inventory block interaction precedence)", "512-volume limit", "cross-dimension selection rejection"));
+        await(context, player -> {
+            final var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+            return ReplicationSelection.read(player.getMainHandItem()).isEmpty()
+                && (data == null || !data.copyTag().contains("WarlockeryReplicationTemplate"));
+        }, 20, "Native crouch-use in air clears the saved template");
+        row.put("checked", List.of("first and second markers", "two-block interior copy with rotation", "no wear", "originals preserved", "crouch-use in air clears the template"));
+        row.put("not_run", List.of("block-entity copy exclusion", "32,768-block limit", "cross-dimension capture rejection"));
         screenshot(context, "replication-staff-native-copy");
     }
     private void charge(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
         server(player -> observation = new ToolObservation(player));
         throwItem(context, "replication_charge");
-        await(context, player -> observation.projectilesFinished(), 70, "Empty-area charge actually collides");
-        check(serverValue(player -> observation.duplicates.isEmpty()), "Charge without nearby target creates no duplicate");
-        final UUID cow = spawn("minecraft:cow", 2.5, 100, .5);
-        server(player -> observation = new ToolObservation(player));
-        throwItem(context, "replication_charge");
         await(context, player -> observation.projectilesFinished() && observation.duplicates.size() == 1, 80,
-            "Native charge impact creates exactly one glass doppelganger beside the intended target");
+            "An unbound charge releases a temporary replica on an empty floor");
         final Map<String, Object> duplicate = serverValue(player -> observation.duplicates.values().iterator().next());
-        check(cow.toString().equals(duplicate.get("reflected_target")) && cow.toString().equals(duplicate.get("combat_target")),
-            "Actual duplicate remembers and targets the nearby cow, not just any spawned mob");
-        check(serverValue(player -> count(player, item("replication_charge")) == 0), "Native charge consumes exactly one staged item");
-        row.put("actual_duplicate", duplicate);
-        row.put("checked", List.of("no-target gate", "actual owned projectile and natural impact", "exact glass doppelganger", "correct reflected UUID/combat target", "one charge consumed"));
-        row.put("not_run", List.of("obstructed spawn rejection", "nearest of several targets", "combat result"));
+        check(serverValue(player -> observation.ownedProjectiles.containsValue("warlockery:replication_charge")
+            && count(player, item("replication_charge")) == 0), "Native throw consumes one registered charge");
+        check("Steve".equals(duplicate.get("name")) && "warlockery:mirror_follower".equals(duplicate.get("type")),
+            "An unbound charge creates the default mirror follower");
         screenshot(context, "replication-charge-native-reflection");
+        await(context, player -> observation.duplicates.keySet().stream()
+            .allMatch(id -> player.level().getEntity(UUID.fromString(id)) == null), 220,
+            "The temporary replica expires after ten seconds");
+        row.put("actual_duplicate", duplicate);
+        row.put("checked", List.of("unbound throw with no nearby target", "registered projectile",
+            "one charge consumed", "Steve mirror follower", "temporary replica expiry"));
+        row.put("not_run", List.of("powered mirror acquisition", "bound maker's equipment and distraction"));
     }
     private void cure(final ClientGameTestContext context, final String id, final Map<String, Object> row) throws Exception {
         server(player -> {
@@ -320,8 +329,9 @@ public final class RemainingToolsAbilitiesClientAcceptance implements FabricClie
             observation = new ToolObservation(player); observation.hazards.addAll(List.of(undead, ordinary));
         });
         throwItem(context, "sungrenade");
-        await(context, player -> observation.projectilesFinished() && observation.firstDamage.containsKey(undead.toString())
-            && observation.firstDamage.containsKey(ordinary.toString()), 90, "Real sun grenade impact damages both staged targets");
+        await(context, player -> observation.ownedProjectiles.containsValue("warlockery:sun_charge")
+            && !observation.projectilesFinished() && observation.firstDamage.containsKey(undead.toString())
+            && observation.firstDamage.containsKey(ordinary.toString()), 90, "The registered sun charge lodges and damages both staged targets");
         final Map<String, Float> damage = serverValue(player -> Map.copyOf(observation.firstDamage));
         check(Math.abs(damage.get(ordinary.toString()) - 5.2F) < .01F, "Non-vulnerable target takes default strength3 base damage5.2");
         check(damage.get(undead.toString()) >= 10.39F && damage.get(undead.toString()) <= 11.41F,
@@ -329,10 +339,15 @@ public final class RemainingToolsAbilitiesClientAcceptance implements FabricClie
         check(serverValue(player -> living(player, undead).isOnFire() && !living(player, ordinary).isOnFire()),
             "Only sunlight-vulnerable target ignites; ordinary cow is a negative fire control");
         row.put("first_observed_damage", damage);
-        row.put("checked", List.of("real owned throw/impact", "strength3 base5.2 damage", "double undead damage", "undead ignition/ordinary no ignition", "one grenade consumed"));
+        screenshot(context, "sun-grenade-vulnerability-control");
+        await(context, player -> observation.projectilesFinished()
+            && living(player, ordinary).hasEffect(MobEffects.BLINDNESS)
+            && living(player, undead).hasEffect(MobEffects.BLINDNESS), 220,
+            "After its fuse, the grenade blinds both targets and disappears");
+        row.put("checked", List.of("registered owned projectile", "strength 3 base damage of 5.2",
+            "double undead damage", "undead ignition only", "one grenade consumed", "delayed flash and expiry"));
         row.put("fixture", "Nighttime excludes ambient sunlight; two stationary targets at40health. Damage observed passively on actual server ticks.");
         row.put("not_run", List.of("Sun Collector charging", "vampire-player progression record", "other charge strengths"));
-        screenshot(context, "sun-grenade-vulnerability-control");
     }
     private void torment(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
         supply(context, 0, item("ingredient_soul_of_torment"));
@@ -414,11 +429,10 @@ public final class RemainingToolsAbilitiesClientAcceptance implements FabricClie
         void loaded(final Entity entity) {
             if (entity instanceof Projectile projectile && projectile.getOwner() == player)
                 ownedProjectiles.put(entity.getUUID().toString(), BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
-            if (entity instanceof Mob mob && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("warlockery:glass_doppelganger"))
-                duplicates.put(entity.getUUID().toString(), Map.of("type", "warlockery:glass_doppelganger",
-                    "reflected_target", com.kadamitas.warlockery.data.WarlockeryEntityData.get(mob).getStringOr("WarlockeryReflectedTarget", ""),
-                    "combat_target", mob.getTarget() == null ? "none" : mob.getTarget().getStringUUID(),
-                    "name", mob.getDisplayName().getString()));
+            if (entity instanceof MirrorFollower copy && copy.followerType() == MirrorFollower.REPLICA)
+                duplicates.put(entity.getUUID().toString(), Map.of(
+                    "type", BuiltInRegistries.ENTITY_TYPE.getKey(copy.getType()).toString(),
+                    "name", copy.getName().getString()));
         }
         void tick() {
             for (UUID id : hazards) {

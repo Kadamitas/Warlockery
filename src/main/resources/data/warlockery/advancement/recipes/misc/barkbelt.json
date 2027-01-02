@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#warlockery:distillery/spirit_fluid_containers"
+            "items": "warlockery:brew_flowing_spirit"
           }
         ]
       }

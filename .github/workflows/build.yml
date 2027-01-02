@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -32,13 +36,24 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
+      - name: Build and test
+        if: github.event_name == 'pull_request'
+        run: ./gradlew build --stacktrace
       - name: Build, test, and package
-        run: ./gradlew releaseBundle --stacktrace
+        if: github.event_name != 'pull_request'
+        run: |
+          tasks="$(python3 tools/release_bundles.py tasks)"
+          ./gradlew $tasks --stacktrace
       - name: Run dedicated-server GameTests
         run: ./gradlew runGametest --stacktrace
+      - name: Run packaged GameTests on Quilt Loader
+        run: |
+          ./gradlew prepareQuiltRuntime --stacktrace
+          python3 tools/quilt/verify.py server
       - name: Validate release Minecraft metadata handling
         run: python3 tools/test_release_compatibility.py
       - name: Record exact bundle source
+        if: github.event_name != 'pull_request'
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           printf '%s\n' "$GITHUB_SHA" > release/source-commit.txt
@@ -51,12 +66,16 @@ jobs:
             build/test-results/**/*
             build/reports/tests/**/*
             build/gametest-results.xml
+            build/quilt/runs/server-*/console.log
+            build/quilt/runs/server-*/results/*.xml
+            build/quilt/runs/server-*/verified.json
             build/gametest/logs/**/*
             build/runGameTestServer/**/*
             run/logs/**/*
           if-no-files-found: warn
           include-hidden-files: true
       - name: Stage bundle until every client partition passes
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: warlockery-staged-${{ github.sha }}
@@ -114,19 +133,29 @@ jobs:
             "-PwarlockeryMachineRecipeIds=$MACHINE_RECIPES" \
             "-PwarlockeryMachineRepresentativeTypes=$MACHINE_REPRESENTATIVES" \
             "-PwarlockeryRitualIds=$RITUAL_IDS"
+      - name: Verify the packaged manual on Quilt Loader
+        if: matrix.suite == 'manual'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 'true'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          ./gradlew prepareQuiltClient --max-workers=2 --stacktrace
+          xvfb-run -a -s '-screen 0 1280x800x24' python3 tools/quilt/verify.py client
       - name: Upload partition diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: warlockery-fabric-client-${{ matrix.id }}-${{ github.sha }}
           path: |
-            .codex-local/client-acceptance/**/*
-            .codex-local/new-player-audit/**/*.json
+            build/client-acceptance/**/*
+            build/quilt/runs/client-*/console.log
+            build/quilt/runs/client-*/verified.json
             build/run/clientGameTest/logs/**/*
           if-no-files-found: error
           include-hidden-files: true
 
   verified-bundle:
+    if: github.event_name != 'pull_request'
     needs: [plan, build, client]
     runs-on: ubuntu-latest
     steps:
@@ -145,19 +174,7 @@ jobs:
         run: |
           test "$(cat release/source-commit.txt)" = "$GITHUB_SHA"
           python3 tools/plan_client_acceptance.py --verify-reports client-evidence > release/client-recipe-coverage.json
-          python3 - <<'PY'
-          import hashlib, pathlib
-          checksums = list(pathlib.Path("release").rglob("*.jar.sha256"))
-          if len(checksums) != 2:
-              raise SystemExit(f"Expected production and sources checksums, got {len(checksums)}")
-          for checksum in checksums:
-              expected, filename = checksum.read_text().strip().split(maxsplit=1)
-              artifact = checksum.parent / filename.lstrip("*")
-              actual = hashlib.sha256(artifact.read_bytes()).hexdigest()
-              if actual != expected.lower():
-                  raise SystemExit(f"Checksum mismatch: {artifact}")
-              print("Verified", artifact.name, actual)
-          PY
+          python3 tools/release_bundles.py verify
       - name: Upload fully verified release bundle
         uses: actions/upload-artifact@v4
         with:

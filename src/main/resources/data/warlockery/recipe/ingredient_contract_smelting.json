@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     "warlockery:ingredient_contract",
-    "minecraft:lava_bucket"
+    "minecraft:glow_ink_sac"
   ],
   "result": {
     "id": "warlockery:ingredient_contract_smelting",

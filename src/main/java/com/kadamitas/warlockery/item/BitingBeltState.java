@@ -27,6 +27,12 @@ public record BitingBeltState(Optional<StoredEffect> helpful, Optional<StoredEff
         return new BitingBeltState(readEffect(data, HELPFUL), readEffect(data, HARMFUL));
     }
 
+    BitingBeltState append(final StoredEffect dose) {
+        final Optional<StoredEffect> next = Optional.of(dose);
+        if (helpful.isEmpty()) return new BitingBeltState(next, harmful);
+        return new BitingBeltState(harmful.isPresent() ? harmful : helpful, next);
+    }
+
     public void write(final ItemStack stack) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, this::write);
     }
@@ -76,13 +82,12 @@ public record BitingBeltState(Optional<StoredEffect> helpful, Optional<StoredEff
             if (duration < 1 || amplifier < 0) {
                 throw new IllegalArgumentException("Invalid stored belt effect");
             }
-            duration = Math.min(duration, 1_200);
             amplifier = Math.min(amplifier, 4);
         }
 
         public Optional<MobEffectInstance> resolve() {
             return BuiltInRegistries.MOB_EFFECT.get(id)
-                .map(holder -> new MobEffectInstance(holder, Math.min(duration, 240), amplifier, false, true, true));
+                .map(holder -> new MobEffectInstance(holder, duration, amplifier, false, true, true));
         }
     }
 }

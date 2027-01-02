@@ -2,6 +2,22 @@
   "replace": false,
   "values": [
     "warlockery:shadedglass",
+    "warlockery:white_shaded_glass",
+    "warlockery:orange_shaded_glass",
+    "warlockery:magenta_shaded_glass",
+    "warlockery:light_blue_shaded_glass",
+    "warlockery:yellow_shaded_glass",
+    "warlockery:lime_shaded_glass",
+    "warlockery:pink_shaded_glass",
+    "warlockery:gray_shaded_glass",
+    "warlockery:light_gray_shaded_glass",
+    "warlockery:cyan_shaded_glass",
+    "warlockery:purple_shaded_glass",
+    "warlockery:blue_shaded_glass",
+    "warlockery:brown_shaded_glass",
+    "warlockery:green_shaded_glass",
+    "warlockery:red_shaded_glass",
+    "warlockery:black_shaded_glass",
     "warlockery:shadedglass_active"
   ]
 }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "warlockery:plant_mine_sprouting",
+  "pattern": [
+    "BBB",
+    "PFP"
+  ],
+  "key": {
+    "B": "#warlockery:plant_mine_payloads/sprouting",
+    "P": "minecraft:stone_pressure_plate",
+    "F": "minecraft:dandelion"
+  },
+  "result": {
+    "id": "warlockery:plant_mine_dandelion_sprouting",
+    "count": 4
+  }
+}

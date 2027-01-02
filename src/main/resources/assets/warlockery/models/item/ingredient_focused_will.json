@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_focused_will"
+                     "layer0":  "warlockery:item/focused_will"
                  }
 }

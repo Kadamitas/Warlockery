@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:coffin_vampires_wait_for_both_sleepers",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "coffin_vampires_wait_for_both_sleepers",
+    "delegate": "warlockery:coffin_day_vote"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

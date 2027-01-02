@@ -1,9 +1,11 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParser;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -15,6 +17,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Entity;
@@ -40,7 +43,7 @@ public final class VisualUpdateClientAcceptance implements FabricClientGameTest 
     private double height;
 
     @Override public void runTest(ClientGameTestContext context) {
-        evidence=Path.of(System.getProperty("warlockery.clientEvidence",".codex-local/client-acceptance")).resolve("visual-update").resolve(UUID.randomUUID().toString());
+        evidence=ClientEvidence.root().resolve("visual-update").resolve(UUID.randomUUID().toString());
         final String configured=System.getProperty("warlockery.visualIds","");
         final List<String> selected=configured.isBlank()?CREATURES:Arrays.stream(configured.split(",")).map(String::trim).toList();
         check(selected.stream().allMatch(id->CREATURES.contains(id)||id.equals("icons")),"Unknown requested visual case");
@@ -92,7 +95,8 @@ public final class VisualUpdateClientAcceptance implements FabricClientGameTest 
             row().put("entity",Map.of("id",id,"uuid",mob.getStringUUID(),"class",mob.getClass().getName(),"width",mob.getBbWidth(),"height",mob.getBbHeight(),"position",mob.position().toString(),"native_no_gravity",mob.isNoGravity()));
         });
         world.getConnection().waitForClientboundPackets();context.waitFor(client->client.level!=null&&client.level.getEntity(subjectId)!=null,100);
-        row().put("runtime_texture",resource(context,"textures/entity/"+id+".png"));
+        row().put("runtime_texture",context.computeOnClient(client ->
+            resource(client.getResourceManager(), Identifier.parse("warlockery:textures/entity/" + id + ".png"))));
         final Vec3 target=new Vec3(.5,100+height*.42,.5);final double distance=height*1.5;
         capture(context,"front",target.add(0,height*.07,distance),target);
         capture(context,"oblique",target.add(distance*.75,height*.14,distance*.75),target);
@@ -129,15 +133,34 @@ public final class VisualUpdateClientAcceptance implements FabricClientGameTest 
         world.getConnection().waitForClientboundPackets();context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);context.waitTicks(5);shot(context,"inventory");context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
         final Map<String,Object> resources=new LinkedHashMap<>();row().put("runtime_icons",resources);
         for(String id:ICONS){
-            resources.put(id,resource(context,"textures/item/"+id+".png"));
+            resources.put(id,context.computeOnClient(client -> iconResource(client.getResourceManager(), id)));
             world.getServer().runOnServer(server->{server.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(-18,99,-18,18,112,18)).forEach(Entity::discard);var player=world.getConnection().getServerPlayer();player.getInventory().setItem(0,new ItemStack(ModItems.ALL.get(id).get()));player.getInventory().setSelectedSlot(0);player.inventoryMenu.broadcastChanges();});
             world.getConnection().waitForClientboundPackets();context.runOnClient(client->{client.player.setYRot(0);client.player.setXRot(20);});context.waitTicks(4);shot(context,id+"-held");context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_Q);context.waitTicks(8);context.runOnClient(client->client.player.setXRot(45));context.waitTicks(2);shot(context,id+"-dropped");
         }
     }
 
-    private Map<String,Object> resource(ClientGameTestContext context,String path){return context.computeOnClient(client->{
-        try{var id=Identifier.parse("warlockery:"+path);var found=client.getResourceManager().getResource(id);if(found.isEmpty())return Map.of("requested",id.toString(),"status","DIRECT_RESOURCE_MISSING_CHECK_RENDERER_VARIANT");byte[] bytes;try(var stream=found.get().open()){bytes=stream.readAllBytes();}var decoded=ImageIO.read(new ByteArrayInputStream(bytes));return Map.of("id",id.toString(),"sha256",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)),"width",decoded.getWidth(),"height",decoded.getHeight(),"pack",found.get().sourcePackId());}catch(Exception e){throw new AssertionError(e);}
-    });}
+    private Map<String,Object> iconResource(ResourceManager resources, String itemId) {
+        var model = Identifier.parse("warlockery:models/item/" + itemId + ".json");
+        try (var reader = resources.openAsReader(model)) {
+            var textures = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("textures");
+            var layer = Identifier.parse(textures.get("layer0").getAsString());
+            return resource(resources, layer.withPrefix("textures/").withSuffix(".png"));
+        } catch (IOException e) {
+            throw new AssertionError("Could not read item model " + model, e);
+        }
+    }
+    private Map<String,Object> resource(ResourceManager resources, Identifier id) {
+        var found = resources.getResource(id);
+        if (found.isEmpty()) return Map.of("requested", id.toString(), "status", "DIRECT_RESOURCE_MISSING_CHECK_RENDERER_VARIANT");
+        try (var stream = found.get().open()) {
+            byte[] bytes = stream.readAllBytes();
+            var decoded = ImageIO.read(new ByteArrayInputStream(bytes));
+            return Map.of("id", id.toString(), "sha256", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)),
+                "width", decoded.getWidth(), "height", decoded.getHeight(), "pack", found.get().sourcePackId());
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
     private void capture(ClientGameTestContext context,String name,Vec3 eye,Vec3 target)throws Exception{
         world.getServer().runOnServer(server->{var player=world.getConnection().getServerPlayer();player.teleportTo(server.overworld(),eye.x,eye.y-player.getEyeHeight(),eye.z,Set.of(),player.getYRot(),player.getXRot(),true);player.setDeltaMovement(Vec3.ZERO);});
         world.getConnection().waitForClientboundPackets();world.getConnection().waitForChunksRender();

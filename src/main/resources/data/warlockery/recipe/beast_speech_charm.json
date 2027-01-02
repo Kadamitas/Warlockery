@@ -2,14 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " ST",
-    "SGS",
-    "TS "
+    "NIN",
+    "PFP",
+    "NWN"
   ],
   "key": {
-    "G": "minecraft:gold_nugget",
-    "S": "minecraft:string",
-    "T": "warlockery:ingredient_dog_tongue"
+    "N": "minecraft:nether_wart",
+    "I": "minecraft:iron_ingot",
+    "P": "warlockery:ingredient_odour_of_purity",
+    "F": "minecraft:cod",
+    "W": "warlockery:ingredient_whiff_of_magic"
   },
   "result": {
     "id": "warlockery:beast_speech_charm"

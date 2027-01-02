@@ -2,18 +2,23 @@
   "title": "ritual.warlockery.sanctity.title",
   "description": "ritual.warlockery.sanctity.description",
   "action": "sanctity_ward",
-  "power": 800,
+  "power": 500,
   "radius": 6,
   "duration": 2147483647,
   "amplifier": 2,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 8
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_odour_of_purity",
+        "ingredient": "minecraft:feather",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:redstone",
         "count": 1,
         "consume": true
       }

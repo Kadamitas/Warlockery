@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": "minecraft:tool/can_silk_touch",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:cyan_shaded_glass"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "warlockery:blocks/cyan_shaded_glass"
+}

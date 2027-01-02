@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_air_hike",
+  "ingredient": "#warlockery:custom_brew/effect/air_hike",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "air_hike"
+  "source_brew": "air_hike",
+  "altar_power": 750
 }

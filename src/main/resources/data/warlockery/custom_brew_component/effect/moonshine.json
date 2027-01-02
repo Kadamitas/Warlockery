@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_moonshine",
+  "ingredient": "#warlockery:custom_brew/effect/moonshine",
   "role": "effect",
   "capacity_cost": 1,
-  "source_brew": "moonshine"
+  "source_brew": "moonshine",
+  "altar_power": 0
 }

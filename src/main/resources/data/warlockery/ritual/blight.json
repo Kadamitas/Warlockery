@@ -2,25 +2,49 @@
   "title": "ritual.warlockery.blight.title",
   "description": "ritual.warlockery.blight.description",
   "action": "blight",
-  "power": 900,
-  "radius": 8,
-  "duration": 1200,
-  "amplifier": 0,
+  "power": 0,
+  "radius": 80,
+  "duration": 2400,
+  "amplifier": 1,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyphinfernal": 8
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_redstone_soup",
+        "count": 1,
+        "consume": true
+      },
       {
         "ingredient": "warlockery:ingredient_reek_of_misfortune",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:poisonous_potato",
-        "count": 2,
+        "ingredient": "minecraft:fermented_spider_eye",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:glistering_melon_slice",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:rotten_flesh",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:diamond",
+        "count": 1,
         "consume": true
       }
     ],

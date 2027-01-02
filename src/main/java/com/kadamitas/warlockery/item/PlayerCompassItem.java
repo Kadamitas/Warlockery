@@ -1,5 +1,7 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
@@ -16,6 +18,7 @@ import net.minecraft.world.item.CompassItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.LodestoneTracker;
+import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 public final class PlayerCompassItem extends CompassItem {
@@ -33,11 +36,8 @@ public final class PlayerCompassItem extends CompassItem {
         if (!(target instanceof ServerPlayer tracked)) {
             return InteractionResult.PASS;
         }
-        SympatheticBinding.from(tracked).write(stack);
-        stack.set(DataComponents.LORE, new ItemLore(java.util.List.of(
-            Component.translatable("tooltip.warlockery.player_compass.bound", tracked.getDisplayName())
-        )));
-        updateTarget(stack, tracked);
+        bind(stack, SympatheticBinding.from(tracked));
+        point(stack, tracked.level(), tracked);
         return InteractionResult.SUCCESS;
     }
 
@@ -48,11 +48,10 @@ public final class PlayerCompassItem extends CompassItem {
         final Entity owner,
         final @Nullable EquipmentSlot slot
     ) {
-        SympatheticBinding.read(stack)
-            .flatMap(binding -> binding.resolve(level.getServer()))
-            .filter(ServerPlayer.class::isInstance)
-            .map(ServerPlayer.class::cast)
-            .ifPresent(target -> updateTarget(stack, target));
+        if (level.getGameTime() % 10L != 2L) return;
+        SympatheticBinding.read(stack).ifPresent(binding ->
+            point(stack, level, binding.resolve(level.getServer()).filter(LivingEntity::isAlive).orElse(null))
+        );
     }
 
     @Override
@@ -60,10 +59,24 @@ public final class PlayerCompassItem extends CompassItem {
         return Component.translatable(getDescriptionId());
     }
 
-    private static void updateTarget(final ItemStack stack, final ServerPlayer target) {
-        stack.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(
-            Optional.of(GlobalPos.of(target.level().dimension(), target.blockPosition())),
-            false
-        ));
+    static void bind(final ItemStack stack, final SympatheticBinding binding) {
+        binding.write(stack);
+        stack.set(DataComponents.LORE, new ItemLore(List.of(
+            Component.translatable("tooltip.warlockery.player_compass.bound", binding.targetName())
+        )));
+        stack.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.empty(), false));
+    }
+
+    private static void point(final ItemStack stack, final ServerLevel level, final @Nullable LivingEntity target) {
+        // An empty lodestone target makes the vanilla needle spin. Removing the component
+        // instead would silently turn an unavailable subject into a world-spawn reading.
+        final boolean reachable = target != null && (target.level() == level
+            || SpiritWorldRuntime.isSpiritWorld(level) && target.level().dimension().equals(Level.OVERWORLD));
+        final Optional<GlobalPos> bearing = reachable
+            ? Optional.of(GlobalPos.of(level.dimension(), target.blockPosition())) : Optional.empty();
+        final LodestoneTracker current = stack.get(DataComponents.LODESTONE_TRACKER);
+        if (current == null || current.tracked() || !current.target().equals(bearing)) {
+            stack.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(bearing, false));
+        }
     }
 }

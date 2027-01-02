@@ -1,8 +1,8 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.ParasyticLouseItem;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,14 +49,14 @@ public final class LouseAbilitiesClientAcceptance implements FabricClientGameTes
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("louse-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
             context.getInput().resizeWindow(1280, 800);
             context.runOnClient(client -> { client.options.guiScale().set(2); client.resizeGui(); });
             report.put("fixture", "Fresh Survival worlds with a book, empty louse, vanilla potions, stone floor and cactus staged. "
-                + "A normally ticking adult zombie with helmet and a target supplies the harmful-effect attack. "
+                + "A normally ticking adult zombie with helmet and a target attacks the wearer in both scenarios. "
                 + "Book navigation, louse loading and walking into the cactus use native input. "
                 + "No loaded louse, damage, potion injection or attack outcome is staged.");
             for (final boolean harmful : new boolean[] {false, true}) {
@@ -75,14 +75,9 @@ public final class LouseAbilitiesClientAcceptance implements FabricClientGameTes
                             && player.getActiveEffects().isEmpty() && loaded(player)),
                             "A loaded louse in an unselected hotbar slot waits for injury");
                         cactus(context, row);
-                        if (harmful) {
-                            check(serverValue(player -> loaded(player) && !player.hasEffect(MobEffects.SLOWNESS)),
-                                "Environmental damage retains a harmful charge without dosing the wearer");
-                            attacker(context, row);
-                        } else {
-                            check(serverValue(player -> player.hasEffect(MobEffects.SPEED) && !loaded(player)),
-                                "Normal cactus injury injects the beneficial potion into its wearer and empties the charge");
-                        }
+                        check(serverValue(player -> loaded(player) && player.getActiveEffects().isEmpty()),
+                            "A cactus has no living attacker, so either dose stays ready");
+                        attacker(context, row, harmful);
                         check(serverValue(player -> player.getInventory().getItem(0).is(ModItems.ALL.get("louse").get())
                             && player.getInventory().getItem(0).getCount() == 1), "Injection preserves the reusable louse item");
                         row.put("final", serverValue(LouseAbilitiesClientAcceptance::playerState));
@@ -158,7 +153,7 @@ public final class LouseAbilitiesClientAcceptance implements FabricClientGameTes
     }
 
     private void load(final ClientGameTestContext context, final boolean harmful, final Map<String, Object> row) {
-        final ItemStack potion = PotionContents.createItemStack(Items.POTION, harmful ? Potions.SLOWNESS : Potions.SWIFTNESS);
+        final ItemStack potion = PotionContents.createItemStack(Items.POTION, harmful ? Potions.SLOWNESS : Potions.REGENERATION);
         final var expected = potion.get(DataComponents.POTION_CONTENTS).getAllEffects().iterator().next();
         final String effectId = BuiltInRegistries.MOB_EFFECT.getKey(expected.getEffect().value()).toString();
         server(player -> {
@@ -207,7 +202,7 @@ public final class LouseAbilitiesClientAcceptance implements FabricClientGameTes
         server(player -> { player.level().setBlockAndUpdate(new BlockPos(0, 100, -4), Blocks.AIR.defaultBlockState()); player.setDeltaMovement(Vec3.ZERO); });
     }
 
-    private void attacker(final ClientGameTestContext context, final Map<String, Object> row) {
+    private void attacker(final ClientGameTestContext context, final Map<String, Object> row, final boolean harmful) {
         server(player -> { player.teleportTo(.5, 100, .5); player.setDeltaMovement(Vec3.ZERO); });
         world.getConnection().waitForClientboundPackets(); context.waitTicks(25);
         final float before = serverValue(ServerPlayer::getHealth);
@@ -224,7 +219,8 @@ public final class LouseAbilitiesClientAcceptance implements FabricClientGameTes
         row.put("attacker_uuid", attackerId.toString());
         try {
             await(context, player -> player.getHealth() < before && player.level().getEntity(attackerId) instanceof Mob mob
-                && mob.hasEffect(MobEffects.SLOWNESS), 160, "A normally ticking zombie attack triggers the retained harmful charge against that attacker");
+                && (harmful ? mob.hasEffect(MobEffects.SLOWNESS) : player.hasEffect(MobEffects.REGENERATION)),
+                160, "A zombie attack delivers slowness to the zombie or regeneration to the wearer");
         } finally {
             row.put("attacker", serverValue(player -> {
                 final var entity = player.level().getEntity(attackerId);
@@ -235,8 +231,10 @@ public final class LouseAbilitiesClientAcceptance implements FabricClientGameTes
             }));
         }
         check(serverValue(player -> !loaded(player) && !player.hasEffect(MobEffects.SLOWNESS)
-            && player.getLastHurtByMob() != null && player.getLastHurtByMob().getUUID().equals(attackerId)),
-            "The actual living attacker receives the harmful effect while the wearer remains undosed and the charge empties");
+            && player.hasEffect(MobEffects.REGENERATION) == !harmful
+            && player.getLastHurtByMob() instanceof Mob attacker && attacker.getUUID().equals(attackerId)
+            && !attacker.hasEffect(MobEffects.REGENERATION) && attacker.hasEffect(MobEffects.SLOWNESS) == harmful),
+            "One dose was spent on the correct target and the other participant was unaffected");
     }
 
     private static boolean loaded(final ServerPlayer player) {

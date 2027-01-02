@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "warlockery:beast_speech_charm"
+            "items": "minecraft:blaze_powder"
           }
         ]
       }
@@ -22,7 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:emerald"
+            "items": "warlockery:beast_speech_charm"
           }
         ]
       }
@@ -32,7 +32,7 @@
       "conditions": {
         "items": [
           {
-            "items": "warlockery:ingredient_infernal_blood"
+            "items": "warlockery:demonheart"
           }
         ]
       }
@@ -42,7 +42,27 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:ingots/gold"
+            "items": "minecraft:skeleton_skull"
+          }
+        ]
+      }
+    },
+    "has_ingredient_4": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_refined_evil"
+          }
+        ]
+      }
+    },
+    "has_ingredient_5": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_dog_tongue"
           }
         ]
       }
@@ -54,7 +74,9 @@
       "has_ingredient_0",
       "has_ingredient_1",
       "has_ingredient_2",
-      "has_ingredient_3"
+      "has_ingredient_3",
+      "has_ingredient_4",
+      "has_ingredient_5"
     ]
   ],
   "rewards": {

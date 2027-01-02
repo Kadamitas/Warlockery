@@ -7,32 +7,12 @@
         "recipes": "warlockery:sympathetic_vial"
       }
     },
-    "has_ingredient_0": {
+    "has_ingredient": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "minecraft:glass_bottle"
-          }
-        ]
-      }
-    },
-    "has_ingredient_1": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "#c:bones"
-          }
-        ]
-      }
-    },
-    "has_ingredient_2": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "#c:strings"
+            "items": "warlockery:ingredient_bone_needle"
           }
         ]
       }
@@ -41,9 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_ingredient_0",
-      "has_ingredient_1",
-      "has_ingredient_2"
+      "has_ingredient"
     ]
   ],
   "rewards": {

@@ -1,6 +1,11 @@
 package com.kadamitas.warlockery.client;
 
+import com.kadamitas.warlockery.entity.boss.BossFighter;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -10,6 +15,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 
 public final class DedicatedCreatureRenderer<
@@ -17,27 +23,27 @@ public final class DedicatedCreatureRenderer<
     S extends LivingEntityRenderState,
     M extends EntityModel<? super S>
 > extends MobRenderer<T, S, M> {
-    private final StateFactory<S> stateFactory;
-    private final TextureSelector<S> textureSelector;
+    private final Supplier<S> stateFactory;
+    private final Function<S, Identifier> textureSelector;
     private final StateExtractor<T, S> stateExtractor;
-    private final TintSelector<S> tintSelector;
-    private final ScaleTransform<S> scaleTransform;
+    private final ToIntFunction<S> tintSelector;
+    private final BiConsumer<S, PoseStack> scaleTransform;
     private final ShadowRadiusSelector<S> shadowRadiusSelector;
     private final boolean extractsArmedState;
 
     private DedicatedCreatureRenderer(
         final EntityRendererProvider.Context context,
-        final ModelFactory<M> modelFactory,
-        final StateFactory<S> stateFactory,
+        final M model,
+        final Supplier<S> stateFactory,
         final float shadowRadius,
-        final TextureSelector<S> textureSelector,
+        final Function<S, Identifier> textureSelector,
         final StateExtractor<T, S> stateExtractor,
-        final TintSelector<S> tintSelector,
-        final ScaleTransform<S> scaleTransform,
+        final ToIntFunction<S> tintSelector,
+        final BiConsumer<S, PoseStack> scaleTransform,
         final ShadowRadiusSelector<S> shadowRadiusSelector,
         final boolean extractsArmedState
     ) {
-        super(context, modelFactory.create(context), shadowRadius);
+        super(context, model, shadowRadius);
         this.stateFactory = stateFactory;
         this.textureSelector = textureSelector;
         this.stateExtractor = stateExtractor;
@@ -53,18 +59,18 @@ public final class DedicatedCreatureRenderer<
         M extends EntityModel<? super S>
     > DedicatedCreatureRenderer<T, S, M> create(
         final EntityRendererProvider.Context context,
-        final ModelFactory<M> modelFactory,
-        final StateFactory<S> stateFactory,
+        final M model,
+        final Supplier<S> stateFactory,
         final float shadowRadius,
-        final TextureSelector<S> textureSelector,
+        final Function<S, Identifier> textureSelector,
         final StateExtractor<T, S> stateExtractor,
-        final TintSelector<S> tintSelector,
-        final ScaleTransform<S> scaleTransform,
+        final ToIntFunction<S> tintSelector,
+        final BiConsumer<S, PoseStack> scaleTransform,
         final ShadowRadiusSelector<S> shadowRadiusSelector
     ) {
         return new DedicatedCreatureRenderer<>(
             context,
-            modelFactory,
+            model,
             stateFactory,
             shadowRadius,
             textureSelector,
@@ -82,18 +88,18 @@ public final class DedicatedCreatureRenderer<
         M extends EntityModel<S> & ArmedModel<S>
     > DedicatedCreatureRenderer<T, S, M> createWithItemLayer(
         final EntityRendererProvider.Context context,
-        final ModelFactory<M> modelFactory,
-        final StateFactory<S> stateFactory,
+        final M model,
+        final Supplier<S> stateFactory,
         final float shadowRadius,
-        final TextureSelector<S> textureSelector,
+        final Function<S, Identifier> textureSelector,
         final StateExtractor<T, S> stateExtractor,
-        final TintSelector<S> tintSelector,
-        final ScaleTransform<S> scaleTransform,
+        final ToIntFunction<S> tintSelector,
+        final BiConsumer<S, PoseStack> scaleTransform,
         final ShadowRadiusSelector<S> shadowRadiusSelector
     ) {
         final DedicatedCreatureRenderer<T, S, M> renderer = new DedicatedCreatureRenderer<>(
             context,
-            modelFactory,
+            model,
             stateFactory,
             shadowRadius,
             textureSelector,
@@ -109,12 +115,12 @@ public final class DedicatedCreatureRenderer<
 
     @Override
     public Identifier getTextureLocation(final S state) {
-        return textureSelector.texture(state);
+        return textureSelector.apply(state);
     }
 
     @Override
     public S createRenderState() {
-        return stateFactory.create();
+        return stateFactory.get();
     }
 
     @Override
@@ -128,17 +134,31 @@ public final class DedicatedCreatureRenderer<
                 partialTicks
             );
         }
+        if (entity instanceof BossFighter fighter) {
+            final var pose = fighter.bossAction().pose(partialTicks);
+            if (pose.active()) {
+                // A stationary mob's body normally trails its head by up to twenty ticks.
+                // Settle onto the actual attack heading before the weapon accelerates.
+                final float age = pose.move().windup() + pose.ticksFromRelease();
+                final float t = Math.clamp(Math.min(age / 8, (pose.move().total() - age) / 6), 0F, 1F);
+                final float lock = t * t * (3 - 2 * t);
+                state.bodyRot = Mth.rotLerp(lock, state.bodyRot, entity.getYRot(partialTicks));
+                state.yRot *= 1 - lock;
+                state.xRot *= 1 - lock;
+                state.walkAnimationSpeed *= 1 - lock;
+            }
+        }
         stateExtractor.extract(entity, state, partialTicks);
     }
 
     @Override
     protected int getModelTint(final S state) {
-        return tintSelector.tint(state);
+        return tintSelector.applyAsInt(state);
     }
 
     @Override
     protected void scale(final S state, final PoseStack poseStack) {
-        scaleTransform.scale(state, poseStack);
+        scaleTransform.accept(state, poseStack);
     }
 
     @Override
@@ -151,33 +171,8 @@ public final class DedicatedCreatureRenderer<
     }
 
     @FunctionalInterface
-    public interface ModelFactory<M> {
-        M create(EntityRendererProvider.Context context);
-    }
-
-    @FunctionalInterface
-    public interface StateFactory<S> {
-        S create();
-    }
-
-    @FunctionalInterface
-    public interface TextureSelector<S> {
-        Identifier texture(S state);
-    }
-
-    @FunctionalInterface
     public interface StateExtractor<T, S> {
         void extract(T entity, S state, float partialTicks);
-    }
-
-    @FunctionalInterface
-    public interface TintSelector<S> {
-        int tint(S state);
-    }
-
-    @FunctionalInterface
-    public interface ScaleTransform<S> {
-        void scale(S state, PoseStack poseStack);
     }
 
     @FunctionalInterface

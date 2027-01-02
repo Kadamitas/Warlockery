@@ -11,13 +11,13 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 public final class DollShelfMenu extends AbstractContainerMenu {
-    private static final int SHELF_SLOTS = 9;
-    public static final int SCREEN_WIDTH = 196;
-    public static final int SCREEN_HEIGHT = 212;
-    public static final int INVENTORY_X = 17;
-    public static final int INVENTORY_Y = 132;
+    public static final int SHELF_SLOTS = 9;
+    public static final int SCREEN_WIDTH = 176;
+    public static final int SCREEN_HEIGHT = 200;
+    public static final int INVENTORY_X = 8;
+    public static final int INVENTORY_Y = 118;
     public static final int SHELF_X = 62;
-    public static final int SHELF_Y = 32;
+    public static final int SHELF_Y = 25;
     private final Container shelf;
 
     public static DollShelfMenu client(final int containerId, final Inventory inventory) {
@@ -32,7 +32,7 @@ public final class DollShelfMenu extends AbstractContainerMenu {
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
                 final int index = column + row * 3;
-                addSlot(new ShelfSlot(shelf, index, SHELF_X + column * 24, SHELF_Y + row * 24));
+                addSlot(new ShelfSlot(shelf, index, SHELF_X + column * 18, SHELF_Y + row * 18));
             }
         }
         for (int row = 0; row < 3; row++) {

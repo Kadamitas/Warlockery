@@ -1,7 +1,7 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "warlockery:item/brew_drain_magic",
+    "model": "warlockery:item/brew_splash",
     "tints": [
       {
         "type": "minecraft:potion",

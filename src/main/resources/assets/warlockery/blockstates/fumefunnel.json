@@ -1,7 +1,19 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "warlockery:block/fumefunnel"
-                          }
-                 }
+  "variants": {
+    "facing=north": {
+      "model": "warlockery:block/fumefunnel"
+    },
+    "facing=east": {
+      "model": "warlockery:block/fumefunnel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "warlockery:block/fumefunnel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "warlockery:block/fumefunnel",
+      "y": 270
+    }
+  }
 }

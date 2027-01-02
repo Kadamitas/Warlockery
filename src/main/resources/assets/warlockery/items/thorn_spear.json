@@ -1,6 +1,14 @@
 {
-    "model":  {
-                  "type":  "minecraft:model",
-                  "model":  "warlockery:item/thorn_spear"
-              }
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": ["firstperson_lefthand", "firstperson_righthand", "thirdperson_lefthand", "thirdperson_righthand"],
+        "model": { "type": "minecraft:model", "model": "warlockery:item/wild_hunt_spear" }
+      }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "warlockery:item/thorn_spear" }
+  },
+  "swap_animation_scale": 1.95
 }

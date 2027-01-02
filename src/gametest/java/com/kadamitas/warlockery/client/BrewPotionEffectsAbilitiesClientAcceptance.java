@@ -3,7 +3,7 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.brew.BrewItem;
 import com.kadamitas.warlockery.brew.BrewKind;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
@@ -66,7 +66,7 @@ public final class BrewPotionEffectsAbilitiesClientAcceptance implements FabricC
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("brew-potion-effects-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

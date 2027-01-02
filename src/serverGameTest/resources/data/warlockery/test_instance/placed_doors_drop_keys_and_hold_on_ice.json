@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:placed_doors_drop_keys_and_hold_on_ice",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "placed_doors_drop_keys_and_hold_on_ice",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

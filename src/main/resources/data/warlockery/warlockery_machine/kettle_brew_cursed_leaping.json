@@ -2,15 +2,33 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
-    { "ingredient": "warlockery:ingredient_infusion_base" },
-    { "ingredient": "warlockery:ingredient_brew_hexed_leaping" },
-    { "ingredient": "#c:foods" }
+    {
+      "ingredient": "minecraft:bone"
+    },
+    {
+      "ingredient": "minecraft:apple"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/sprouting_brews"
+    },
+    {
+      "ingredient": "warlockery:ingredient_belladonna"
+    },
+    {
+      "ingredient": "minecraft:feather"
+    },
+    {
+      "ingredient": "minecraft:cod"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:brew_cursed_leaping", "count": 1 }
+    {
+      "item": "warlockery:brew_cursed_leaping",
+      "count": 3
+    }
   ],
   "processing_time": 240
 }

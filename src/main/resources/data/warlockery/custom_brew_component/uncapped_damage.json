@@ -1,5 +1,6 @@
 {
   "ingredient": "#warlockery:custom_brew/modifier/uncapped_damage",
   "role": "modifier",
-  "modifier": "uncapped_damage"
+  "modifier": "uncapped_damage",
+  "altar_power": 200
 }

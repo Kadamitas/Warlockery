@@ -18,6 +18,10 @@ public final class HexEntityMarkers {
     private HexEntityMarkers() {
     }
 
+    static boolean hasMarker(final CompoundTag data) {
+        return data.contains(THREAT_KIND) || data.contains(TOAD_ROLE);
+    }
+
     public static void markThreat(
         final Entity entity,
         final HexKind kind,
@@ -31,7 +35,8 @@ public final class HexEntityMarkers {
     }
 
     public static Optional<ThreatMarker> threat(final Entity entity) {
-        final CompoundTag data = WarlockeryEntityData.get(entity);
+        final CompoundTag data = WarlockeryEntityData.getIfPresent(entity);
+        if (data == null) return Optional.empty();
         final String kindId = data.getStringOr(THREAT_KIND, "");
         final String targetId = data.getStringOr(THREAT_TARGET, "");
         if (kindId.isBlank() || targetId.isBlank()) {
@@ -50,7 +55,7 @@ public final class HexEntityMarkers {
 
     public static void markToad(
         final Entity entity,
-        final ToadRainRules.ToadRole role,
+        final ToadRainHex.ToadRole role,
         final long expiration,
         final long detonation
     ) {
@@ -61,14 +66,15 @@ public final class HexEntityMarkers {
     }
 
     public static Optional<ToadMarker> toad(final Entity entity) {
-        final CompoundTag data = WarlockeryEntityData.get(entity);
+        final CompoundTag data = WarlockeryEntityData.getIfPresent(entity);
+        if (data == null) return Optional.empty();
         final String role = data.getStringOr(TOAD_ROLE, "");
         if (role.isBlank()) {
             return Optional.empty();
         }
         try {
             return Optional.of(new ToadMarker(
-                ToadRainRules.ToadRole.valueOf(role.toUpperCase(Locale.ROOT)),
+                ToadRainHex.ToadRole.valueOf(role.toUpperCase(Locale.ROOT)),
                 data.getLongOr(TOAD_EXPIRATION, 0L),
                 data.getLongOr(TOAD_DETONATION, Long.MAX_VALUE)
             ));
@@ -84,6 +90,6 @@ public final class HexEntityMarkers {
     public record ThreatMarker(HexKind kind, UUID targetId, long expiration) {
     }
 
-    public record ToadMarker(ToadRainRules.ToadRole role, long expiration, long detonation) {
+    public record ToadMarker(ToadRainHex.ToadRole role, long expiration, long detonation) {
     }
 }

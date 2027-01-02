@@ -1,0 +1,8 @@
+{
+  "parent": "warlockery:block/template_stockade_post",
+  "textures": {
+    "bark": "warlockery:block/hawthorn_log",
+    "cut": "warlockery:block/hawthorn_log_top",
+    "wood": "warlockery:block/hawthorn_planks"
+  }
+}

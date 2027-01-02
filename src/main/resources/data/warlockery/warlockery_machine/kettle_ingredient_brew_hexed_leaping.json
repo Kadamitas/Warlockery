@@ -5,15 +5,15 @@
     "amount": 250
   },
   "inputs": [
-    { "ingredient": "#c:bones" },
-    { "ingredient": "#warlockery:brew_reagents/apples" },
-    { "ingredient": "#warlockery:plant_mine_payloads/sprouting" },
-    { "ingredient": "#warlockery:custom_brew/lingering/two" },
-    { "ingredient": "#c:feathers" },
-    { "ingredient": "#c:foods/raw_fish" }
+    {
+      "ingredient": "warlockery:brew_cursed_leaping"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:ingredient_brew_hexed_leaping", "count": 3 }
+    {
+      "item": "warlockery:ingredient_brew_hexed_leaping",
+      "count": 1
+    }
   ],
   "processing_time": 240
 }

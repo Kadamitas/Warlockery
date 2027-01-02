@@ -45,7 +45,7 @@ public final class MobVisualRosterAcceptance implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("mob-visual-roster").resolve(UUID.randomUUID().toString());
         final String configured = System.getProperty("warlockery.visualIds", "");
         final List<String> ids = new ArrayList<>(ModEntities.ALL.keySet());

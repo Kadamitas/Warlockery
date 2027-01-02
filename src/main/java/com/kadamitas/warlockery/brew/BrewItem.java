@@ -4,22 +4,19 @@ import com.kadamitas.warlockery.item.ArchfiendsUrnItem;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import com.kadamitas.warlockery.brew.custom.CustomBrewCloudRules;
-import com.kadamitas.warlockery.brew.custom.CustomBrewDelivery;
 import com.kadamitas.warlockery.brew.custom.CustomBrewRuntime;
 import com.kadamitas.warlockery.brew.custom.CustomBrewTriggerData;
 import java.util.Objects;
+import net.minecraft.world.item.context.UseOnContext;
 import java.util.function.Consumer;
 import net.minecraft.core.Position;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ColorParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import com.kadamitas.warlockery.block.MagicBlockProtection;
+import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownLingeringPotion;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
@@ -42,14 +39,65 @@ public final class BrewItem extends SplashPotionItem {
         this.kind = Objects.requireNonNull(kind, "kind");
     }
 
-    /** A crouch-use is meant for an Archfiend's Urn in the other hand; never throw the brew instead, even while the urn cools down. */
+    /** Crouch-use quick loads an urn from either hand. */
     @Override
     public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
         final InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         if (player.isSecondaryUseActive() && player.getItemInHand(other).getItem() instanceof ArchfiendsUrnItem) {
-            return InteractionResult.CONSUME;
+            return ArchfiendsUrnItem.store(player, player.getItemInHand(other), player.getItemInHand(hand));
         }
-        return super.use(level, player, hand);
+        final ItemStack stack = player.getItemInHand(hand);
+        if (canThrowFromBag(stack)) return super.use(level, player, hand);
+        if (FixedBrewRuntime.drink(kind.id())) {
+            return stack.getOrDefault(DataComponents.CONSUMABLE, FixedBrewDrinks.DRINK)
+                .startConsuming(player, stack, hand);
+        }
+        return InteractionResult.PASS;
+    }
+
+    public boolean canThrowFromBag(final ItemStack stack) {
+        return CustomBrewRuntime.read(stack).isPresent()
+            || !FixedBrewRuntime.drink(kind.id()) && kind != BrewKind.ENDLESS_WATER && kind.fuelBurnTime() <= 0;
+    }
+
+    @Override
+    public InteractionResult useOn(final UseOnContext context) {
+        final ItemStack stack = context.getItemInHand();
+        if (kind != BrewKind.ENDLESS_WATER || CustomBrewRuntime.read(stack).isPresent()) return super.useOn(context);
+        final var pos = context.getClickedPos();
+        if (context.getLevel().getBlockEntity(pos) instanceof MagicMachineBlockEntity machine
+            && ("cauldron".equals(machine.machineKind()) || "kettle".equals(machine.machineKind()))) {
+            final Player player = context.getPlayer();
+            if (context.getLevel() instanceof ServerLevel server && player != null
+                && MagicBlockProtection.accessible(server, pos, player) && machine.fillFromEndlessWater()) {
+                stack.hurtAndBreak(1, player, context.getHand());
+            }
+            return context.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
+        }
+        return FixedBrewDrinks.water(context);
+    }
+
+    @Override
+    public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity user) {
+        final ItemStack result = super.finishUsingItem(stack, level, user);
+        if (user instanceof net.minecraft.server.level.ServerPlayer player && FixedBrewRuntime.drink(kind.id())) {
+            final InteractionHand hand = player.getUsedItemHand();
+            if (FixedBrewDrinks.drink(player, kind.id())) {
+                // The Spirit World has already stored the remaining bottles and replaced the inventory.
+                return player.getItemInHand(hand);
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public ItemStack getDefaultInstance() {
+        return new ItemStack(this);
+    }
+
+    @Override
+    public boolean isFoil(final ItemStack stack) {
+        return kind == BrewKind.ENDLESS_WATER || kind.fuelBurnTime() > 0 || super.isFoil(stack);
     }
 
     public BrewKind kind() {
@@ -63,6 +111,29 @@ public final class BrewItem extends SplashPotionItem {
 
     static Component displayName(final String descriptionId) {
         return Component.translatable(Objects.requireNonNull(descriptionId, "descriptionId"));
+    }
+
+    private static final String URN_SPELL = "warlockery_urn_spell";
+
+    /** An urn casts a copy straight along the sight line. It never spends or refunds a bottle. */
+    public boolean launchFromUrn(final ServerLevel level, final Player caster, final ItemStack bottle) {
+        final AbstractThrownPotion spell = createPotion(level, caster, bottle.copyWithCount(1));
+        final double yaw = Math.toRadians(caster.getYRot());
+        spell.setPos(caster.getX() - Math.cos(yaw) * 0.16, caster.getEyeY() - 0.1,
+            caster.getZ() - Math.sin(yaw) * 0.16);
+        spell.setNoGravity(true);
+        spell.addTag(URN_SPELL);
+        final var direction = caster.getLookAngle();
+        final var random = caster.getRandom();
+        // The original projectile initializes its velocity before its spell flag. The flag
+        // removes gravity on subsequent ticks, but the launch retains normal bottle speed.
+        final var heading = direction.add(random.nextGaussian() * 0.0075, random.nextGaussian() * 0.0075,
+            random.nextGaussian() * 0.0075);
+        spell.shoot(heading.x, heading.y, heading.z, (float) (0.75 * heading.length()), 0.0F);
+        if (!level.addFreshEntity(spell)) return false;
+        level.playSound(null, caster.blockPosition(), net.minecraft.sounds.SoundEvents.DISPENSER_LAUNCH,
+            net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+        return true;
     }
 
     public BrewRuntime.ImpactResult onImpact(
@@ -84,19 +155,24 @@ public final class BrewItem extends SplashPotionItem {
             return CustomBrewRuntime.handleImpact(
                 level,
                 formula,
-                hit.getLocation(),
+                hit,
                 directSource,
                 owner
             );
         }
         final BrewKind impactKind = stack.getItem() instanceof BrewItem item ? item.kind() : kind;
-        final BrewRuntime.ImpactResult result = BrewRuntime.handleImpact(
-            level, impactKind, hit.getLocation(), directSource, owner
+        final BrewRuntime.ImpactResult result = BrewRuntime.handleHit(
+            level, impactKind, hit, directSource, owner
         );
-        if ((impactKind.returnsAfterImpact() || impactKind.recoversOnMiss() && result.equals(BrewRuntime.ImpactResult.ZERO))
-            && directSource != null
-            && directSource.spawnAtLocation(level, stack.copyWithCount(1), 0.25F) != null) {
-            return result.plus(BrewRuntime.ImpactResult.event());
+        if (FixedBrewRuntime.refundsOnFailure(impactKind.id()) && result.equals(BrewRuntime.ImpactResult.ZERO)
+            && (directSource == null || !directSource.entityTags().contains(URN_SPELL))) {
+            final var pos = FixedBrewDrinks.refundPosition(hit, impactKind.id());
+            final var dropped = new net.minecraft.world.entity.item.ItemEntity(
+                level, pos.x, pos.y, pos.z, stack.copyWithCount(1)
+            );
+            if (level.addFreshEntity(dropped)) {
+                return result.plus(BrewRuntime.ImpactResult.event());
+            }
         }
         return result;
     }
@@ -111,6 +187,11 @@ public final class BrewItem extends SplashPotionItem {
         final TooltipFlag flag
     ) {
         final PotionContents contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        if (kind == BrewKind.ENDLESS_WATER && CustomBrewRuntime.read(stack).isEmpty()) {
+            final int capacity = stack.getMaxDamage();
+            builder.accept(Component.literal((capacity - stack.getDamageValue()) + "/" + capacity)
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
         if (!display.shows(DataComponents.POTION_CONTENTS) && contents.hasEffects()) {
             PotionContents.addPotionTooltip(
                 contents.getAllEffects(),
@@ -155,7 +236,15 @@ public final class BrewItem extends SplashPotionItem {
                 new net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt.Constant(kind.fuelBurnTime()),
                 new net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat.Constant(1.0F)));
         }
-        return properties.stacksTo(16)
+        if (FixedBrewRuntime.drink(kind.id())) {
+            properties.component(DataComponents.CONSUMABLE, FixedBrewDrinks.DRINK);
+        }
+        if (kind == BrewKind.ENDLESS_WATER) {
+            properties.durability(100);
+        } else {
+            properties.stacksTo(kind.fuelBurnTime() > 0 ? 64 : 16);
+        }
+        return properties
             .component(DataComponents.POTION_CONTENTS, kind.potionContents())
             .component(DataComponents.POTION_DURATION_SCALE, 1.0F)
             .component(DataComponents.TOOLTIP_DISPLAY, brewTooltipDisplay());
@@ -185,21 +274,19 @@ public final class BrewItem extends SplashPotionItem {
         }
 
         @Override
+        public void tick() {
+            if (tickCount >= 199 && entityTags().contains(URN_SPELL)) {
+                discard();
+                return;
+            }
+            super.tick();
+        }
+
+        @Override
         public void onHitAsPotion(final ServerLevel level, final ItemStack potionItem, final HitResult hitResult) {
-            CustomBrewRuntime.read(potionItem).ifPresentOrElse(
-                formula -> {
-                    if (!formula.delivery().triggered()) {
-                        CustomBrewRuntime.applyEffects(
-                            level,
-                            formula,
-                            hitResult.getLocation(),
-                            this,
-                            getOwner()
-                        );
-                    }
-                },
-                () -> super.onHitAsPotion(level, potionItem, hitResult)
-            );
+            if (CustomBrewRuntime.read(potionItem).isEmpty()) {
+                super.onHitAsPotion(level, potionItem, hitResult);
+            }
         }
 
         @Override
@@ -232,30 +319,19 @@ public final class BrewItem extends SplashPotionItem {
         }
 
         @Override
+        public void tick() {
+            if (tickCount >= 199 && entityTags().contains(URN_SPELL)) {
+                discard();
+                return;
+            }
+            super.tick();
+        }
+
+        @Override
         public void onHitAsPotion(final ServerLevel level, final ItemStack potionItem, final HitResult hitResult) {
-            CustomBrewRuntime.read(potionItem).ifPresentOrElse(formula -> {
-                final AreaEffectCloud cloud = new AreaEffectCloud(level, getX(), getY(), getZ());
-                if (getOwner() instanceof LivingEntity owner) {
-                    cloud.setOwner(owner);
-                }
-                final float radius = formula.delivery().cloudRadius(formula.radius());
-                final int duration = formula.delivery().cloudDuration(formula.lingering());
-                cloud.setRadius(radius);
-                cloud.setRadiusOnUse(formula.delivery().cloudRadiusOnUse(radius));
-                cloud.setDuration(duration);
-                cloud.setWaitTime(formula.delivery().cloudWaitTime());
-                cloud.setRadiusPerTick(formula.delivery() == CustomBrewDelivery.TRIGGER
-                    ? 0.0F
-                    : -radius / duration);
-                cloud.applyComponentsFromItemStack(potionItem);
-                cloud.setPotionContents(PotionContents.EMPTY);
-                cloud.setCustomParticle(ColorParticleOption.create(
-                    ParticleTypes.ENTITY_EFFECT,
-                    ARGB.opaque(formula.color())
-                ));
-                CustomBrewCloudRules.mark(cloud, formula.delivery());
-                level.addFreshEntity(cloud);
-            }, () -> super.onHitAsPotion(level, potionItem, hitResult));
+            if (CustomBrewRuntime.read(potionItem).isEmpty()) {
+                super.onHitAsPotion(level, potionItem, hitResult);
+            }
         }
 
         @Override

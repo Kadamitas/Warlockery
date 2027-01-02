@@ -16,11 +16,7 @@ final class MachineRecipeMatcherAudit {
         List<Map<String, Object>> result = new ArrayList<>();
         for (var recipe : MachineRecipeManager.INSTANCE.all()) {
             var profile = MachineProfiles.forRecipeType(recipe.recipe().machine()).orElseThrow();
-            List<List<ItemStack>> variants = recipe.recipe().inputs().stream().map(input -> {
-                var ingredient = ItemIngredient.parse(input.ingredient()).orElseThrow();
-                return BuiltInRegistries.ITEM.stream().map(item -> new ItemStack(item, input.count()))
-                    .filter(ingredient::matches).toList();
-            }).toList();
+            List<List<ItemStack>> variants = inputChoices(recipe);
             List<FluidContents> fluids = recipe.recipe().fluid().map(required -> {
                 var ingredient = FluidIngredient.parse(required.ingredient()).orElseThrow();
                 return BuiltInRegistries.FLUID.stream().filter(fluid -> fluid != Fluids.EMPTY)
@@ -49,6 +45,19 @@ final class MachineRecipeMatcherAudit {
         }
         return result;
     }
+    static List<List<ItemStack>> inputChoices(MachineRecipeManager.Match recipe) {
+        return recipe.recipe().inputs().stream().map(input -> {
+            var ingredient = ItemIngredient.parse(input.ingredient()).orElseThrow();
+            var potion = input.requiredPotion(recipe.id());
+            return BuiltInRegistries.ITEM.stream().map(item -> new ItemStack(item, input.count()))
+                .filter(ingredient::matches).map(stack -> {
+                    potion.ifPresent(value -> stack.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+                        new net.minecraft.world.item.alchemy.PotionContents(value)));
+                    return stack;
+                }).toList();
+        }).toList();
+    }
+
     private static void enumerate(MachineRecipeManager.Match recipe, MachineProfile profile,
         List<List<ItemStack>> variants, FluidContents fluid, NonNullList<ItemStack> inventory, int index,
         Map<String, Long> selections, Map<String, Object> witnesses, List<Set<String>> winningInputs) {

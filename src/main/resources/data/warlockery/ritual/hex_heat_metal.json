@@ -7,8 +7,8 @@
   "duration": 2147483647,
   "casting_time": 120,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 20
+    "circleglyphinfernal": 28,
+    "circleglyphritual": 40
   },
   "requirements": {
     "ingredients": [

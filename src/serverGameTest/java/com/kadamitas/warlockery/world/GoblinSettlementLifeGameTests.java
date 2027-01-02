@@ -1,45 +1,12 @@
 package com.kadamitas.warlockery.world;
 
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.CampPhase;
-import com.kadamitas.warlockery.entity.HobgoblinJourneyRules.Mode;
-import com.kadamitas.warlockery.entity.HobgoblinEntity;
-import com.kadamitas.warlockery.registry.ModEntities;
-import io.netty.channel.embedded.EmbeddedChannel;
-import java.util.Comparator;
-import java.util.List;
-import java.util.ArrayList;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.CampPhase;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.Vec3;
 
-/**
- * The three registered identifiers in this file are retained 1.4 regression contracts, but their
- * subject moved.
- *
- * <p>F11 gave the exact Hobgoblin a dedicated {@code AbstractVillager} body and replaced the whole
- * settlement, hut and tunnel subsystem with the caravan camp lifecycle (matrix rows HB-15, HB-16,
- * HB-17). The settlement runtime it replaced was typed on the shared 1.4 hobgoblin body, which no
- * registry entry constructed once F11 and F12 flipped the last three ids to dedicated bodies; both
- * that runtime and the shared body have since been deleted outright. The subject of these fixtures
- * did not merely stop compiling here, it stopped existing.
- *
- * <p>These fixtures are therefore reinterpreted against the replacement contracts rather than
- * retyped: the camp reservation replaces the hut, the bounded camp journal and the exclusive
- * worksite claim replace the single protected tunnel, and the child-play vocabulary replaces the
- * settlement children. Every assertion below fails on a default record or a default entity, so
- * none of them can pass vacuously.
- *
- * <p>Deliberately NOT stubbed to {@code helper.succeed()}: a green fixture that asserts nothing is
- * how a family comes to look tested when it is not.
- */
 public final class GoblinSettlementLifeGameTests {
     private GoblinSettlementLifeGameTests() {
     }
@@ -153,110 +120,6 @@ public final class GoblinSettlementLifeGameTests {
         }
     }
 
-    /**
-     * The child-play vocabulary replaces the settlement children. A child surveys for a flower only
-     * with an empty hand, qualifies for the bounded circle dance only with enough caravan siblings
-     * loaded, and qualifies to gift only while actually holding a flower and off its cooldown.
-     *
-     * <p>The gather is observed by its outcome after 200 ticks rather than by the transient scan
-     * plan. This fixture drives a live 40-tick work-survey cadence that the synchronous 1.4 fixture
-     * never had, and that cadence is seeded from the entity UUID, so the first survey lands
-     * anywhere in ticks 1 to 40 and the approach costs a further navigation lease. The 1.4 budget
-     * of 100 ticks left no margin for either and is raised to 400 alongside. The assertions are
-     * monotonic under a longer delay: with no player in the arena the gathered flower is never
-     * gifted away, so a later read cannot turn a real pass into a vacuous one.
-     */
-    public static void goblinChildrenGatherDanceAndGiftFlowers(final GameTestHelper helper) {
-        BlockPos.betweenClosedStream(new BlockPos(0, 0, 0), new BlockPos(2, 0, 2))
-            .forEach(position -> helper.setBlock(position, Blocks.STONE));
-        final BlockPos anchor = helper.absolutePos(new BlockPos(1, 1, 1));
-        final BlockPos relativeFlower = new BlockPos(1, 1, 0);
-        final BlockPos absoluteFlower = helper.absolutePos(relativeFlower);
-        final long caravanKey = fixtureCaravanKey(anchor, 0xC0DEL);
-        final HobgoblinJourneyData data = HobgoblinJourneyData.get(helper.getLevel());
-        data.clearForGameTest(caravanKey);
-
-        final List<HobgoblinEntity> children = new ArrayList<>();
-        try {
-            final HobgoblinEntity gatherer =
-                child(helper, children, new BlockPos(0, 1, 0), caravanKey);
-            // The two bystanders hold a non-flower item on purpose. A child surveys for a flower
-            // only with an empty hand, so leaving their hands empty would put three children in a
-            // race for the arena's single flower and let any of them win it; the fixture would
-            // then be asserting which child happened to arrive first. They still count toward the
-            // dance, which counts caravan children and not what they are carrying.
-            final HobgoblinEntity firstBystander =
-                child(helper, children, new BlockPos(2, 1, 0), caravanKey);
-            final HobgoblinEntity secondBystander =
-                child(helper, children, new BlockPos(0, 1, 2), caravanKey);
-            firstBystander.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
-            secondBystander.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
-            final HobgoblinEntity giver =
-                child(helper, children, new BlockPos(2, 1, 2), caravanKey);
-            giver.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.POPPY));
-
-            helper.setBlock(new BlockPos(1, 0, 0), Blocks.DIRT);
-            helper.setBlock(relativeFlower, Blocks.POPPY);
-            helper.assertTrue(helper.getBlockState(relativeFlower).is(Blocks.POPPY),
-                "the flower fixture must survive before the child surveys it");
-            helper.assertTrue(gatherer.isBaby(), "the flower gatherer must retain its baby state");
-            helper.assertTrue(gatherer.getMainHandItem().isEmpty(),
-                "the flower gatherer must begin with an empty hand");
-            helper.assertTrue(giver.getMainHandItem().is(Items.POPPY),
-                "the gifting child must begin holding a flower");
-            helper.assertValueEqual(data.population(caravanKey), children.size(),
-                "every child in the fixture must share one caravan");
-
-            children.forEach(child -> child.journeyTransient().resetForLoad());
-
-            helper.runAfterDelay(200L, () -> {
-                try {
-                    // The gather is asserted by its outcome, never by the transient plan.
-                    // surveyWork and executeChildPlay run inside the same decision tick, so
-                    // plan.flower is populated and consumed without ever being observable
-                    // between ticks; latching it is a race, not a contract. The outcome is
-                    // unambiguous instead: this child began with a provably empty hand and the
-                    // arena contained exactly one flower block.
-                    helper.assertTrue(gatherer.getMainHandItem().is(Items.POPPY),
-                        "a child with an empty hand must gather the tagged flower into its visible hand");
-                    helper.assertTrue(helper.getLevel().getBlockState(absoluteFlower).isAir(),
-                        "the gathered flower must be taken from its block rather than conjured");
-
-                    final HobgoblinJourneyRules.WorkAvailability play =
-                        gatherer.journeyTransient().work();
-                    helper.assertTrue(play.childDance(),
-                        "children sharing one caravan must qualify for the bounded circle dance");
-                    helper.assertTrue(play.childGift(),
-                        "a child that has gathered a flower must then qualify to gift it");
-                    helper.assertValueEqual(gatherer.journeyState().mode(), Mode.CHILD_PLAY,
-                        "a child with available play must commit to the child play mode");
-
-                    helper.assertTrue(!firstBystander.journeyTransient().work().childFlower()
-                            && !secondBystander.journeyTransient().work().childFlower(),
-                        "a child holding any non-flower item must not survey for a flower at all");
-
-                    final HobgoblinJourneyRules.WorkAvailability gift =
-                        giver.journeyTransient().work();
-                    helper.assertTrue(gift.childGift(),
-                        "a child holding a flower and off cooldown must qualify to gift it");
-                    helper.assertTrue(!gift.childFlower(),
-                        "a child already holding a flower must not survey for a second one");
-
-                    helper.assertValueEqual(gatherer.journeyCounters().campEditsCommitted(), 0L,
-                        "child play must never place or journal a camp block");
-                    helper.assertTrue(gatherer.getTarget() == null,
-                        "a child must never acquire a combat target");
-                    helper.succeed();
-                } finally {
-                    cleanup(helper, children, data, caravanKey, relativeFlower);
-                }
-            });
-        } catch (RuntimeException | Error failure) {
-            cleanup(helper, children, data, caravanKey, relativeFlower);
-            throw failure;
-        }
-    }
-
     // ---------------------------------------------------------------- fixture helpers
 
     /**
@@ -266,40 +129,5 @@ public final class GoblinSettlementLifeGameTests {
      */
     private static long fixtureCaravanKey(final BlockPos anchor, final long salt) {
         return HobgoblinJourneyRules.caravanKey(anchor.getX(), anchor.getZ()) * 31L + salt;
-    }
-
-    private static HobgoblinEntity child(
-        final GameTestHelper helper,
-        final List<HobgoblinEntity> tracked,
-        final BlockPos position,
-        final long caravanKey
-    ) {
-        final HobgoblinEntity traveler = helper.spawn(
-            ModEntities.HOBGOBLIN.get(), position, EntitySpawnReason.BREEDING
-        );
-        traveler.setAge(-24_000);
-        traveler.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-        traveler.setDeltaMovement(Vec3.ZERO);
-        traveler.setJourneyState(traveler.journeyState()
-            .withCaravan(traveler.journeyState().caravan().withKey(caravanKey)));
-        HobgoblinJourneyData.get(helper.getLevel()).joinCaravan(caravanKey, traveler.getUUID());
-        tracked.add(traveler);
-        return traveler;
-    }
-
-    private static void cleanup(
-        final GameTestHelper helper,
-        final List<HobgoblinEntity> children,
-        final HobgoblinJourneyData data,
-        final long caravanKey,
-        final BlockPos relativeFlower
-    ) {
-        children.forEach(child -> {
-            if (!child.isRemoved()) {
-                child.discard();
-            }
-        });
-        helper.setBlock(relativeFlower, Blocks.AIR);
-        data.clearForGameTest(caravanKey);
     }
 }

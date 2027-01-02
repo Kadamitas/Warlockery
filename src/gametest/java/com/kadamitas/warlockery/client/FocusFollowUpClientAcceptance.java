@@ -2,13 +2,12 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.entity.CorpseEntity;
-import com.kadamitas.warlockery.entity.CorpseRules;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.entity.undead.CorpseEntity;
+import com.kadamitas.warlockery.entity.undead.CorpseRules;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.magic.InfernalPower;
 import com.kadamitas.warlockery.magic.MagicConstructData;
 import com.kadamitas.warlockery.magic.MagicPath;
-import com.kadamitas.warlockery.magic.MagicPathProfile;
 import com.kadamitas.warlockery.magic.MagicPathRules.ActionKind;
 import com.kadamitas.warlockery.magic.MagicPathState;
 import com.kadamitas.warlockery.registry.ModEntities;
@@ -108,7 +107,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("focus-follow-up").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -349,15 +348,23 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         row().put("fixture", "The world is closed and reopened through the client game test save; no state is re-injected after reopening.");
     }
 
+    static void stagePower(final ServerPlayer player, final InfernalPower power) {
+        final var paths = WarlockeryEntityData.get(player).getCompound("WarlockeryMagicPaths").orElseThrow();
+        paths.putString("last_power", power.id());
+        paths.putInt("beast_charges", 10);
+        check(MagicPathState.lastPower(player) == power && MagicPathState.beastCharges(player) == 10,
+            "Staged Tidal Infusion retains its gift and charges");
+    }
+
     private void lightningRecharge(final ClientGameTestContext context) throws Exception {
         reset(context, MagicPath.INFERNAL);
         server(player -> check(MagicPathState.spend(player, MagicPath.INFERNAL, 100), "Stage a partly spent reserve"));
         strikeLightning(context);
         check(value(player -> MagicPathState.reserve(player, MagicPath.INFERNAL) == 60), "Control: lightning without the Explosion power leaves reserve at sixty");
         row().put("control_power", value(player -> MagicPathState.lastPower(player).id()));
-        server(player -> { MagicPathState.setLastPower(player, InfernalPower.EXPLOSION); player.setHealth(20); player.clearFire(); });
+        server(player -> { stagePower(player, InfernalPower.EXPLOSION); player.setHealth(20); player.clearFire(); player.damageCooldownTime = 0; });
         strikeLightning(context);
-        await(context, player -> MagicPathState.reserve(player, MagicPath.INFERNAL) == MagicPath.INFERNAL.maximumReserve(), 20, "Lightning refills Infernal reserve while the Explosion power is held");
+        await(context, player -> MagicPathState.reserve(player, MagicPath.INFERNAL) == 85, 20, "Lightning restores 25 reserve while the Explosion power is held");
         row().put("refilled_reserve", value(player -> MagicPathState.reserve(player, MagicPath.INFERNAL)));
         row().put("fixture", "Infernal attunement, a partly spent reserve and the Explosion power are staged; a lightning bolt is summoned onto the player as the hazard.");
     }
@@ -403,13 +410,18 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         infernal.put(InfernalPower.AQUATIC, List.of(MobEffects.WATER_BREATHING, MobEffects.DOLPHINS_GRACE));
         for (var entry : infernal.entrySet()) {
             reset(context, MagicPath.INFERNAL);
-            server(player -> MagicPathState.setLastPower(player, entry.getKey()));
-            await(context, player -> entry.getValue().stream().allMatch(player::hasEffect), 30, "Infernal " + entry.getKey().id() + " renews its automatic effects");
+            server(player -> {
+                stagePower(player, entry.getKey());
+                if (entry.getKey() == InfernalPower.FIRE) player.hurtServer(player.level(), player.damageSources().onFire(), 1);
+                if (entry.getKey() == InfernalPower.PROJECTILE || entry.getKey() == InfernalPower.AQUATIC)
+                    player.hurtServer(player.level(), player.damageSources().drown(), 1);
+            });
+            await(context, player -> entry.getValue().stream().allMatch(player::hasEffect), 30, "Tidal gift " + entry.getKey().id() + " triggers its expected effects");
             if (entry.getKey() == InfernalPower.SPEED) check(value(player -> player.getEffect(MobEffects.SPEED).getAmplifier() == 1), "Horse power renews Speed II");
             observed.put("infernal_" + entry.getKey().id(), value(player -> player.getActiveEffects().stream().map(effect -> effect.getEffect().getRegisteredName() + "/" + effect.getAmplifier()).toList()));
         }
         row().put("observed", observed);
-        row().put("fixture", "Each path (and each Infernal power) is granted as a staged prerequisite after a full reset; only ordinary ticks renew the effects.");
+        row().put("fixture", "Each path and gift is staged after a full reset. Fire and drowning trigger reactive gifts. Ordinary ticks renew passive effects.");
     }
 
     private void earthMagnet(final ClientGameTestContext context) throws Exception {
@@ -417,15 +429,28 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         final UUID near = dropIngot(new Vec3(0.5, 100.2, 3.0));
         final UUID far = dropIngot(new Vec3(0.5, 100.2, 8.5));
         final double farBefore = value(player -> horizontal(player, far));
-        await(context, player -> {
-            final Entity drop = player.level().getEntity(near);
-            return drop == null || horizontal(player, near) < 3.0;
-        }, 60, "Earth draws the nearby ingot toward the player or into the inventory");
+        final int before = value(player -> MagicPathState.reserve(player, MagicPath.OVERWORLD));
+        secondary(context, true, () -> {
+            context.runOnClient(client -> client.player.setXRot(-45));
+            context.waitTicks(3);
+            context.getInput().holdMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+            try {
+                context.waitTicks(25);
+                check(value(player -> player.isUsingItem() && horizontal(player, near) > 4.5
+                    && MagicPathState.reserve(player, MagicPath.OVERWORLD) == before),
+                    "Charging Earth leaves the ingot in place until the Focus is ready");
+                await(context, player -> MagicPathState.reserve(player, MagicPath.OVERWORLD) < before
+                    && (player.level().getEntity(near) == null || horizontal(player, near) < 3.0),
+                    60, "Held Earth extraction spends reserve and draws nearby iron");
+            } finally {
+                context.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+            }
+        });
         context.waitTicks(20);
         check(value(player -> player.level().getEntity(far) != null && Math.abs(horizontal(player, far) - farBefore) < 0.4), "Control ingot beyond six blocks stays put");
         row().put("near", value(player -> player.level().getEntity(near) == null ? "picked up" : "distance " + horizontal(player, near)));
         row().put("far", Map.of("before", farBefore, "after", value(player -> horizontal(player, far))));
-        row().put("fixture", "Two iron ingots are dropped at five and ten and a half blocks; the player stands still.");
+        row().put("fixture", "Two iron ingots are dropped at five and ten and a half blocks; the player crouches and holds the Focus.");
     }
 
     private void webClimb(final ClientGameTestContext context) throws Exception {
@@ -435,7 +460,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         row().put("control_walk_y_per_tick", row().get("last_walk_y_per_tick"));
         check(controlPeak < 100.6, "Control: without a path the wall stops the player: peak=" + controlPeak);
         reset(context, MagicPath.INFERNAL);
-        server(player -> MagicPathState.setLastPower(player, InfernalPower.WEB));
+        server(player -> stagePower(player, InfernalPower.WEB));
         buildWall();
         final double peak = walkIntoWall(context);
         row().put("peak_y", Map.of("control", controlPeak, "web_power", peak));
@@ -480,7 +505,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
         final float controlLoss = ledgeFall(context);
         check(controlLoss > 0, "Control: an eight-block native fall hurts the unattuned player");
         reset(context, MagicPath.INFERNAL);
-        server(player -> MagicPathState.setLastPower(player, InfernalPower.LEAPING));
+        server(player -> stagePower(player, InfernalPower.LEAPING));
         final float infusedLoss = ledgeFall(context);
         check(infusedLoss == 0, "Leaping power cancels the same fall's damage");
         row().put("health_loss", Map.of("control", controlLoss, "leaping_power", infusedLoss));
@@ -589,7 +614,7 @@ public final class FocusFollowUpClientAcceptance implements FabricClientGameTest
     private void paid(final ClientGameTestContext context, final ActionKind kind, final Runnable input, final Predicate<ServerPlayer> outcome, final String assertion) {
         final MagicPath path = value(player -> MagicPathState.selected(player).orElseThrow());
         final int before = value(player -> MagicPathState.reserve(player, path));
-        final int cost = MagicPathProfile.forPath(path).cost(kind);
+        final int cost = path.cost(kind);
         input.run();
         await(context, player -> MagicPathState.reserve(player, path) == before - cost && outcome.test(player), 80, assertion);
         @SuppressWarnings("unchecked") final List<Object> uses = (List<Object>) row().computeIfAbsent("native_uses", ignored -> new ArrayList<>());

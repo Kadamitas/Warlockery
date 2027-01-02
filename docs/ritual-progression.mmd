@@ -16,7 +16,7 @@ graph TD
         wChalkR["Ritual Chalk"]:::witem
         vBlaze["Blaze powder"]:::vanilla
         vEnder["Ender pearl"]:::vanilla
-        wChalkI["Infernal Chalk"]:::witem
+        wChalkI["Underdepth Chalk"]:::witem
         wChalkV["Veil Chalk"]:::witem
         wGypsum["Gypsum (distillery)"]:::witem
         wChalkG["Golden Chalk"]:::witem
@@ -94,7 +94,7 @@ graph TD
     wChalkI --> rSummonImp
 
     mFamiliar["Spectral Familiar / Familiar Cat"]:::mob
-    mImp["Imp"]:::mob
+    mImp["Nymph"]:::mob
     wSpectralStone["Spectral Stone"]:::witem
     wNecroStone["Necromantic Stone"]:::witem
     fInfusion["Infusion paths on the Arcane Focus"]:::feature
@@ -127,7 +127,7 @@ graph TD
     subgraph S4["Stage 4 - Spirits, demons and greater summoning"]
         rSummonSpirits["summon_spectre / summon_banshee / summon_poltergeist / summon_lost_soul"]:::ritual
         rBindSpectral["bind_spectral"]:::ritual
-        rBindFetish["bind_fetish / bind_trent / bind_witch_ladder"]:::ritual
+        rBindFetish["bind_fetish / bind_trent / bind_warlock_ladder"]:::ritual
         rSummonDemon["summon_demon"]:::ritual
         rInfuseMirror["infuse_mirror"]:::ritual
         rManifest["manifestation"]:::ritual
@@ -145,9 +145,9 @@ graph TD
     mSpirits --> rBindFetish
     wChalkI --> rSummonDemon
     rSummonDemon --> mDemon
-    mDemon["Demon"]:::mob
+    mDemon["Reef Demon"]:::mob
     mDemon --> wDemonheart
-    wDemonheart["Demon Heart"]:::witem
+    wDemonheart["Nymph Heart"]:::witem
     rInfuseMirror --> wMirror
     wMirror["Infernal Mirror"]:::witem
     fCircle --> rManifest
@@ -179,7 +179,7 @@ graph TD
 
     mDeath["Death"]:::mob
     mNaamah["Naamah"]:::mob
-    mThorned["Thorned Pursuer"]:::mob
+    mThorned["The Wild Hunt"]:::mob
     mEcho["Echo Shade"]:::mob
     fHellRift["Hell rift: timed undead spawner, drains 200 power per second"]:::feature
     fVampire["Vampire initiation"]:::feature

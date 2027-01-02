@@ -1,29 +1,38 @@
 {
   "homepage": "https://github.com/Kadamitas/Warlockery/releases",
   "promos": {
-    "26.2-latest": "1.5.5",
-    "26.2-recommended": "1.5.5",
-    "26.3-latest": "1.5.6",
-    "26.3-recommended": "1.5.6"
+    "26.2-latest": "1.5.7",
+    "26.2-recommended": "1.5.7",
+    "26.3-latest": "2.1.0",
+    "26.3-recommended": "2.1.0",
+    "26.4.1-latest": "2.1.0",
+    "26.4.1-recommended": "2.1.0"
+  },
+  "26.4.1": {
+    "2.1.0": "Learn spells with animated book lessons, dive with Nymph magic, dye coffin linings and look up special recipes. Hobs and Goblins covers trading, quarry work and tree farms.",
+    "2.0.3": "Adds hats and helmets for familiars, river crossings and searchable machine recipes. Fixes fluid transfers, furnace rewards and recipe viewer crashes.",
+    "2.0.1": "Fixes startup crashes during client registration and adds a standalone Quilt edition."
   },
   "26.3": {
-    "1.5.6": "Updates active loader editions to Minecraft 26.3, preserving magical world generation and adapting fuel, block, entity, and rendering APIs."
+    "2.1.0": "Learn spells with animated book lessons, dive with Nymph magic, dye coffin linings and look up special recipes. Hobs and Goblins covers trading, quarry work and tree farms.",
+    "1.5.6": "Updates active loader editions to Minecraft 26.3, preserving magical world generation and adapting fuel, block, entity, and rendering APIs.",
+    "2.0.4": "New guidebook indexes and shortcuts, illustrated quarry plan, equipment updates and Crystal Ball camera recovery."
   },
   "26.2": {
     "1.0.0-alpha.1": "Initial public alpha.",
     "1.0.0": "First stable release with rituals, brewing, supernatural progression, creatures, diagnostics, optional recipe-viewer integration, translations, and resource-pack overrides.",
     "1.1.0": "Updated 3D models and textures, manuals, item presentation, brews, dolls, ritual feedback, creatures, and stability.",
     "1.2.0": "Adds goblin raids and improved goblin ecology, redesigned Nami and Naamah, responsive mounted broom flight, expanded supernatural manuals and progression, and broad ritual, machine, model, texture, and stability improvements.",
-    "1.2.1": "Clarifies manuals and pictograms, repairs Torn Page progression, binds biome books to scalable climate rites, and expands creature and goblin trades.",
-    "1.2.2": "Adds complete Simplified Chinese, Russian, Korean, and Turkish localizations, including Fabric-specific tags and biome-note guidance.",
+    "1.2.1": "Clarifies every manual with illustrated guidance, restores Torn Page progression, binds biome knowledge for scalable climate rites, and expands creature and goblin trades.",
+    "1.2.2": "Adds Simplified Chinese, Russian, Korean, and Turkish localization with reviewed magical-brew terminology.",
     "1.3.0": "Fortifies villages, adds vampire and werewolf assaults with distinct objectives and transformations, expands hobgoblin defenses, and improves player wolf form.",
-    "1.3.1": "Updates the Forge, NeoForge, and Fabric builds to the latest compatible Minecraft 26.2 loader and API releases.",
     "1.4.0": "Makes village assaults rarer, adds mob-specific combat and hazard navigation, expands ecology and settlement life, improves spouse interactions and common-tag compatibility, and aligns tested Forge, NeoForge, and Fabric releases.",
     "1.5.0": "Adds dedicated bounded creature behaviors and mimicry, reimagines machine interfaces, restores and modernizes Witchery machine functionality, expands Nami's Ocean Monument progression, reduces continuous scanning, and aligns Forge, NeoForge, Fabric, and the supporter build.",
-    "1.5.1": "Isolates GameTests, reworks vampire blood, Sanguine regeneration, sunlight, and death wards, adds werewolf prey drive and synchronized wolf forms, rebuilds readable creature and magical-plant visuals, and fixes Hobgoblin defensive strikes.",
+    "1.5.1": "Isolates Forge GameTests, reworks vampire blood, Sanguine regeneration, and sunlight, adds werewolf prey drive, and refreshes Mandrake, Dreamroot, and magical plant visuals.",
     "1.5.2": "Improves in-game guides and recipe discovery, adds native REI, RRV, and EMI compatibility, and unlocks conventional recipes in Minecraft's recipe book.",
     "1.5.3": "Fixes broom flight, dolls, spirit capture, brewing effects and recipe discovery, expands practical item instructions, and restores missing crafting routes.",
-    "1.5.4": "Refreshes creature models and textures, improves plant icons, chalk and ritual books, and fixes gameplay and rendering issues.",
-    "1.5.5": "Makes bolts crossbow-only, fixes doll, goblet, urn, web-climb, device and Stonebroker behavior, and remakes the brazier, Ents, vampires, Circle Mage, Lycan Villager, Wolf Head and plant visuals."
+    "1.5.4": "Refreshes creature and plant visuals, improves ritual books and connected magic blocks, fixes creature presentation and cross-system behavior, and removes development GameTest fixtures from production artifacts.",
+    "1.5.5": "Makes bolts crossbow-only, fixes doll, goblet, urn, web-climb, device and Stonebroker behavior, and remakes the brazier, Ents, vampires, Circle Mage, Lycan Villager, Wolf Head and plant visuals.",
+    "1.5.7": "Restyles the Warlockery manuals for clearer Witchery-style reading, fixes the Warlocks' Brews title, and adds the Signs & Portents guide to world events and lesser phenomena."
   }
 }

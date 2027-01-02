@@ -28,7 +28,9 @@ abstract class ItemInHandRendererMixin {
             poseStack,
             submitNodeCollector,
             packedLight,
-            arm
+            arm,
+            swingProgress,
+            equippedProgress
         )) {
             callback.cancel();
         }

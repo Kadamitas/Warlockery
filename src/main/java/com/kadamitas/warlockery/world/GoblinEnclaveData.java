@@ -1,9 +1,9 @@
 package com.kadamitas.warlockery.world;
 
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.entity.GoblinEnclaveRules;
-import com.kadamitas.warlockery.entity.GoblinEnclaveRules.Intent;
-import com.kadamitas.warlockery.entity.GoblinEnclaveRules.RelationEvent;
+import com.kadamitas.warlockery.entity.goblin.GoblinEnclaveRules;
+import com.kadamitas.warlockery.entity.goblin.GoblinEnclaveRules.Intent;
+import com.kadamitas.warlockery.entity.goblin.GoblinEnclaveRules.RelationEvent;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -70,7 +70,8 @@ public final class GoblinEnclaveData extends SavedData {
         Codec.INT.optionalFieldOf("provisional", GoblinEnclaveRules.PROVISIONAL_EXPIRY_TICKS)
             .forGetter(EnclaveRecord::provisionalRemainingTicks),
         Codec.LONG.optionalFieldOf("advanced", Long.MIN_VALUE)
-            .forGetter(EnclaveRecord::lastAdvancedGameTime)
+            .forGetter(EnclaveRecord::lastAdvancedGameTime),
+        Codec.BOOL.optionalFieldOf("provisioned", false).forGetter(EnclaveRecord::provisioned)
     ).apply(instance, EnclaveRecord::new));
     private static final Codec<GoblinEnclaveData> CODEC = RECORD_CODEC.listOf()
         .optionalFieldOf("enclaves", List.of())
@@ -207,9 +208,13 @@ public final class GoblinEnclaveData extends SavedData {
         final EnclaveRecord current = record(key);
         final long encodedSite = site.map(BlockPos::asLong).orElse(Long.MIN_VALUE);
         final boolean claimantHolds = current.claims().stream()
-            .anyMatch(existing -> existing.claimant().equals(claimant));
+            .anyMatch(existing -> existing.claimant().equals(claimant)
+                || kind == Intent.FAMILY && existing.kind() == Intent.FAMILY);
         final boolean siteClaimed = encodedSite != Long.MIN_VALUE && current.claims().stream()
-            .anyMatch(existing -> existing.encodedSite() == encodedSite);
+            .anyMatch(existing -> existing.encodedSite() == encodedSite
+                || kind == Intent.BUILD_HUT && existing.kind() == Intent.BUILD_HUT
+                    && existing.encodedSite() != Long.MIN_VALUE
+                    && BlockPos.of(existing.encodedSite()).closerThan(site.orElseThrow(), HUT_SPACING));
         if (!GoblinEnclaveRules.canGrantClaim(current.claims().size(), claimantHolds, siteClaimed)) {
             return Optional.empty();
         }
@@ -269,16 +274,30 @@ public final class GoblinEnclaveData extends SavedData {
 
     // ---------------------------------------------------------------- structures
 
-    public boolean reserveHut(final long key, final BlockPos center) {
-        if (center == null || !admit(key)) {
-            return false;
-        }
+    private static final double HUT_SPACING = 8.0D;
+
+    /** Only a new household may draw a single kit, even if all the founders reload. */
+    public boolean claimStarterKit(final long key) {
         final EnclaveRecord current = record(key);
-        if (!GoblinEnclaveRules.canReserveHut(current.huts().size(), current.ownedEdits())
-            || current.hasStructureNear(current.huts(), center, 8.0D)) {
+        if (current.provisioned() || !current.huts().isEmpty() || current.members().size() < 2
+            || !GoblinEnclaveRules.canReserveHut(0, current.ownedEdits())) {
             return false;
         }
-        put(current.withHut(center));
+        put(current.withStarterKit());
+        return true;
+    }
+
+    public boolean canSiteHut(final long key, final BlockPos center) {
+        final EnclaveRecord current = record(key);
+        return GoblinEnclaveRules.canReserveHut(current.huts().size(), current.ownedEdits())
+            && !current.hasStructureNear(current.huts(), center, HUT_SPACING);
+    }
+
+    public boolean reserveHut(final long key, final BlockPos center) {
+        if (center == null || !admit(key) || !canSiteHut(key, center)) {
+            return false;
+        }
+        put(record(key).withHut(center));
         return true;
     }
 
@@ -500,7 +519,8 @@ public final class GoblinEnclaveData extends SavedData {
         List<ThreatRecord> threats,
         List<RelationRecord> relations,
         int provisionalRemainingTicks,
-        long lastAdvancedGameTime
+        long lastAdvancedGameTime,
+        boolean provisioned
     ) {
         public EnclaveRecord {
             members = List.copyOf(members);
@@ -519,7 +539,12 @@ public final class GoblinEnclaveData extends SavedData {
         static EnclaveRecord empty(final long key) {
             return new EnclaveRecord(key, GoblinEnclaveRules.DATA_SCHEMA_VERSION, List.of(), List.of(),
                 List.of(), 0, List.of(), List.of(), List.of(),
-                GoblinEnclaveRules.PROVISIONAL_EXPIRY_TICKS, Long.MIN_VALUE);
+                GoblinEnclaveRules.PROVISIONAL_EXPIRY_TICKS, Long.MIN_VALUE, false);
+        }
+
+        EnclaveRecord withStarterKit() {
+            return new EnclaveRecord(key, schemaVersion, members, huts, tunnels, ownedEdits,
+                claims, threats, relations, provisionalRemainingTicks, lastAdvancedGameTime, true);
         }
 
         /** Deterministic truncation: distinct, ordered, and capped on every field. */
@@ -539,7 +564,7 @@ public final class GoblinEnclaveData extends SavedData {
                 relations.stream().filter(relation -> !relation.expired()).distinct()
                     .limit(GoblinEnclaveRules.MAX_RELATIONS).toList(),
                 provisionalRemainingTicks,
-                lastAdvancedGameTime
+                lastAdvancedGameTime, provisioned
             );
         }
 
@@ -573,7 +598,7 @@ public final class GoblinEnclaveData extends SavedData {
                 threats.stream().map(ThreatRecord::advanced).filter(threat -> !threat.expired()).toList(),
                 relations.stream().map(RelationRecord::advanced).filter(relation -> !relation.expired()).toList(),
                 committed() ? GoblinEnclaveRules.PROVISIONAL_EXPIRY_TICKS : provisionalRemainingTicks - 1,
-                gameTime
+                gameTime, provisioned
             );
         }
 
@@ -700,7 +725,7 @@ public final class GoblinEnclaveData extends SavedData {
         ) {
             return new EnclaveRecord(key, GoblinEnclaveRules.DATA_SCHEMA_VERSION, updatedMembers,
                 updatedHuts, updatedTunnels, updatedEdits, updatedClaims, updatedThreats,
-                updatedRelations, provisionalRemainingTicks, lastAdvancedGameTime);
+                updatedRelations, provisionalRemainingTicks, lastAdvancedGameTime, provisioned);
         }
 
         private static <T> List<T> concat(final List<T> source, final T added) {

@@ -4,7 +4,7 @@
   "environment": {
     "type": "warlockery:isolated",
     "id": "hobgoblin_journey_identity_village_exclusion_and_migration",
-    "delegate": "warlockery:hobgoblin_isolated"
+    "delegate": "warlockery:empty"
   },
   "structure": "warlockery:empty32x32x32",
   "max_ticks": 400

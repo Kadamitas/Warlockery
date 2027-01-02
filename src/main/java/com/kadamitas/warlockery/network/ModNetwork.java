@@ -16,20 +16,25 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
+import net.minecraft.world.entity.animal.wolf.WolfVariants;
 import net.minecraft.world.phys.Vec3;
 
 public final class ModNetwork {
     private static final int MAX_RITUALS = 128;
     private static final int MAX_REQUIREMENTS = 32;
     private static final int MAX_STRING = 256;
-    private static final String PROTOCOL_PATH = "network/v8/";
+    private static final String PROTOCOL_PATH = "network/v9/";
     private static boolean initialized;
 
     private ModNetwork() {
@@ -56,6 +61,7 @@ public final class ModNetwork {
             PlayerWolfVisualPayload.TYPE,
             PlayerWolfVisualPayload.STREAM_CODEC
         );
+        PayloadTypeRegistry.clientboundPlay().register(BrewTintPayload.TYPE, BrewTintPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(RitualActionPayload.TYPE, RitualActionPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(
             SupernaturalActionPayload.TYPE,
@@ -140,8 +146,20 @@ public final class ModNetwork {
         send(player, new SupernaturalSnapshotPayload(snapshot));
     }
 
-    public static void broadcastPlayerWolfVisual(final ServerPlayer player, final WerewolfShape shape) {
-        final PlayerWolfVisualPayload payload = new PlayerWolfVisualPayload(player.getUUID(), shape);
+    public static void broadcastBrewTint(final LivingEntity target, final int rgb, final int ticks) {
+        if (target.level().isClientSide() || target instanceof ServerPlayer player && player.connection == null) {
+            return;
+        }
+        final BrewTintPayload payload = new BrewTintPayload(target.getId(), rgb, ticks);
+        if (target instanceof ServerPlayer player) {
+            send(player, payload);
+        }
+        PlayerLookup.tracking(target).stream()
+            .filter(recipient -> recipient != target)
+            .forEach(recipient -> send(recipient, payload));
+    }
+
+    public static void broadcastPlayerWolfVisual(final ServerPlayer player, final PlayerWolfVisualPayload payload) {
         send(player, payload);
         PlayerLookup.tracking(player).stream()
             .filter(recipient -> recipient != player)
@@ -150,10 +168,9 @@ public final class ModNetwork {
 
     public static void sendPlayerWolfVisual(
         final ServerPlayer recipient,
-        final ServerPlayer subject,
-        final WerewolfShape shape
+        final PlayerWolfVisualPayload payload
     ) {
-        send(recipient, new PlayerWolfVisualPayload(subject.getUUID(), shape));
+        send(recipient, payload);
     }
 
     public static void clearPlayerWolfVisual(final ServerPlayer player) {
@@ -473,20 +490,58 @@ public final class ModNetwork {
         }
     }
 
-    public record PlayerWolfVisualPayload(UUID playerId, WerewolfShape shape) implements CustomPacketPayload {
+    public record BrewTintPayload(int entityId, int rgb, int ticks) implements CustomPacketPayload {
+        public static final Type<BrewTintPayload> TYPE = payloadType("brew_tint");
+        public static final StreamCodec<RegistryFriendlyByteBuf, BrewTintPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (output, value) -> {
+                    output.writeVarInt(value.entityId());
+                    output.writeInt(value.rgb());
+                    output.writeVarInt(value.ticks());
+                },
+                input -> new BrewTintPayload(input.readVarInt(), input.readInt(), input.readVarInt())
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record PlayerWolfVisualPayload(
+        UUID playerId,
+        WerewolfShape shape,
+        ResourceKey<WolfVariant> wolfVariant
+    ) implements CustomPacketPayload {
         public static final Type<PlayerWolfVisualPayload> TYPE = payloadType("player_wolf_visual");
         public static final StreamCodec<RegistryFriendlyByteBuf, PlayerWolfVisualPayload> STREAM_CODEC =
             StreamCodec.of(
                 (output, value) -> {
                     output.writeUUID(value.playerId());
                     output.writeVarInt(value.shape().ordinal());
+                    if (value.shape() != WerewolfShape.HUMAN) {
+                        output.writeResourceKey(value.wolfVariant());
+                    }
                 },
-                input -> new PlayerWolfVisualPayload(input.readUUID(), shapeAt(input.readVarInt()))
+                input -> {
+                    final UUID playerId = input.readUUID();
+                    final WerewolfShape shape = shapeAt(input.readVarInt());
+                    return shape == WerewolfShape.HUMAN
+                        ? new PlayerWolfVisualPayload(playerId, shape)
+                        : new PlayerWolfVisualPayload(playerId, shape, input.readResourceKey(Registries.WOLF_VARIANT));
+                }
             );
+
+        public PlayerWolfVisualPayload(final UUID playerId, final WerewolfShape shape) {
+            this(playerId, shape, WolfVariants.DEFAULT);
+        }
 
         public PlayerWolfVisualPayload {
             Objects.requireNonNull(playerId, "playerId");
             Objects.requireNonNull(shape, "shape");
+            wolfVariant = shape == WerewolfShape.HUMAN
+                ? WolfVariants.DEFAULT
+                : Objects.requireNonNull(wolfVariant, "wolfVariant");
         }
 
         private static WerewolfShape shapeAt(final int ordinal) {

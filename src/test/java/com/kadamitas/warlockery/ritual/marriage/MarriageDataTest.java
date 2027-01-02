@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 final class MarriageDataTest {
     @Test
     void demonSpousePoolHasFifteenDistinctNamesWithoutLilith() {
-        assertEquals(15, DemonSpouseNames.ALL.size());
-        assertEquals(15, new HashSet<>(DemonSpouseNames.ALL).size());
-        assertFalse(DemonSpouseNames.ALL.stream().anyMatch("Lilith"::equalsIgnoreCase));
+        assertEquals(15, MarriageData.DEMON_NAMES.size());
+        assertEquals(15, new HashSet<>(MarriageData.DEMON_NAMES).size());
+        assertFalse(MarriageData.DEMON_NAMES.stream().anyMatch("Lilith"::equalsIgnoreCase));
     }
 
     @Test

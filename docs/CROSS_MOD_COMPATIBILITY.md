@@ -1,6 +1,8 @@
 # Cross-mod compatibility
 
-Warlockery targets Minecraft 26.2 and Java 25. The Fabric build targets Fabric Loader 0.19.5 with Fabric API 0.158.0+26.2 and accepts Fabric Loader 0.19.3 or newer. Matching cross-loader builds target Forge 65.1.0 and NeoForge 26.2.0.87, with NeoForge 26.2.0.64 or newer supported. Codecs serialize data. They do not replace shared material contracts. Cross-mod substitution uses canonical `c:` tags, vanilla behavior tags, data-driven recipes, Fabric Transfer API storage, and Fabric API lookups.
+Warlockery 2.0.4 targets Minecraft 26.3 and Java 25 on Forge 66.0.2, NeoForge 26.3.0.7-beta and Fabric Loader 0.19.5. Fabric also requires Fabric API 0.161.0+26.3. Codecs serialize data. They do not replace shared material contracts. Cross-mod substitution uses canonical `c:` tags, vanilla behavior tags, data-driven recipes, Fabric Transfer API storage, and Fabric API lookups.
+
+Starting with 2.0.5, regular releases include a separate Quilt JAR alongside Forge, NeoForge and Fabric. For Minecraft 26.3, use Java 25, Quilt Loader 0.30.2 or newer and Fabric API 0.161.0+26.3 or newer for that Minecraft version. Install only the Quilt JAR on Quilt. It shares the Fabric implementation and data contracts. Check each optional recipe viewer separately for Quilt support.
 
 The `1.5.0-LlaGuiT0-26.2.0.45` supporter build is NeoForge-only for LlaGuiT0's modpack. Its NeoForge dependency is intentionally exact: `[26.2.0.45-beta,26.2.0.46-beta)`. It does not imply Forge or Fabric artifacts.
 
@@ -24,8 +26,8 @@ The compatibility catalog is stored in `src/main/resources/data/warlockery/compa
 | Drinkable ingredient brews | `c:drinks/magic` and `c:drink_containing/bottle` through `warlockery:drinkable_brews` |
 | Fixed throwable brews | `c:potions/bottle` through `warlockery:throwable_brews` |
 | Magical fluid buckets | `c:buckets`; Spirit, Hollow Tears, Colored Brew Water, and Erosion Brew remain in their honest private fluid tags |
-| Navigation and storage tools | `minecraft:compasses` for both compasses and `minecraft:bundles` for the Brew Satchel |
-| Guide books | `warlockery:guide_books` for the eleven complete manuals and `minecraft:bookshelf_books` for chiseled bookshelf storage |
+| Navigation and storage tools | `minecraft:compasses` for both compasses and `warlockery:brew_bags` for Brew Bags. The separate tag keeps vanilla bundle recipes from taking a filled bag. |
+| Guide books | `warlockery:guide_books` for the fifteen complete manuals and `minecraft:bookshelf_books` for chiseled bookshelf storage |
 | Bolts and crossbows | `warlockery:crossbow_bolts` (crossbow-only ammunition) and Minecraft's vanilla crossbow |
 | Building forms | Common fence, wooden fence, fence gate, glass block, and furnace-workstation tags where the live block behavior matches |
 | Oven upgrades | `warlockery:machine_upgrades/fume_funnels`, its filtered tier, and `warlockery:alchemical_fumes` for compatible blocks and fume outputs |
@@ -43,6 +45,15 @@ The `ritual` and `warlockery_machine` reload listeners accept valid definitions 
 ## Manual collection compatibility
 
 Every complete manual remains a normal registered item whose use action opens the shared searchable library. Book-collection mods that store an item and later invoke that real item, including Akashic Tome and Eccentric Tome style systems, therefore retain the Warlockery screen without a hard dependency or special API adapter.
+
+Collect Paper or a Book to unlock the four field guide recipes. You can also find these guides in village bookshop chests.
+
+| Field guide | Item ID |
+| --- | --- |
+| Beyond the Overworld | `warlockery:ingredient_book_worlds` |
+| Hobs and Goblins | `warlockery:ingredient_book_villages` |
+| Creatures and Companions | `warlockery:ingredient_book_creatures` |
+| The Warlock’s Satchel | `warlockery:ingredient_book_satchel` |
 
 Complete manuals are published in `warlockery:guide_books` and `minecraft:bookshelf_books`. The torn page stays in the broader `warlockery:manuals` tag but is intentionally excluded from the complete guide list. Fabric's conventional tags have no canonical `c:books` contract, so Warlockery does not invent one.
 
@@ -78,7 +89,11 @@ An item in `warlockery:altar_range_foci` can be installed on an Altar to double 
 
 Ritual entity requirements accept either registry IDs or entity-type tags. Rite of Binding: Death uses `warlockery:death_binding/banshees`, `warlockery:death_binding/poltergeists`, and `warlockery:death_binding/spectres`, so compatible spectral creatures can participate without a code dependency. Creature calling rites retain their direct result entity because substituting a different output would change the rite, while their material inputs use common or private role tags where appropriate.
 
-Contracted hobgoblin automation is extended through `warlockery:creature_interactions/hobgoblin_contracts`, `warlockery:creature_interactions/hobgoblin_collectibles`, and `warlockery:creature_habitats/hobgoblin_deposit_containers`. The default collectible group nests canonical `c:gems`, `c:ingots`, `c:ores`, and `c:raw_materials`. Passive Spirit spawning reads `warlockery:spirit_habitats` rather than hard-coding every compatible biome.
+Collared Goblins at a quarry use the existing `warlockery:hobgoblin_mining_tools`, `warlockery:enhanced_hobgoblin_mining_tools` and `warlockery:hobgoblin_mineables` tags. Free Goblins accept a Goblinite Pickaxe only when changing professions to Miner. The `warlockery:creature_interactions/hobgoblin_collectibles` group nests `c:gems`, `c:ingots`, `c:ores` and `c:raw_materials`.
+
+For a custom smelter, display a Furnace in an Item Frame on the machine before fitting the Goblin’s collar. Put the machine within 5 blocks of the statue. It must accept input from above and send output below. The machine controls its own recipes and yields.
+
+Passive Spirit spawning reads `warlockery:spirit_habitats` for compatible biomes.
 
 The magical tree oven routes use `warlockery:alder_saplings`, `warlockery:hawthorn_saplings`, and `warlockery:rowan_saplings`. These private family tags let other mods opt their related saplings into the matching essence while avoiding a false claim that all vanilla saplings have the same magical output.
 

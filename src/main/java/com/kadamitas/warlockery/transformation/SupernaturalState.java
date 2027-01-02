@@ -1,10 +1,12 @@
 package com.kadamitas.warlockery.transformation;
 
+import com.kadamitas.warlockery.brew.BrewMarkerState;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
 import com.kadamitas.warlockery.entity.CreatureCombat;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -26,8 +28,8 @@ public final class SupernaturalState {
     }
 
     public static SupernaturalForm getForm(final Player player) {
-        final String stored = WarlockeryEntityData.get(player).getStringOr(FORM_KEY, SupernaturalForm.NONE.name());
-        return SupernaturalForm.parse(stored);
+        final String stored = WarlockeryEntityData.get(player).getStringOr(FORM_KEY, "");
+        return stored.isEmpty() ? SupernaturalForm.NONE : SupernaturalForm.parse(stored);
     }
 
     public static void setForm(final Player player, final SupernaturalForm form) {
@@ -64,7 +66,7 @@ public final class SupernaturalState {
     }
 
     public static void handleDamage(final LivingDamageContext event) {
-        if (!(event.getEntity() instanceof Player player)) {
+        if (event.getAmount() <= 0.0F || !(event.getEntity() instanceof Player player)) {
             return;
         }
         final SupernaturalForm form = getForm(player);
@@ -73,6 +75,18 @@ public final class SupernaturalState {
             return;
         }
         final SupernaturalProgression.Path path = currentPath.orElseThrow();
+        if (form == SupernaturalForm.VAMPIRE && player instanceof ServerPlayer vampire
+            && event.getSource().is(DamageTypeTags.IS_FIRE)
+            && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+            && !event.getSource().is(VampireSunlightRules.VAMPIRE_SUNLIGHT)
+            && event.getAmount() >= player.getHealth()) {
+            final int pieces = SupernaturalTargeting.lightVampirePieces(vampire);
+            if (pieces >= 2 && vampire.getRandom().nextInt(4) < (pieces == 4 ? 3 : 1)) {
+                event.setAmount(Math.max(0.0F, player.getHealth() - 1.0F));
+                player.causeFoodExhaustion(5.0F);
+                return;
+            }
+        }
         if (isWeakness(form, event)) {
             return;
         }
@@ -196,7 +210,7 @@ public final class SupernaturalState {
             return;
         }
         if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            player.hurtServer(serverLevel, VampireDamageTypes.sunlight(serverLevel), 1.0F);
+            player.hurtServer(serverLevel, VampireSunlightRules.sunlight(serverLevel), 1.0F);
         }
         player.setRemainingFireTicks(Math.max(player.getRemainingFireTicks(), 8));
     }
@@ -205,13 +219,14 @@ public final class SupernaturalState {
         final boolean fullMoon = player.level().environmentAttributes()
             .getValue(EnvironmentAttributes.MOON_PHASE, player.position()) == MoonPhase.FULL_MOON
             && player.level().isDarkOutside();
-        final boolean hasMoonCharm = player.getInventory().contains(
-            stack -> stack.is(ModItems.ALL.get("mooncharm").get())
-        );
-        if (WerewolfMoonRules.forcesWolfForm(level, fullMoon, hasMoonCharm)) {
-            SupernaturalProgression.setWerewolfShape(player, WerewolfShape.WOLF);
-        } else if (level == 1 && !hasMoonCharm) {
-            SupernaturalProgression.setWerewolfShape(player, WerewolfShape.HUMAN);
+        if ((level == 1 || fullMoon) && !BrewMarkerState.preventsWolfShift(player, level)) {
+            final var moonCharm = ModItems.ALL.get("mooncharm").get();
+            final boolean hasMoonCharm = player.getInventory().contains(stack -> stack.is(moonCharm));
+            if (WerewolfProgressionRules.forcesWolfForm(level, fullMoon, hasMoonCharm)) {
+                SupernaturalProgression.setWerewolfShape(player, WerewolfShape.WOLF);
+            } else if (level == 1 && !hasMoonCharm) {
+                SupernaturalProgression.setWerewolfShape(player, WerewolfShape.HUMAN);
+            }
         }
         if (player.hasEffect(MobEffects.POISON)) {
             player.removeEffect(MobEffects.POISON);
@@ -241,14 +256,14 @@ public final class SupernaturalState {
         if (form == SupernaturalForm.VAMPIRE && event.getSource().is(DamageTypeTags.IS_FIRE)) {
             return true;
         }
-        if (form == SupernaturalForm.VAMPIRE && event.getSource().is(VampireDamageTypes.VAMPIRE_SUNLIGHT)) {
+        if (form == SupernaturalForm.VAMPIRE && event.getSource().is(VampireSunlightRules.VAMPIRE_SUNLIGHT)) {
             return true;
         }
         if (CreatureCombat.isSilverDamage(event)) {
             return true;
         }
         if (form == SupernaturalForm.WEREWOLF
-            && com.kadamitas.warlockery.entity.LycanDamageTypes.isHarmWerewolves(event.getSource())) {
+            && com.kadamitas.warlockery.entity.lycan.WerewolfEntity.isHarmWerewolves(event.getSource())) {
             return true;
         }
         final ItemStack weapon = event.getSource().getWeaponItem();

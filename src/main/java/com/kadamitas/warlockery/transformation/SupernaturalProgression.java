@@ -11,8 +11,18 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
+import net.minecraft.world.entity.animal.wolf.WolfVariants;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.variant.SpawnContext;
+import net.minecraft.world.entity.variant.VariantUtils;
+import org.jspecify.annotations.Nullable;
 
 public final class SupernaturalProgression {
     public static final int MAX_LEVEL = 10;
@@ -23,13 +33,24 @@ public final class SupernaturalProgression {
     private static final String SELECTED_POWER = "selected_power";
     private static final String COOLDOWNS = "cooldowns";
     private static final String WEREWOLF_SHAPE = "werewolf_shape";
+    private static final String WOLF_VARIANT = "wolf_variant";
     private static final String BAT_SWARM_UNTIL = "bat_swarm_until";
     private static final String SANGUINE = "sanguine";
+    private static final Map<String, ResourceKey<WolfVariant>> VANILLA_COATS = List.of(
+        WolfVariants.PALE, WolfVariants.SPOTTED, WolfVariants.SNOWY, WolfVariants.BLACK, WolfVariants.ASHEN,
+        WolfVariants.RUSTY, WolfVariants.WOODS, WolfVariants.CHESTNUT, WolfVariants.STRIPED
+    ).stream().collect(Collectors.toUnmodifiableMap(key -> key.identifier().toString(), Function.identity()));
 
     private SupernaturalProgression() {
     }
 
     public static boolean beginPath(final Player player, final Path path) {
+        return beginPath(player, path, null);
+    }
+
+    static boolean beginPath(
+        final Player player, final Path path, final @Nullable ResourceKey<WolfVariant> inheritedCoat
+    ) {
         final SupernaturalForm current = SupernaturalState.getForm(player);
         if (current != SupernaturalForm.NONE && current != path.form()) {
             return false;
@@ -44,11 +65,17 @@ public final class SupernaturalProgression {
         setResource(player, path, path == Path.VAMPIRE ? 125 : maximumResource(path, 1));
         if (path == Path.WEREWOLF) {
             setWerewolfShape(player, WerewolfShape.HUMAN);
+            if (current == SupernaturalForm.NONE && player.level() instanceof ServerLevel level) {
+                final ResourceKey<WolfVariant> coat = inheritedCoat != null ? inheritedCoat : localWolfVariant(player, level);
+                pathState(WarlockeryEntityData.get(player), path, true).orElseThrow()
+                    .putString(WOLF_VARIANT, coat.identifier().toString());
+            }
         }
         return true;
     }
 
     public static void cure(final Player player) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer server) SupernaturalSummons.endBatSwarm(server);
         Arrays.stream(Path.values()).forEach(path -> clearPath(player, path));
         setWerewolfShape(player, WerewolfShape.HUMAN);
         setBatSwarmUntil(player, 0L);
@@ -56,9 +83,13 @@ public final class SupernaturalProgression {
     }
 
     public static int level(final Player player, final Path path) {
-        final Optional<CompoundTag> current = pathState(WarlockeryEntityData.get(player), path, false);
-        final int legacy = WarlockeryEntityData.get(player).getIntOr(path.key(), 0);
-        return Math.clamp(current.map(tag -> tag.getIntOr(LEVEL, legacy)).orElse(legacy), 0, MAX_LEVEL);
+        final CompoundTag data = WarlockeryEntityData.get(player);
+        return level(data, path, pathState(data, path, false).orElse(null));
+    }
+
+    private static int level(final CompoundTag data, final Path path, final @Nullable CompoundTag state) {
+        final int legacy = data.getIntOr(path.key(), 0);
+        return Math.clamp(state == null ? legacy : state.getIntOr(LEVEL, legacy), 0, MAX_LEVEL);
     }
 
     public static void setLevel(final Player player, final Path path, final int requestedLevel) {
@@ -75,20 +106,24 @@ public final class SupernaturalProgression {
         }
         return path == Path.WEREWOLF
             ? 100 + level * 20
-            : VampireBloodCapacityRules.capacity(level);
+            : VampireSustenanceRules.capacity(level);
     }
 
     public static int resource(final Player player, final Path path) {
-        final int maximum = maximumResource(path, level(player, path));
-        return pathState(WarlockeryEntityData.get(player), path, false)
-            .map(tag -> Math.clamp(tag.getIntOr(RESOURCE, 0), 0, maximum))
-            .orElse(0);
+        final CompoundTag data = WarlockeryEntityData.get(player);
+        final CompoundTag state = pathState(data, path, false).orElse(null);
+        if (state == null) {
+            return 0;
+        }
+        final int maximum = maximumResource(path, level(data, path, state));
+        return Math.clamp(state.getIntOr(RESOURCE, 0), 0, maximum);
     }
 
     public static void setResource(final Player player, final Path path, final int amount) {
-        final int maximum = maximumResource(path, level(player, path));
-        pathState(WarlockeryEntityData.get(player), path, true).orElseThrow()
-            .putInt(RESOURCE, Math.clamp(amount, 0, maximum));
+        final CompoundTag data = WarlockeryEntityData.get(player);
+        final CompoundTag state = pathState(data, path, true).orElseThrow();
+        final int maximum = maximumResource(path, level(data, path, state));
+        state.putInt(RESOURCE, Math.clamp(amount, 0, maximum));
         if (path == Path.VAMPIRE) {
             reconcileSanguine(player);
         }
@@ -156,6 +191,11 @@ public final class SupernaturalProgression {
         return counter(player, path, metric);
     }
 
+    public static void clearUnique(final Player player, final Path path, final Enum<?> metric) {
+        setCounter(player, path, metric, 0);
+        pathState(WarlockeryEntityData.get(player), path, false).ifPresent(state -> state.remove(metric.name() + "_seen"));
+    }
+
     public static void clearCounters(final Player player, final Path path) {
         final CompoundTag state = pathState(WarlockeryEntityData.get(player), path, true).orElseThrow();
         state.put(COUNTERS, new CompoundTag());
@@ -177,9 +217,13 @@ public final class SupernaturalProgression {
     }
 
     public static long value(final Player player, final Path path, final String key) {
+        return value(player, path, key, 0L);
+    }
+
+    static long value(final Player player, final Path path, final String key, final long fallback) {
         return pathState(WarlockeryEntityData.get(player), path, false)
-            .map(state -> state.getLongOr("value_" + key, 0L))
-            .orElse(0L);
+            .map(state -> state.getLongOr("value_" + key, fallback))
+            .orElse(fallback);
     }
 
     public static void setValue(final Player player, final Path path, final String key, final long value) {
@@ -243,6 +287,37 @@ public final class SupernaturalProgression {
             .putLong(power.id(), player.level().getGameTime() + power.cooldown());
     }
 
+    /** The curse owns the coat, including while the player is in human shape. */
+    public static ResourceKey<WolfVariant> wolfVariant(final Player player) {
+        if (!(player.level() instanceof ServerLevel level)
+            || SupernaturalState.getForm(player) != SupernaturalForm.WEREWOLF) {
+            return WolfVariants.DEFAULT;
+        }
+        final CompoundTag state = pathState(WarlockeryEntityData.get(player), Path.WEREWOLF, true).orElseThrow();
+        final String stored = state.getStringOr(WOLF_VARIANT, "");
+        final ResourceKey<WolfVariant> vanilla = VANILLA_COATS.get(stored);
+        if (vanilla != null) {
+            return vanilla;
+        }
+        if (!stored.isEmpty()) {
+            final var custom = Optional.ofNullable(Identifier.tryParse(stored))
+                .flatMap(level.registryAccess().lookupOrThrow(Registries.WOLF_VARIANT)::get);
+            if (custom.isPresent()) {
+                return custom.orElseThrow().key();
+            }
+        }
+        // Older saves have the curse but no coat. Resolve it just once on the server.
+        final ResourceKey<WolfVariant> coat = localWolfVariant(player, level);
+        state.putString(WOLF_VARIANT, coat.identifier().toString());
+        return coat;
+    }
+
+    private static ResourceKey<WolfVariant> localWolfVariant(final Player player, final ServerLevel level) {
+        return VariantUtils.selectVariantToSpawn(SpawnContext.create(level, player.blockPosition()), Registries.WOLF_VARIANT)
+            .map(Holder.Reference::key)
+            .orElse(WolfVariants.DEFAULT);
+    }
+
     public static WerewolfShape werewolfShape(final Player player) {
         return root(WarlockeryEntityData.get(player), false)
             .map(tag -> WerewolfShape.parse(tag.getStringOr(WEREWOLF_SHAPE, WerewolfShape.HUMAN.name())))
@@ -250,7 +325,10 @@ public final class SupernaturalProgression {
     }
 
     public static void setWerewolfShape(final Player player, final WerewolfShape shape) {
-        root(WarlockeryEntityData.get(player), true).orElseThrow().putString(WEREWOLF_SHAPE, shape.name());
+        final CompoundTag state = root(WarlockeryEntityData.get(player), true).orElseThrow();
+        if (!shape.name().equals(state.getStringOr(WEREWOLF_SHAPE, ""))) {
+            state.putString(WEREWOLF_SHAPE, shape.name());
+        }
     }
 
     public static long batSwarmUntil(final Player player) {
@@ -273,18 +351,19 @@ public final class SupernaturalProgression {
     }
 
     static boolean reconcileSanguine(final Player player) {
-        final Optional<CompoundTag> state = pathState(WarlockeryEntityData.get(player), Path.VAMPIRE, false);
-        if (state.isEmpty() && SupernaturalState.getForm(player) != SupernaturalForm.VAMPIRE) {
+        final boolean vampire = SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE;
+        final CompoundTag data = WarlockeryEntityData.get(player);
+        final CompoundTag state = pathState(data, Path.VAMPIRE, vampire).orElse(null);
+        if (state == null) {
             return false;
         }
         final boolean updated = VampireSustenanceRules.updateSanguine(
-            SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE,
-            sanguine(player),
-            resource(player, Path.VAMPIRE),
-            maximumResource(Path.VAMPIRE, level(player, Path.VAMPIRE))
+            vampire,
+            state.getBooleanOr(SANGUINE, false),
+            state.getIntOr(RESOURCE, 0),
+            maximumResource(Path.VAMPIRE, level(data, Path.VAMPIRE, state))
         );
-        state.orElseGet(() -> pathState(WarlockeryEntityData.get(player), Path.VAMPIRE, true).orElseThrow())
-            .putBoolean(SANGUINE, updated);
+        state.putBoolean(SANGUINE, updated);
         return updated;
     }
 

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "warlockery:item/ingredient_woven_cruor"
+    "layer0": "warlockery:item/woven_cruor"
   }
 }

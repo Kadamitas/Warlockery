@@ -125,7 +125,7 @@ class ClientAcceptancePlanTest(unittest.TestCase):
         ritual_jobs = [job for job in matrix["include"] if job["suite"] == "ritual"]
         self.assertEqual(len(ritual_jobs), 8)
         ritual_ids = [ritual for job in ritual_jobs for ritual in job["ritual_ids"].split(",")]
-        self.assertEqual(len(ritual_ids), 109)
+        self.assertEqual(len(ritual_ids), 122)
         self.assertEqual(set(ritual_ids), planner.read_rituals(planner.DEFAULT_RITUALS))
         self.assertTrue(all(not job["ritual_ids"] for job in matrix["include"] if job["suite"] != "ritual"))
 

@@ -9,9 +9,9 @@
   "casting_time": 300,
   "night_only": true,
   "glyphs": {
-    "circleglyphritual": 20,
-    "circleglyph_veil": 20,
-    "circleglyphinfernal": 12
+    "circleglyph_veil": 16,
+    "circleglyphinfernal": 28,
+    "circleglyphritual": 40
   },
   "requirements": {
     "ingredients": [

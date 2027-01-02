@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +18,11 @@ final class DataParsingTest {
 
         final UUID id = UUID.randomUUID();
         assertEquals(id, DataParsing.uuid(id.toString()).orElseThrow());
+
+        final CompoundTag tag = new CompoundTag();
+        assertTrue(DataParsing.uuid(tag, "Owner").isEmpty());
+        tag.putString("Owner", id.toString());
+        assertEquals(id, DataParsing.uuid(tag, "Owner").orElseThrow());
     }
 
     @Test

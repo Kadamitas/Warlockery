@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    " S ",
+    "S S"
+  ],
+  "key": {
+    "G": "#c:ingots/goblinite",
+    "S": "minecraft:stone"
+  },
+  "result": {
+    "id": "warlockery:statueofworship"
+  }
+}

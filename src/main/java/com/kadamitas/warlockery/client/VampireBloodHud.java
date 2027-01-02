@@ -1,6 +1,7 @@
 package com.kadamitas.warlockery.client;
 
 import com.kadamitas.warlockery.Warlockery;
+import com.kadamitas.warlockery.entity.guard.VillageGuardEntity;
 import com.kadamitas.warlockery.network.ModNetwork;
 import com.kadamitas.warlockery.transformation.VampireSustenanceRules;
 import net.minecraft.client.DeltaTracker;
@@ -11,6 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.EntityHitResult;
 
 public final class VampireBloodHud {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(
@@ -68,6 +71,16 @@ public final class VampireBloodHud {
         );
         final Component label = Component.translatable(VampireBloodHudModel.statusKey(status));
         final Minecraft minecraft = Minecraft.getInstance();
+        if (ProjectileUtil.getHitResultOnViewVector(player, entity -> entity.isPickable() && !entity.isSpectator(), 5.0)
+            instanceof EntityHitResult hit && hit.getEntity() instanceof VillageGuardEntity guard) {
+            final int center = graphics.guiWidth() / 2;
+            final int top = graphics.guiHeight() / 2 + 12;
+            final int blood = guard.getBlood();
+            graphics.fill(center - 26, top - 1, center + 26, top + 4, 0xCC080A0F);
+            graphics.fill(center - 25, top, center - 25 + blood / 10, top + 3, 0xFFE75B76);
+            final Component amount = Component.literal(blood / 5 + "%");
+            graphics.text(minecraft.font, amount, center - minecraft.font.width(amount) / 2, top + 6, 0xFFF6DCE3, true);
+        }
         final int textX = x + (WIDTH - minecraft.font.width(label)) / 2;
         graphics.text(minecraft.font, label, textX, y + 3, VampireBloodHudModel.statusColor(status), true);
     }

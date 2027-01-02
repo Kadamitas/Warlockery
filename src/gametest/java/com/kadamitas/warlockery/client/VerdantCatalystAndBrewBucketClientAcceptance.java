@@ -3,8 +3,8 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
 import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.VerdantCatalystItem;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModFluids;
 import com.kadamitas.warlockery.registry.ModItems;
@@ -34,6 +34,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -43,7 +44,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -55,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
 public final class VerdantCatalystAndBrewBucketClientAcceptance implements FabricClientGameTest {
     private static final List<String> SCENARIOS = List.of(
         "verdant_catalyst", "verdant_catalyst_prime", "verdant_catalyst_spirit_world", "colored_brew_water_bucket");
-    /** Mirrors VerdantCatalystItem.TRANSFORMATIONS (src/main/.../item/VerdantCatalystItem.java lines 18-21). */
+    /** Expected overworld results for the verdant catalyst. */
     private static final Set<String> OVERWORLD_PLANTS = Set.of("warlockery:embermoss", "warlockery:glintweed",
         "warlockery:leapinglily", "warlockery:spanishmoss", "warlockery:hex_sapling", "warlockery:hex_leaves",
         "warlockery:bramble", "warlockery:bloodrose", "warlockery:crittersnare", "warlockery:grassper", "warlockery:somniancotton");
@@ -78,7 +78,7 @@ public final class VerdantCatalystAndBrewBucketClientAcceptance implements Fabri
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("verdant-catalyst-and-brew-bucket").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

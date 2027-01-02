@@ -3,7 +3,7 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.item.CaneSwordItem;
 import com.kadamitas.warlockery.item.EquipmentSetEffects;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -74,7 +74,7 @@ public final class CaneSwordAndProjectilesClientAcceptance implements FabricClie
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("cane-sword-and-projectiles").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -620,38 +620,15 @@ public final class CaneSwordAndProjectilesClientAcceptance implements FabricClie
         clientWait(context, client -> client.gui.screen() == null, 40, "manual closes after Escape");
     }
 
-    /**
-     * Crafting and usage entries share one translated title (for example two "Cane Sword" buttons), so the shared
-     * selectSection helper can stop on the recipe subchapter. Search natively, open the chapter, then click every
-     * same-titled entry in turn until the screen reports the requested section; every attempt is recorded.
-     */
-    private void selectGuideSection(final ClientGameTestContext context, final ManualProfile profile, final String section, final Map<String, Object> row) {
-        final String title = context.computeOnClient(client -> Component.translatable(profile.translatedSectionTitleKey(section)).getString());
-        final String chapter = context.computeOnClient(client -> Component.translatable(profile.chapterFor(section).titleKey()).getString());
-        ManualClientAcceptance.search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex")))
-            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-        ManualClientAcceptance.clickButton(context, chapter);
-        final List<String> attempts = new ArrayList<>();
-        row.put("guide_selection_attempts", attempts);
-        for (int index = 0; index < 8; index++) {
-            final int wanted = index;
-            final double[] point = context.computeOnClient(client -> client.gui.screen().children().stream()
-                .filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-                .filter(button -> button.visible && button.active && button.getMessage().getString().replace("▶ ", "").equals(title))
-                .map(button -> new double[] {button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0})
-                .skip(wanted).findFirst().orElseGet(() -> new double[] {-1, -1}));
-            if (point[0] < 0) break;
-            ManualClientAcceptance.click(context, point[0], point[1]);
-            context.waitTicks(3);
-            final String selected = context.computeOnClient(client -> String.valueOf(field(client.gui.screen(), "selectedSection")));
-            attempts.add("button " + wanted + " titled '" + title + "' -> " + selected);
-            if (section.equals(selected)) return;
-        }
-        throw new AssertionError("No native '" + title + "' button in chapter '" + chapter + "' opens section " + section + "; attempts=" + attempts
-            + "; visible=" + context.computeOnClient(client -> client.gui.screen().children().stream().filter(AbstractWidget.class::isInstance)
-                .map(AbstractWidget.class::cast).filter(button -> button.visible).map(button -> button.getMessage().getString()).toList()));
+    private void selectGuideSection(final ClientGameTestContext context, final ManualProfile profile, final String section,
+                                    final Map<String, Object> row) {
+        final String title = context.computeOnClient(client -> profile.sectionTitle(section).getString());
+        ManualClientAcceptance.selectSection(context, section);
+        final String selected = context.computeOnClient(client -> String.valueOf(field(client.gui.screen(), "selectedSection")));
+        row.put("guide_selection_attempts", List.of("Search result '" + title + "' -> " + selected));
+        check(section.equals(selected), "A guide must open the requested entry, including duplicate translated titles");
     }
+
     private static void clientWait(final ClientGameTestContext context, final Predicate<Minecraft> predicate, final int ticks, final String message) {
         for (int tick = 0; tick < ticks && !context.computeOnClient(predicate::test); tick++) context.waitTicks(1);
         check(context.computeOnClient(predicate::test), "Timed out waiting for " + message);

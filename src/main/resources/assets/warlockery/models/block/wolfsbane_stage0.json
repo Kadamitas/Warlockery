@@ -1,6 +1,64 @@
 {
-    "parent":  "warlockery:block/template/plant_low_cross",
-    "textures":  {
-                     "plant":  "warlockery:block/wolfsbane_stage_0"
-                 }
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#plant",
+    "plant": "warlockery:block/wolfsbane_stage_0"
+  },
+  "elements": [
+    {
+      "from": [7.64, -1, 7.64],
+      "to": [8.36, 0.32, 8.36],
+      "faces": {
+        "north": { "uv": [0, 0, 2, 12], "texture": "#plant" },
+        "east": { "uv": [0, 0, 2, 12], "texture": "#plant" },
+        "south": { "uv": [0, 0, 2, 12], "texture": "#plant" },
+        "west": { "uv": [0, 0, 2, 12], "texture": "#plant" },
+        "up": { "uv": [13, 0, 15, 2], "texture": "#plant" },
+        "down": { "uv": [15, 0, 16, 1], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [7.285, 0.04, 8],
+      "to": [8.715, 0.04, 10.54],
+      "rotation": {
+        "axis": "x",
+        "origin": [8, 0.04, 8],
+        "angle": -45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [7, 0, 10, 4], "texture": "#plant" },
+        "down": { "uv": [7, 4, 10, 0], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [7.32, 0.24, 5.51],
+      "to": [8.68, 0.24, 8],
+      "rotation": {
+        "axis": "x",
+        "origin": [8, 0.24, 8],
+        "angle": 45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [10, 0, 13, 4], "texture": "#plant" },
+        "down": { "uv": [10, 4, 13, 0], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [6.36, 0.29, 7.46],
+      "to": [8, 0.29, 8.54],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 0.29, 8],
+        "angle": -45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [2, 0, 7, 3], "texture": "#plant" },
+        "down": { "uv": [2, 3, 7, 0], "texture": "#plant" }
+      }
+    }
+  ]
 }

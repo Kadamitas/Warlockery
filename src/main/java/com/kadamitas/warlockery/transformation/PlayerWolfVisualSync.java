@@ -1,6 +1,7 @@
 package com.kadamitas.warlockery.transformation;
 
 import com.kadamitas.warlockery.network.ModNetwork;
+import com.kadamitas.warlockery.network.ModNetwork.PlayerWolfVisualPayload;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -22,20 +23,29 @@ public final class PlayerWolfVisualSync {
         }
         registered = true;
         EntityTrackingEvents.START_TRACKING.register(PlayerWolfVisualSync::handleStartTracking);
+        EntityTrackingEvents.STOP_TRACKING.register(PlayerWolfVisualSync::handleStopTracking);
         ServerPlayerEvents.JOIN.register(PlayerWolfVisualSync::handleLogin);
         ServerPlayerEvents.LEAVE.register(PlayerWolfVisualSync::handleLogout);
     }
 
     public static void refresh(final ServerPlayer player) {
-        final WerewolfShape shape = shape(player);
-        if (LAST_BROADCAST.changed(player.getUUID(), shape)) {
-            ModNetwork.broadcastPlayerWolfVisual(player, shape);
+        final PlayerWolfVisualPayload visual = visual(player);
+        if (LAST_BROADCAST.changed(visual)) {
+            ModNetwork.broadcastPlayerWolfVisual(player, visual);
         }
     }
 
     private static void handleStartTracking(final Entity trackedEntity, final ServerPlayer recipient) {
         if (trackedEntity instanceof ServerPlayer subject) {
-            ModNetwork.sendPlayerWolfVisual(recipient, subject, shape(subject));
+            ModNetwork.sendPlayerWolfVisual(recipient, visual(subject));
+        }
+    }
+
+    private static void handleStopTracking(final Entity trackedEntity, final ServerPlayer recipient) {
+        if (trackedEntity instanceof ServerPlayer subject && recipient != subject) {
+            ModNetwork.sendPlayerWolfVisual(
+                recipient, new PlayerWolfVisualPayload(subject.getUUID(), WerewolfShape.HUMAN)
+            );
         }
     }
 
@@ -49,18 +59,21 @@ public final class PlayerWolfVisualSync {
         ModNetwork.clearPlayerWolfVisual(player);
     }
 
-    private static WerewolfShape shape(final ServerPlayer player) {
-        return SupernaturalState.getForm(player) == SupernaturalForm.WEREWOLF
-            ? SupernaturalProgression.werewolfShape(player)
-            : WerewolfShape.HUMAN;
+    private static PlayerWolfVisualPayload visual(final ServerPlayer player) {
+        if (SupernaturalState.getForm(player) != SupernaturalForm.WEREWOLF) {
+            return new PlayerWolfVisualPayload(player.getUUID(), WerewolfShape.HUMAN);
+        }
+        // Resolve legacy coats at login even if the player is still in human shape.
+        return new PlayerWolfVisualPayload(
+            player.getUUID(), SupernaturalProgression.werewolfShape(player), SupernaturalProgression.wolfVariant(player)
+        );
     }
 
     static final class StateLedger {
-        private final ConcurrentMap<UUID, WerewolfShape> values = new ConcurrentHashMap<>();
+        private final ConcurrentMap<UUID, PlayerWolfVisualPayload> values = new ConcurrentHashMap<>();
 
-        boolean changed(final UUID playerId, final WerewolfShape shape) {
-            final WerewolfShape previous = values.put(playerId, shape);
-            return previous != shape;
+        boolean changed(final PlayerWolfVisualPayload visual) {
+            return !visual.equals(values.put(visual.playerId(), visual));
         }
 
         void remove(final UUID playerId) {

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:herb_growth_preserves_age_bonemeal_and_harvest",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "herb_growth_preserves_age_bonemeal_and_harvest",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

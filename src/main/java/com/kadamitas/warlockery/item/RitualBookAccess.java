@@ -1,12 +1,14 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.item.manual.ManualItem;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
+import com.kadamitas.warlockery.registry.ModBlocks;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import com.kadamitas.warlockery.registry.ModBlocks;
 
 public final class RitualBookAccess {
     public static final String BOOK = "ingredient_book_circle_magic";

@@ -1,6 +1,12 @@
 {
-    "model":  {
-                  "type":  "minecraft:model",
-                  "model":  "warlockery:item/vampirelegs_kilt"
-              }
+  "model": {
+    "type": "minecraft:model",
+    "model": "warlockery:item/vampirelegs_kilt",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -1
+      }
+    ]
+  }
 }

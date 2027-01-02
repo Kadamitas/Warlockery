@@ -1,110 +1,73 @@
 package com.kadamitas.warlockery.crafting;
 
+import com.kadamitas.warlockery.block.AltarChaliceBlock;
+import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import java.util.EnumSet;
-import java.util.EnumMap;
 import java.util.Set;
 import java.util.stream.Stream;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 
 public final class AltarUpgradeResolver {
     private AltarUpgradeResolver() {
     }
 
     public static Stream<UpgradeClass> classes(final BlockState state) {
+        if (state.getBlock() instanceof AltarChaliceBlock && state.getValue(AltarChaliceBlock.FILLED)) {
+            return Stream.of(UpgradeClass.FILLED_CHALICE);
+        }
         return Stream.of(UpgradeClass.values()).filter(upgrade -> upgrade.matches(state));
     }
 
     public static Stream<UpgradeClass> classes(final ItemStack stack) {
+        if (stack.isEmpty()) return Stream.empty();
         return Stream.of(UpgradeClass.values()).filter(upgrade -> upgrade.matches(stack));
     }
 
     public static Modifiers resolve(final Stream<UpgradeClass> upgrades) {
-        final EnumSet<UpgradeClass> discovered = upgrades.collect(
-            () -> EnumSet.noneOf(UpgradeClass.class),
-            EnumSet::add,
-            EnumSet::addAll
-        );
-        final EnumMap<UpgradeFamily, UpgradeClass> strongest = new EnumMap<>(UpgradeFamily.class);
-        discovered.forEach(upgrade -> strongest.merge(
-            upgrade.family(),
-            upgrade,
-            (first, second) -> first.strength() >= second.strength() ? first : second
-        ));
-        final EnumSet<UpgradeClass> active = strongest.values().isEmpty()
-            ? EnumSet.noneOf(UpgradeClass.class)
-            : EnumSet.copyOf(strongest.values());
-        final double capacityMultiplier = 1.0 + active.stream().mapToDouble(UpgradeClass::capacityBonus).sum();
-        final int rechargeMultiplier = active.stream().mapToInt(UpgradeClass::rechargeMultiplier).reduce(1, (a, b) -> a * b);
-        return new Modifiers(capacityMultiplier, rechargeMultiplier, active);
-    }
-
-    public static Modifiers discoverItems(
-        final Level level,
-        final BlockPos origin,
-        final int radius,
-        final Stream<UpgradeClass> blockUpgrades
-    ) {
-        final AABB search = new AABB(origin).inflate(radius, 6.0, radius);
-        final Stream<UpgradeClass> framed = level.getEntitiesOfClass(ItemFrame.class, search).stream()
-            .flatMap(frame -> classes(frame.getItem()));
-        final Stream<UpgradeClass> dropped = level.getEntitiesOfClass(ItemEntity.class, search).stream()
-            .flatMap(entity -> classes(entity.getItem()));
-        return resolve(Stream.concat(blockUpgrades, Stream.concat(framed, dropped)));
+        // Walk from the core outwards. The first artifact of each family occupies its slot.
+        final var families = EnumSet.noneOf(UpgradeFamily.class);
+        final var active = EnumSet.noneOf(UpgradeClass.class);
+        upgrades.forEachOrdered(upgrade -> {
+            if (families.add(upgrade.family())) active.add(upgrade);
+        });
+        final int egg = active.contains(UpgradeClass.PARADOX_EGG) ? 10 : 1;
+        final int pentacle = active.contains(UpgradeClass.PENTACLE) ? 2 : 1;
+        final int capacity = 1 + active.stream().mapToInt(upgrade -> upgrade.capacityBonus).sum();
+        final int recharge = 1 + active.stream().mapToInt(upgrade -> upgrade.rechargeBonus).sum();
+        return new Modifiers(capacity * egg, recharge * pentacle * egg, active);
     }
 
     public enum UpgradeClass {
-        TORCH(UpgradeFamily.LIGHT, 1, 0, 2),
-        CANDELABRA(UpgradeFamily.LIGHT, 2, 0, 3),
-        SKULL(UpgradeFamily.SKULL, 1, 1, 2),
-        WITHER_SKULL(UpgradeFamily.SKULL, 2, 2, 3),
-        PLAYER_HEAD(UpgradeFamily.SKULL, 3, 1.5, 4),
-        CHALICE(UpgradeFamily.CHALICE, 1, 1, 1),
-        FILLED_CHALICE(UpgradeFamily.CHALICE, 2, 2, 1),
-        PENTACLE(UpgradeFamily.PENTACLE, 1, 0, 2),
-        PARADOX_EGG(UpgradeFamily.PARADOX_EGG, 1, 9, 10);
+        TORCH(UpgradeFamily.LIGHT, 0, 1),
+        CANDELABRA(UpgradeFamily.LIGHT, 0, 2),
+        SKULL(UpgradeFamily.SKULL, 1, 1),
+        WITHER_SKULL(UpgradeFamily.SKULL, 2, 2),
+        PLAYER_HEAD(UpgradeFamily.SKULL, 3, 3),
+        FILLED_CHALICE(UpgradeFamily.CHALICE, 2, 0),
+        CHALICE(UpgradeFamily.CHALICE, 1, 0),
+        PENTACLE(UpgradeFamily.PENTACLE, 0, 0),
+        PARADOX_EGG(UpgradeFamily.PARADOX_EGG, 0, 0),
+        BRANCH(UpgradeFamily.BRANCH, 0, 0);
 
         private final UpgradeFamily family;
-        private final int strength;
-        private final double capacityBonus;
-        private final int rechargeMultiplier;
+        private final int capacityBonus;
+        private final int rechargeBonus;
 
-        UpgradeClass(
-            final UpgradeFamily family,
-            final int strength,
-            final double capacityBonus,
-            final int rechargeMultiplier
-        ) {
+        UpgradeClass(final UpgradeFamily family, final int capacityBonus, final int rechargeBonus) {
             this.family = family;
-            this.strength = strength;
             this.capacityBonus = capacityBonus;
-            this.rechargeMultiplier = rechargeMultiplier;
+            this.rechargeBonus = rechargeBonus;
         }
 
         public UpgradeFamily family() {
             return family;
         }
 
-        public int strength() {
-            return strength;
-        }
-
-        public double capacityBonus() {
-            return capacityBonus;
-        }
-
-        public int rechargeMultiplier() {
-            return rechargeMultiplier;
-        }
-
         private boolean matches(final BlockState state) {
             return switch (this) {
+                case BRANCH -> false;
                 case TORCH -> state.is(WarlockeryTags.Blocks.ALTAR_TORCH_UPGRADES);
                 case CANDELABRA -> state.is(WarlockeryTags.Blocks.ALTAR_CANDELABRA_UPGRADES);
                 case SKULL -> state.is(WarlockeryTags.Blocks.ALTAR_SKULL_UPGRADES);
@@ -119,6 +82,7 @@ public final class AltarUpgradeResolver {
 
         private boolean matches(final ItemStack stack) {
             return switch (this) {
+                case BRANCH -> stack.is(ModItems.ALL.get("mysticbranch").get());
                 case TORCH -> stack.is(WarlockeryTags.Items.ALTAR_TORCH_UPGRADES);
                 case CANDELABRA -> stack.is(WarlockeryTags.Items.ALTAR_CANDELABRA_UPGRADES);
                 case SKULL -> stack.is(WarlockeryTags.Items.ALTAR_SKULL_UPGRADES);
@@ -137,7 +101,8 @@ public final class AltarUpgradeResolver {
         SKULL,
         CHALICE,
         PENTACLE,
-        PARADOX_EGG
+        PARADOX_EGG,
+        BRANCH
     }
 
     public record Modifiers(

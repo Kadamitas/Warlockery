@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.block;
 
+import com.kadamitas.warlockery.block.trap.CritterSnareBlock;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -43,7 +44,7 @@ public final class MagicalPlantBlockFactory {
             .orElseThrow(() -> new IllegalArgumentException("Unsupported magical plant: " + id));
         properties.noCollision().noOcclusion().instabreak().sound(SoundType.GRASS);
         if (behavior == Behavior.ENDER_BRAMBLE) {
-            properties.strength(4.0F, 6.0F).requiresCorrectToolForDrops();
+            properties.strength(20.0F, 1000.0F);
         }
         if (behavior.randomlyTicks()) {
             properties.randomTicks();
@@ -56,16 +57,18 @@ public final class MagicalPlantBlockFactory {
             case BLOOD_POPPY -> new BloodPoppyBlock(properties);
             case CRITTER_SNARE -> new CritterSnareBlock(properties);
             case GRASSPER -> new GrassperBlock(properties);
-            case SPANISH_MOSS -> new SpanishMossBlock(properties.randomTicks());
+            case SPANISH_MOSS -> new SpanishMossBlock(properties);
+            case ENDER_BRAMBLE -> new BrambleBlock(properties);
+            case LEAPING_LILY -> new LeapingLilyBlock(properties);
             default -> new MagicalPlantBlock(behavior, properties);
         };
     }
 
     public enum Behavior {
-        EMBER_MOSS(12, true, 8),
-        GLINT_WEED(15, true, 12),
+        EMBER_MOSS(12, true, 6),
+        GLINT_WEED(15, true, 6),
         LEAPING_LILY(0, false, 0),
-        ENDER_BRAMBLE(0, true, 16),
+        ENDER_BRAMBLE(0, false, 0),
         BLOOD_POPPY(0, false, 0),
         CRITTER_SNARE(0, false, 0),
         GRASSPER(0, false, 0),

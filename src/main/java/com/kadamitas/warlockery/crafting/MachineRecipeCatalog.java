@@ -11,8 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
 
 record MachineRecipeCatalog(
     Map<Identifier, MachineRecipeDefinition> definitions,
@@ -122,6 +124,40 @@ record MachineRecipeCatalog(
             fluid = fluid == null ? Optional.empty() : fluid;
         }
 
+        /** The last drop is the trigger. The other drops may arrive in any order, even with overlapping tags. */
+        boolean matchesItemRitual(final List<ItemStack> drops, final boolean completeOnly) {
+            if (definition.itemRitual().isEmpty() || drops.isEmpty() || drops.size() > requiredItemCount) return false;
+            final int trigger = definition.itemRitual().get().triggerIndex();
+            final boolean complete = drops.size() == requiredItemCount;
+            if (completeOnly && !complete) return false;
+            if (complete && !allocationPlan.matchers().get(trigger).test(drops.getLast())) return false;
+            return assignOfferings(drops, 0, complete ? drops.size() - 1 : drops.size(), 1 << trigger);
+        }
+
+        private boolean assignOfferings(final List<ItemStack> drops, final int index, final int limit, final int used) {
+            if (index == limit) return true;
+            for (int slot = 0; slot < requiredItemCount; slot++) {
+                final int bit = 1 << slot;
+                if ((used & bit) == 0 && allocationPlan.matchers().get(slot).test(drops.get(index))
+                    && assignOfferings(drops, index + 1, limit, used | bit)) return true;
+            }
+            return false;
+        }
+
+        boolean matchesRole(final int slot, final ItemStack stack) {
+            // The first input is primary. Keep duplicates in later positions for recipes using it twice.
+            final var matchers = allocationPlan.matchers();
+            if (slot == 0) {
+                return matchers.getFirst().test(stack);
+            }
+            for (int index = 1; index < matchers.size(); index++) {
+                if (matchers.get(index).test(stack)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static PreparedRecipe create(
             final Map.Entry<Identifier, MachineRecipeDefinition> entry
         ) {
@@ -141,7 +177,15 @@ record MachineRecipeCatalog(
                 List.copyOf(ingredientsByValue.values()),
                 IngredientAllocationPlan.create(
                     definition.inputs(),
-                    input -> ingredientsByValue.get(input.ingredient())::matches
+                    input -> {
+                        final ItemIngredient ingredient = ingredientsByValue.get(input.ingredient());
+                        final var potion = input.requiredPotion(entry.getKey()).orElse(null);
+                        if (potion != null) {
+                            return stack -> ingredient.matches(stack) && stack
+                                .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(potion);
+                        }
+                        return ingredient::matches;
+                    }
                 ),
                 definition.fluid()
                     .map(MachineRecipeDefinition.FluidInput::ingredient)

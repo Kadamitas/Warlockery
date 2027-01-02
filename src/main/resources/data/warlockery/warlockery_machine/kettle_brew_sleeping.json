@@ -2,15 +2,33 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
-    { "ingredient": "warlockery:ingredient_infusion_base" },
-    { "ingredient": "warlockery:ingredient_brew_sleep" },
-    { "ingredient": "#c:foods/fruit" }
+    {
+      "ingredient": "#warlockery:brew_reagents/purified_milks"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/cookies"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/love_brews"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/whiffs_of_magic"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/icy_needles"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/water_artichokes"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:brew_sleeping", "count": 1 }
+    {
+      "item": "warlockery:brew_sleeping",
+      "count": 3
+    }
   ],
   "processing_time": 240
 }

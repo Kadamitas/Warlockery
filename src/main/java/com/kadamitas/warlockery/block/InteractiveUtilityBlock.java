@@ -1,9 +1,11 @@
 package com.kadamitas.warlockery.block;
 
-import com.kadamitas.warlockery.data.WarlockeryEntityData;
+import com.kadamitas.warlockery.brew.BrewDisease;
+import com.kadamitas.warlockery.config.WarlockeryConfig;
 import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
 import com.kadamitas.warlockery.item.MirrorState;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.SympatheticVialItem;
 import com.kadamitas.warlockery.item.UtilityDecision;
 import com.kadamitas.warlockery.item.WaystoneState;
 import com.kadamitas.warlockery.magic.MagicPathRuntime;
@@ -48,10 +50,11 @@ import org.jspecify.annotations.Nullable;
 
 public class InteractiveUtilityBlock extends Block {
     private static final int WARD_INTERVAL = 20;
+    private static final int DISEASE_INTERVAL = 15;
     private final UtilityDeviceProfile profile;
 
     public InteractiveUtilityBlock(final BlockBehaviour.Properties properties, final UtilityDeviceProfile profile) {
-        super(properties);
+        super(profile == UtilityDeviceProfile.DISEASE ? properties.replaceable().noLootTable() : properties);
         this.profile = profile;
     }
 
@@ -76,9 +79,10 @@ public class InteractiveUtilityBlock extends Block {
         }
         return switch (profile) {
             case BLOOD_CRUCIBLE -> feedCrucible(level, player, stack);
-            case COFFIN -> useCoffin(level, pos, player, stack);
+            case COFFIN -> useCoffin(level, CoffinBlock.headPosition(state, pos), player, stack);
             case LEECH_CHEST -> sampleVictim(level, pos, player, stack);
-            case MIRROR -> bindMirror(level, pos, player, stack);
+            case MIRROR -> MirrorBlock.wall(state) ? InteractionResult.PASS
+                : bindMirror(level, MirrorBlock.base(state, pos), player, stack);
             case SPIRIT_PORTAL -> travel(level, pos, player, stack);
             case TRENT_EFFIGY -> awakenEnt(level, pos, player, stack);
             case WOLF_ALTAR -> advanceWolf(level, player, stack);
@@ -95,7 +99,7 @@ public class InteractiveUtilityBlock extends Block {
         final BlockHitResult hit
     ) {
         return switch (profile) {
-            case COFFIN -> useCoffin(level, pos, player, ItemStack.EMPTY);
+            case COFFIN -> useCoffin(level, CoffinBlock.headPosition(state, pos), player, ItemStack.EMPTY);
             case GARLIC_WARD -> inspectGarlic(level, player);
             case DISEASE -> show(player, "disease", UtilityDecision.failure("hazardous"));
             case PIT_SOIL -> show(player, "pit_soil", UtilityDecision.failure("unstable"));
@@ -106,7 +110,8 @@ public class InteractiveUtilityBlock extends Block {
                 SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE, false
             ));
             case LEECH_CHEST -> rememberLeechVisitor(level, pos, player);
-            case MIRROR -> useMirror(level, pos, player);
+            case MIRROR -> MirrorBlock.wall(state) ? InteractionResult.PASS
+                : useMirror(level, MirrorBlock.base(state, pos), player);
             case SPIRIT_PORTAL -> useSpiritPortal(pos, player);
             case TRENT_EFFIGY -> show(player, "trent_effigy", UtilityDeviceRules.trentEffigy(false));
             case WOLF_ALTAR -> advanceWolf(level, player, ItemStack.EMPTY);
@@ -123,6 +128,9 @@ public class InteractiveUtilityBlock extends Block {
     ) {
         if (profile == UtilityDeviceProfile.GARLIC_WARD && !level.isClientSide()) {
             level.scheduleTick(pos, this, WARD_INTERVAL);
+        } else if (profile == UtilityDeviceProfile.DISEASE && !level.isClientSide()
+            && WarlockeryConfig.diseaseBlockRemovalChance() > 0) {
+            level.scheduleTick(pos, this, DISEASE_INTERVAL);
         }
     }
 
@@ -133,6 +141,17 @@ public class InteractiveUtilityBlock extends Block {
         final BlockPos pos,
         final RandomSource random
     ) {
+        if (profile == UtilityDeviceProfile.DISEASE) {
+            final int chance = WarlockeryConfig.diseaseBlockRemovalChance();
+            if (chance > 0) {
+                if (random.nextInt(chance) == 0 && MagicBlockProtection.mayReplace(level, pos, null)) {
+                    level.removeBlock(pos, false);
+                } else {
+                    level.scheduleTick(pos, this, DISEASE_INTERVAL);
+                }
+            }
+            return;
+        }
         if (profile != UtilityDeviceProfile.GARLIC_WARD) {
             return;
         }
@@ -158,10 +177,8 @@ public class InteractiveUtilityBlock extends Block {
         if (!(entity instanceof LivingEntity living)) {
             return;
         }
-        if (profile == UtilityDeviceProfile.DISEASE
-            && UtilityDeviceRules.harmsDisease(true, entity.typeHolder().is(WarlockeryTags.EntityTypes.DISEASE_IMMUNE))) {
-            living.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0));
-            living.addEffect(new MobEffectInstance(MobEffects.HUNGER, 120, 0));
+        if (profile == UtilityDeviceProfile.DISEASE && level instanceof ServerLevel server) {
+            BrewDisease.contact(server, living);
         }
         if (profile == UtilityDeviceProfile.PIT_SOIL
             && UtilityDeviceRules.trapsInPit(true, entity.isShiftKeyDown())) {
@@ -169,11 +186,10 @@ public class InteractiveUtilityBlock extends Block {
         }
         if (profile == UtilityDeviceProfile.SPIRIT_PORTAL
             && entity instanceof ServerPlayer player
-            && !player.isOnPortalCooldown()
+            && !player.isOnPortalCooldown() && !player.isPassenger() && !player.isVehicle()
             && SpiritWorldRuntime.isDreaming(player)
             && (ManifestationRuntime.canEnterPortal(player) || ManifestationRuntime.isActive(player)
-                || ManifestationRuntime.portalDecision(player)
-                    == com.kadamitas.warlockery.dream.SpiritManifestationRules.Decision.MISSING_RITE)) {
+                || !SpiritPortalBlock.framed(state))) {
             useSpiritPortal(pos, player);
         }
     }
@@ -230,6 +246,7 @@ public class InteractiveUtilityBlock extends Block {
         final Player player,
         final ItemStack stack
     ) {
+        if (SympatheticVialItem.sampleBed(player, stack, pos)) return InteractionResult.SUCCESS;
         if (!stack.isEmpty() && stack.is(WarlockeryTags.Items.SYMPATHETIC_CONTAINERS)) {
             if (!level.isClientSide()) {
                 SympatheticBinding.from(player).write(stack);
@@ -239,27 +256,10 @@ public class InteractiveUtilityBlock extends Block {
             }
             return show(player, "coffin", UtilityDecision.success("sampled"));
         }
-        final boolean vampire = SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE;
-        final long clock = level.getOverworldClockTime();
-        final long daytime = Math.floorMod(clock, 24_000L);
-        final UtilityDecision decision = UtilityDeviceRules.coffin(vampire, daytime < 13_000L || daytime > 23_000L);
-        if (decision.success() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.setRespawnPosition(new ServerPlayer.RespawnConfig(
-                net.minecraft.world.level.storage.LevelData.RespawnData.of(
-                    serverLevel.dimension(),
-                    pos,
-                    player.getYRot(),
-                    player.getXRot()
-                ),
-                false
-            ), true);
-            serverLevel.getServer().getCommands().performPrefixedCommand(
-                serverLevel.getServer().createCommandSourceStack(), "time set night"
-            );
-            player.heal(6.0F);
-            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
+        if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            CoffinRest.use(serverLevel, pos, serverPlayer);
         }
-        return show(player, "coffin", decision);
+        return InteractionResult.SUCCESS;
     }
 
     private static InteractionResult sampleVictim(
@@ -289,7 +289,11 @@ public class InteractiveUtilityBlock extends Block {
         }
         final UtilityDecision decision = UtilityDeviceRules.leechChest(vial, remembered.isPresent());
         if (decision.success() && level instanceof ServerLevel serverLevel) {
-            remembered.orElseThrow().write(stack);
+            if (stack.getItem() instanceof SympatheticVialItem) {
+                SympatheticVialItem.collect(stack, player, remembered.orElseThrow());
+            } else {
+                remembered.orElseThrow().write(stack);
+            }
             if (stack.getItem() instanceof com.kadamitas.warlockery.item.BloodGobletItem) {
                 com.kadamitas.warlockery.item.BloodGobletState.setFull(stack, true);
             }
@@ -361,50 +365,45 @@ public class InteractiveUtilityBlock extends Block {
         if (stack.isEmpty()) {
             return useMirror(level, pos, player);
         }
-        if (stack.is(ModItems.ALL.get("ingredient_quartz_sphere").get())) {
+        final boolean sphere = stack.is(ModItems.ALL.get("ingredient_quartz_sphere").get());
+        if ((sphere || stack.getItem() instanceof SympatheticVialItem) && level instanceof ServerLevel server
+            && !MirrorWorld.inhabited(server, pos)) {
+            player.sendOverlayMessage(Component.translatable("message.warlockery.mirror.silent"));
+            return InteractionResult.FAIL;
+        }
+        if (sphere) {
             if (!(level instanceof ServerLevel serverLevel)) {
                 return InteractionResult.SUCCESS;
             }
-            if (!AltarPowerNetwork.consume(serverLevel, pos, MagicMirrorRules.REPLICATION_POWER)) {
+            if (!AltarPowerNetwork.consume(serverLevel, pos, UtilityDeviceRules.REPLICATION_POWER)) {
+                MirrorSounds.refusal(serverLevel, player.position());
                 player.sendOverlayMessage(Component.translatable("message.warlockery.mirror.needs_power")
                     .withStyle(ChatFormatting.RED));
                 return InteractionResult.FAIL;
             }
-            consume(player, stack);
+            MirrorSounds.play(serverLevel, player.position(), net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
+                net.minecraft.sounds.SoundSource.PLAYERS);
             final ItemStack charge = new ItemStack(ModItems.ALL.get("replication_charge").get());
-            if (!player.getInventory().add(charge)) {
-                Block.popResource(level, pos, charge);
+            SympatheticBinding.from(player).write(charge);
+            if (stack.getCount() == 1) {
+                player.setItemInHand(player.getOffhandItem() == stack ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, charge);
+            } else {
+                stack.shrink(1);
+                if (!player.getInventory().add(charge)) Block.popResource(level, pos, charge);
             }
             player.sendOverlayMessage(Component.translatable("message.warlockery.mirror.replication_captured")
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
             return InteractionResult.SUCCESS;
         }
-        final Optional<SympatheticBinding> binding = SympatheticBinding.read(stack);
-        if (binding.isPresent()) {
-            if (!level.isClientSide()) {
-                final SympatheticBinding target = binding.orElseThrow();
-                if (target.targetId().equals(player.getUUID())) {
-                    WarlockeryEntityData.get(player).remove("WarlockeryMirrorMasquerade");
-                    player.setCustomName(null);
-                    player.sendOverlayMessage(Component.translatable("message.warlockery.mirror.masquerade_restored")
-                        .withStyle(ChatFormatting.GRAY));
-                } else {
-                    WarlockeryEntityData.get(player).putString("WarlockeryMirrorMasquerade", target.targetName());
-                    player.setCustomName(Component.literal(target.targetName()));
-                    player.sendOverlayMessage(Component.translatable(
-                        "message.warlockery.mirror.masquerade_applied",
-                        target.targetName()
-                    )
-                        .withStyle(ChatFormatting.LIGHT_PURPLE));
-                }
-                consume(player, stack);
-            }
-            return InteractionResult.SUCCESS;
+        if (stack.getItem() instanceof SympatheticVialItem) {
+            return MirrorDisguise.use(player, stack, SympatheticBinding.read(stack).orElse(null), pos);
         }
         final boolean mirror = stack.is(WarlockeryTags.Items.MIRROR_TOOLS);
         final UtilityDecision decision = UtilityDeviceRules.mirror(mirror);
         if (decision.success() && !level.isClientSide()) {
-            new MirrorState(level.dimension().identifier(), pos.above()).write(stack);
+            final int height = level.getBlockState(pos).getValueOrElse(MirrorBlock.PART, MirrorBlock.Part.SINGLE)
+                == MirrorBlock.Part.LOWER ? 2 : 1;
+            new MirrorState(level.dimension().identifier(), pos.above(height)).write(stack);
         }
         return show(player, "mirror", decision);
     }
@@ -413,91 +412,14 @@ public class InteractiveUtilityBlock extends Block {
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.SUCCESS;
         }
-        final List<String> visitors = MagicMirrorMemory.get(serverLevel).record(pos, player.getName().getString());
         if (player.isShiftKeyDown()) {
-            final Optional<BlockPos> paired = pairedMirror(serverLevel, pos);
-            if (paired.isPresent()) {
-                final BlockPos destination = paired.orElseThrow().above();
-                serverPlayer.teleportTo(
-                    destination.getX() + 0.5,
-                    destination.getY(),
-                    destination.getZ() + 0.5
-                );
-                player.sendOverlayMessage(Component.translatable("message.warlockery.mirror.paired_travel")
-                    .withStyle(ChatFormatting.AQUA));
-                return InteractionResult.SUCCESS;
-            }
-            return summonReflection(serverLevel, pos, serverPlayer);
+            return MirrorWorld.enter(serverPlayer, pos);
         }
-        final LivingEntity fairest = serverLevel.getEntitiesOfClass(
-            LivingEntity.class,
-            new AABB(pos).inflate(32.0),
-            LivingEntity::isAlive
-        ).stream().max(Comparator.comparingDouble(entity -> MagicMirrorRules.fairnessScore(
-            entity.getHealth(),
-            entity.getMaxHealth(),
-            entity.getAbsorptionAmount(),
-            entity.getArmorValue()
-        ))).orElse(player);
-        final String direction = MagicMirrorRules.direction(fairest.getX() - pos.getX(), fairest.getZ() - pos.getZ());
-        player.sendSystemMessage(Component.translatable(
-            "message.warlockery.mirror.fairest",
-            fairest.getName(),
-            Component.translatable("message.warlockery.spirit_locator.direction." + direction)
-        ).withStyle(ChatFormatting.LIGHT_PURPLE));
-        if (visitors.size() > 1) {
-            player.sendSystemMessage(Component.translatable(
-                "message.warlockery.mirror.remembers",
-                String.join(", ", visitors.subList(1, visitors.size()))
-            )
-                .withStyle(ChatFormatting.GRAY));
+        if (!MirrorWorld.inhabited(serverLevel, pos)) {
+            player.sendOverlayMessage(Component.translatable("message.warlockery.mirror.silent"));
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResult.SUCCESS;
-    }
-
-    private static Optional<BlockPos> pairedMirror(final ServerLevel level, final BlockPos origin) {
-        return BlockPos.betweenClosedStream(
-            origin.offset(-MagicMirrorRules.MAX_PAIR_DISTANCE, -MagicMirrorRules.MAX_PAIR_DISTANCE, -MagicMirrorRules.MAX_PAIR_DISTANCE),
-            origin.offset(MagicMirrorRules.MAX_PAIR_DISTANCE, MagicMirrorRules.MAX_PAIR_DISTANCE, MagicMirrorRules.MAX_PAIR_DISTANCE)
-        ).filter(pos -> !pos.equals(origin) && level.isLoaded(pos))
-            .filter(pos -> level.getBlockState(pos).getBlock() instanceof InteractiveUtilityBlock mirror
-                && mirror.profile() == UtilityDeviceProfile.MIRROR)
-            .filter(pos -> MagicMirrorRules.canPair(
-                Math.sqrt(pos.distSqr(origin)),
-                true,
-                level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
-                    && level.getBlockState(pos.above(2)).getCollisionShape(level, pos.above(2)).isEmpty()
-            ))
-            // The native iterator reuses its cursor; retain candidates before the reduction.
-            .map(BlockPos::immutable)
-            .min(Comparator.comparingDouble(pos -> pos.distSqr(origin)));
-    }
-
-    private static InteractionResult summonReflection(
-        final ServerLevel level,
-        final BlockPos pos,
-        final ServerPlayer player
-    ) {
-        final Entity created = ModEntities.ALL.get("glass_doppelganger").get().create(level, EntitySpawnReason.EVENT);
-        if (!(created instanceof net.minecraft.world.entity.Mob reflection)) {
-            return InteractionResult.FAIL;
-        }
-        reflection.snapTo(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
-        if (!level.noCollision(reflection)) {
-            return InteractionResult.FAIL;
-        }
-        reflection.setCustomName(Component.translatable(
-            "entity.warlockery.reflection_of",
-            player.getName()
-        ));
-        reflection.setTarget(player);
-        WarlockeryEntityData.get(reflection).putString(
-            "WarlockeryReflectedTarget", player.getStringUUID()
-        );
-        reflection.setPersistenceRequired();
-        level.addFreshEntity(reflection);
-        player.sendOverlayMessage(Component.translatable("message.warlockery.mirror.reflection_emerged")
-            .withStyle(ChatFormatting.RED));
+        MagicMirrorMemory.get(serverLevel).answer(serverLevel, pos, serverPlayer);
         return InteractionResult.SUCCESS;
     }
 
@@ -521,19 +443,24 @@ public class InteractiveUtilityBlock extends Block {
 
     private static InteractionResult useSpiritPortal(final BlockPos pos, final Player player) {
         if (player instanceof ServerPlayer serverPlayer && SpiritWorldRuntime.isDreaming(serverPlayer)) {
-            final boolean success = ManifestationRuntime.isActive(serverPlayer)
-                ? ManifestationRuntime.returnToSpiritWorld(serverPlayer, ManifestationRuntime.ReturnCause.PORTAL)
-                : ManifestationRuntime.portalDecision(serverPlayer)
-                    == com.kadamitas.warlockery.dream.SpiritManifestationRules.Decision.MISSING_RITE
-                    ? SpiritWorldRuntime.wake(serverPlayer,
-                        com.kadamitas.warlockery.dream.SpiritWorldRules.WakeCause.RETURN_PORTAL)
-                    : ManifestationRuntime.enterPortal(serverPlayer, pos);
+            if (player.isPassenger() || player.isVehicle()) return InteractionResult.FAIL;
+            final boolean success;
+            if (ManifestationRuntime.isActive(serverPlayer)) {
+                success = ManifestationRuntime.returnToSpiritWorld(serverPlayer, ManifestationRuntime.ReturnCause.PORTAL);
+            } else if (!SpiritPortalBlock.framed(serverPlayer.level().getBlockState(pos))
+                && ManifestationRuntime.portalDecision(serverPlayer)
+                    == com.kadamitas.warlockery.dream.SpiritManifestationRules.Decision.MISSING_RITE) {
+                success = SpiritWorldRuntime.wake(serverPlayer,
+                    com.kadamitas.warlockery.dream.SpiritWorldRules.WakeCause.RETURN_PORTAL);
+            } else {
+                success = ManifestationRuntime.enterPortal(serverPlayer, pos);
+            }
             return success ? InteractionResult.SUCCESS : InteractionResult.FAIL;
         }
         return show(player, "spirit_portal", UtilityDeviceRules.spiritPortal(false));
     }
 
-    private static InteractionResult awakenEnt(
+    static InteractionResult awakenEnt(
         final Level level,
         final BlockPos pos,
         final Player player,

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:dreamroot_bulb_toss_and_expiry",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "dreamroot_bulb_toss_and_expiry",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty15x15x15",
+  "max_ticks": 100
+}

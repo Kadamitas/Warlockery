@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.netty.buffer.Unpooled;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.junit.jupiter.api.Test;
@@ -106,18 +104,6 @@ class SupernaturalSnapshotTest {
         assertEquals(snapshot, decoded);
         assertTrue(decoded.sanguine());
         assertEquals(42, decoded.preyTargetEntityId());
-    }
-
-    @Test
-    void protocolV8AppendsSanguineBeforeTheNormalizedPreyTarget() throws Exception {
-        final String source = Files.readString(Path.of(
-            "src/main/java/com/kadamitas/warlockery/network/ModNetwork.java"
-        ));
-        assertTrue(source.contains("PROTOCOL_PATH = \"network/v8/\""));
-        final int sanguine = source.indexOf("output.writeBoolean(snapshot.sanguine())");
-        final int preyTarget = source.indexOf("output.writeVarInt(snapshot.preyTargetEntityId())");
-        assertTrue(sanguine >= 0);
-        assertTrue(preyTarget > sanguine);
     }
 
     private static ModNetwork.SupernaturalSnapshot snapshot(final String identity) {

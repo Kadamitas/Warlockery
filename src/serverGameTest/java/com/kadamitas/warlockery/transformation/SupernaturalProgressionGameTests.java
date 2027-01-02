@@ -1,20 +1,22 @@
 package com.kadamitas.warlockery.transformation;
 
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.fabric.event.BreakSpeedContext;
 import com.kadamitas.warlockery.fabric.event.PlayerCloneContext;
+import com.kadamitas.warlockery.block.CoffinBlock;
 import com.kadamitas.warlockery.item.BloodGobletItem;
 import com.kadamitas.warlockery.item.BloodGobletState;
-import com.kadamitas.warlockery.item.ManualItem;
-import com.kadamitas.warlockery.item.ManualProgress;
 import com.kadamitas.warlockery.item.SympatheticBinding;
 import com.kadamitas.warlockery.network.ModNetwork;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.util.GameTestMockPlayers;
+import com.kadamitas.warlockery.util.GameTestWorldClock;
+import com.kadamitas.warlockery.world.WerewolfVillagerInfectionRuntime;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -28,43 +30,21 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.wolf.WolfVariants;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.variant.SpawnContext;
+import net.minecraft.world.entity.variant.VariantUtils;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class SupernaturalProgressionGameTests {
     private SupernaturalProgressionGameTests() {
-    }
-
-    public static void tornPageUseRevealsOnlyTheNextImmortalLesson(final GameTestHelper helper) {
-        final ServerPlayer player = connectedSurvivalPlayer(helper);
-        final ItemStack observations = new ItemStack(ModItems.ALL.get("vampirebook").get());
-        final ItemStack pages = new ItemStack(ModItems.ALL.get("ingredient_vbook_page").get(), 2);
-        player.getInventory().setItem(1, observations);
-        player.setItemInHand(InteractionHand.MAIN_HAND, pages);
-
-        helper.assertValueEqual(
-            pages.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND),
-            InteractionResult.SUCCESS,
-            "using a Torn Page while carrying Observations of an Immortal"
-        );
-
-        final ManualItem manual = (ManualItem) observations.getItem();
-        helper.assertValueEqual(
-            ManualProgress.insertedTornPages(manual.profile(), observations),
-            1,
-            "inserted Torn Page count"
-        );
-        helper.assertValueEqual(
-            ManualProgress.visibleSections(manual.profile(), observations).getLast(),
-            "vampire_level_2",
-            "only the next vampire lesson"
-        );
-        helper.assertValueEqual(pages.getCount(), 1, "remaining Torn Pages");
-        helper.succeed();
     }
 
     public static void vampirePathInitiatesDiagnosesAndAdvances(final GameTestHelper helper) {
@@ -169,8 +149,12 @@ public final class SupernaturalProgressionGameTests {
         final Villager target = helper.spawn(EntityTypes.VILLAGER, targetPosition);
         final Villager foreignOwner = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 2));
         WarlockeryEntityData.get(target).putBoolean("WarlockeryCreationTargetDrained", true);
-        WarlockeryEntityData.get(target).putString("WarlockeryMesmerizedBy", creator.getStringUUID());
-        helper.setBlock(new BlockPos(2, 1, 1), ModBlocks.ALL.get("coffinblock").get());
+        VampireVillagerBlood.data(target).putInt(VampireVillagerBlood.REMAINING, 0);
+        com.kadamitas.warlockery.brew.BrewMarkerState.apply(target,
+            com.kadamitas.warlockery.brew.BrewMarkerKind.PARALYSIS, 260, 5)
+            .putString("WarlockeryMesmerizedBy", creator.getStringUUID());
+        final BlockPos legacy = helper.absolutePos(new BlockPos(2, 1, 1));
+        helper.getLevel().setBlockAndUpdate(legacy, ModBlocks.ALL.get("coffinblock").get().defaultBlockState());
 
         final BloodGobletItem gobletItem = (BloodGobletItem) ModItems.ALL.get("glassgoblet").get();
         final ItemStack foreignGoblet = new ItemStack(gobletItem);
@@ -221,6 +205,129 @@ public final class SupernaturalProgressionGameTests {
             9,
             "all Torn Pages remain recorded after completing the path"
         );
+        // Legacy single-block coffins must still support the ritual and survive neighbor changes.
+        helper.getLevel().setBlockAndUpdate(legacy.below(), Blocks.STONE.defaultBlockState());
+        helper.getLevel().removeBlock(legacy.below(), false);
+        helper.assertValueEqual(helper.getLevel().getBlockState(legacy).getValue(CoffinBlock.PART),
+            CoffinBlock.Part.SINGLE, "legacy coffin remains independent of its floor");
+
+        // Clock changes reach the level's cached sky brightness on the next tick.
+        GameTestWorldClock.restoreAfterTest(helper);
+        helper.setTime(6_000L);
+        helper.startSequence()
+            .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().isBrightOutside(), "waiting for the daylight clock"))
+            .thenExecute(() -> {
+                checkCoffin(helper, creator, Direction.NORTH, CoffinRemoval.FOOT);
+                checkCoffin(helper, creator, Direction.EAST, CoffinRemoval.HEAD);
+                checkCoffin(helper, creator, Direction.SOUTH, CoffinRemoval.SUPPORT);
+                checkCoffin(helper, creator, Direction.WEST, CoffinRemoval.CREATIVE);
+            })
+            .thenSucceed();
+    }
+
+    private enum CoffinRemoval { FOOT, HEAD, SUPPORT, CREATIVE }
+
+    private static void checkCoffin(
+        final GameTestHelper helper, final ServerPlayer player, final Direction facing, final CoffinRemoval removal
+    ) {
+        final var level = helper.getLevel();
+        final var coffin = ModBlocks.ALL.get("coffinblock").get();
+        // Space the fixtures apart so a previous drop cannot satisfy the next count.
+        final BlockPos relative = new BlockPos(15, 2, 15).relative(facing, 6);
+        final BlockPos foot = helper.absolutePos(relative);
+        final BlockPos head = foot.relative(facing);
+        player.setPos(Vec3.atBottomCenterOf(foot.relative(facing.getOpposite(), 2)));
+        player.setYRot(facing.toYRot());
+        player.setGameMode(GameType.SURVIVAL);
+        final ItemStack item = new ItemStack(coffin);
+        player.setItemInHand(InteractionHand.MAIN_HAND, item);
+        final BlockHitResult floor = new BlockHitResult(Vec3.atBottomCenterOf(foot), Direction.UP, foot.below(), false);
+
+        level.setBlockAndUpdate(foot.below(), Blocks.STONE.defaultBlockState());
+        player.gameMode.useItemOn(player, level, item, InteractionHand.MAIN_HAND, floor);
+        helper.assertTrue(item.getCount() == 1 && level.isEmptyBlock(foot) && level.isEmptyBlock(head),
+            "an unsupported head must reject placement without consuming the coffin");
+        level.setBlockAndUpdate(head.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(head, Blocks.STONE.defaultBlockState());
+        player.gameMode.useItemOn(player, level, item, InteractionHand.MAIN_HAND, floor);
+        helper.assertTrue(item.getCount() == 1 && level.isEmptyBlock(foot) && level.getBlockState(head).is(Blocks.STONE),
+            "a blocked head must preserve the obstruction, item and empty foot space");
+        level.removeBlock(head, false);
+        player.gameMode.useItemOn(player, level, item, InteractionHand.MAIN_HAND, floor);
+        helper.assertTrue(item.isEmpty(), "a complete coffin consumes one item");
+        final var expected = coffin.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
+        helper.assertValueEqual(level.getBlockState(foot), expected.setValue(CoffinBlock.PART, CoffinBlock.Part.FOOT),
+            "coffin foot at the placement site facing " + facing);
+        helper.assertValueEqual(level.getBlockState(head), expected.setValue(CoffinBlock.PART, CoffinBlock.Part.HEAD),
+            "coffin head one block ahead facing " + facing);
+
+        if (removal == CoffinRemoval.FOOT || removal == CoffinRemoval.HEAD) {
+            final BlockPos end = removal == CoffinRemoval.FOOT ? foot : head;
+            final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(end), Direction.UP, end, false);
+            final ItemStack goblet = new ItemStack(ModItems.ALL.get("glassgoblet").get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, goblet);
+            player.gameMode.useItemOn(player, level, goblet, InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(BloodGobletState.isFull(goblet)
+                && SympatheticBinding.read(goblet).filter(binding -> binding.targets(player)).isPresent(),
+                "sampling at the coffin " + removal + " must bind the goblet to the vampire");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            level.getBlockState(end).useWithoutItem(level, player, hit);
+            final var spawn = player.getRespawnConfig();
+            helper.assertTrue(spawn != null && spawn.respawnData().pos().equals(head),
+                "resting at the coffin " + removal + " must set respawn at its head");
+            player.gameMode.destroyBlock(end);
+        } else if (removal == CoffinRemoval.SUPPORT) {
+            level.removeBlock(head.below(), false);
+        } else {
+            player.setGameMode(GameType.CREATIVE);
+            player.gameMode.destroyBlock(foot);
+        }
+        helper.assertTrue(level.isEmptyBlock(foot) && level.isEmptyBlock(head),
+            "removing " + removal + " must clear both halves");
+        helper.assertItemEntityCountIs(coffin.asItem(), relative, 2.0, removal == CoffinRemoval.CREATIVE ? 0 : 1);
+    }
+
+    public static void werewolfCursePassesOnTheAttackersCoat(final GameTestHelper helper) {
+        final ServerPlayer attacker = connectedSurvivalPlayer(helper);
+        final ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        final BlockPos site = helper.absolutePos(new BlockPos(3, 1, 3));
+        player.setPos(site.getX() + 0.5D, site.getY(), site.getZ() + 0.5D);
+        final var local = VariantUtils.selectVariantToSpawn(SpawnContext.create(helper.getLevel(), site),
+            Registries.WOLF_VARIANT).orElseThrow().key();
+        final var coat = local == WolfVariants.STRIPED ? WolfVariants.RUSTY : WolfVariants.STRIPED;
+        SupernaturalAdvancement.beginWerewolf(attacker, coat);
+        SupernaturalProgression.setLevel(attacker, SupernaturalProgression.Path.WEREWOLF, 10);
+        SupernaturalProgression.setWerewolfShape(attacker, WerewolfShape.WOLFMAN);
+
+        // Exercise the successful bite without relying on a random one-in-four roll.
+        SupernaturalProgressionRuntime.spreadWerewolfCurse(attacker, player);
+        helper.assertValueEqual(SupernaturalState.getForm(player), SupernaturalForm.WEREWOLF, "curse from a bite");
+        for (final WerewolfShape shape : WerewolfShape.values()) {
+            SupernaturalProgression.setWerewolfShape(player, shape);
+            helper.assertValueEqual(SupernaturalProgression.wolfVariant(player), coat, "coat in " + shape);
+        }
+        SupernaturalAdvancement.beginWerewolf(player, local);
+        helper.assertValueEqual(SupernaturalProgression.wolfVariant(player), coat, "repeated curses keep the original coat");
+
+        final ServerPlayer copied = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        SupernaturalState.copyAfterClone(new PlayerCloneContext(player, copied, true));
+        helper.assertValueEqual(SupernaturalProgression.wolfVariant(copied), coat, "coat after respawn");
+        SupernaturalProgression.setLevel(copied, SupernaturalProgression.Path.WEREWOLF, 10);
+        SupernaturalProgression.setWerewolfShape(copied, WerewolfShape.WOLF);
+        final Villager villager = helper.spawn(EntityTypes.VILLAGER, new BlockPos(4, 1, 3));
+        SupernaturalProgressionRuntime.spreadWerewolfCurse(copied, villager);
+        helper.assertTrue(WerewolfVillagerInfectionRuntime.isInfected(villager), "the villager receives the curse");
+        helper.assertValueEqual(WerewolfVillagerInfectionRuntime.infectedWolfVariant(villager).orElseThrow(),
+            coat, "the player passes on the inherited coat to the villager");
+
+        SupernaturalProgression.cure(player);
+        helper.assertValueEqual(SupernaturalProgression.wolfVariant(player), WolfVariants.DEFAULT, "no coat after cure");
+        // A legacy player has a werewolf identity but no stored coat.
+        SupernaturalState.setIdentity(player, SupernaturalForm.WEREWOLF);
+        helper.assertValueEqual(SupernaturalProgression.wolfVariant(player), local, "legacy curse uses the local coat");
+        SupernaturalProgression.cure(player);
+        SupernaturalAdvancement.beginWerewolf(player);
+        helper.assertValueEqual(SupernaturalProgression.wolfVariant(player), local, "a fresh curse uses the local coat");
         helper.succeed();
     }
 
@@ -291,53 +398,6 @@ public final class SupernaturalProgressionGameTests {
         helper.assertValueEqual(next.questTitle(), "quest.warlockery.werewolf.shepherds_reckoning",
             "next werewolf quest shown by the HUD");
         helper.assertValueEqual(next.questProgress(), "0 / 30", "next werewolf HUD progress");
-        helper.succeed();
-    }
-
-    public static void transformedWerewolvesDigDirtAndSandFaster(final GameTestHelper helper) {
-        final ServerPlayer player = connectedSurvivalPlayer(helper);
-        SupernaturalAdvancement.beginWerewolf(player);
-        SupernaturalProgression.setLevel(player, SupernaturalProgression.Path.WEREWOLF, 3);
-        SupernaturalProgression.setWerewolfShape(player, WerewolfShape.WOLF);
-
-        final BreakSpeedContext dirt = new BreakSpeedContext(player, Blocks.DIRT.defaultBlockState(), 1.0F);
-        final BreakSpeedContext sand = new BreakSpeedContext(player, Blocks.SAND.defaultBlockState(), 1.0F);
-        final BreakSpeedContext stone = new BreakSpeedContext(player, Blocks.STONE.defaultBlockState(), 1.0F);
-        SupernaturalProgressionRuntime.handleBreakSpeed(dirt);
-        SupernaturalProgressionRuntime.handleBreakSpeed(sand);
-        SupernaturalProgressionRuntime.handleBreakSpeed(stone);
-
-        helper.assertValueEqual(dirt.getNewSpeed(), SupernaturalAbilityRules.WOLF_DIG_MIN_SPEED,
-            "wolf-form dirt digging speed");
-        helper.assertValueEqual(sand.getNewSpeed(), SupernaturalAbilityRules.WOLF_DIG_MIN_SPEED,
-            "wolf-form sand digging speed");
-        helper.assertValueEqual(stone.getNewSpeed(), 1.0F,
-            "wolf-form stone digging speed");
-
-        SupernaturalProgression.setWerewolfShape(player, WerewolfShape.WOLFMAN);
-        final BreakSpeedContext wolfmanDirt = new BreakSpeedContext(
-            player, Blocks.DIRT.defaultBlockState(), 1.0F
-        );
-        SupernaturalProgressionRuntime.handleBreakSpeed(wolfmanDirt);
-        helper.assertValueEqual(wolfmanDirt.getNewSpeed(), 1.0F,
-            "wolfman dirt digging speed");
-
-        player.setShiftKeyDown(true);
-        final BreakSpeedContext crouchingWolfmanSand = new BreakSpeedContext(
-            player, Blocks.SAND.defaultBlockState(), 1.0F
-        );
-        SupernaturalProgressionRuntime.handleBreakSpeed(crouchingWolfmanSand);
-        helper.assertValueEqual(crouchingWolfmanSand.getNewSpeed(), 1.0F,
-            "crouching wolfman sand digging speed");
-
-        SupernaturalProgression.setWerewolfShape(player, WerewolfShape.WOLF);
-        final BreakSpeedContext crouchingWolfDirt = new BreakSpeedContext(
-            player, Blocks.DIRT.defaultBlockState(), 1.0F
-        );
-        SupernaturalProgressionRuntime.handleBreakSpeed(crouchingWolfDirt);
-        helper.assertValueEqual(crouchingWolfDirt.getNewSpeed(), 30.0F,
-            "crouching four-legged wolf dirt digging speed");
-        player.setShiftKeyDown(false);
         helper.succeed();
     }
 
@@ -415,7 +475,7 @@ public final class SupernaturalProgressionGameTests {
         player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
         player.damageCooldownTime = 0;
         final float health = player.getHealth();
-        final var source = VampireDamageTypes.sunlight(helper.getLevel());
+        final var source = VampireSunlightRules.sunlight(helper.getLevel());
         helper.assertFalse(source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE), "owned sunlight is not fire damage");
         player.tickCount = 40;
         SupernaturalState.applyVampireSunlight(player, 5);

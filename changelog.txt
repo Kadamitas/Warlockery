@@ -1,3 +1,70 @@
+Warlockery 2.1.0 for Minecraft 26.3 and 26.4.1
+==============================================
+
+Java 25 | Forge, NeoForge, Fabric and Quilt
+
+* Pause, replay or enlarge demonstrations in the in-game books. Follow a chalk circle, brew a potion or see where to plant a tree farm. All 16 guides have revised introductions.
+* Meet both tribes and learn how gifts change a merchant’s trade. The guide walks through worship, worker assignments, mining, hauling, smelting and replanting.
+* Ask a bound Nymph for Water Breathing by combining a Nymphic Contract with a Pufferfish and signing it for the swimmer. Other spells include Frostbite, Undertow, Deep Sight and Guardian’s Call. The Nymph path lets you freeze an enemy, push it back with a wave or make a temporary ice crossing.
+* Demonic Contract, Demonic Blood and Demon Heart are now called Nymphic Contract, Nymphic Blood and Nymph Heart.
+* Crouch and use either end to move the lid. Dye the lining, mix colors while crafting or wash the dye away in a water cauldron. Players can sleep in coffins alongside friends in beds. Vampires can rest together until dusk.
+* Hover over a related item in your inventory, press H and choose Special recipes. Browse 95 examples across 11 recipe types. The guide shows vial order for Blood Link Dolls, stored doses for Biting Belts, linked door counts and Torn Page progress.
+
+The in-game guide works on all four loaders. Optional JEI displays the special recipes on Fabric and NeoForge for both versions and on Quilt for 26.3.
+
+Use Java 25 with one matching Warlockery file on the client and server. Fabric needs the matching Fabric API on both versions. Quilt needs Fabric API on 26.3 only. Quilt on 26.4.1 bundles the required modules, so leave the full API package out.
+
+Warlockery 2.0.4 for Minecraft 26.3
+===================================
+
+* Open any of the 16 books for direct links to common tasks. Search across unlocked chapters and use Esc to return to your previous page.
+* Hobs and Goblins keeps both tribes together and adds an illustrated quarry plan. Collecting Fumes links saplings to oven recipes.
+* Find plants, rites, signs, creatures, biomes and brew effects from the new indexes. Recipe pages put materials and costs first.
+* Includes the item and equipment updates, fixed overhead Crystal Ball view and /warlockery camerafix recovery command.
+
+Warlockery 2.0.0
+================
+
+Minecraft 26.3 | Java 25 | Fabric Loader 0.19.5 or newer with Fabric API 0.161.0+26.3
+
+This major update changes what you find beyond your first village, how you fight bosses and what you can do inside a chalk circle.
+
+World generation and villages
+- Badlands villages use red sandstone and acacia. Village additions draw from eight regional building palettes.
+- Walls and gatehouses follow slopes. Look for guarded entrances, churches, apothecaries and two-storey bookshops. Village Guards can defend their posts with bows.
+- Stone circles, wicker idols, Circle Mage shacks and goblin huts give you new places to find in the wilderness.
+
+Three worlds to explore
+- The Spirit World has ruined gardens, wells, observatories and patches of Wispy Cotton. Arrivals search for safe ground. Defeating your pursuing Nightmare buys you 30 seconds of peace.
+- Standing Mirrors lead to linked chambers in the World of Mirrors. Explore archives, geodes and belfries, and watch for Glass Doppelgangers.
+- The Abyss winds through a maze over the void. Optional chapels, reliquaries and prisons reward detours with Spectral Dust, Golden Thread and Tormented Twine.
+
+Boss encounters
+- Eleven combatants now use 22 timed attacks. Lines, arcs and rings show where a strike will land, and recovery time gives you a chance to hit back.
+- Dodge the Wild Hunt's spear and snare, sidestep Anvilbeak's slam and watch for Quillshot's three-arrow fan.
+- Death sweeps a scythe up close and marks a ring for the Knell at range. When the Abyssal Regent calls a maelstrom, move into the calm eye.
+
+Rites, covens and spellcasting
+- The Rite of Guarding calls an Ironbound Sentinel. Blooded Waystones support transposition and portable binding. The Rite of the Forest gains alder, birch, hawthorn, jungle, rowan and spruce variants.
+- Draw multiple rings with the same chalk. The books and in-world checks share the same 7-, 11- and 15-block layouts. The circle shows missing requirements before you cast.
+- Infusion Recharge restores 10 points per second for 40 altar power. It now resumes after a reload, as do forestation and the Hexes of Blight and Blindness.
+- Call a recruited Circle Mage with the Seer Stone, or use it at the golden heart to gather your coven. Bind a single Iron Golem to a Scarecrow for a Sentinel, or bind spirits for Spectres.
+- The Mystic Branch recognizes 105 gestures across 31 spells. Tidal Infusion lets you channel aquatic powers through the Arcane Focus, including a Guardian beam and an Elder Guardian whirlpool that inflicts Mining Fatigue III.
+
+Models, animation and sound
+- New models bring Nami and the Glass Doppelganger to life. Goblins and Hobgoblins wear work clothes for their professions. Werewolves and transformed players share eight new coat patterns.
+- Rebuilt the Alchemical Oven, Kettle, Distillery, Runed Cauldron, Brazier, Spinning Wheel, Altar, Standing Mirror and statues. You can see the contents of each vessel, watch the fireboxes glow and follow the fibre as the wheel spins.
+- New original sounds give machines and creatures distinct voices, from a bubbling Kettle to the Seawolf's bark.
+
+Brewing and progression
+- Brew buckets preserve their formula during transfers. Owls and Storm Simians can deliver splash brews. Feed ingredients to the Kettle by hand or toss them in. The Alchemical Oven and Altar also have revised processing rules.
+- Vampire progression takes you to an Ocean Monument and lets you charge a bat swarm. Werewolves can pass on their coat when spreading the curse. Hobgoblins unlock trades in stages and restock their wares.
+- Plant Water Artichokes on still water and leave room for Wormwood's second stem. Updated in-game books explain ingredients, diagrams and casting requirements.
+
+Upgrading from 1.x
+- Back up your world and install matching 2.0.0 builds on the client and server. Explore fresh chunks to see new structures.
+- If the Seer Stone cannot recall an older recruit, visit the Circle Mage once so the game can save their details.
+
 Warlockery 1.5.6
 ================
 
@@ -64,7 +131,7 @@ Warlockery 1.5.0
 - Added dedicated behavior systems across Warlockery's creature families, with bounded perception, navigation, hazard escape, persistence, and lifecycle handling.
 - Reworked illusion creatures and the Glass Doppelganger around attributed damage, controlled mimicry, recognition, privacy-safe presentation, and deterministic cancellation.
 - Reimagined machine interfaces for clearer slot roles, readable status and power displays, and distinct layouts inspired by classic machine-focused mods.
-- Restored and modernized Witchery machine behavior, including continuously powered spinning and distilling, dedicated jar handling, Brazier burn effects, migration-safe inventories, and initiating-brewer ownership.
+- Modernized machine behavior, including continuously powered spinning and distilling, dedicated jar handling, Brazier burn effects, migration-safe inventories, and initiating-brewer ownership.
 - Expanded Nami and Naamah's ocean progression, making it clear to bring Nami to an Ocean Monument and defeat its Elder Guardians.
 - Added extensive bounded-query and read-budget safeguards to reduce continuous entity and block scanning.
 - Updated the normal builds to Forge 65.1.2, NeoForge 26.2.0.64, Fabric Loader 0.19.3, Fabric API 0.158.0+26.2, and stable Fabric Loom 1.17.19.

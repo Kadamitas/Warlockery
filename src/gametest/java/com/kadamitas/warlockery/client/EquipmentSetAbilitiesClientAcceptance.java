@@ -2,7 +2,7 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.item.BitingBeltState;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
@@ -28,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -36,7 +37,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -65,7 +65,7 @@ public final class EquipmentSetAbilitiesClientAcceptance implements FabricClient
 
     private static List<AbilityCase> cases() {
         final List<AbilityCase> cases = new ArrayList<>();
-        for (String id : List.of("witchhat", "witchrobe", "hedge_crones_hat"))
+        for (String id : List.of("warlockhat", "warlockrobe", "hedge_crones_hat"))
             cases.add(new AbilityCase("creeper_" + id, List.of(id), "Live creeper loses its target after native equipping",
                 "Random extra brew yields; the hedge hat's infused reserve-cost evasion; acquisition. Target clearing is not permanent creeper immunity."));
         cases.add(new AbilityCase("undead_necromancerrobe", List.of("necromancerrobe"),
@@ -99,7 +99,7 @@ public final class EquipmentSetAbilitiesClientAcceptance implements FabricClient
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("equipment-set-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

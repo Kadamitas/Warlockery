@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 public final class AdvancedMutationRules {
-    public static final int REQUIRED_SLIME_SNARES = 4;
-    public static final int REQUIRED_BAT_SNARES = 4;
+    public static final int REQUIRED_SLIME_SNARES = 2;
+    public static final int REQUIRED_BAT_SNARES = 2;
     public static final int REQUIRED_GRASSPERS = 4;
     public static final int REQUIRED_TOAD_EXTREMIS = 3;
     public static final int REQUIRED_MINEDRAKE_EXTREMIS = 2;

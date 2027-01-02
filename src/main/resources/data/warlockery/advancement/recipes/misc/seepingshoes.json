@@ -32,7 +32,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#warlockery:death_weapons"
+            "items": "warlockery:arcane_focus"
           }
         ]
       }

@@ -1,19 +1,32 @@
 {
   "machine": "cauldron",
+  "item_ritual": {"trigger_index": 0, "extra_power": 3150},
   "fluid": {
     "ingredient": "#minecraft:water",
     "amount": 250
   },
-  "altar_power": 3000,
+  "altar_power": 1800,
   "inputs": [
-    { "ingredient": "warlockery:ingredient_refined_evil" },
-    { "ingredient": "#warlockery:luck_catalysts" },
-    { "ingredient": "warlockery:ingredient_reek_of_misfortune" },
-    { "ingredient": "#c:dusts/glowstone" },
-    { "ingredient": "warlockery:ingredient_clay_jar" }
+    {
+      "ingredient": "warlockery:ingredient_verdant_catalyst_prime"
+    },
+    {
+      "ingredient": "warlockery:ingredient_mandrake_root"
+    },
+    {
+      "ingredient": "minecraft:nether_wart"
+    },
+    {
+      "ingredient": "warlockery:ingredient_tear_of_the_goddess"
+    },
+    {
+      "ingredient": "warlockery:ingredient_refined_evil"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:ingredient_drop_of_luck" }
+    {
+      "item": "warlockery:ingredient_drop_of_luck"
+    }
   ],
   "processing_time": 360
 }

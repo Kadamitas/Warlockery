@@ -1,10 +1,10 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.DollBehaviorFactory;
+import com.kadamitas.warlockery.item.DollKind;
 import com.kadamitas.warlockery.item.DollItem;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -56,7 +56,7 @@ public final class DollAbilitiesClientAcceptance implements FabricClientGameTest
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("doll-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -447,7 +447,7 @@ public final class DollAbilitiesClientAcceptance implements FabricClientGameTest
         report.put("execution", "Actual Fabric development-classpath client and fresh disposable worlds. "
             + "Native book/item input and environmental hazards with passive server end-tick observation; no direct damage or protection invocation.");
         report.put("class_sha256", Map.of("test", classHash(DollAbilitiesClientAcceptance.class),
-            "doll_runtime", classHash(DollItem.class), "doll_recovery", classHash(DollBehaviorFactory.class)));
+            "doll_runtime", classHash(DollItem.class), "doll_recovery", classHash(DollKind.class)));
         report.put("dolls", results);
         report.put("failures", failures);
         report.put("screenshots", screenshots);

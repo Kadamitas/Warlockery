@@ -2,6 +2,8 @@ package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.crafting.MachineRecipeManager;
+import com.kadamitas.warlockery.item.PotionCraftingRecipe;
+import com.kadamitas.warlockery.item.SpecialCraftDisplays;
 import com.kadamitas.warlockery.ritual.RitualManager;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,14 +14,30 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 @SuppressWarnings({"rawtypes", "unchecked"})
 public final class JeiCatalogAcceptance implements FabricClientGameTest {
     private static final boolean MACHINES_ONLY = Boolean.getBoolean("warlockery.jeiAuditMachineOnly");
+    private static final boolean WORKSHOP_ONLY = Boolean.getBoolean("warlockery.jeiAuditWorkshopOnly");
+    private static final Map<String, Integer> SPECIAL_VARIANTS = Map.ofEntries(
+        Map.entry("archfiends_urn_upgrade", 3), Map.entry("bat_ball_from_snares", 1),
+        Map.entry("bind_compass", 1), Map.entry("bind_doll", 10),
+        Map.entry("combine_rowan_keys", 2), Map.entry("copy_biome_note", 2),
+        Map.entry("dream_weaver", 15), Map.entry("load_biting_belt", 27),
+        Map.entry("parasytic_louse_load", 27), Map.entry("sign_contract", 6),
+        Map.entry("vampire_book_upgrade", 1));
+    private final Map<String, Integer> specialVariants = new LinkedHashMap<>();
+    private final Map<String, List<String>> expectedPotions = new LinkedHashMap<>();
     private final Map<String, Coverage> coverage = new LinkedHashMap<>();
     private final Map<String, Expected> expected = new LinkedHashMap<>();
     private final List<String> screenshots = new ArrayList<>();
@@ -32,7 +50,7 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
     private final Map<String, List<String>> expectedFluids = new LinkedHashMap<>();
 
     @Override public void runTest(ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence")).getParent()
+        evidence = ClientEvidence.root().getParent()
             .resolve("new-player-audit/jei").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -48,6 +66,16 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
                     for (var holder : server.getRecipeManager().getRecipes()) {
                         String id = holder.id().identifier().toString();
                         if (!id.startsWith("warlockery:")) continue;
+                        if (!MACHINES_ONLY && SPECIAL_VARIANTS.containsKey(holder.id().identifier().getPath())) {
+                            if (!holder.value().isSpecial()) throw new AssertionError(id + " lost special crafting semantics");
+                            expected.put(id, specialCraft(level, holder));
+                            continue;
+                        }
+                        if (holder.value() instanceof PotionCraftingRecipe grid) {
+                            int bottles = (int) grid.placementInfo().ingredients().stream()
+                                .filter(input -> input.test(new ItemStack(Items.POTION))).count();
+                            expectedPotions.put(id, Collections.nCopies(bottles, BuiltInRegistries.POTION.getKey(grid.potion().value()).toString()));
+                        }
                         var outputs = holder.value().display().stream().flatMap(display ->
                             display.result().resolveForStacks(displayContext).stream()).map(JeiCatalogAcceptance::stack).distinct().toList();
                         expected.put(id, new Expected("vanilla", holder.value().getClass().getName(),
@@ -56,6 +84,9 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
                                 .map(item -> stack(new ItemStack(item.value()))).sorted().toList()).toList()));
                     }
                     for (var recipe : MachineRecipeManager.INSTANCE.all()) {
+                        var potions = recipe.recipe().inputs().stream().flatMap(input -> input.requiredPotion(recipe.id()).stream())
+                            .map(potion -> BuiltInRegistries.POTION.getKey(potion.value()).toString()).sorted().toList();
+                        if (!potions.isEmpty()) expectedPotions.put(recipe.id().toString(), potions);
                         expected.put(recipe.id().toString(), new Expected("machine", recipe.recipe().machine(),
                             recipe.recipe().inputs().size() + (recipe.recipe().fluid().isPresent() ? 1 : 0),
                             recipe.recipe().outputs().stream().map(output -> output.item() + " x" + output.count()).toList(), false,
@@ -86,24 +117,26 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
                         var definition = components.byId(id).orElseThrow();
                         expected.put(id.toString(), new Expected("custom_component", definition.role().id(), 1, List.of(), true,
                             List.of(resolve(definition.ingredient(), 1))));
-                        Map<String, String> selections = new LinkedHashMap<>();
+                        Map<String, List<String>> selections = new LinkedHashMap<>();
                         var parsed = com.kadamitas.warlockery.util.ItemIngredient.parse(definition.ingredient()).orElseThrow();
-                        BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(parsed::matches).forEach(stack -> {
-                            try {
-                                var method = components.getClass().getDeclaredMethod("match", ItemStack.class);
-                                method.setAccessible(true);
-                                var selected = (Optional<?>) method.invoke(components, stack);
-                                selections.put(stack(stack), selected.map(value -> invoke(value, "id").toString()).orElse("NONE"));
-                            } catch (ReflectiveOperationException failure) { throw new AssertionError("Cannot observe custom component selection", failure); }
-                        });
+                        BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(parsed::matches).forEach(stack ->
+                            selections.put(stack(stack), com.kadamitas.warlockery.brew.custom.BrewIngredientAudit.selections(stack)));
                         componentAudit.add(Map.of("id", id.toString(), "inputSelections", selections,
-                            "allAlternativesSelectThisComponent", !selections.isEmpty() && selections.values().stream().allMatch(id.toString()::equals)));
+                            "allAlternativesSelectThisComponent", !selections.isEmpty()
+                                && selections.values().stream().allMatch(choices -> choices.contains(id.toString()))));
                     }
                     expected.put("warlockery:anoint_cauldron", new Expected("world_interaction", "Use paste on a placed cauldron", 2,
                         List.of("warlockery:cauldron x1"), true,
                         List.of(List.of("warlockery:ingredient_annointing_paste x1"), List.of("minecraft:cauldron x1"))));
                 });
+                if (!MACHINES_ONLY && !specialVariants.keySet().equals(SPECIAL_VARIANTS.keySet())) {
+                    throw new AssertionError("Incomplete special craft catalog " + specialVariants);
+                }
                 if (MACHINES_ONLY) expected.entrySet().removeIf(entry -> !entry.getValue().kind.equals("machine"));
+                if (WORKSHOP_ONLY) expected.values().removeIf(recipe -> switch (recipe.kind) {
+                    case "vanilla", "special_crafting", "machine", "custom_component" -> false;
+                    default -> true;
+                });
                 context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
                 context.waitFor(client -> ManualJeiAcceptance.runtime() != null);
                 var batches = context.computeOnClient(client -> inventory());
@@ -159,6 +192,62 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
         }
     }
 
+    private Expected specialCraft(ServerLevel level, RecipeHolder<?> holder) {
+        String path = holder.id().identifier().getPath();
+        var examples = SpecialCraftDisplays.examples(path);
+        if (examples.size() < SPECIAL_VARIANTS.get(path)) throw new AssertionError(path + " has " + examples.size() + " variants");
+        specialVariants.put(path, examples.size());
+        var cells = new LinkedHashMap<Integer, Set<String>>();
+        var outputs = new LinkedHashSet<String>();
+        for (var example : examples) {
+            var input = CraftingInput.of(example.width(), example.height(), example.inputs());
+            var match = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level)
+                .orElseThrow(() -> new AssertionError(path + " does not craft from " + example.inputs()));
+            if (!match.id().equals(holder.id()) || !ItemStack.matches(match.value().assemble(input), example.output())) {
+                throw new AssertionError(path + " disagrees with server selection " + match.id() + " for " + example.inputs());
+            }
+            outputs.add(stack(example.output()));
+            for (int i = 0; i < example.inputs().size(); i++) {
+                var cell = example.inputs().get(i);
+                if (!cell.isEmpty()) cells.computeIfAbsent(i, ignored -> new TreeSet<>()).add(stack(cell));
+            }
+        }
+        return new Expected("special_crafting", path, cells.size(), List.copyOf(outputs), true,
+            cells.values().stream().map(List::copyOf).toList());
+    }
+
+    /** Component data and the order of each linked choice matter even where the item ids are identical. */
+    private static void inspectSpecial(IRecipeLayoutDrawable<?> layout, Coverage record) {
+        var cells = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
+        var outputs = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.OUTPUT);
+        if (!record.category.equals("minecraft:crafting") || cells.size() != 9 || outputs.size() != 1) {
+            record.problems.add("Expected the native crafting grid and one output");
+            return;
+        }
+        var examples = SpecialCraftDisplays.examples(record.expected.type);
+        var results = outputs.getFirst().getItemStacks().toList();
+        if (!ItemStack.listMatches(results, examples.stream().map(SpecialCraftDisplays.Example::output).toList())) {
+            record.problems.add("Wrong output components or variant order");
+        }
+        for (int i = 0; i < cells.size(); i++) {
+            final int index = i;
+            var choices = examples.stream().filter(row -> index < row.inputs().size()).map(row -> row.inputs().get(index))
+                .filter(item -> !item.isEmpty()).toList();
+            var actual = cells.get(i).getItemStacks().toList();
+            if (!choices.isEmpty() && choices.stream().allMatch(stack -> ItemStack.matches(stack, choices.getFirst()))) {
+                if (actual.size() == 1 && ItemStack.matches(actual.getFirst(), choices.getFirst())) continue;
+            }
+            if (!ItemStack.listMatches(actual, choices)) record.problems.add("Wrong components or variant order at square " + i);
+        }
+        var shown = cells.stream().map(slot -> slot.getDisplayedItemStack().orElse(ItemStack.EMPTY)).toList();
+        var result = outputs.getFirst().getDisplayedItemStack().orElse(ItemStack.EMPTY);
+        if (examples.stream().noneMatch(row -> ItemStack.matches(row.output(), result)
+                && ItemStack.listMatches(row.inputs(), shown.subList(0, row.inputs().size()))
+                && shown.subList(row.inputs().size(), shown.size()).stream().allMatch(ItemStack::isEmpty))) {
+            record.problems.add("Visible inputs and result came from different variants");
+        }
+    }
+
     private Map<IRecipeCategory, List<Object>> inventory() {
         var runtime = ManualJeiAcceptance.runtime();
         var manager = runtime.getRecipeManager();
@@ -173,10 +262,11 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
             boolean informational = type.contains("information") || type.contains("tag");
             for (Object recipe : all) {
                 String id = identifier(category, recipe);
+                if (WORKSHOP_ONLY && !expected.containsKey(id)) continue;
                 var supplier = manager.getRecipeIngredients(category, recipe);
                 boolean own = id.startsWith("warlockery:");
                 boolean involvesMod = Arrays.stream(RecipeIngredientRole.values()).flatMap(role -> supplier.getIngredients(role).stream())
-                    .map(ingredient -> ((ITypedIngredient<?>) ingredient).getItemStack()).flatMap(Optional::stream)
+                    .filter(Objects::nonNull).map(ingredient -> ((ITypedIngredient<?>) ingredient).getItemStack()).flatMap(Optional::stream)
                     .anyMatch(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("warlockery"));
                 if (informational || (!own && !involvesMod)) continue;
                 String key = key(category, recipe);
@@ -220,7 +310,8 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
                 batches.computeIfAbsent(category, ignored -> new ArrayList<>()).add(recipe);
                 for (RecipeIngredientRole role : List.of(RecipeIngredientRole.INPUT, RecipeIngredientRole.OUTPUT)) {
                     var ingredients = (List<ITypedIngredient<?>>) supplier.getIngredients(role);
-                    for (var ingredient : ingredients) discover(category, recipe, ingredient, role, record);
+                    // A linked optional ingredient can intentionally leave the second vial square empty.
+                    for (var ingredient : ingredients) if (ingredient != null) discover(category, recipe, ingredient, role, record);
                 }
                 var stations = manager.createCraftingStationLookup(category.getRecipeType()).get().toList();
                 for (var station : stations) discover(category, recipe, station, RecipeIngredientRole.CRAFTING_STATION, record);
@@ -255,6 +346,18 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
                 || (record.category.equals("minecraft:grindstone") && slot.getRole() == RecipeIngredientRole.RENDER_ONLY))
             .flatMap(slot -> slot.getItemStacks()).map(JeiCatalogAcceptance::stack).distinct().toList();
         if (inputs == 0) record.problems.add("No nonempty input slots rendered");
+        if (record.expected != null && record.expected.kind.equals("special_crafting")) inspectSpecial(layout, record);
+        if (expectedPotions.containsKey(record.id)) {
+            var bottles = slots.stream().filter(slot -> slot.getRole() == RecipeIngredientRole.INPUT)
+                .flatMap(slot -> slot.getItemStacks())
+                .filter(stack -> stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION))
+                .map(stack -> stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
+                    .potion().map(potion -> BuiltInRegistries.POTION.getKey(potion.value()).toString()).orElse("empty"))
+                .sorted().toList();
+            if (!bottles.equals(expectedPotions.get(record.id))) {
+                record.problems.add("Potion contents differ. Expected " + expectedPotions.get(record.id) + ", saw " + bottles);
+            }
+        }
         if (record.expected != null) {
             if (inputs < record.expected.inputSlots) record.problems.add("Expected at least " + record.expected.inputSlots + " input slots; rendered " + inputs);
             for (String output : record.expected.outputs) if (!outputs.contains(output)) record.problems.add("Expected output absent/wrong count: " + output + "; actual " + outputs);
@@ -384,7 +487,10 @@ public final class JeiCatalogAcceptance implements FabricClientGameTest {
     private void write(String name, boolean passed) throws Exception {
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("passed", passed);
-        report.put("scope", MACHINES_ONLY ? "All loaded machine recipe categories; focused rerun after card layout change" : "All Warlockery and Warlockery-related recipes" );
+        report.put("scope", WORKSHOP_ONLY ? "All Warlockery crafting and cooking recipes, machine recipes and custom brew components"
+            : MACHINES_ONLY ? "All loaded machine recipe categories" : "All Warlockery and Warlockery-related recipes");
+        report.put("expectedPotions", expectedPotions);
+        report.put("specialCraftVariantsMatchedOnServer", specialVariants);
         report.put("execution", "Rendered Fabric development client; fresh disposable world. Recipe batches selected with JEI showRecipes API; pages, category transitions and representative recipe/use shortcuts use native mouse/keys. Every recorded recipe inspected in actual RecipesGui layout, with independent live focus lookup for every indexed input/output/station ingredient.");
         report.put("expected", expected);
         report.put("machineMatcherCensus", matcherAudit);

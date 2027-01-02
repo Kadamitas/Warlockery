@@ -2,31 +2,45 @@
   "title": "ritual.warlockery.rain_of_toads.title",
   "description": "ritual.warlockery.rain_of_toads.description",
   "action": "toad_rain",
-  "power": 8000,
-  "radius": 7,
-  "duration": 1200,
+  "power": 0,
+  "radius": 16,
+  "duration": 6000,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyph_veil": 8
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_toe_of_frog",
-        "count": 2,
-        "consume": true
-      },
-      {
-        "ingredient": "#c:slime_balls",
-        "count": 2,
-        "consume": true
-      },
-      {
-        "ingredient": "warlockery:ingredient_seer_stone",
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
         "count": 1,
-        "consume": false
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_redstone_soup",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_reek_of_misfortune",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_toe_of_frog",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:water_bucket",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_belladonna",
+        "count": 1,
+        "consume": true
       }
     ],
     "day_only": false,
@@ -36,6 +50,6 @@
     "dimension": "",
     "minimum_players": 2
   },
-  "target": "minecraft:frog",
-  "count": 8
+  "target": "warlockery:toad",
+  "count": 10
 }

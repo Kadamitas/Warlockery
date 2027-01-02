@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:hunter_arrows_and_death_robe_before_armor",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "hunter_arrows_and_death_robe_before_armor",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

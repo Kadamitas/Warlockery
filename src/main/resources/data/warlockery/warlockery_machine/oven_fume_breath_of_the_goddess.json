@@ -3,9 +3,6 @@
   "inputs": [
     {
       "ingredient": "minecraft:birch_sapling"
-    },
-    {
-      "ingredient": "warlockery:ingredient_clay_jar"
     }
   ],
   "outputs": [

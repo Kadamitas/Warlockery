@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_hint_of_rebirth"
+                     "layer0":  "warlockery:item/hint_of_rebirth"
                  }
 }

@@ -75,14 +75,15 @@ final class KettleRecipeSelectionTest {
                     .map(JsonElement::getAsJsonObject)
                     .map(output -> new MachineRecipeDefinition.Output(output.get("item").getAsString(),
                         output.has("count") ? output.get("count").getAsInt() : 1)).toList();
-                // All packaged kettle recipes use the same fluid; only their item selection differs.
+                // Compare every recipe with sufficient water for either batch size.
                 final JsonObject fluid = json.getAsJsonObject("fluid");
                 assertEquals("#minecraft:water", fluid.get("ingredient").getAsString(), path.toString());
-                assertEquals(250, fluid.get("amount").getAsInt(), path.toString());
+                final int water = fluid.get("amount").getAsInt();
+                assertTrue(water == 250 || water == 1000, path.toString());
                 definitions.put(Identifier.fromNamespaceAndPath("warlockery",
                     path.getFileName().toString().replace(".json", "")), new MachineRecipeDefinition(
                     "kettle", inputs, outputs, json.get("processing_time").getAsInt(), false,
-                    Optional.of(new MachineRecipeDefinition.FluidInput("#minecraft:water", 250)), 0
+                    Optional.of(new MachineRecipeDefinition.FluidInput("#minecraft:water", water)), 0
                 ));
             }
         }

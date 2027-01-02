@@ -48,7 +48,7 @@ public final class MachineModelClientAcceptance implements FabricClientGameTest 
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("machine-models").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);

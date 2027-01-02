@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,9 +20,10 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
     private final List<Map<String, Object>> sections = new ArrayList<>();
     private final List<String> screenshots = new ArrayList<>();
     private Path evidence;
+    private final boolean introductionsOnly = "introductions".equals(System.getProperty("warlockery.bookIds"));
 
     @Override public void runTest(ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence"))
+        evidence = ClientEvidence.root()
             .resolve("all-books").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -33,7 +34,7 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
                 var requestedBooks = java.util.Arrays.stream(System.getProperty("warlockery.bookIds", "").split(","))
                     .filter(value -> !value.isBlank()).collect(java.util.stream.Collectors.toSet());
                 for (var book : ManualProfile.profiles().stream().filter(book -> !book.id().equals("ingredient_vbook_page"))
-                    .filter(book -> requestedBooks.isEmpty() || requestedBooks.contains(book.id())).sorted(java.util.Comparator.comparingInt(
+                    .filter(book -> introductionsOnly || requestedBooks.isEmpty() || requestedBooks.contains(book.id())).sorted(java.util.Comparator.comparingInt(
                     book -> book.id().equals("ingredient_book_circle_magic") ? 0 : 1)).toList()) {
                     world.getServer().runOnServer(server -> {
                         var player = world.getConnection().getServerPlayer();
@@ -45,7 +46,7 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
                     });
                     world.getConnection().waitForClientboundPackets();
                     context.runOnClient(client -> client.player.setXRot(-80));
-                    if (book.id().equals("vampirebook")) {
+                    if (!introductionsOnly && book.id().equals("vampirebook")) {
                         for (int unlocked = 4; unlocked < book.sections().size(); unlocked++) {
                             world.getServer().runOnServer(server -> {
                                 var player = world.getConnection().getServerPlayer();
@@ -56,7 +57,7 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
                             context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_2);
                             context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
                             int expectedUnlocked = unlocked + 1;
-                            world.getServer().waitFor(server -> com.kadamitas.warlockery.item.ManualProgress.unlockedSectionCount(
+                            world.getServer().waitFor(server -> com.kadamitas.warlockery.item.manual.ManualProgress.unlockedSectionCount(
                                 book, world.getConnection().getServerPlayer().getInventory().getItem(0)) == expectedUnlocked);
                             ManualClientAcceptance.check(world.getServer().computeOnServer(server ->
                                 world.getConnection().getServerPlayer().getInventory().getItem(1).isEmpty()), "Using a torn page must consume it and unlock one section");
@@ -65,20 +66,20 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
                     }
                     context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
                     context.waitForScreen(ManualScreen.class);
-                    boolean firstSection = true;
-                    for (var section : book.sections()) {
+                    final var order = new ManualReadingOrder(book.sections()).including("preamble");
+                    final boolean villages = book.id().equals("ingredient_book_villages");
+                    final var introduction = villages
+                        ? List.of("preamble", "first_project", "goblin_huts", "hobgoblins", "caravans") : List.of("preamble");
+                    final var opening = book.chapters().getFirst();
+                    ManualClientAcceptance.check(opening.id().equals("introduction") && opening.sections().equals(introduction),
+                        book.id() + " must start with one Introduction in reading order");
+                    for (var section : introductionsOnly ? introduction : order) {
                         var row = new LinkedHashMap<String, Object>();
                         row.put("book", book.id()); row.put("section", section); row.put("status", "RUNNING");
                         sections.add(row); write(false, "");
-                        if (firstSection) {
-                            String title = context.computeOnClient(client -> Component.translatable(book.translatedSectionTitleKey(section)).getString());
-                            ManualClientAcceptance.search(context, title);
-                            if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-                                ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-                            }
-                            ManualClientAcceptance.clickButton(context, Component.translatable(book.chapterFor(section).titleKey()).getString());
-                            ManualClientAcceptance.clickButton(context, title);
-                            firstSection = false;
+                        if ("preamble".equals(section)) {
+                            if (!introductionsOnly) ManualClientAcceptance.selectSection(context, section);
+                            checkProject(context, book, section);
                         } else {
                             ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.next").getString());
                         }
@@ -86,13 +87,17 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
                         String body = context.computeOnClient(client -> ManualArticleCatalog.article(book, section).body().getString());
                         ManualClientAcceptance.check(!body.isBlank(), "Book article must not be empty: " + section);
                         row.put("text", body);
-                        int pages = context.computeOnClient(client -> {
-                            try {
-                                var method = ManualScreen.class.getDeclaredMethod("bodyPages", ManualLayout.class, String.class);
-                                method.setAccessible(true);
-                                return ((List<?>) method.invoke(client.gui.screen(), ManualLayout.calculate(client.gui.screen().width, client.gui.screen().height), section)).size();
-                            } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
-                        });
+                        int pages = pageCount(context, section);
+                        if ("preamble".equals(section)) {
+                            int limit = villages || book.titleKey().equals("worlds") ? 2 : 1;
+                            ManualClientAcceptance.check(pages > 0 && pages <= limit,
+                                book.id() + " Introduction takes " + pages + " pages at GUI scale 2");
+                            if (introductionsOnly) {
+                                String project = order.get(1);
+                                checkLink(context, book, section, new ManualBookLinks.Reference(book, project));
+                                row.put("linked_project", project);
+                            }
+                        }
                         for (int page = 0; page < pages; page++) {
                             if (page > 0) ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.next").getString());
                             int expected = page;
@@ -103,6 +108,15 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
                                 .allMatch(widget -> widget.getX() >= 0 && widget.getY() >= 0 && widget.getX() + widget.getWidth() <= client.gui.screen().width
                                     && widget.getY() + widget.getHeight() <= client.gui.screen().height)), "Visible book controls must fit");
                             ManualClientAcceptance.saveScreenshot(context, evidence, book.id() + "-" + section + "-" + page, screenshots);
+                        }
+                        if (introductionsOnly && !villages) {
+                            String project = order.get(1);
+                            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.next").getString());
+                            checkProject(context, book, project);
+                            if ("ingredient_book_satchel".equals(book.id())) {
+                                checkFootwear(context, book);
+                                row.put("footwear_and_recipes", book.sectionsInChapter("footwear", order));
+                            }
                         }
                         row.put("pages", pages); row.put("status", "PAGES_REACHED"); write(false, "");
                     }
@@ -126,10 +140,67 @@ public final class AllBooksClientAcceptance implements FabricClientGameTest {
         }
     }
 
+    private static int pageCount(ClientGameTestContext context, String section) {
+        return context.computeOnClient(client -> {
+            try {
+                var screen = client.gui.screen();
+                var method = ManualScreen.class.getDeclaredMethod("bodyPages", ManualLayout.class, String.class);
+                method.setAccessible(true);
+                return ((List<?>) method.invoke(screen, ManualLayout.calculate(screen.width, screen.height), section)).size();
+            } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+        });
+    }
+
+    // Look for the actual link on each page. Back must return to the exact page where we found it.
+    private void checkLink(ClientGameTestContext context, ManualProfile book, String section,
+                           ManualBookLinks.Reference target) throws Exception {
+        String label = context.computeOnClient(client -> target.label().getString());
+        int pages = pageCount(context, section);
+        for (int page = 0; page < pages; page++) {
+            if (page > 0) ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.next").getString());
+            if (!context.computeOnClient(client -> client.gui.screen().children().stream()
+                .filter(ManualReferenceButton.class::isInstance).map(ManualReferenceButton.class::cast)
+                .anyMatch(link -> link.visible && link.active && label.equals(link.getMessage().getString())))) continue;
+            ManualClientAcceptance.clickButton(context, label);
+            checkProject(context, target.profile(), target.section());
+            if (!target.ingredient()) {
+                ManualClientAcceptance.saveScreenshot(context, evidence, book.id() + "-" + target.section() + "-linked", screenshots);
+            }
+            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.back").getString());
+            int expected = page;
+            ManualClientAcceptance.check(context.computeOnClient(client -> book.equals(field(client.gui.screen(), "manual"))
+                && section.equals(field(client.gui.screen(), "selectedSection")) && (int) field(client.gui.screen(), "bodyPage") == expected),
+                book.id() + " Back must restore " + section + " page " + page);
+            for (int i = 0; i < page; i++) ManualClientAcceptance.clickButton(context,
+                Component.translatable("screen.warlockery.manual.previous").getString());
+            checkProject(context, book, section);
+            return;
+        }
+        throw new AssertionError("Missing link to " + label + " in " + book.id() + " / " + section);
+    }
+
+    private void checkFootwear(ClientGameTestContext context, ManualProfile book) throws Exception {
+        String text = context.computeOnClient(client -> ManualArticleCatalog.article(book, "first_project").body().getString());
+        ManualClientAcceptance.check(!text.matches("(?s).*%(?:[0-9]+\\$)?s.*"), "Footwear links must replace every placeholder");
+        for (String item : book.sectionsInChapter("footwear", book.sections())) {
+            checkLink(context, book, "first_project", new ManualBookLinks.Reference(book, item));
+            final var recipe = context.computeOnClient(client -> ManualIngredientGuide.source("warlockery:" + item).orElseThrow());
+            ManualClientAcceptance.check(recipe.section().equals("crafting_" + item), "Expected the crafting reference for " + item);
+            checkLink(context, book, "first_project", recipe);
+        }
+    }
+
+    private static void checkProject(ClientGameTestContext context, ManualProfile book, String project) {
+        ManualClientAcceptance.check(context.computeOnClient(client -> book.equals(field(client.gui.screen(), "manual"))
+            && project.equals(field(client.gui.screen(), "selectedSection")) && (int) field(client.gui.screen(), "bodyPage") == 0),
+            book.id() + " must reach the first page of " + project);
+    }
+
     private void write(boolean completed, String failure) throws Exception {
         Files.writeString(evidence.resolve("coverage.json"), new GsonBuilder().setPrettyPrinting().create().toJson(Map.of(
             "navigation_completed", completed, "failure", failure, "sections", sections, "screenshots", screenshots,
-            "scope", "Actual book item use, native chapter/search/page input and reopen checks. Captured text and images require editorial review; this is not proof that described gameplay works.")));
+            "scope", introductionsOnly ? "Introduction pages, tribe stories, lesson links, Back, Next and reopen in each book."
+                : "Actual book item use, native chapter/search/page input and reopen checks. Captured text and images require editorial review; this is not proof that described gameplay works.")));
     }
 
     private static Object field(Object object, String name) {

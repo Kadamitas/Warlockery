@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 public final class WarlockeryTags {
@@ -72,6 +73,33 @@ public final class WarlockeryTags {
         public static final TagKey<Block> TOAD_SHELTERS = create("ai/toad_shelters");
         public static final TagKey<Block> TOAD_HERB_LANDMARKS = create("ai/toad_herb_landmarks");
 
+        public static final TagKey<Block> CREATURE_LIVING_GROUND = create("creature_habitats/living_ground");
+        public static final TagKey<Block> MAGICAL_CAULDRONS = create("creature_habitats/magical_cauldrons");
+        public static final TagKey<Block> SPECTRAL_ORES = create("creature_habitats/spectral_ores");
+        public static final TagKey<Block> HOBGOBLIN_DEPOSIT_CONTAINERS = create("creature_habitats/hobgoblin_deposit_containers");
+        public static final TagKey<Block> CONTACT_HAZARDS = create("ai/contact_hazards");
+        public static final TagKey<Block> SHINY_STORAGE_BLOCKS = common("storage_blocks");
+        public static final TagKey<Block> BOOKSHELVES = common("bookshelves");
+        public static final TagKey<Block> CRAFTING_WORKSTATIONS = common("player_workstations/crafting_tables");
+        public static final TagKey<Block> FURNACE_WORKSTATIONS = common("player_workstations/furnaces");
+        public static final TagKey<Block> LIGHTNING_RODS = create("ambient/lightning_rods");
+        public static final TagKey<Block> THORNY_PLANTS = create("ambient/thorny_plants");
+        public static final TagKey<Block> GLASS_BLOCKS = common("glass_blocks");
+        public static final TagKey<Block> SOUL_LIGHTS = create("ambient/soul_lights");
+        public static final TagKey<Block> HAY_BLOCKS = common("storage_blocks/wheat");
+        public static final TagKey<Block> HOME_STORAGE = common("chests");
+        public static final TagKey<Block> POND_REST_BLOCKS = create("ambient/pond_rest_blocks");
+        public static final TagKey<Block> ARCANE_WORKSTATIONS = create("ambient/arcane_workstations");
+
+        public static boolean isArcaneWorkstation(final BlockState state) {
+            return state.is(BOOKSHELVES) || state.is(CRAFTING_WORKSTATIONS)
+                || state.is(FURNACE_WORKSTATIONS) || state.is(ARCANE_WORKSTATIONS);
+        }
+
+        private static TagKey<Block> common(final String path) {
+            return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", path));
+        }
+
         private Blocks() {
         }
 
@@ -112,6 +140,10 @@ public final class WarlockeryTags {
         public static final TagKey<EntityType<?>> FAMILIAR_CAT_VERMIN = create("ai/familiar_cat_vermin");
         public static final TagKey<EntityType<?>> OWL_HUNT_TARGETS = create("ai/owl_hunt_targets");
         public static final TagKey<EntityType<?>> TOAD_INSECT_TARGETS = create("ai/toad_insect_targets");
+
+        public static final TagKey<EntityType<?>> FAMILIARS = create("creature_families/familiars");
+        public static final TagKey<EntityType<?>> GOBLINS = create("creature_families/goblins");
+        public static final TagKey<EntityType<?>> CAULDRON_RANGE_EXTENDERS = create("creature_families/cauldron_range_extenders");
 
         private EntityTypes() {
         }
@@ -186,6 +218,7 @@ public final class WarlockeryTags {
         public static final TagKey<Item> PLANT_MINE_SPROUTING_PAYLOADS = create("plant_mine_payloads/sprouting");
         public static final TagKey<Item> PLANT_MINE_THORNS_PAYLOADS = create("plant_mine_payloads/thorns");
         public static final TagKey<Item> PLANT_MINE_WEBS_PAYLOADS = create("plant_mine_payloads/webs");
+        public static final TagKey<Item> SERVITUDE_COLLARS = create("servitude_collars");
         public static final TagKey<Item> HOBGOBLIN_MINING_TOOLS = create("hobgoblin_mining_tools");
         public static final TagKey<Item> ENHANCED_HOBGOBLIN_MINING_TOOLS = create("enhanced_hobgoblin_mining_tools");
         public static final TagKey<Item> ALLURING_SKULL_ACTIVATORS = create("alluring_skull_activators");
@@ -226,6 +259,23 @@ public final class WarlockeryTags {
         public static final TagKey<Item> SPIRIT_WORLD_EXPORTS = create("spirit_world_exports");
         public static final TagKey<Item> SPIRIT_WORLD_CARRY_IN = create("spirit_world_carry_in");
         public static final TagKey<Item> ICE_PRESSURE_PLATE_ACTIVATORS = create("ice_pressure_plate_activators");
+
+        public static final TagKey<Item> BANSHEE_EMPOWERMENT = create("creature_interactions/banshee_empowerment");
+        public static final TagKey<Item> COMPANION_BINDERS = create("creature_interactions/companion_binders");
+        public static final TagKey<Item> COVEN_OFFERINGS = create("creature_interactions/coven_offerings");
+        public static final TagKey<Item> HOBGOBLIN_CONTRACTS = create("creature_interactions/hobgoblin_contracts");
+        public static final TagKey<Item> HOBGOBLIN_COLLECTIBLES = create("creature_interactions/hobgoblin_collectibles");
+        public static final TagKey<Item> DEMON_BARTER = create("creature_interactions/demon_barter");
+        public static final TagKey<Item> INFERNAL_CONTRACTS = create("creature_interactions/infernal_contracts");
+        public static final TagKey<Item> BOUND_WAYSTONES = create("creature_interactions/bound_waystones");
+        public static final TagKey<Item> HEART_OFFERINGS = create("creature_interactions/heart_offerings");
+        public static final TagKey<Item> VAMPIRE_INITIATION = create("creature_interactions/vampire_initiation");
+        public static final TagKey<Item> PALE_STEED_BONDING = create("creature_interactions/pale_steed_bonding");
+        public static final TagKey<Item> NIGHTMARE_BONDING = create("creature_interactions/nightmare_bonding");
+        public static final TagKey<Item> SPECTRAL_ORE_SAMPLES = create("creature_interactions/spectral_ore_samples");
+        public static final TagKey<Item> BROOMS = create("creature_interactions/brooms");
+        public static final TagKey<Item> SPIRIT_BINDERS = create("creature_interactions/spirit_binders");
+        public static final TagKey<Item> LOUSE_REDIRECTING_ARMOR = create("creature_interactions/louse_redirecting_armor");
 
         private Items() {
         }

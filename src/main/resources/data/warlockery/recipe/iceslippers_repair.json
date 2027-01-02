@@ -1,0 +1,14 @@
+{
+  "type": "warlockery:clothing_repair",
+  "category": "equipment",
+  "group": "warlockery:clothing_repair",
+  "input": "warlockery:iceslippers",
+  "material": "#warlockery:utility_reagents/impregnated_leathers",
+  "material_count": 3,
+  "result": {
+    "id": "warlockery:iceslippers",
+    "components": {
+      "minecraft:damage": 0
+    }
+  }
+}

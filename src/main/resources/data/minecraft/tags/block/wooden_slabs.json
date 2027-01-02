@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "warlockery:hexwoodslab",
+    "warlockery:rowan_slab",
+    "warlockery:alder_slab",
+    "warlockery:hawthorn_slab",
     "warlockery:hexwooddoubleslab"
   ]
 }

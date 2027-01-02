@@ -1,0 +1,35 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:brew_hollow_tears"
+    },
+    {
+      "ingredient": "warlockery:ingredient_subdued_spirit"
+    },
+    {
+      "ingredient": "warlockery:ingredient_subdued_spirit"
+    },
+    {
+      "ingredient": "warlockery:ingredient_subdued_spirit"
+    },
+    {
+      "ingredient": "warlockery:ingredient_subdued_spirit"
+    },
+    {
+      "ingredient": "warlockery:ingredient_subdued_spirit"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_brew_congealed_spirit",
+      "count": 1
+    }
+  ],
+  "processing_time": 20,
+  "altar_power": 2000
+}

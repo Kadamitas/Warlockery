@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.ritual.marriage;
 
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.entity.NamiEntity;
+import com.kadamitas.warlockery.entity.court.NamiEntity;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.util.Optional;
 import net.minecraft.resources.Identifier;

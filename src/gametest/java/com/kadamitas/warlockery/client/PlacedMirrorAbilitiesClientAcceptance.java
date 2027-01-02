@@ -6,8 +6,8 @@ import com.kadamitas.warlockery.block.MagicMirrorMemory;
 import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
 import com.kadamitas.warlockery.crafting.AltarPowerNetwork;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.io.PrintWriter;
@@ -71,7 +71,7 @@ public final class PlacedMirrorAbilitiesClientAcceptance implements FabricClient
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("placed-mirror-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -503,7 +503,7 @@ public final class PlacedMirrorAbilitiesClientAcceptance implements FabricClient
         report.put("class_sha256", Map.of("test", classHash(PlacedMirrorAbilitiesClientAcceptance.class), "mirror_block", classHash(InteractiveUtilityBlock.class),
             "memory", classHash(MagicMirrorMemory.class), "altar", classHash(AltarBlockEntity.class),
             "vial", classHash(com.kadamitas.warlockery.item.SympatheticVialItem.class),
-            "reflection", classHash(com.kadamitas.warlockery.entity.GlassDoppelgangerEntity.class)));
+            "reflection", classHash(com.kadamitas.warlockery.entity.illusion.MimicEntity.class)));
         report.put("mirrors", results); report.put("failures", failures); report.put("screenshots", screenshots);
         final Path pending = evidence.resolve("placed-mirror-abilities.json.tmp");
         Files.writeString(pending, new GsonBuilder().setPrettyPrinting().create().toJson(report));

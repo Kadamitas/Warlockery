@@ -5,6 +5,18 @@ import com.kadamitas.warlockery.util.StringIdentified;
 import java.util.Optional;
 
 public enum InfernalPower implements StringIdentified {
+    NONE("none"),
+    GUARDIAN("guardian"),
+    ELDER_GUARDIAN("elder_guardian"),
+    DROWNED("drowned"),
+    DOLPHIN("dolphin"),
+    TURTLE("turtle"),
+    AXOLOTL("axolotl"),
+    PUFFERFISH("pufferfish"),
+    GLOW_SQUID("glow_squid"),
+    SHOAL("shoal"),
+    GHAST("ghast"),
+    PIGMAN("pigman"),
     EXPLOSION("explosion"),
     PROJECTILE("projectile"),
     WEB("web"),

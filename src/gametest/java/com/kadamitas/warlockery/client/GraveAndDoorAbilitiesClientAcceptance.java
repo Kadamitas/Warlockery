@@ -3,10 +3,10 @@ package com.kadamitas.warlockery.client;
 import com.google.gson.GsonBuilder;
 import com.kadamitas.warlockery.block.RunedDoorBlock;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.entity.CorpseEntity;
+import com.kadamitas.warlockery.entity.undead.CorpseEntity;
 import com.kadamitas.warlockery.item.InfusedBrewItem;
-import com.kadamitas.warlockery.item.ManualProfile;
 import com.kadamitas.warlockery.item.RowanKeyState;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.MagicPathRuntime;
 import com.kadamitas.warlockery.magic.MagicPathState;
@@ -59,7 +59,7 @@ public final class GraveAndDoorAbilitiesClientAcceptance implements FabricClient
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("grave-and-door-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -398,31 +398,7 @@ public final class GraveAndDoorAbilitiesClientAcceptance implements FabricClient
     }
 
     private static void selectGuide(final ClientGameTestContext context, final String section) {
-        final ManualProfile profile = context.computeOnClient(client -> (ManualProfile) field(client.gui.screen(), "manual"));
-        final String title = context.computeOnClient(client -> Component.translatable(profile.translatedSectionTitleKey(section)).getString());
-        ManualClientAcceptance.search(context, title);
-        if (!context.computeOnClient(client -> (boolean) field(client.gui.screen(), "chapterIndex"))) {
-            ManualClientAcceptance.clickButton(context, Component.translatable("screen.warlockery.manual.table_of_contents").getString());
-        }
-        ManualClientAcceptance.clickButton(context, Component.translatable(profile.chapterFor(section).titleKey()).getString());
-        final int[] point = context.computeOnClient(client -> {
-            @SuppressWarnings("unchecked")
-            final List<String> filtered = (List<String>) field(client.gui.screen(), "filteredSections");
-            final List<String> sections = profile.sectionsInChapter((String) field(client.gui.screen(), "selectedChapter"), filtered);
-            final int visibleIndex = sections.indexOf(section) - (int) field(client.gui.screen(), "sectionOffset");
-            final var entries = client.gui.screen().children().stream()
-                .filter(net.minecraft.client.gui.components.AbstractWidget.class::isInstance)
-                .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
-                .filter(widget -> widget.visible && widget.active && widget.getClass().getSimpleName().equals("ManualNavigationButton"))
-                .toList();
-            check(visibleIndex >= 0 && visibleIndex < entries.size(), "The exact guide section is visible: " + section);
-            final var entry = entries.get(visibleIndex);
-            check(entry.getMessage().getString().replace("▶ ", "").equals(title), "The indexed guide button matches its translated title");
-            return new int[] {entry.getX() + entry.getWidth() / 2, entry.getY() + entry.getHeight() / 2};
-        });
-        ManualClientAcceptance.click(context, point[0], point[1]);
-        context.waitFor(client -> section.equals(field(client.gui.screen(), "selectedSection"))
-            && (int) field(client.gui.screen(), "bodyPage") == 0, 30);
+        ManualClientAcceptance.selectSection(context, section);
     }
 
     private void moveFixturePlayer(final ClientGameTestContext context, final Vec3 position) {

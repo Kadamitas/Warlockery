@@ -3,22 +3,27 @@
   "description": "ritual.warlockery.storm_portable.description",
   "action": "storm",
   "power": 0,
-  "radius": 6,
+  "radius": 7,
   "duration": 6000,
-  "amplifier": 0,
+  "amplifier": 3,
   "casting_time": 160,
   "glyphs": {
-    "circleglyphritual": 8
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:circletalisman",
+        "ingredient": "minecraft:iron_sword",
         "count": 1,
-        "consume": false
+        "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_breath_of_the_goddess",
+        "ingredient": "warlockery:ingredient_ash_wood",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
         "count": 1,
         "consume": true
       }
@@ -29,5 +34,6 @@
     "thundering": false,
     "dimension": "",
     "minimum_players": 1
-  }
+  },
+  "count": 18
 }

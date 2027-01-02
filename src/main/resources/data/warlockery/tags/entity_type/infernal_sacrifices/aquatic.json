@@ -1,9 +1,7 @@
 {
   "replace": false,
   "values": [
-    "minecraft:axolotl",
-    "minecraft:dolphin",
-    "minecraft:guardian",
-    "minecraft:squid"
+    "minecraft:squid",
+    "minecraft:glow_squid"
   ]
 }

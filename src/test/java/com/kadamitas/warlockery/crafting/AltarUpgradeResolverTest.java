@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 final class AltarUpgradeResolverTest {
     @Test
-    void strongestUpgradeInEachLegacyFamilyWins() {
+    void firstUpgradeInEachLegacyFamilyWins() {
         final var modifiers = AltarUpgradeResolver.resolve(Stream.of(
             UpgradeClass.TORCH,
             UpgradeClass.CANDELABRA,
@@ -21,20 +21,20 @@ final class AltarUpgradeResolverTest {
             UpgradeClass.PENTACLE
         ));
 
-        assertEquals(5.0, modifiers.capacityMultiplier());
-        assertEquals(18, modifiers.rechargeMultiplier());
-        assertTrue(modifiers.activeClasses().contains(UpgradeClass.CANDELABRA));
-        assertTrue(modifiers.activeClasses().contains(UpgradeClass.WITHER_SKULL));
-        assertTrue(modifiers.activeClasses().contains(UpgradeClass.FILLED_CHALICE));
+        assertEquals(3.0, modifiers.capacityMultiplier());
+        assertEquals(6, modifiers.rechargeMultiplier());
+        assertFalse(modifiers.activeClasses().contains(UpgradeClass.CANDELABRA));
+        assertFalse(modifiers.activeClasses().contains(UpgradeClass.WITHER_SKULL));
+        assertTrue(modifiers.activeClasses().contains(UpgradeClass.CHALICE));
         assertTrue(modifiers.activeClasses().contains(UpgradeClass.PENTACLE));
-        assertFalse(modifiers.activeClasses().contains(UpgradeClass.TORCH));
-        assertFalse(modifiers.activeClasses().contains(UpgradeClass.SKULL));
+        assertTrue(modifiers.activeClasses().contains(UpgradeClass.TORCH));
+        assertTrue(modifiers.activeClasses().contains(UpgradeClass.SKULL));
     }
 
     @Test
     void playerHeadAndParadoxEggRestoreRareLegacyPowerClasses() {
         final var head = AltarUpgradeResolver.resolve(Stream.of(UpgradeClass.PLAYER_HEAD));
-        assertEquals(2.5, head.capacityMultiplier());
+        assertEquals(4.0, head.capacityMultiplier());
         assertEquals(4, head.rechargeMultiplier());
 
         final var egg = AltarUpgradeResolver.resolve(Stream.of(UpgradeClass.PARADOX_EGG));

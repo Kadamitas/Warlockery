@@ -1,14 +1,18 @@
 package com.kadamitas.warlockery.magic;
 
+import com.kadamitas.warlockery.block.MagicBlockProtection;
+import net.minecraft.world.phys.Vec3;
 import com.kadamitas.warlockery.data.WarlockeryEntityData;
-import com.kadamitas.warlockery.fabric.event.LivingDamageContext;
-import com.kadamitas.warlockery.util.DataParsing;
 import com.kadamitas.warlockery.entity.ArcaneCreature;
-import com.kadamitas.warlockery.entity.CorpseEntity;
-import com.kadamitas.warlockery.entity.CorpseRuntime;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.BoundedEntityQuery;
+import com.kadamitas.warlockery.entity.undead.CorpseEntity;
+import com.kadamitas.warlockery.entity.undead.CorpseRuntime;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.infernal.HellhoundEntity;
+import com.kadamitas.warlockery.fabric.event.LivingDamageContext;
 import com.kadamitas.warlockery.item.InfernalPactEffects;
 import com.kadamitas.warlockery.ritual.ManifestationRuntime;
+import com.kadamitas.warlockery.util.DataParsing;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -24,16 +28,23 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.kadamitas.warlockery.brew.BrewExplosion;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
@@ -45,12 +56,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.entity.Relative;
 
 public final class MagicPathRuntime {
     private static final String GRAVE_OWNER = "WarlockeryGraveOwner";
@@ -73,27 +83,100 @@ public final class MagicPathRuntime {
             .forEach(path -> MagicPathState.recharge(player, path, amount)));
     }
 
+    public static InteractionResult begin(final Player user, final InteractionHand hand, final @org.jspecify.annotations.Nullable BlockHitResult block) {
+        if (user instanceof ServerPlayer player) {
+            final MagicPath path = MagicPathState.selected(player).orElse(null);
+            if (path == null) {
+                show(player, null, MagicPathRules.Diagnostic.NOT_ATTUNED);
+                return InteractionResult.FAIL;
+            }
+            final boolean secondary = player.isSecondaryUseActive();
+            final boolean held = path == MagicPath.LIGHT || path == MagicPath.OTHERWHERE
+                || path == MagicPath.OVERWORLD || path == MagicPath.INFERNAL;
+            // Leave crouched casts available when several gifts are active.
+            if (block == null && secondary && (!held || player.getXRot() < -70)
+                && MagicPathState.active(player).size() > 1) {
+                show(player, MagicPathState.cycle(player).orElseThrow(), MagicPathRules.Diagnostic.READY);
+                return InteractionResult.SUCCESS;
+            }
+            if (!held) {
+                return block == null ? useSelf(player, secondary)
+                    : useBlock(player, block.getBlockPos(), block.getDirection(), secondary);
+            }
+        }
+        user.startUsingItem(hand);
+        return InteractionResult.SUCCESS;
+    }
+
+    public static void hold(final ServerPlayer player, final int elapsed) {
+        final MagicPath path = MagicPathState.selected(player).orElse(null);
+        if (path == MagicPath.LIGHT) LightInfusion.hold(player, elapsed);
+        if (path == MagicPath.OVERWORLD && player.isShiftKeyDown() && elapsed >= 40 && elapsed % 4 == 0) {
+            OverworldInfusion.extract(player);
+        }
+        if (path == MagicPath.OTHERWHERE && player.isShiftKeyDown() && elapsed == 60
+            || path == MagicPath.OVERWORLD && !player.isShiftKeyDown() && elapsed >= 40 && elapsed % 20 == 0) {
+            show(player, path, MagicPathRules.Diagnostic.READY);
+        }
+    }
+
+    public static boolean release(final ServerPlayer player, final int elapsed) {
+        LightInfusion.stop(player);
+        if (!player.isAlive()) return false;
+        final MagicPath path = MagicPathState.selected(player).orElse(null);
+        if (path == null) return false;
+        final boolean secondary = player.isShiftKeyDown();
+        if (path == MagicPath.OTHERWHERE) {
+            return OtherwhereInfusion.release(player, secondary, elapsed).consumesAction();
+        }
+        if (path == MagicPath.INFERNAL && !secondary) {
+            return activateInfernalPower(player, elapsed).consumesAction();
+        }
+        if (path == MagicPath.LIGHT && (!secondary || elapsed >= 20)) return false;
+        if (path != MagicPath.OVERWORLD && path != MagicPath.LIGHT && path != MagicPath.INFERNAL) return false;
+        if (path == MagicPath.OVERWORLD && secondary && elapsed >= 40) return false;
+        final HitResult hit = InfusionAim.pick(player, switch (path) {
+            case LIGHT -> 16.0;
+            case OVERWORLD -> 4.0;
+            case INFERNAL -> 15.0;
+            default -> 0.0;
+        });
+        if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
+            return useBlock(player, block.getBlockPos(), block.getDirection(), secondary).consumesAction();
+        }
+        if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target) {
+            if (path == MagicPath.LIGHT) return useTarget(player, target, true).consumesAction();
+            if (path == MagicPath.OVERWORLD && !secondary && target instanceof Mob mob) {
+                return OverworldInfusion.disarm(player, mob).consumesAction();
+            }
+        }
+        return path == MagicPath.OVERWORLD && !secondary && elapsed >= 40
+            && OverworldInfusion.wave(player, elapsed / 20).consumesAction();
+    }
+
     public static InteractionResult useSelf(final ServerPlayer player, final boolean secondary) {
-        final Optional<MagicPath> selected = MagicPathState.selected(player);
-        if (selected.isEmpty()) {
+        final MagicPath path = MagicPathState.selected(player).orElse(null);
+        if (path == null) {
             show(player, null, MagicPathRules.Diagnostic.NOT_ATTUNED);
             return InteractionResult.FAIL;
         }
-        if (secondary && MagicPathState.active(player).size() > 1) {
-            final MagicPath next = MagicPathState.cycle(player).orElseThrow();
-            show(player, next, MagicPathRules.Diagnostic.READY);
-            return InteractionResult.SUCCESS;
-        }
-        final MagicPath path = selected.orElseThrow();
         return switch (path) {
-            case IMP -> selfEffect(player, path, MobEffects.FIRE_RESISTANCE, 600, 0);
-            case INFERNAL -> activateInfernalPower(player, path);
+            case IMP -> cast(player, path, path.cost(MagicPathRules.ActionKind.SELF), () -> NymphFrost.swim(player));
             case GRAVE -> selfEffect(player, path, MobEffects.NIGHT_VISION, 1_200, 0);
-            case LIGHT -> selfEffect(player, path, MobEffects.INVISIBILITY, 600, 0);
-            case OTHERWHERE -> secondary ? recall(player) : shortTeleport(player, 12.0);
-            case OVERWORLD -> shockwave(player);
             case SKY -> skyLaunch(player);
+            case INFERNAL -> activateInfernalPower(player, 0);
+            case OTHERWHERE -> OtherwhereInfusion.release(player, secondary, 0);
+            case LIGHT, OVERWORLD -> InteractionResult.FAIL;
         };
+    }
+
+    static InteractionResult cast(final ServerPlayer player, final MagicPath path, final int cost,
+        final java.util.function.BooleanSupplier action) {
+        final var decision = MagicPathRules.decide(MagicPathState.has(player, path),
+            MagicPathState.reserve(player, path), cost, true);
+        if (!decision.success()) return fail(player, path, decision);
+        if (!action.getAsBoolean()) return invalidTarget(player, path);
+        return succeed(player, path, decision);
     }
 
     public static InteractionResult useTarget(
@@ -108,12 +191,13 @@ public final class MagicPathRuntime {
         }
         final MagicPath path = selected.orElseThrow();
         return switch (path) {
-            case IMP -> impTarget(player, target, secondary);
+            case IMP -> cast(player, path, path.cost(MagicPathRules.ActionKind.TARGET),
+                () -> NymphFrost.target(player, target, secondary));
             case INFERNAL -> infernalTarget(player, target, secondary);
             case GRAVE -> bindUndead(player, target);
-            case LIGHT -> imprisonWithLight(player, target);
-            case OTHERWHERE -> otherwhereTarget(player, target, secondary);
-            case OVERWORLD -> overworldTarget(player, target, secondary);
+            case LIGHT -> LightInfusion.prison(player, target, secondary);
+            case OTHERWHERE -> OtherwhereInfusion.travel(player, target, secondary);
+            case OVERWORLD -> OverworldInfusion.push(player, target, secondary);
             case SKY -> skyTarget(player, target);
         };
     }
@@ -131,12 +215,15 @@ public final class MagicPathRuntime {
         }
         final MagicPath path = selected.orElseThrow();
         return switch (path) {
-            case IMP -> evaporate(player, position);
-            case INFERNAL -> commandOwned(player, position, InfernalPactEffects.OWNER_KEY, path);
+            case IMP -> cast(player, path, path.cost(MagicPathRules.ActionKind.WORLD),
+                () -> NymphFrost.freezeSurface(player, position));
+            case INFERNAL -> face == Direction.UP ? commandOwned(player, position, InfernalPactEffects.OWNER_KEY, path)
+                : invalidTarget(player, path);
             case GRAVE -> commandOwned(player, position, GRAVE_OWNER, path);
-            case LIGHT -> lightWall(player, position.relative(face), face);
-            case OTHERWHERE -> secondary ? storeRecall(player) : teleportToBlock(player, position.relative(face));
-            case OVERWORLD -> useOverworldBlock(player, position, secondary);
+            case LIGHT -> LightInfusion.wall(player, position, face);
+            case OTHERWHERE -> OtherwhereInfusion.release(player, secondary, 0);
+            case OVERWORLD -> secondary ? OverworldInfusion.convert(player, position, 2)
+                : face == Direction.UP ? OverworldInfusion.raise(player, position) : launchEarthBlock(player, position, face);
             case SKY -> updraft(player, position);
         };
     }
@@ -146,7 +233,7 @@ public final class MagicPathRuntime {
     }
 
     public static boolean teleportToRecall(final ServerPlayer player) {
-        return MagicPathState.recall(player).filter(recall -> teleport(player, recall)).isPresent();
+        return OtherwhereInfusion.recall(player, null);
     }
 
     public static boolean teleportToBoundPosition(
@@ -161,14 +248,14 @@ public final class MagicPathRuntime {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
+        LightInfusion.checkHeld(serverPlayer);
+        TidalMovement.tick(serverPlayer);
+        TidalCombat.tick(serverPlayer);
         applyInfernalMotionPassive(serverPlayer);
         if (serverPlayer.tickCount % 20 == 0) {
             refreshImpPact(serverPlayer);
             applyPassives(serverPlayer);
             tickGraveThralls(serverPlayer);
-        }
-        if (serverPlayer.tickCount % 5 == 0 && MagicPathState.has(serverPlayer, MagicPath.OVERWORLD)) {
-            magnetizeMetal(serverPlayer);
         }
     }
 
@@ -182,7 +269,22 @@ public final class MagicPathRuntime {
                 player.resetFallDistance();
             }
             if (event.getSource().is(DamageTypes.LIGHTNING_BOLT) && power == InfernalPower.EXPLOSION) {
-                MagicPathState.recharge(player, MagicPath.INFERNAL, MagicPath.INFERNAL.maximumReserve());
+                MagicPathState.recharge(player, MagicPath.INFERNAL, 25);
+                event.setAmount(0.0F);
+            }
+            if (event.getSource().is(DamageTypeTags.IS_FIRE)
+                && (power == InfernalPower.PIGMAN || power == InfernalPower.FIRE || power == InfernalPower.GHAST)
+                && !player.hasEffect(MobEffects.FIRE_RESISTANCE) && MagicPathState.spend(player, MagicPath.INFERNAL, 3)) {
+                effect(player, MobEffects.FIRE_RESISTANCE, power == InfernalPower.PIGMAN ? 1200 : 200, 0);
+                if (power == InfernalPower.PIGMAN) event.setAmount(0.0F);
+            }
+            if (event.getSource().is(DamageTypes.DROWN)
+                && (power == InfernalPower.AQUATIC || power == InfernalPower.PROJECTILE)
+                && MagicPathState.spend(player, MagicPath.INFERNAL, power == InfernalPower.AQUATIC ? 1 : 5)) {
+                effect(player, MobEffects.WATER_BREATHING, power == InfernalPower.AQUATIC ? 1200 : 600,
+                    power == InfernalPower.AQUATIC ? 1 : 0);
+                player.setAirSupply(player.getMaxAirSupply());
+                event.setAmount(0.0F);
             }
         }
         if (event.getEntity() instanceof ServerPlayer player
@@ -193,17 +295,20 @@ public final class MagicPathRuntime {
         if (event.getEntity() instanceof ServerPlayer player
             && event.getSource().getEntity() instanceof LivingEntity attacker
             && attacker != player
-            && MagicPathState.has(player, MagicPath.LIGHT)
             && MagicPathState.spend(player, MagicPath.LIGHT, 4)) {
             event.setAmount(event.getAmount() * 0.6F);
             attacker.addEffect(new MobEffectInstance(MobEffects.GLOWING, 160, 0));
             attacker.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 3));
         }
-        if (event.getSource().getEntity() instanceof ServerPlayer attacker
-            && event.getEntity() != attacker
-            && MagicPathState.has(attacker, MagicPath.IMP)
-            && MagicPathState.spend(attacker, MagicPath.IMP, 2)) {
-            event.getEntity().igniteForSeconds(4.0F);
+    }
+
+    public static void onMeleeHit(final LivingEntity victim, final DamageSource source) {
+        if (!(source.getDirectEntity() instanceof ServerPlayer attacker) || source.getEntity() != attacker
+            || !(source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MACE_SMASH) || source.is(DamageTypes.SPEAR))
+            || !InfusionAim.hostileTarget(attacker, victim) || victim.isInvulnerable()) return;
+        ImpContractRuntime.onMelee(attacker, victim);
+        if (victim.canFreeze() && MagicPathState.spend(attacker, MagicPath.IMP, 2)) {
+            NymphFrost.chill(victim, 40, 0);
         }
     }
 
@@ -237,13 +342,15 @@ public final class MagicPathRuntime {
     }
 
     private static void refreshImpPact(final ServerPlayer player) {
-        final boolean boundImp = ((ServerLevel) player.level()).getEntitiesOfClass(
+        final boolean boundImp = BoundedEntityQuery.any(
+            player.level(),
             Mob.class,
             player.getBoundingBox().inflate(32.0),
             mob -> mob instanceof ArcaneCreature creature
                 && creature.creatureKind() == ArcaneCreature.CreatureKind.IMP
+                && mob.isAlive() && mob.distanceToSqr(player) <= 32.0 * 32.0
                 && CreatureBehaviorState.isOwnedBy(mob, player.getUUID())
-        ).stream().findAny().isPresent();
+        );
         if (boundImp) {
             MagicPathState.grantTimed(player, MagicPath.IMP, 60);
         }
@@ -252,7 +359,7 @@ public final class MagicPathRuntime {
     private static void applyPassives(final ServerPlayer player) {
         MagicPathState.active(player).forEach(path -> {
             switch (path) {
-                case IMP -> effect(player, MobEffects.FIRE_RESISTANCE, 60, 0);
+                case IMP -> effect(player, MobEffects.WATER_BREATHING, 60, 0);
                 case INFERNAL -> applyInfernalPassive(player);
                 case GRAVE -> effect(player, MobEffects.NIGHT_VISION, 240, 0);
                 case LIGHT -> effect(player, MobEffects.NIGHT_VISION, 240, 0);
@@ -266,13 +373,26 @@ public final class MagicPathRuntime {
         });
     }
 
+    private static boolean ownedBy(final ServerPlayer player, final Mob mob, final String ownerKey) {
+        final var data = WarlockeryEntityData.getIfPresent(mob);
+        final String owner = data == null ? "" : data.getStringOr(ownerKey, "");
+        if (InfernalPactEffects.OWNER_KEY.equals(ownerKey)) {
+            if (mob instanceof HellhoundEntity hound && hound.isTameSeawolf()
+                || mob.typeHolder().is(MagicCompatibilityTags.INFERNAL_ENTHRALLMENT_IMMUNE)) return false;
+            if (!mob.typeHolder().is(com.kadamitas.warlockery.registry.WarlockeryTags.EntityTypes.DEMONS)) {
+                if (BranchDomination.bond(mob) != null) return BranchDomination.protects(mob, player);
+                if (!owner.isEmpty() && BranchDomination.protectedPet(mob)) return false;
+            }
+        }
+        return player.getStringUUID().equals(owner);
+    }
+
     private static void tickGraveThralls(final ServerPlayer player) {
         final ServerLevel level = (ServerLevel) player.level();
         level.getEntitiesOfClass(
             Mob.class,
             player.getBoundingBox().inflate(48.0),
-            mob -> !(mob instanceof CorpseEntity)
-                && player.getStringUUID().equals(WarlockeryEntityData.get(mob).getStringOr(GRAVE_OWNER, ""))
+            mob -> !(mob instanceof CorpseEntity) && ownedBy(player, mob, GRAVE_OWNER)
         ).forEach(thrall -> {
             if (level.getGameTime() >= WarlockeryEntityData.get(thrall).getLongOr(GRAVE_EXPIRATION, 0L)
                 || !MagicPathState.has(player, MagicPath.GRAVE)) {
@@ -305,70 +425,57 @@ public final class MagicPathRuntime {
         return succeed(player, path, decision);
     }
 
-    private static InteractionResult impTarget(
-        final ServerPlayer player,
-        final LivingEntity target,
-        final boolean secondary
-    ) {
-        final MagicPathRules.Decision decision = decision(player, MagicPath.IMP, MagicPathRules.ActionKind.TARGET, target != player);
-        if (!decision.success()) {
-            return fail(player, MagicPath.IMP, decision);
-        }
-        if (secondary) {
-            target.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 1_200, 0));
-        } else {
-            target.igniteForSeconds(10.0F);
-        }
-        return succeed(player, MagicPath.IMP, decision);
-    }
-
     private static InteractionResult infernalTarget(
         final ServerPlayer player,
         final LivingEntity target,
         final boolean secondary
     ) {
-        final boolean valid = target instanceof Mob
-            && !target.typeHolder().is(MagicCompatibilityTags.INFERNAL_ENTHRALLMENT_IMMUNE);
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.INFERNAL,
-            MagicPathRules.ActionKind.TARGET,
-            valid
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.INFERNAL, decision);
+        if (!secondary) {
+            return cast(player, MagicPath.INFERNAL, 1, () -> {
+                if (!InfusionAim.hostileTarget(player, target) || player.isAlliedTo(target)
+                    || target instanceof Mob pet && BranchDomination.protectedPet(pet)) return false;
+                final var nearby = player.getBoundingBox().inflate(50.0, 15.0, 50.0);
+                boolean accepted = false;
+                for (final Mob minion : player.level().getEntitiesOfClass(Mob.class, nearby,
+                    mob -> mob != target && mob.isAlive() && ownedBy(player, mob, InfernalPactEffects.OWNER_KEY))) {
+                    if (minion.isAlliedTo(target)) continue;
+                    minion.setTarget(target);
+                    if (minion.getTarget() != target) continue;
+                    minion.getNavigation().moveTo(target, 1.0);
+                    accepted = true;
+                }
+                return accepted;
+            });
         }
-        final Mob mob = (Mob) target;
-        final boolean owned = player.getStringUUID().equals(
-            WarlockeryEntityData.get(mob).getStringOr(InfernalPactEffects.OWNER_KEY, "")
-        );
-        if (secondary && owned) {
+        if (!(target instanceof Mob mob) || !mob.isAlive() || BranchDomination.protectedPet(mob)
+            || mob instanceof HellhoundEntity hound && hound.isTameSeawolf()
+            || mob.typeHolder().is(MagicCompatibilityTags.INFERNAL_ENTHRALLMENT_IMMUNE)
+            || mob.typeHolder().is(com.kadamitas.warlockery.registry.WarlockeryTags.EntityTypes.DEMONS)) {
+            return invalidTarget(player, MagicPath.INFERNAL);
+        }
+        if (!ownedBy(player, mob, InfernalPactEffects.OWNER_KEY)) {
+            return cast(player, MagicPath.INFERNAL, 5, () -> {
+                if (!BranchDomination.bind((ServerLevel) player.level(), player, mob)) return false;
+                mob.setPersistenceRequired();
+                return true;
+            });
+        }
+        return cast(player, MagicPath.INFERNAL, 1, () -> {
             final InfernalPower power = classifySacrifice(mob);
-            MagicPathState.setLastPower(player, power);
-            MagicPathState.recharge(player, MagicPath.INFERNAL, 24);
+            if (power == InfernalPower.NONE) return false;
+            final int yield = power != InfernalPower.HEALING ? 10
+                : mob instanceof Villager || mob.getType() == EntityTypes.MOOSHROOM ? 2 : 1;
+            MagicPathState.sacrifice(player, power, BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()), yield);
+            TidalInfusion.showCharges(player);
             mob.discard();
-        } else if (secondary) {
-            WarlockeryEntityData.get(mob).putString(InfernalPactEffects.OWNER_KEY, player.getStringUUID());
-            mob.setTarget(null);
-            mob.setPersistenceRequired();
-        } else {
-            commandAttack(player, mob);
-        }
-        return succeed(player, MagicPath.INFERNAL, decision);
-    }
-
-    private static void commandAttack(final ServerPlayer player, final LivingEntity target) {
-        final ServerLevel level = (ServerLevel) player.level();
-        level.getEntitiesOfClass(
-            Mob.class,
-            player.getBoundingBox().inflate(32.0),
-            mob -> player.getStringUUID().equals(
-                WarlockeryEntityData.get(mob).getStringOr(InfernalPactEffects.OWNER_KEY, "")
-            )
-        ).forEach(mob -> mob.setTarget(target));
+            return true;
+        });
     }
 
     private static InfernalPower classifySacrifice(final LivingEntity target) {
+        // Drowned and glow squid take precedence over their old family tags.
+        final InfernalPower gift = TidalInfusion.gift(target);
+        if (gift != InfernalPower.NONE) return gift;
         if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_EXPLOSION_POWER)) {
             return InfernalPower.EXPLOSION;
         }
@@ -384,6 +491,8 @@ public final class MagicPathRuntime {
         if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_FLIGHT_POWER)) {
             return InfernalPower.FLIGHT;
         }
+        if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_GHAST_POWER)) return InfernalPower.GHAST;
+        if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_PIGMAN_POWER)) return InfernalPower.PIGMAN;
         if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_FIRE_POWER)) {
             return InfernalPower.FIRE;
         }
@@ -393,44 +502,57 @@ public final class MagicPathRuntime {
         if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_AQUATIC_POWER)) {
             return InfernalPower.AQUATIC;
         }
-        if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_UNDEAD_POWER)
-            || target.typeHolder().is(EntityTypeTags.UNDEAD)) {
+        if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_UNDEAD_POWER)) {
             return InfernalPower.UNDEAD;
         }
         if (target.typeHolder().is(MagicCompatibilityTags.INFERNAL_SPEED_POWER)) {
             return InfernalPower.SPEED;
         }
-        return InfernalPower.HEALING;
+        return target.typeHolder().is(MagicCompatibilityTags.INFERNAL_HEALING_POWER)
+            ? InfernalPower.HEALING : InfernalPower.NONE;
     }
 
-    private static InteractionResult activateInfernalPower(final ServerPlayer player, final MagicPath path) {
-        final MagicPathRules.Decision decision = decision(player, path, MagicPathRules.ActionKind.SELF, true);
-        if (!decision.success()) {
-            return fail(player, path, decision);
+    private static InteractionResult activateInfernalPower(final ServerPlayer player, final int elapsed) {
+        final InfernalPower power = MagicPathState.lastPower(player);
+        final int charges = power == InfernalPower.EXPLOSION && elapsed >= 60 ? 2 : 1;
+        if (power == InfernalPower.NONE || MagicPathState.beastCharges(player) < charges) {
+            player.sendOverlayMessage(Component.translatable("message.warlockery.tidal.need_charges", charges)
+                .withStyle(ChatFormatting.RED));
+            return InteractionResult.FAIL;
         }
-        switch (MagicPathState.lastPower(player)) {
-            case EXPLOSION -> infernalExplosion(player);
-            case PROJECTILE -> infernalArrow(player);
-            case WEB -> infernalWeb(player);
-            case FIRE -> infernalFireball(player);
-            case SPEED -> effect(player, MobEffects.SPEED, 400, 3);
-            case HEALING -> {
-                player.heal(8.0F);
-                player.getFoodData().eat(6, 0.8F);
+        return cast(player, MagicPath.INFERNAL, 1, () -> {
+            switch (power) {
+                case EXPLOSION -> {
+                    final ServerLevel level = (ServerLevel) player.level();
+                    BrewExplosion.detonate(level, player, player, player.position(), charges * 3.0F,
+                        level.getGameRules().get(GameRules.MOB_GRIEFING)
+                            ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
+                }
+                case PROJECTILE -> infernalArrow(player, elapsed);
+                case WEB -> {
+                    if (!infernalWeb(player)) return false;
+                }
+                case FIRE, GHAST -> infernalFireball(player, power == InfernalPower.GHAST);
+                case SPEED -> effect(player, MobEffects.SPEED, 400, 3);
+                case HEALING -> effect(player, MobEffects.INSTANT_HEALTH, 10, 0);
+                case TELEPORT -> {
+                    if (!OtherwhereInfusion.blink(player, 15)) return false;
+                }
+                case LEAPING -> effect(player, MobEffects.JUMP_BOOST, 400, 3);
+                case FLIGHT -> effect(player, MobEffects.NIGHT_VISION, 400, 0);
+                case AQUATIC, GUARDIAN, ELDER_GUARDIAN, DROWNED, DOLPHIN, TURTLE, AXOLOTL,
+                     PUFFERFISH, GLOW_SQUID, SHOAL -> {
+                    if (!TidalInfusion.cast(player, power, elapsed)) return false;
+                }
+                case UNDEAD, PIGMAN -> {
+                    effect(player, MobEffects.RESISTANCE, 600, power == InfernalPower.PIGMAN ? 2 : 1);
+                    effect(player, MobEffects.STRENGTH, 600, power == InfernalPower.PIGMAN ? 2 : 0);
+                }
             }
-            case TELEPORT -> player.randomTeleport(
-                player.getX() + player.getRandom().nextIntBetweenInclusive(-16, 16),
-                player.getY(),
-                player.getZ() + player.getRandom().nextIntBetweenInclusive(-16, 16), true, com.kadamitas.warlockery.util.BlockSupport.NO_ADDITIONAL_TELEPORT_AVOIDANCE);
-            case LEAPING -> effect(player, MobEffects.JUMP_BOOST, 600, 2);
-            case FLIGHT -> effect(player, MobEffects.NIGHT_VISION, 400, 0);
-            case AQUATIC -> infernalBlind(player);
-            case UNDEAD -> {
-                effect(player, MobEffects.RESISTANCE, 600, 1);
-                effect(player, MobEffects.STRENGTH, 600, 1);
-            }
-        }
-        return succeed(player, path, decision);
+            MagicPathState.consumeBeastCharges(player, charges);
+            TidalInfusion.showCharges(player);
+            return true;
+        });
     }
 
     private static void applyInfernalMotionPassive(final ServerPlayer player) {
@@ -460,74 +582,58 @@ public final class MagicPathRuntime {
     }
 
     private static void applyInfernalPassive(final ServerPlayer player) {
+        if (player.isInWater()) {
+            effect(player, MobEffects.CONDUIT_POWER, 80, 0);
+            effect(player, MobEffects.DOLPHINS_GRACE, 60, 0);
+        }
         switch (MagicPathState.lastPower(player)) {
-            case PROJECTILE -> effect(player, MobEffects.WATER_BREATHING, 60, 0);
-            case FIRE -> effect(player, MobEffects.FIRE_RESISTANCE, 60, 0);
             case SPEED -> effect(player, MobEffects.SPEED, 60, 1);
             case LEAPING -> effect(player, MobEffects.JUMP_BOOST, 60, 0);
             case FLIGHT -> effect(player, MobEffects.SLOW_FALLING, 60, 0);
-            case AQUATIC -> {
-                effect(player, MobEffects.WATER_BREATHING, 60, 0);
-                effect(player, MobEffects.DOLPHINS_GRACE, 60, 0);
-            }
-            case EXPLOSION, WEB, HEALING, TELEPORT, UNDEAD -> {
-            }
+            case AQUATIC, GLOW_SQUID -> effect(player, MobEffects.DOLPHINS_GRACE, 60, 0);
+            default -> { }
         }
     }
 
-    private static void infernalExplosion(final ServerPlayer player) {
-        final Vec3 center = player.getEyePosition().add(player.getLookAngle().scale(2.5));
-        player.level().explode(
-            player,
-            center.x,
-            center.y,
-            center.z,
-            3.0F,
-            Level.ExplosionInteraction.NONE
-        );
-    }
-
-    private static void infernalArrow(final ServerPlayer player) {
+    private static void infernalArrow(final ServerPlayer player, final int elapsed) {
         final ServerLevel level = (ServerLevel) player.level();
-        final Arrow arrow = new Arrow(level, player, Items.ARROW.getDefaultInstance(), player.getMainHandItem());
+        final float seconds = elapsed / 20.0F;
+        final float draw = Math.min(1.0F, (seconds * seconds + 2 * seconds) / 3.0F);
+        final ItemStack bow = new ItemStack(Items.BOW);
+        bow.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+            .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PUNCH), 1);
+        final Arrow arrow = new Arrow(level, player, Items.ARROW.getDefaultInstance(), bow);
         arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
-        arrow.setBaseDamage(4.0);
-        arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 2.4F, 0.4F);
+        arrow.setBaseDamage(3.0);
+        arrow.setCritArrow(draw == 1);
+        arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, draw * 3, 1.0F);
         level.addFreshEntity(arrow);
     }
 
-    private static void infernalWeb(final ServerPlayer player) {
-        final Vec3 start = player.getEyePosition();
-        final BlockHitResult hit = player.level().clip(new ClipContext(
-            start,
-            start.add(player.getLookAngle().scale(16.0)),
-            ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE,
-            player
-        ));
-        final BlockPos position = hit.getBlockPos().relative(hit.getDirection());
-        if (player.level().getBlockState(position).canBeReplaced()) {
-            player.level().setBlockAndUpdate(position, Blocks.COBWEB.defaultBlockState());
-        }
+    private static boolean infernalWeb(final ServerPlayer player) {
+        final HitResult hit = InfusionAim.pick(player, 15);
+        if (hit.getType() == HitResult.Type.MISS) return false;
+        if (hit instanceof EntityHitResult entity && entity.getEntity() instanceof LivingEntity target
+            && (!InfusionAim.hostileTarget(player, target) || player.isAlliedTo(target)
+                || target instanceof Mob pet && BranchDomination.protectedPet(pet))) return false;
+        final BlockPos pos = hit instanceof BlockHitResult block
+            ? block.getBlockPos().relative(block.getDirection()) : BlockPos.containing(hit.getLocation());
+        return player.level().getBlockState(pos).canBeReplaced()
+            && MagicBlockProtection.mayReplace((ServerLevel) player.level(), pos, player)
+            && player.level().setBlockAndUpdate(pos, Blocks.COBWEB.defaultBlockState());
     }
 
-    private static void infernalFireball(final ServerPlayer player) {
-        final Vec3 direction = player.getLookAngle();
-        final SmallFireball fireball = new SmallFireball(player.level(), player, direction);
-        fireball.setPos(player.getX(), player.getEyeY() - 0.15, player.getZ());
-        player.level().addFreshEntity(fireball);
-    }
-
-    private static void infernalBlind(final ServerPlayer player) {
+    private static void infernalFireball(final ServerPlayer player, final boolean large) {
         final Vec3 look = player.getLookAngle();
-        ((ServerLevel) player.level()).getEntitiesOfClass(
-            LivingEntity.class,
-            player.getBoundingBox().inflate(12.0),
-            target -> target != player && target.isAlive()
-                && target.position().subtract(player.position()).normalize().dot(look) > 0.65
-        ).stream().min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(target ->
-            target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200, 0))
-        );
+        final Vec3 origin = player.getEyePosition().add(look);
+        for (int i = 0; i < (large ? 1 : 3); i++) {
+            final Vec3 direction = large ? look : look.add(player.getRandom().nextDouble() * 0.2, 0,
+                player.getRandom().nextDouble() * 0.2).normalize();
+            final Entity fireball = large ? new LargeFireball(player.level(), player, direction, 1)
+                : new SmallFireball(player.level(), player, direction);
+            fireball.setPos(origin);
+            player.level().addFreshEntity(fireball);
+        }
     }
 
     private static InteractionResult bindUndead(final ServerPlayer player, final LivingEntity target) {
@@ -550,89 +656,6 @@ public final class MagicPathRuntime {
             CorpseRuntime.notifyGraveBind(corpse, (ServerLevel) player.level());
         }
         return succeed(player, MagicPath.GRAVE, decision);
-    }
-
-    private static InteractionResult imprisonWithLight(final ServerPlayer player, final LivingEntity target) {
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.LIGHT,
-            MagicPathRules.ActionKind.TARGET,
-            target != player
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.LIGHT, decision);
-        }
-        target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 30, 0));
-        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 200, 5));
-        target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
-        MagicConstructData.get((ServerLevel) player.level()).place(
-            (ServerLevel) player.level(),
-            MagicConstructRules.prison(target.blockPosition()),
-            player.level().getGameTime() + 200L
-        );
-        return succeed(player, MagicPath.LIGHT, decision);
-    }
-
-    private static InteractionResult otherwhereTarget(
-        final ServerPlayer player,
-        final LivingEntity target,
-        final boolean secondary
-    ) {
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OTHERWHERE,
-            MagicPathRules.ActionKind.TARGET,
-            target != player
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OTHERWHERE, decision);
-        }
-        final boolean moved;
-        if (secondary && target instanceof ServerPlayer targetPlayer) {
-            moved = MagicPathState.recall(player).map(recall -> teleport(player, recall) && teleport(targetPlayer, recall)).orElse(false);
-        } else {
-            player.teleportTo(player.getX(), player.getY() + 8.0, player.getZ());
-            target.teleportTo(target.getX(), target.getY() + 8.0, target.getZ());
-            moved = true;
-        }
-        return moved ? succeed(player, MagicPath.OTHERWHERE, decision) : failAfterSpend(player, MagicPath.OTHERWHERE);
-    }
-
-    private static InteractionResult overworldTarget(
-        final ServerPlayer player,
-        final LivingEntity target,
-        final boolean secondary
-    ) {
-        final boolean metalArmor = List.of(
-            EquipmentSlot.HEAD,
-            EquipmentSlot.CHEST,
-            EquipmentSlot.LEGS,
-            EquipmentSlot.FEET
-        ).stream().map(target::getItemBySlot).anyMatch(stack -> stack.is(MagicCompatibilityTags.METAL_EQUIPMENT));
-        final Optional<EquipmentSlot> heldMetal = List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND).stream()
-            .filter(slot -> target.getItemBySlot(slot).is(MagicCompatibilityTags.METAL_EQUIPMENT))
-            .findFirst();
-        final boolean valid = secondary ? heldMetal.isPresent() : metalArmor;
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OVERWORLD,
-            MagicPathRules.ActionKind.TARGET,
-            valid
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OVERWORLD, decision);
-        }
-        if (secondary) {
-            final EquipmentSlot slot = heldMetal.orElseThrow();
-            final ItemStack removed = target.getItemBySlot(slot).copy();
-            target.setItemSlot(slot, ItemStack.EMPTY);
-            final ItemEntity dropped = new ItemEntity(target.level(), target.getX(), target.getY() + 1.0, target.getZ(), removed);
-            dropped.setTarget(player.getUUID());
-            target.level().addFreshEntity(dropped);
-        } else {
-            target.knockback(3.0, player.getX() - target.getX(), player.getZ() - target.getZ(), player.damageSources().magic(), 0.0F);
-        }
-        return succeed(player, MagicPath.OVERWORLD, decision);
     }
 
     private static InteractionResult skyTarget(final ServerPlayer player, final LivingEntity target) {
@@ -659,9 +682,9 @@ public final class MagicPathRuntime {
         final ServerLevel level = (ServerLevel) player.level();
         final List<Mob> owned = level.getEntitiesOfClass(
             Mob.class,
-            player.getBoundingBox().inflate(32.0),
-            mob -> !(mob instanceof CorpseEntity)
-                && player.getStringUUID().equals(WarlockeryEntityData.get(mob).getStringOr(ownerKey, ""))
+            path == MagicPath.INFERNAL ? player.getBoundingBox().inflate(50.0, 15.0, 50.0)
+                : player.getBoundingBox().inflate(32.0),
+            mob -> !(mob instanceof CorpseEntity) && ownedBy(player, mob, ownerKey)
         );
         final List<CorpseEntity> bodies = GRAVE_OWNER.equals(ownerKey)
             ? boundedOwnedBodies(player, level)
@@ -677,6 +700,7 @@ public final class MagicPathRuntime {
         }
         owned.forEach(mob -> {
             mob.setTarget(null);
+            if (path == MagicPath.INFERNAL) mob.setLastHurtByMob(null);
             mob.getNavigation().moveTo(position.getX() + 0.5, position.getY() + 1.0, position.getZ() + 0.5, 1.1);
         });
         for (final CorpseEntity body : bodies) {
@@ -710,85 +734,21 @@ public final class MagicPathRuntime {
             }
         );
         return raw.stream()
-            .filter(body -> player.getStringUUID().equals(
-                WarlockeryEntityData.get(body).getStringOr(GRAVE_OWNER, "")))
+            .filter(body -> ownedBy(player, body, GRAVE_OWNER))
             .sorted(Comparator.comparing(CorpseEntity::getUUID))
             .toList();
     }
 
-    private static InteractionResult lightWall(
-        final ServerPlayer player,
-        final BlockPos origin,
-        final Direction face
-    ) {
-        final ServerLevel level = (ServerLevel) player.level();
-        final List<BlockPos> plan = MagicConstructRules.wall(origin, face.getAxis().isHorizontal() ? face : player.getDirection());
-        final boolean room = plan.stream().anyMatch(pos -> level.getBlockEntity(pos) == null && level.getBlockState(pos).canBeReplaced());
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.LIGHT,
-            MagicPathRules.ActionKind.WORLD,
-            room
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.LIGHT, decision);
-        }
-        final int placed = MagicConstructData.get(level).place(level, plan, level.getGameTime() + 600L);
-        return placed > 0 ? succeed(player, MagicPath.LIGHT, decision) : failAfterSpend(player, MagicPath.LIGHT);
+    private static boolean inAbyss(final ServerPlayer player) {
+        return player.level().dimension().equals(com.kadamitas.warlockery.item.AbyssalBanishment.DIMENSION);
     }
 
-    private static InteractionResult evaporate(final ServerPlayer player, final BlockPos center) {
-        final ServerLevel level = (ServerLevel) player.level();
-        final List<BlockPos> fluids = BlockPos.betweenClosedStream(center.offset(-2, -2, -2), center.offset(2, 2, 2))
-            .filter(pos -> level.getFluidState(pos).is(MagicCompatibilityTags.IMP_EVAPORATABLE_FLUIDS))
-            .limit(32)
-            .map(BlockPos::immutable)
-            .toList();
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.IMP,
-            MagicPathRules.ActionKind.WORLD,
-            !fluids.isEmpty()
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.IMP, decision);
-        }
-        fluids.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
-        level.sendParticles(ParticleTypes.CLOUD, center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5, 24, 2, 1, 2, 0.02);
-        return succeed(player, MagicPath.IMP, decision);
-    }
-
-    private static InteractionResult storeRecall(final ServerPlayer player) {
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OTHERWHERE,
-            MagicPathRules.ActionKind.WORLD,
-            true
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OTHERWHERE, decision);
-        }
-        MagicPathState.setRecall(player, player.level().dimension().identifier(), player.blockPosition());
-        return succeed(player, MagicPath.OTHERWHERE, decision);
-    }
-
-    private static InteractionResult recall(final ServerPlayer player) {
-        final boolean present = MagicPathState.recall(player).isPresent();
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OTHERWHERE,
-            MagicPathRules.ActionKind.SELF,
-            present
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OTHERWHERE, decision);
-        }
-        return teleportToRecall(player)
-            ? succeed(player, MagicPath.OTHERWHERE, decision)
-            : failAfterSpend(player, MagicPath.OTHERWHERE);
+    private static boolean allowedRecall(final MagicPathState.Recall recall) {
+        return !recall.dimension().equals(com.kadamitas.warlockery.item.AbyssalBanishment.DIMENSION.identifier());
     }
 
     private static boolean teleport(final ServerPlayer player, final MagicPathState.Recall recall) {
+        if (inAbyss(player) || !allowedRecall(recall)) return false;
         final ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, recall.dimension());
         final ServerLevel destination = player.level().getServer().getLevel(dimension);
         if (destination == null) {
@@ -813,190 +773,46 @@ public final class MagicPathRuntime {
         );
     }
 
-    private static InteractionResult teleportToBlock(final ServerPlayer player, final BlockPos destination) {
-        final ServerLevel level = (ServerLevel) player.level();
-        final boolean safe = level.isEmptyBlock(destination)
-            && level.isEmptyBlock(destination.above())
-            && level.getBlockState(destination.below()).isFaceSturdy(level, destination.below(), Direction.UP);
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OTHERWHERE,
-            MagicPathRules.ActionKind.WORLD,
-            safe
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OTHERWHERE, decision);
-        }
-        player.teleportTo(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5);
-        return succeed(player, MagicPath.OTHERWHERE, decision);
+    private static boolean openRockEdge(final ServerLevel level, final BlockPos edge) {
+        return level.isLoaded(edge) && !com.kadamitas.warlockery.util.BlockSupport.blocksMotion(level.getBlockState(edge));
     }
 
-    private static InteractionResult shortTeleport(final ServerPlayer player, final double range) {
-        final Vec3 look = player.getLookAngle();
-        final Optional<BlockPos> destination = java.util.stream.IntStream.iterate((int) range, value -> value > 0, value -> value - 1)
-            .mapToObj(distance -> BlockPos.containing(player.getEyePosition().add(look.scale(distance))))
-            .filter(pos -> player.level().isEmptyBlock(pos))
-            .filter(pos -> player.level().isEmptyBlock(pos.above()))
-            .filter(pos -> player.level().getBlockState(pos.below()).isFaceSturdy(player.level(), pos.below(), Direction.UP))
-            .findFirst();
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OTHERWHERE,
-            MagicPathRules.ActionKind.SELF,
-            destination.isPresent()
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OTHERWHERE, decision);
-        }
-        final BlockPos pos = destination.orElseThrow();
-        player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        return succeed(player, MagicPath.OTHERWHERE, decision);
-    }
-
-    private static InteractionResult raiseEarth(final ServerPlayer player, final BlockPos origin) {
+    private static InteractionResult launchEarthBlock(final ServerPlayer player, final BlockPos position, final Direction face) {
         final ServerLevel level = (ServerLevel) player.level();
-        final var state = level.getBlockState(origin);
-        final List<BlockPos> positions = java.util.stream.IntStream.rangeClosed(1, 3)
-            .mapToObj(origin::above)
-            .filter(pos -> level.getBlockState(pos).canBeReplaced() && level.getBlockEntity(pos) == null)
-            .toList();
-        final boolean valid = state.is(MagicCompatibilityTags.EARTH_CONTROLLED_BLOCKS) && !positions.isEmpty();
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OVERWORLD,
-            MagicPathRules.ActionKind.WORLD,
-            valid
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OVERWORLD, decision);
-        }
-        positions.forEach(pos -> level.setBlockAndUpdate(pos, state));
-        return succeed(player, MagicPath.OVERWORLD, decision);
-    }
-
-    private static InteractionResult useOverworldBlock(
-        final ServerPlayer player,
-        final BlockPos position,
-        final boolean secondary
-    ) {
-        final ServerLevel level = (ServerLevel) player.level();
+        if (!level.isLoaded(position)) return invalidTarget(player, MagicPath.OVERWORLD);
         final BlockState state = level.getBlockState(position);
-        if (secondary) {
-            return state.is(MagicCompatibilityTags.EARTH_CONTROLLED_BLOCKS)
-                ? launchEarthBlock(player, position)
-                : pullMetal(player);
-        }
-        return state.is(MagicCompatibilityTags.OVERWORLD_TRANSMUTABLE_ORES)
-            ? transmuteOre(player, position)
-            : raiseEarth(player, position);
-    }
-
-    private static InteractionResult transmuteOre(final ServerPlayer player, final BlockPos position) {
-        final ServerLevel level = (ServerLevel) player.level();
-        final BlockState state = level.getBlockState(position);
-        final List<ItemStack> drops = state.is(MagicCompatibilityTags.OVERWORLD_TRANSMUTABLE_ORES)
-            ? Block.getDrops(state, level, position, level.getBlockEntity(position), player, new ItemStack(Items.NETHERITE_PICKAXE))
-            : List.of();
-        final boolean valid = !drops.isEmpty()
-            && level.getBlockEntity(position) == null
-            && level.mayInteract(player, position);
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OVERWORLD,
-            MagicPathRules.ActionKind.WORLD,
-            valid
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OVERWORLD, decision);
-        }
-        if (!level.setBlockAndUpdate(position, Blocks.STONE.defaultBlockState())) {
-            return failAfterSpend(player, MagicPath.OVERWORLD);
-        }
-        drops.forEach(drop -> java.util.stream.IntStream.range(0, OverworldInfusionRules.transmutationDropCopies())
-            .forEach(copy -> Block.popResource(level, position, drop.copyWithCount(1))));
-        return succeed(player, MagicPath.OVERWORLD, decision);
-    }
-
-    private static InteractionResult launchEarthBlock(final ServerPlayer player, final BlockPos position) {
-        final ServerLevel level = (ServerLevel) player.level();
-        final BlockState state = level.getBlockState(position);
-        final boolean valid = state.is(MagicCompatibilityTags.EARTH_CONTROLLED_BLOCKS)
+        final boolean rock = face.getAxis().isHorizontal();
+        // The original checked behind the struck face. Keep the clockwise opening as an alternative.
+        final boolean valid = state.is(rock ? MagicCompatibilityTags.THROWABLE_ROCKS : MagicCompatibilityTags.EARTH_CONTROLLED_BLOCKS)
             && !state.isAir()
-            && level.getBlockEntity(position) == null
-            && level.mayInteract(player, position);
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OVERWORLD,
-            MagicPathRules.ActionKind.WORLD,
-            valid
-        );
+            && (!rock || state.getValueOrElse(SlabBlock.TYPE, SlabType.BOTTOM) != SlabType.DOUBLE
+                && (openRockEdge(level, position.relative(face.getOpposite()))
+                    || openRockEdge(level, position.relative(face.getClockWise()))))
+            && MagicBlockProtection.mayReplace(level, position, player);
+        final MagicPathRules.Decision decision = rock
+            ? MagicPathRules.decide(MagicPathState.has(player, MagicPath.OVERWORLD),
+                MagicPathState.reserve(player, MagicPath.OVERWORLD), 3, valid)
+            : decision(player, MagicPath.OVERWORLD, MagicPathRules.ActionKind.WORLD, valid);
         if (!decision.success()) {
             return fail(player, MagicPath.OVERWORLD, decision);
+        }
+        if (rock) {
+            final var stone = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(level, player,
+                new net.minecraft.world.item.ItemStack(com.kadamitas.warlockery.registry.ModItems.ALL.get("ingredient_rock").get()));
+            stone.setPos(Vec3.atCenterOf(position));
+            stone.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, 1.5F, 1.0F);
+            if (!level.removeBlock(position, false)) return InteractionResult.FAIL;
+            if (!level.addFreshEntity(stone)) {
+                level.setBlockAndUpdate(position, state);
+                return InteractionResult.FAIL;
+            }
+            return succeed(player, MagicPath.OVERWORLD, decision);
         }
         final FallingBlockEntity projectile = FallingBlockEntity.fall(level, position, state);
-        projectile.setDeltaMovement(OverworldInfusionRules.launchedBlockVelocity(player.getLookAngle()));
+        final Vec3 look = player.getLookAngle();
+        final Vec3 direction = look.lengthSqr() == 0.0 ? new Vec3(0, 0, 1) : look.normalize();
+        projectile.setDeltaMovement(direction.scale(1.35).add(0, 0.45, 0));
         projectile.setHurtsEntities(6.0F, 20);
-        return succeed(player, MagicPath.OVERWORLD, decision);
-    }
-
-    private static InteractionResult pullMetal(final ServerPlayer player) {
-        final ServerLevel level = (ServerLevel) player.level();
-        final List<ItemEntity> items = level.getEntitiesOfClass(
-            ItemEntity.class,
-            player.getBoundingBox().inflate(16.0),
-            item -> item.getItem().is(MagicCompatibilityTags.METAL_DROPS)
-        );
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OVERWORLD,
-            MagicPathRules.ActionKind.WORLD,
-            !items.isEmpty()
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OVERWORLD, decision);
-        }
-        items.forEach(item -> {
-            item.setTarget(player.getUUID());
-            item.setDeltaMovement(player.position().subtract(item.position()).normalize().scale(0.7));
-        });
-        return succeed(player, MagicPath.OVERWORLD, decision);
-    }
-
-    private static void magnetizeMetal(final ServerPlayer player) {
-        final ServerLevel level = (ServerLevel) player.level();
-        final AABB pickupArea = player.getBoundingBox().inflate(6.0);
-        final List<ItemEntity> drops = level.getEntitiesOfClass(
-            ItemEntity.class,
-            pickupArea,
-            item -> item.getItem().is(MagicCompatibilityTags.METAL_DROPS)
-        );
-        if (drops.isEmpty()) return;
-        final List<AABB> offerings = RitualOfferingProtection.nearbyZones(level, pickupArea);
-        drops.stream().filter(item -> offerings.stream().noneMatch(zone -> zone.intersects(item.getBoundingBox()))).forEach(item -> {
-            item.setTarget(player.getUUID());
-            item.setDeltaMovement(player.position().subtract(item.position()).normalize().scale(0.3));
-        });
-    }
-
-    private static InteractionResult shockwave(final ServerPlayer player) {
-        final List<LivingEntity> targets = ((ServerLevel) player.level()).getEntitiesOfClass(
-            LivingEntity.class,
-            player.getBoundingBox().inflate(6.0),
-            target -> target != player && target.isAlive()
-        );
-        final MagicPathRules.Decision decision = decision(
-            player,
-            MagicPath.OVERWORLD,
-            MagicPathRules.ActionKind.SELF,
-            !targets.isEmpty()
-        );
-        if (!decision.success()) {
-            return fail(player, MagicPath.OVERWORLD, decision);
-        }
-        targets.forEach(target -> {
-            target.knockback(2.0, player.getX() - target.getX(), player.getZ() - target.getZ(), player.damageSources().magic(), 0.0F);
-            target.hurtServer((ServerLevel) player.level(), player.damageSources().magic(), 4.0F);
-        });
         return succeed(player, MagicPath.OVERWORLD, decision);
     }
 
@@ -1037,15 +853,18 @@ public final class MagicPathRuntime {
         final BlockPos below = player.blockPosition().below();
         final ServerLevel level = (ServerLevel) player.level();
         if (!level.getBlockState(below).is(MagicCompatibilityTags.OVERWORLD_LANDING_BLOCKS)
-            || level.getBlockEntity(below) != null
-            || !MagicPathState.spend(player, MagicPath.OVERWORLD, 4)) {
+            || !MagicBlockProtection.mayReplace(level, below, player)
+            || !MagicPathState.spend(player, MagicPath.OVERWORLD, player.isShiftKeyDown() ? 10 : 5)) {
             return;
         }
-        level.destroyBlock(below, true, player);
         event.setAmount(0.0F);
         player.resetFallDistance();
         if (player.isShiftKeyDown()) {
-            level.explode(player, player.getX(), player.getY(), player.getZ(), 2.0F, Level.ExplosionInteraction.NONE);
+            BrewExplosion.detonate(level, player, player, new Vec3(player.getX(), below.getY() + 0.5,
+                player.getZ()), 3.0F, Level.ExplosionInteraction.BLOCK);
+        } else {
+            final ItemStack drop = new ItemStack(level.getBlockState(below).getBlock());
+            if (level.removeBlock(below, false)) Block.popResource(level, below, drop);
         }
     }
 
@@ -1055,7 +874,7 @@ public final class MagicPathRuntime {
         final MagicPathRules.ActionKind action,
         final boolean valid
     ) {
-        final int cost = MagicPathProfile.forPath(path).cost(action);
+        final int cost = path.cost(action);
         return MagicPathRules.decide(
             MagicPathState.has(player, path),
             MagicPathState.reserve(player, path),
@@ -1082,7 +901,7 @@ public final class MagicPathRuntime {
         return InteractionResult.FAIL;
     }
 
-    private static InteractionResult failAfterSpend(final ServerPlayer player, final MagicPath path) {
+    private static InteractionResult invalidTarget(final ServerPlayer player, final MagicPath path) {
         show(player, path, MagicPathRules.Diagnostic.INVALID_TARGET);
         return InteractionResult.FAIL;
     }
@@ -1106,7 +925,7 @@ public final class MagicPathRuntime {
                 diagnostic.messageKey(),
                 pathName,
                 path == null ? 0 : MagicPathState.reserve(player, path),
-                path == null ? 0 : path.maximumReserve()
+                path == null ? 0 : MagicPathState.maximumReserve(player, path)
             );
         };
         player.sendOverlayMessage(message.copy().withStyle(color));

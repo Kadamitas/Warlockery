@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_ill_fitting",
+  "ingredient": "#warlockery:custom_brew/effect/ill_fitting",
   "role": "effect",
   "capacity_cost": 6,
-  "source_brew": "ill_fitting"
+  "source_brew": "ill_fitting",
+  "altar_power": 8000
 }

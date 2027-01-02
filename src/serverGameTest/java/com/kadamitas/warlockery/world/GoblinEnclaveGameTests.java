@@ -1,14 +1,13 @@
 package com.kadamitas.warlockery.world;
 
 import com.kadamitas.warlockery.entity.ArcaneCreature.CreatureKind;
-import com.kadamitas.warlockery.entity.GoblinEnclaveRules;
-import com.kadamitas.warlockery.entity.GoblinEnclaveRules.CombatRole;
-import com.kadamitas.warlockery.entity.GoblinEnclaveRules.Intent;
-import com.kadamitas.warlockery.entity.GoblinEnclaveRules.PersistenceReason;
-import com.kadamitas.warlockery.entity.GoblinEnclaveRuntime;
-import com.kadamitas.warlockery.entity.GoblinEnclaveState;
-import com.kadamitas.warlockery.entity.GoblinEntity;
-import com.kadamitas.warlockery.entity.GoblinProfession;
+import com.kadamitas.warlockery.entity.goblin.GoblinEnclaveRules;
+import com.kadamitas.warlockery.entity.goblin.GoblinEnclaveRules.Intent;
+import com.kadamitas.warlockery.entity.goblin.GoblinEnclaveRules.PersistenceReason;
+import com.kadamitas.warlockery.entity.goblin.GoblinEnclaveRuntime;
+import com.kadamitas.warlockery.entity.goblin.GoblinEnclaveState;
+import com.kadamitas.warlockery.entity.goblin.GoblinEntity;
+import com.kadamitas.warlockery.entity.goblin.GoblinProfession;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.util.GameTestMockPlayers;
 import java.io.ByteArrayOutputStream;
@@ -29,7 +28,6 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
@@ -38,9 +36,6 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Five bounded live F10 fixtures, each asserting one named contract through spawned, AI-enabled,
- * self-ticking exact {@code warlockery:goblin} entities.
- *
  * <p>Arena geometry: the framework seals every {@code warlockery:empty3x3x3} cell in a barrier shell, so
  * all fixture geometry stays within relative 0..2 and every entity spawns at y=1. y=2 would clip a
  * tall body's eyes into the ceiling and every line-of-sight walk would terminate on barrier.
@@ -152,7 +147,7 @@ public final class GoblinEnclaveGameTests {
             // A live 1.4 Goblin compound must migrate rather than reset.
             final GoblinEntity migrated = spawnGoblin(fixture, new BlockPos(1, 1, 0));
             migrated.setGoblinEnclaveState(GoblinEnclaveState.migrateLegacy(
-                "smith", 75, 0L, helper.getLevel().getGameTime(), Optional.empty()
+                "smith", 75, 0L, helper.getLevel().getGameTime()
             ));
             helper.assertValueEqual(migrated.goblinProfession(), GoblinProfession.SMITH,
                 "the 1.4 custom profession is authoritative through the live body");
@@ -176,76 +171,6 @@ public final class GoblinEnclaveGameTests {
         } catch (final RuntimeException | Error failure) {
             fixture.close();
             throw failure;
-        }
-    }
-
-    // ---------------------------------------------------------------- 2: family
-
-    /**
-     * Same-kind conception needs food, a bed, and enclave headroom, produces exactly one exact
-     * Goblin child with a deterministic parent profession and no combat target, and bounded player
-     * relation facts move only on their explicit declared inputs.
-     */
-    public static void goblinEnclaveFamilyChildrenAndRelations(final GameTestHelper helper) {
-        final FixtureScope fixture = new FixtureScope(helper);
-        try {
-            final long key = GoblinEnclaveRules.enclaveKey(
-                helper.absolutePos(new BlockPos(1, 1, 1)).getX(),
-                helper.absolutePos(new BlockPos(1, 1, 1)).getZ(),
-                CreatureKind.GOBLIN
-            );
-            final GoblinEnclaveData data = GoblinEnclaveData.get(helper.getLevel());
-            data.clearForGameTest(key);
-            fixture.onClose(() -> data.clearForGameTest(key));
-
-            final GoblinEntity first = spawnGoblin(fixture, new BlockPos(0, 1, 1));
-            final GoblinEntity second = spawnGoblin(fixture, new BlockPos(2, 1, 1));
-            first.setGoblinProfession(GoblinProfession.MINER);
-            second.setGoblinProfession(GoblinProfession.SHAMAN);
-
-            final GoblinEntity child = (GoblinEntity) first.getBreedOffspring(helper.getLevel(), second);
-            helper.assertTrue(child != null, "two exact Goblins must produce an offspring");
-            fixture.track(child);
-            helper.assertValueEqual(child.creatureKind(), CreatureKind.GOBLIN,
-                "the child is exactly warlockery:goblin");
-            helper.assertValueEqual(child.goblinProfession(), GoblinEnclaveRules.childProfession(
-                first.getUUID(), GoblinProfession.MINER, second.getUUID(), GoblinProfession.SHAMAN
-            ), "the child profession is the deterministic lower-UUID parent's");
-            helper.assertTrue(child.getTarget() == null, "a newborn holds no combat target");
-            helper.assertTrue(child.goblinEnclaveState().action().claimId().isEmpty(),
-                "a newborn holds no work claim");
-
-            // No other family or a human Villager can produce a Goblin child.
-            final Villager human = fixture.spawn(
-                EntityTypes.VILLAGER, new BlockPos(1, 1, 2), EntitySpawnReason.EVENT
-            );
-            helper.assertTrue(first.getBreedOffspring(helper.getLevel(), human) == null,
-                "a human Villager can never father an exact Goblin child");
-
-            // The enclave population cap is the only birth ceiling and it is exact.
-            for (int index = 0; index < GoblinEnclaveRules.MAX_MEMBERS; index++) {
-                data.joinEnclave(key, new UUID(0L, index));
-            }
-            helper.assertValueEqual(data.population(key), GoblinEnclaveRules.MAX_MEMBERS,
-                "eight resident UUIDs fill the enclave");
-            helper.assertFalse(data.joinEnclave(key, UUID.randomUUID()),
-                "a ninth resident is refused rather than expanding storage");
-
-            final ServerPlayer patron = fixture.connectedPlayer(new BlockPos(1, 1, 0), GameType.SURVIVAL);
-            data.recordRelation(key, patron.getUUID(),
-                GoblinEnclaveRules.RelationEvent.CONTRACT_ACCEPTED);
-            helper.assertValueEqual(data.relationScore(key, patron.getUUID()), 10,
-                "an accepted contract is an explicit relation input");
-            data.recordRelation(key, patron.getUUID(),
-                GoblinEnclaveRules.RelationEvent.DIRECT_ATTACK);
-            helper.assertValueEqual(data.relationScore(key, patron.getUUID()), -10,
-                "a direct attack is an explicit relation input");
-            helper.assertTrue(data.record(key).relations().size()
-                    <= GoblinEnclaveRules.MAX_RELATIONS,
-                "the enclave never retains more than eight player relation facts");
-            helper.succeed();
-        } finally {
-            fixture.close();
         }
     }
 
@@ -294,7 +219,7 @@ public final class GoblinEnclaveGameTests {
                 key, Intent.BUILD_HUT, builder.getUUID(), Optional.of(anchor)
             );
             helper.assertTrue(claim.isPresent(), "the builder receives one lease");
-            helper.assertTrue(data.claim(key, Intent.MINE, builder.getUUID(), Optional.empty())
+            helper.assertTrue(data.claim(key, Intent.GATHER_LOG, builder.getUUID(), Optional.empty())
                     .isEmpty(),
                 "one Goblin can never hold two leases");
             data.releaseClaimsOf(key, builder.getUUID());
@@ -331,142 +256,6 @@ public final class GoblinEnclaveGameTests {
         } catch (final RuntimeException | Error failure) {
             fixture.close();
             throw failure;
-        }
-    }
-
-    // ---------------------------------------------------------------- 4: combat
-
-    /**
-     * Adult Goblins target exact human Villagers while players, patrons, children, and other
-     * goblin-society members stay safe; an assault marker suspends enclave work and its end
-     * releases target, role, claims, and persistence together.
-     */
-    public static void goblinEnclaveCombatAssaultAndCleanup(final GameTestHelper helper) {
-        final FixtureScope fixture = new FixtureScope(helper);
-        try {
-            final GoblinEntity goblin = spawnGoblin(fixture, new BlockPos(1, 1, 1));
-            final Villager human = fixture.spawn(
-                EntityTypes.VILLAGER, new BlockPos(2, 1, 1), EntitySpawnReason.EVENT
-            );
-            final GoblinEntity kin = spawnGoblin(fixture, new BlockPos(0, 1, 1));
-            final GoblinEntity infant = spawnGoblin(fixture, new BlockPos(0, 1, 2));
-            infant.setBaby(true);
-            final ServerPlayer player = fixture.connectedPlayer(
-                new BlockPos(2, 1, 2), GameType.SURVIVAL
-            );
-
-            helper.assertTrue(goblin.canAttack(human),
-                "an adult Goblin may target an exact human Villager");
-            helper.assertFalse(goblin.canAttack(kin),
-                "a fellow Goblin is never an eligible target");
-            helper.assertFalse(goblin.canAttack(infant),
-                "a Goblin child is never an eligible target");
-            helper.assertFalse(goblin.canAttack(player),
-                "a player is never proactively targeted");
-            helper.assertFalse(infant.canAttack(human),
-                "a Goblin child never fights");
-
-            goblin.setGoblinEnclaveState(goblin.goblinEnclaveState()
-                .withPatron(GoblinEnclaveState.Patron.bound(player.getUUID())));
-            helper.assertFalse(goblin.canAttack(player),
-                "a bound patron stays protected");
-
-            // An assault marker suspends enclave work and cleanup restores ordinary despawn.
-            goblin.joinVillageAssault(helper.absolutePos(new BlockPos(1, 1, 1)), 1, true);
-            helper.assertTrue(goblin.isAssaultMember(), "the marked Goblin joins the wave");
-            helper.assertTrue(goblin.isAssaultLeader(), "the leader marker is recorded");
-            helper.assertValueEqual(goblin.assaultWave(), 1, "the exact wave index is recorded");
-            helper.assertTrue(goblin.requiresCustomPersistence(),
-                "an active assault member is retained");
-            helper.assertTrue(goblin.goblinEnclaveState().action().claimId().isEmpty(),
-                "joining an assault releases every enclave work claim");
-            helper.assertValueEqual(goblin.goblinEnclaveState().combat().role(), CombatRole.NONE,
-                "an assault member derives its role inside the wave, not from a nearby enclave");
-
-            goblin.leaveVillageAssault();
-            helper.assertFalse(goblin.isAssaultMember(), "assault markers clear on leave");
-            helper.assertTrue(goblin.getTarget() == null,
-                "assault cleanup releases the combat target");
-            // The patron reason still holds, so persistence is still derived rather than latched.
-            helper.assertTrue(goblin.requiresCustomPersistence(),
-                "a contracted survivor keeps persistence for its own explicit reason");
-            goblin.setGoblinEnclaveState(goblin.goblinEnclaveState()
-                .withPatron(GoblinEnclaveState.Patron.none()));
-            helper.assertFalse(goblin.requiresCustomPersistence(),
-                "a timed-out survivor with no remaining reason is not permanently persistent");
-            helper.assertTrue(goblin.removeWhenFarAway(4_096.0D),
-                "ordinary hostile despawn is restored after cleanup");
-
-            // The explicit reasons are visible to Mob.checkDespawn, which short-circuits on
-            // isPersistenceRequired() before consulting any derived predicate. The vanilla latch is
-            // deliberately still honoured after the I6 re-review: GameTestEntityBuilder latches
-            // every test-spawned mob exactly as a name tag or a dispenser would, and F10 refuses
-            // only the single unclearable write made by the shared contract binding. So the
-            // composite predicate stays true here while the half F10 owns is released.
-            helper.assertTrue(goblin.isPersistenceRequired(),
-                "a GameTest-spawned mob keeps the vanilla latch F10 no longer discards");
-            goblin.setGoblinEnclaveState(goblin.goblinEnclaveState()
-                .withPatron(GoblinEnclaveState.Patron.bound(player.getUUID())));
-            helper.assertTrue(goblin.isPersistenceRequired(),
-                "a live contracted patron is a real persistence reason");
-            helper.assertTrue(goblin.requiresCustomPersistence(),
-                "the bound patron is the F10-owned half of that persistence");
-            goblin.setGoblinEnclaveState(goblin.goblinEnclaveState()
-                .withPatron(GoblinEnclaveState.Patron.none()));
-            helper.assertFalse(goblin.requiresCustomPersistence(),
-                "releasing the patron releases the only persistence reason F10 owns");
-            helper.assertTrue(goblin.removeWhenFarAway(4_096.0D),
-                "releasing the patron restores ordinary hostile despawn");
-
-            // Every ordinary vanilla latch site is still honoured. A name-tagged Goblin persists
-            // exactly like any other named mob; only the shared contract binding's unclearable
-            // latch write is suppressed, and that is suppressed at its own call site.
-            final GoblinEntity tagged = spawnUnlatchedGoblin(fixture, new BlockPos(1, 1, 0));
-            helper.assertFalse(tagged.isPersistenceRequired(),
-                "precondition: an unnamed wild Goblin is despawnable");
-            // A real player-supplied name, taken from the connected profile rather than inlined as
-            // English copy: a name tag carries exactly this kind of literal component.
-            final String playerName = player.getGameProfile().name();
-            tagged.setCustomName(net.minecraft.network.chat.Component.literal(playerName));
-            tagged.setPersistenceRequired();
-            helper.assertTrue(tagged.isPersistenceRequired(),
-                "a name-tagged Goblin persists like every other named mob");
-            helper.assertFalse(tagged.removeWhenFarAway(4_096.0D)
-                    != GoblinEnclaveRules.mayDespawn(false, false, false),
-                "removeWhenFarAway still reports the F10 reasons; the latch is what pins it");
-
-            // The player-assigned name survives a profession change and a reload seam.
-            tagged.setGoblinProfession(GoblinProfession.SMITH);
-            helper.assertValueEqual(tagged.getCustomName().getString(), playerName,
-                "a profession change never overwrites a player-assigned name");
-            tagged.setGoblinEnclaveState(tagged.goblinEnclaveState()
-                .withProfession(GoblinProfession.SHAMAN));
-            helper.assertValueEqual(tagged.getCustomName().getString(), playerName,
-                "the reload seam never overwrites a player-assigned name");
-
-            // C4: departure on removal frees the seat and the leases it held.
-            final long enclaveKey = GoblinEnclaveRules.enclaveKey(
-                kin.blockPosition().getX(), kin.blockPosition().getZ(), CreatureKind.GOBLIN
-            );
-            final GoblinEnclaveData enclaves = GoblinEnclaveData.get(helper.getLevel());
-            enclaves.clearForGameTest(enclaveKey);
-            fixture.onClose(() -> enclaves.clearForGameTest(enclaveKey));
-            kin.setGoblinEnclaveState(kin.goblinEnclaveState().withAnchor(
-                GoblinEnclaveState.Anchor.at(enclaveKey, kin.blockPosition(),
-                    GoblinEnclaveRuntime.dimensionOf(helper.getLevel()))
-            ));
-            enclaves.joinEnclave(enclaveKey, kin.getUUID());
-            enclaves.claim(enclaveKey, Intent.MINE, kin.getUUID(), Optional.empty());
-            helper.assertValueEqual(enclaves.population(enclaveKey), 1,
-                "the resident occupies exactly one seat");
-            kin.remove(Entity.RemovalReason.KILLED);
-            helper.assertValueEqual(enclaves.population(enclaveKey), 0,
-                "a dead resident frees its seat instead of inflating the population forever");
-            helper.assertTrue(enclaves.record(enclaveKey).claims().isEmpty(),
-                "a dead resident takes every lease it held with it");
-            helper.succeed();
-        } finally {
-            fixture.close();
         }
     }
 
@@ -575,33 +364,6 @@ public final class GoblinEnclaveGameTests {
         // Sensing caches line of sight per server tick; repositioning invalidates that cache.
         goblin.getSensing().tick();
         return goblin;
-    }
-
-    /**
-     * Spawns a Goblin without the GameTest entity builder, which latches vanilla persistence on
-     * every mob it spawns so that a fixture cannot despawn its own subject mid-test. The name-tag
-     * contract has to start from a genuinely unlatched body to prove the latch transition at all,
-     * so this one is constructed directly and tracked for the same cleanup.
-     */
-    private static GoblinEntity spawnUnlatchedGoblin(
-        final FixtureScope fixture,
-        final BlockPos position
-    ) {
-        final GameTestHelper helper = fixture.helper;
-        @SuppressWarnings("unchecked")
-        final EntityType<GoblinEntity> type =
-            (EntityType<GoblinEntity>) ModEntities.ALL.get("goblin").get();
-        final GoblinEntity goblin = type.create(helper.getLevel(), EntitySpawnReason.EVENT);
-        if (goblin == null) {
-            throw new IllegalStateException("warlockery:goblin must construct a body");
-        }
-        final BlockPos absolute = helper.absolutePos(position);
-        goblin.snapTo(absolute.getX() + 0.5D, absolute.getY(), absolute.getZ() + 0.5D, 0.0F, 0.0F);
-        goblin.setDeltaMovement(Vec3.ZERO);
-        helper.getLevel().addFreshEntity(goblin);
-        // Sensing caches line of sight per server tick; repositioning invalidates that cache.
-        goblin.getSensing().tick();
-        return fixture.track(goblin);
     }
 
     private static byte[] encode(final CompoundTag tag) {

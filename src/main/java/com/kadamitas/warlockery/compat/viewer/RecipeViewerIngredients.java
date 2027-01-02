@@ -14,6 +14,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.material.Fluid;
 
 public final class RecipeViewerIngredients {
@@ -50,6 +52,11 @@ public final class RecipeViewerIngredients {
 
     public static List<ItemStack> machineInputs(final MachineRecipeManager.Match match, final int ingredientIndex) {
         final var input = match.recipe().inputs().get(ingredientIndex);
+        final var potion = input.requiredPotion(match.id());
+        if (potion.isPresent()) {
+            final var bottle = input.ingredient().equals("minecraft:potion") ? Items.POTION : Items.SPLASH_POTION;
+            return List.of(PotionContents.createItemStack(bottle, potion.get()).copyWithCount(input.count()));
+        }
         final var choices = itemStacks(input.ingredient(), input.count());
         if (ingredientIndex != 0 || !match.recipe().machine().equals("alchemical_oven")) return choices;
         final var profile = MachineProfiles.forRecipeType(match.recipe().machine()).orElseThrow();

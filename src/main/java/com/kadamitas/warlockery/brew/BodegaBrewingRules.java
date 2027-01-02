@@ -1,6 +1,6 @@
 package com.kadamitas.warlockery.brew;
 
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.EntityPresence;
 import com.kadamitas.warlockery.registry.ModEntities;
 import java.util.Map;
 import java.util.Optional;
@@ -8,12 +8,13 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.phys.AABB;
 
 public final class BodegaBrewingRules {
     private static final Map<Identifier, String> REQUIRED_FAMILIARS = Map.of(
         Identifier.fromNamespaceAndPath("warlockery", "kettle_brew_bodega"), "owl",
+        Identifier.fromNamespaceAndPath("warlockery", "kettle_ingredient_brew_hitchcock"), "owl",
         Identifier.fromNamespaceAndPath("warlockery", "kettle_brew_cursed_leaping"), "familiar_cat",
+        Identifier.fromNamespaceAndPath("warlockery", "kettle_ingredient_brew_hexed_leaping"), "familiar_cat",
         Identifier.fromNamespaceAndPath("warlockery", "kettle_brew_frogs_tongue"), "toad"
     );
 
@@ -37,11 +38,7 @@ public final class BodegaBrewingRules {
         final String id,
         final UUID brewer
     ) {
-        return !level.getEntities(
-            ModEntities.ALL.get(id).get(),
-            new AABB(pos).inflate(16.0),
-            familiar -> ownedByBrewer(familiar.isAlive(), CreatureBehaviorState.owner(familiar), brewer)
-        ).isEmpty();
+        return EntityPresence.hasActiveFamiliar(level, brewer, ModEntities.ALL.get(id).get());
     }
 
     static boolean ownedByBrewer(final boolean alive, final Optional<UUID> owner, final UUID brewer) {

@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.kadamitas.warlockery.fabric.event.LivingDropsContext;
@@ -24,40 +25,71 @@ import net.minecraft.world.item.enchantment.Enchantments;
 
 public final class ArthanaHarvestRuntime {
     private static final List<BonusDrop> BONUS_DROPS = List.of(
-        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_BAT_SOURCES, "ingredient_bat_wool", 0.50F),
-        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_DOG_SOURCES, "ingredient_dog_tongue", 0.50F),
-        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_OWL_SOURCES, "ingredient_owlets_wing", 0.35F),
-        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_FROG_SOURCES, "ingredient_toe_of_frog", 0.50F),
-        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_HEART_SOURCES, "ingredient_creeper_heart", 0.12F),
-        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_SPECTRAL_SOURCES, "ingredient_spectral_dust", 0.15F)
+        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_BAT_SOURCES, "ingredient_bat_wool", 0.33F, 0.75F),
+        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_DOG_SOURCES, "ingredient_dog_tongue", 0.33F, 0.75F),
+        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_OWL_SOURCES, "ingredient_owlets_wing", 0.20F, 0.50F),
+        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_FROG_SOURCES, "ingredient_toe_of_frog", 0.20F, 0.50F),
+        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_HEART_SOURCES, "ingredient_creeper_heart", 0.02F, 0.08F),
+        new BonusDrop(WarlockeryTags.EntityTypes.ARTHANA_SPECTRAL_SOURCES, "ingredient_spectral_dust", 0.0F, 0.15F)
     );
 
     private ArthanaHarvestRuntime() {
     }
 
     public static void addDrops(final LivingDropsContext event, final ServerLevel level) {
-        final ItemStack weapon = event.getSource().getWeaponItem();
-        if (weapon == null || !weapon.is(WarlockeryTags.Items.ARTHANAS)) {
+        if (event.getEntity().entityTags().contains(CreatureBehaviorState.NO_DROPS)) {
             return;
         }
-        final int looting = EnchantmentHelper.getItemEnchantmentLevel(
+        final ItemStack weapon = event.getSource().getWeaponItem();
+        if (weapon != null && weapon.getItem() instanceof BolineItem
+            && event.getSource().getDirectEntity() instanceof Player player
+            && event.getEntity().getType() == EntityTypes.CHICKEN) {
+            BolineItem.collectSacrifice(level, player, event.getEntity());
+        }
+        final boolean knife = weapon != null && weapon.is(WarlockeryTags.Items.ARTHANAS);
+        if (!knife && !(event.getSource().getDirectEntity() instanceof Player)) return;
+        final int looting = weapon == null || weapon.isEmpty() ? 0 : EnchantmentHelper.getItemEnchantmentLevel(
             level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.LOOTING),
             weapon
         );
-        BONUS_DROPS.stream()
-            .filter(drop -> event.getEntity().typeHolder().is(drop.sources()))
-            .filter(drop -> level.getRandom().nextFloat() < chance(drop.baseChance(), looting))
-            .map(drop -> new ItemStack(ModItems.ALL.get(drop.itemId()).get()))
-            .map(stack -> entity(event.getEntity(), stack))
-            .forEach(event.getDrops()::add);
-        headStack(event.getEntity())
-            .filter(stack -> level.getRandom().nextFloat() < headChance(event.getEntity(), looting))
-            .map(stack -> entity(event.getEntity(), stack))
-            .ifPresent(event.getDrops()::add);
+        final LivingEntity target = event.getEntity();
+        if (knife && level.getRandom().nextFloat() < headChance(target, looting)) {
+            final var head = headStack(target);
+            if (head.isPresent()) {
+                event.getDrops().add(entity(target, head.get()));
+                return;
+            }
+        }
+        for (final BonusDrop drop : BONUS_DROPS) {
+            if (!target.typeHolder().is(drop.sources())) continue;
+            final float chance = harvestChance(target.getType(), drop, knife, looting);
+            if (level.getRandom().nextFloat() < chance) {
+                event.getDrops().add(entity(target, new ItemStack(ModItems.ALL.get(drop.itemId()).get())));
+            }
+        }
     }
 
-    static float chance(final float baseChance, final int looting) {
-        return Math.clamp(baseChance + Math.max(0, looting) * 0.05F, 0.0F, 0.95F);
+    private static float harvestChance(final EntityType<?> type, final BonusDrop drop, final boolean knife,
+                                       final int looting) {
+        if (drop.sources() == WarlockeryTags.EntityTypes.ARTHANA_SPECTRAL_SOURCES) {
+            if (!knife) return 0;
+            if (type == EntityTypes.SKELETON) return scaled(0.04F, looting);
+            if (type == EntityTypes.ZOMBIE) return scaled(0.03F, looting);
+            return Math.min(0.95F, drop.knifeChance() + 0.05F * looting);
+        }
+        if (drop.sources() == WarlockeryTags.EntityTypes.ARTHANA_HEART_SOURCES) {
+            return scaled(knife ? drop.knifeChance() : drop.baseChance(), looting);
+        }
+        return animalChance(knife, looting, drop.baseChance(), drop.knifeChance());
+    }
+
+    static float animalChance(final boolean knife, final int looting, final float base, final float withKnife) {
+        if (!knife) return base;
+        return looting > 0 ? 1.0F : withKnife;
+    }
+
+    static float scaled(final float base, final int looting) {
+        return Math.min(1.0F, base * (1 + Math.max(0, looting)));
     }
 
     static Set<String> bonusDropItemIds() {
@@ -72,8 +104,11 @@ public final class ArthanaHarvestRuntime {
     }
 
     static float headChance(final LivingEntity target, final int looting) {
-        final float base = target instanceof Player ? 0.005F : target.getType() == EntityTypes.SKELETON ? 0.05F : 0.02F;
-        return Math.clamp(base + Math.max(0, looting) * 0.01F, 0.0F, 0.25F);
+        if (target instanceof Player) return Math.min(1.0F, 0.1F * (1 + looting / 2));
+        if (target.getType() == EntityTypes.SKELETON) return scaled(0.05F, looting);
+        if (target.getType() == EntityTypes.ZOMBIE) return scaled(0.02F, looting);
+        if (target.getType() == EntityTypes.CREEPER) return scaled(0.01F, looting);
+        return Math.clamp(0.02F + looting * 0.01F, 0.0F, 0.25F);
     }
 
     static Optional<Item> headItem(final EntityType<?> type) {
@@ -108,7 +143,8 @@ public final class ArthanaHarvestRuntime {
     private record BonusDrop(
         net.minecraft.tags.TagKey<EntityType<?>> sources,
         String itemId,
-        float baseChance
+        float baseChance,
+        float knifeChance
     ) {
     }
 }

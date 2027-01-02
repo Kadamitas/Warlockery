@@ -1,22 +1,32 @@
 package com.kadamitas.warlockery.entity;
 
+import com.kadamitas.warlockery.entity.behavior.AmbientActivityRuntime;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehavior;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.behavior.TacticalCombatRuntime;
+import com.kadamitas.warlockery.entity.familiar.FamiliarBondRules;
+import com.kadamitas.warlockery.entity.spectral.SpectralSteedRules;
+import com.kadamitas.warlockery.registry.ModSounds;
+import java.util.EnumSet;
+import java.util.function.Predicate;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -33,27 +43,32 @@ public class ArcaneMob extends Zombie implements ArcaneCreature {
     public ArcaneMob(final EntityType<? extends Zombie> type, final Level level, final CreatureKind kind) {
         super(type, level);
         this.kind = kind;
-        this.behavior = CreatureBehaviorFactory.create(kind);
-        // F13 dropped the CIRCLE_MAGE disjunct when CircleMageEntity took that kind, and F36 has
-        // now done the same for IRONBOUND_SENTINEL: both kinds are built by dedicated bodies that
-        // normalize loot pickup off, so no construction path reaches this gate with either kind
-        // and the expression had no remaining true branch. No arcane ground mob picks up loot.
+        this.behavior = CreatureBehavior.forKind(kind);
         this.setCanPickUpLoot(false);
-        if (kind == CreatureKind.OWL || kind == CreatureKind.TOAD || kind == CreatureKind.CAT) {
-            this.goalSelector.removeAllGoals(goal -> true);
-            this.targetSelector.removeAllGoals(goal -> true);
-            this.goalSelector.addGoal(0, new FloatGoal(this));
-            this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
-            this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
-            if (CompanionCombatRules.requiresDedicatedMeleeGoal(kind)) {
-                this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
-            }
-        }
     }
 
     @Override
     public CreatureKind creatureKind() {
         return this.kind;
+    }
+
+    protected ModSounds.Voice voice() {
+        return ModSounds.voice(creatureKind());
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return voice().ambient().get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(final DamageSource source) {
+        return voice().hurt().get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return voice().death().get();
     }
 
     public boolean isHobgoblinAssaultVariant() {
@@ -127,6 +142,11 @@ public class ArcaneMob extends Zombie implements ArcaneCreature {
                 || source.getEntity() == null && source.getDirectEntity() == null)) {
             return false;
         }
+        return acceptDamage(level, source, amount);
+    }
+
+    /** Shared damage belongs to the owner, so direct environmental immunity does not intercept it. */
+    protected final boolean acceptDamage(final ServerLevel level, final DamageSource source, final float amount) {
         final boolean hurt = super.hurtServer(level, source, amount);
         if (hurt) {
             TacticalCombatRuntime.rememberIncomingThreat(this, level, source);
@@ -147,14 +167,14 @@ public class ArcaneMob extends Zombie implements ArcaneCreature {
     @Override
     protected boolean canAddPassenger(final Entity passenger) {
         return passenger instanceof Player player
-            && SpectralMountRules.canControl(kind, CreatureBehaviorState.owner(this), player.getUUID())
+            && SpectralSteedRules.canControl(kind, CreatureBehaviorState.owner(this), player.getUUID())
             && super.canAddPassenger(passenger);
     }
 
     @Override
     public @Nullable LivingEntity getControllingPassenger() {
         return getFirstPassenger() instanceof Player player
-            && SpectralMountRules.canControl(kind, CreatureBehaviorState.owner(this), player.getUUID())
+            && SpectralSteedRules.canControl(kind, CreatureBehaviorState.owner(this), player.getUUID())
                 ? player
                 : super.getControllingPassenger();
     }
@@ -168,12 +188,12 @@ public class ArcaneMob extends Zombie implements ArcaneCreature {
 
     @Override
     protected Vec3 getRiddenInput(final Player controller, final Vec3 selfInput) {
-        return SpectralMountRules.input(controller.xxa, controller.zza);
+        return SpectralSteedRules.input(controller.xxa, controller.zza);
     }
 
     @Override
     protected float getRiddenSpeed(final Player controller) {
-        return SpectralMountRules.speed(kind, getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
+        return SpectralSteedRules.speed(kind, getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
     }
 
     @Override
@@ -186,5 +206,71 @@ public class ArcaneMob extends Zombie implements ArcaneCreature {
     protected void readAdditionalSaveData(final ValueInput input) {
         super.readAdditionalSaveData(input);
         setHobgoblinAssaultVariant(input.getBooleanOr("WarlockeryHobgoblinAssaultVariant", false));
+    }
+
+    /** The species runtime owns target selection and movement. The goal handles facing and hits. */
+    protected static <T extends ArcaneMob> void registerMeleeGoals(final T mob, final Predicate<T> mayRun) {
+        mob.goalSelector.addGoal(0, new FloatGoal(mob));
+        mob.goalSelector.addGoal(2, new MeleeGoal<>(mob, mayRun));
+        mob.goalSelector.addGoal(7, new LookAtPlayerGoal(mob, Player.class, 12.0F));
+        mob.goalSelector.addGoal(8, new RandomLookAroundGoal(mob));
+    }
+
+    private static final class MeleeGoal<T extends ArcaneMob> extends Goal {
+        private final T member;
+        private final Predicate<T> mayRun;
+        private int attackCooldown;
+
+        private MeleeGoal(final T member, final Predicate<T> mayRun) {
+            this.mayRun = mayRun;
+            this.member = member;
+            setFlags(EnumSet.of(Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mayRun.test(member);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public void start() {
+            member.setAggressive(true);
+        }
+
+        @Override
+        public void stop() {
+            member.setAggressive(false);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            final LivingEntity target = member.getTarget();
+            if (target == null) return;
+            member.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            attackCooldown = Math.max(0, attackCooldown - 1);
+            if (attackCooldown == 0 && member.isWithinMeleeAttackRange(target)
+                && member.getSensing().hasLineOfSight(target)) {
+                attackCooldown = adjustedTickDelay(20);
+                member.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
+                member.doHurtTarget((ServerLevel) member.level(), target);
+            }
+        }
+    }
+
+    @Override
+    protected void checkSupportingBlock(final boolean grounded, final @Nullable Vec3 movement) {
+        if (!grounded || !ArcaneCreature.stillSupported(this)) {
+            super.checkSupportingBlock(grounded, movement);
+        }
     }
 }

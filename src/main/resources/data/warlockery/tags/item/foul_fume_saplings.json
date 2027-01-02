@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:jungle_sapling",
+    "minecraft:pale_oak_sapling",
+    "minecraft:azalea",
+    "minecraft:flowering_azalea",
+    "minecraft:mangrove_propagule",
+    "minecraft:cherry_sapling",
+    "warlockery:hex_sapling"
+  ]
+}

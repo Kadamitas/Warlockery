@@ -2,19 +2,49 @@
   "title": "ritual.warlockery.climate_change.title",
   "description": "ritual.warlockery.climate_change.description",
   "action": "climate_shift",
-  "power": 2600,
-  "radius": 15,
+  "power": 0,
+  "radius": 16,
   "duration": 12000,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 16
+    "circleglyphritual": 40
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#c:dusts/glowstone",
-        "count": 4,
+        "ingredient": "minecraft:spider_eye",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_toe_of_frog",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_bat_wool",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_dog_tongue",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_owlets_wing",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
         "consume": true
       }
     ],
@@ -23,6 +53,6 @@
     "raining": false,
     "thundering": false,
     "dimension": "",
-    "minimum_players": 1
+    "minimum_players": 5
   }
 }

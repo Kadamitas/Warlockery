@@ -6,8 +6,9 @@ import com.kadamitas.warlockery.block.entity.DollShelfBlockEntity;
 import com.kadamitas.warlockery.block.entity.MagicMachineBlockEntity;
 import com.kadamitas.warlockery.crafting.MachineProfiles;
 import com.kadamitas.warlockery.item.DollItem;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.MirrorState;
 import com.kadamitas.warlockery.item.SympatheticBinding;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
@@ -32,30 +33,29 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
-import net.minecraft.world.item.component.BundleContents;
-import net.minecraft.world.level.Level;
-import com.kadamitas.warlockery.item.MirrorState;
 
 public final class UtilityToolsAbilitiesClientAcceptance implements FabricClientGameTest {
     private static final List<String> DEVICES = List.of("divinerwater", "divinerlava", "playercompass", "shelfcompass",
@@ -70,7 +70,7 @@ public final class UtilityToolsAbilitiesClientAcceptance implements FabricClient
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("utility-tools-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -223,12 +223,14 @@ public final class UtilityToolsAbilitiesClientAcceptance implements FabricClient
                 final var other = player.level().getServer().getPlayerList().getPlayer(otherId);
                 check(other.teleportTo(destination, 3.5, 100, 0.5, Set.of(), 0, 0, true), "Fixture relocates tracked player to real Nether");
             });
-            await(context, player -> trackerMatches(player.getMainHandItem(), player.level().getServer().getPlayerList().getPlayer(otherId))
-                && tracker(player.getMainHandItem()).dimension().equals(Level.NETHER), 40,
-                "Actual compass inventory ticks update target coordinates and dimension after relocation");
-            row.put("cross_dimension_target", serverValue(player -> tracker(player.getMainHandItem()).toString()));
+            await(context, player -> player.getMainHandItem().has(DataComponents.LODESTONE_TRACKER)
+                && tracker(player.getMainHandItem()) == null
+                && SympatheticBinding.read(player.getMainHandItem()).filter(binding -> binding.targetId().equals(otherId)).isPresent()
+                && player.level().getServer().getPlayerList().getPlayer(otherId).level().dimension().equals(Level.NETHER), 40,
+                "An unreachable target clears the bearing and retains the player binding");
+            row.put("cross_dimension_target", "No bearing");
             row.put("target_uuid", otherId.toString());
-            row.put("verified", "Native use binds another player; production inventory ticks follow both changed position and changed dimension. Compass visual spinning in a different dimension is not represented as directional tracking.");
+            row.put("verified", "Native use binds another player. Inventory ticks track movement in the same dimension and clear the bearing when that player enters the Nether.");
         } finally {
             server(player -> {
                 final var other = player.level().getServer().getPlayerList().getPlayer(otherId);
@@ -251,7 +253,7 @@ public final class UtilityToolsAbilitiesClientAcceptance implements FabricClient
         check(serverValue(player -> tracker(player.getMainHandItem()).pos().equals(DEVICE)), "Shelf compass remains bound after its holder moves");
         screenshot(context, "shelfcompass-native-binding");
         row.put("native_target", serverValue(player -> tracker(player.getMainHandItem()).toString()));
-        row.put("verified", "Native crouch-use binds the clicked shelf; target remains stable when holder moves. Current tool binds a selected shelf rather than automatically searching for the nearest one.");
+        row.put("verified", "Native crouch-use pins the clicked shelf. The separate proximity signal leaves this bearing intact as the holder moves.");
     }
 
     private void satchel(final ClientGameTestContext context, final Map<String, Object> row) throws Exception {
@@ -559,7 +561,7 @@ public final class UtilityToolsAbilitiesClientAcceptance implements FabricClient
             "shelf_compass", classHash(com.kadamitas.warlockery.item.ShelfCompassItem.class),
             "satchel", classHash(com.kadamitas.warlockery.item.BrewSatchelItem.class),
             "mirror", classHash(com.kadamitas.warlockery.item.MirrorItem.class),
-            "seer", classHash(com.kadamitas.warlockery.item.SeerStoneItem.class),
+            "seer", classHash(com.kadamitas.warlockery.item.divination.SeerStoneItem.class),
             "slippers", classHash(com.kadamitas.warlockery.item.HomewardSlippersItem.class)));
         report.put("devices", results); report.put("failures", failures); report.put("screenshots", screenshots);
         final Path pending = evidence.resolve("utility-tools-abilities.json.tmp");

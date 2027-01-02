@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_harvest",
+  "ingredient": "#warlockery:custom_brew/effect/harvest",
   "role": "effect",
   "capacity_cost": 1,
-  "source_brew": "harvest"
+  "source_brew": "harvest",
+  "altar_power": 0
 }

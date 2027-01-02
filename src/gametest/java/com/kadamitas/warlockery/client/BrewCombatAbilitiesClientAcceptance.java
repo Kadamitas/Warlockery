@@ -5,7 +5,7 @@ import com.kadamitas.warlockery.brew.BrewBehavior;
 import com.kadamitas.warlockery.brew.BrewItem;
 import com.kadamitas.warlockery.brew.BrewKind;
 import com.kadamitas.warlockery.brew.BrewRuntime;
-import com.kadamitas.warlockery.item.ManualProfile;
+import com.kadamitas.warlockery.item.manual.ManualProfile;
 import com.kadamitas.warlockery.registry.ModItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,13 +32,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -65,7 +65,7 @@ public final class BrewCombatAbilitiesClientAcceptance implements FabricClientGa
     @Override
     public void runTest(final ClientGameTestContext context) {
         started = System.currentTimeMillis();
-        evidence = Path.of(System.getProperty("warlockery.clientEvidence", ".codex-local/client-acceptance"))
+        evidence = ClientEvidence.root()
             .resolve("brew-combat-abilities").resolve(UUID.randomUUID().toString());
         try {
             Files.createDirectories(evidence);
@@ -180,7 +180,7 @@ public final class BrewCombatAbilitiesClientAcceptance implements FabricClientGa
                 new Vec3(-1.5, 100, 0.5));
             final Mob outside = target(player, type, new Vec3(kind.radius() + 4.0, 100, 0.5));
             if (kind.behaviors().contains(BrewBehavior.BUFF_UNDEAD)) {
-                com.kadamitas.warlockery.entity.CreatureBehaviorState.bind(target, player.getUUID());
+                com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState.bind(target, player.getUUID());
                 for (Mob mob : List.of(target, control, outside)) mob.setHealth(50.0F);
             }
             if (kind.behaviors().stream().anyMatch(b -> b == BrewBehavior.REMOVE_BENEFICIAL || b == BrewBehavior.REMOVE_HARMFUL

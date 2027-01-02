@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/sungrenade"
+                     "layer0":  "warlockery:item/sun_grenade"
                  }
 }

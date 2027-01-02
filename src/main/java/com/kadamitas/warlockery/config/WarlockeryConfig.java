@@ -23,12 +23,16 @@ public final class WarlockeryConfig {
         true,
         2_400,
         0.1D,
+        10,
+        12, true, true, true, true,
+        "minecraft:zombie,minecraft:zombie,minecraft:skeleton",
         true,
         1_200,
         1.0D / 14.0D,
         true,
         true,
-        1.0D
+        1.0D,
+        true, 10, false
     );
 
     private static volatile Settings settings = DEFAULTS;
@@ -62,6 +66,18 @@ public final class WarlockeryConfig {
         return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
     }
 
+    public static boolean allowVolatilityPotionBlockDamage() {
+        return settings.allowVolatilityPotionBlockDamage();
+    }
+
+    public static int diseaseBlockRemovalChance() {
+        return settings.diseaseBlockRemovalChance();
+    }
+
+    public static boolean doubleFumeFilterChance() {
+        return settings.doubleFumeFilterChance();
+    }
+
     public static boolean armPillagers() {
         return settings.armPillagers();
     }
@@ -70,6 +86,7 @@ public final class WarlockeryConfig {
         return settings.pillagerScanInterval();
     }
 
+    /** Retain the saved enclave settings for traveling caravan encounters. */
     public static boolean hobgoblinEnclaves() {
         return settings.hobgoblinEnclaves();
     }
@@ -80,6 +97,24 @@ public final class WarlockeryConfig {
 
     public static double hobgoblinEnclaveChance() {
         return settings.hobgoblinEnclaveChance();
+    }
+
+    public static int hobgoblinPatronSpawnChance() {
+        return settings.hobgoblinPatronSpawnChance();
+    }
+
+    public static int worldGenFrequency() { return settings.worldGenFrequency(); }
+
+    public static boolean generateCovens() { return settings.generateCovens(); }
+
+    public static boolean generateWickerMen() { return settings.generateWickerMen(); }
+
+    public static boolean generateShacks() { return settings.generateShacks(); }
+
+    public static boolean generateGoblinHuts() { return settings.generateGoblinHuts(); }
+
+    public static String wickerSpawnerMobs() {
+        return settings.wickerSpawnerMobs();
     }
 
     public static boolean silverHunts() {
@@ -117,6 +152,14 @@ public final class WarlockeryConfig {
             booleanValue(worldEvents, "enableHobgoblinEnclaves", DEFAULTS.hobgoblinEnclaves()),
             rangedInt(worldEvents, "hobgoblinEnclaveAttemptIntervalTicks", DEFAULTS.hobgoblinEnclaveInterval(), 20),
             probability(worldEvents, "hobgoblinEnclaveChance", DEFAULTS.hobgoblinEnclaveChance()),
+            Math.min(100, rangedInt(worldEvents, "hobgoblinPatronSpawnChance", DEFAULTS.hobgoblinPatronSpawnChance(), 0)),
+            Math.min(64, rangedInt(worldEvents, "worldGenFrequency", DEFAULTS.worldGenFrequency(), 1)),
+            booleanValue(worldEvents, "generateCovens", DEFAULTS.generateCovens()),
+            booleanValue(worldEvents, "generateWickerMen", DEFAULTS.generateWickerMen()),
+            booleanValue(worldEvents, "generateShacks", DEFAULTS.generateShacks()),
+            booleanValue(worldEvents, "generateGoblinHuts", DEFAULTS.generateGoblinHuts()),
+            worldEvents.get("wickerSpawnerMobs") instanceof JsonPrimitive mobs && mobs.isString()
+                ? mobs.getAsString() : DEFAULTS.wickerSpawnerMobs(),
             booleanValue(worldEvents, "enableSilverHunts", DEFAULTS.silverHunts()),
             rangedInt(worldEvents, "silverHuntAttemptIntervalTicks", DEFAULTS.silverHuntInterval(), 20),
             probability(worldEvents, "silverHuntChance", DEFAULTS.silverHuntChance()),
@@ -128,7 +171,10 @@ public final class WarlockeryConfig {
                 DEFAULTS.villageAssaultFrequency(),
                 0.25D,
                 16.0D
-            )
+            ),
+            booleanValue(worldEvents, "allowVolatilityPotionBlockDamage", DEFAULTS.allowVolatilityPotionBlockDamage()),
+            rangedInt(worldEvents, "diseaseBlockRemovalChance", DEFAULTS.diseaseBlockRemovalChance(), 0),
+            booleanValue(worldEvents, "doubleFumeFilterChance", DEFAULTS.doubleFumeFilterChance())
         );
     }
 
@@ -191,12 +237,23 @@ public final class WarlockeryConfig {
         worldEvents.addProperty("enableHobgoblinEnclaves", value.hobgoblinEnclaves());
         worldEvents.addProperty("hobgoblinEnclaveAttemptIntervalTicks", value.hobgoblinEnclaveInterval());
         worldEvents.addProperty("hobgoblinEnclaveChance", value.hobgoblinEnclaveChance());
+        worldEvents.addProperty("hobgoblinPatronSpawnChance", value.hobgoblinPatronSpawnChance());
+        worldEvents.addProperty("worldGenFrequency", value.worldGenFrequency());
+        worldEvents.addProperty("generateCovens", value.generateCovens());
+        worldEvents.addProperty("generateWickerMen", value.generateWickerMen());
+        worldEvents.addProperty("generateShacks", value.generateShacks());
+        worldEvents.addProperty("generateGoblinHuts", value.generateGoblinHuts());
+        worldEvents.addProperty("wickerSpawnerMobs", value.wickerSpawnerMobs());
         worldEvents.addProperty("enableSilverHunts", value.silverHunts());
         worldEvents.addProperty("silverHuntAttemptIntervalTicks", value.silverHuntInterval());
         worldEvents.addProperty("silverHuntChance", value.silverHuntChance());
         worldEvents.addProperty("enableSettlementFortifications", value.settlementFortifications());
         worldEvents.addProperty("enableVillageAssaults", value.villageAssaults());
         worldEvents.addProperty("villageAssaultDelayMultiplier", value.villageAssaultFrequency());
+
+        worldEvents.addProperty("allowVolatilityPotionBlockDamage", value.allowVolatilityPotionBlockDamage());
+        worldEvents.addProperty("diseaseBlockRemovalChance", value.diseaseBlockRemovalChance());
+        worldEvents.addProperty("doubleFumeFilterChance", value.doubleFumeFilterChance());
 
         final JsonObject root = new JsonObject();
         root.add(WORLD_EVENTS, worldEvents);
@@ -209,12 +266,22 @@ public final class WarlockeryConfig {
         boolean hobgoblinEnclaves,
         int hobgoblinEnclaveInterval,
         double hobgoblinEnclaveChance,
+        int hobgoblinPatronSpawnChance,
+        int worldGenFrequency,
+        boolean generateCovens,
+        boolean generateWickerMen,
+        boolean generateShacks,
+        boolean generateGoblinHuts,
+        String wickerSpawnerMobs,
         boolean silverHunts,
         int silverHuntInterval,
         double silverHuntChance,
         boolean settlementFortifications,
         boolean villageAssaults,
-        double villageAssaultFrequency
+        double villageAssaultFrequency,
+        boolean allowVolatilityPotionBlockDamage,
+        int diseaseBlockRemovalChance,
+        boolean doubleFumeFilterChance
     ) {
     }
 }

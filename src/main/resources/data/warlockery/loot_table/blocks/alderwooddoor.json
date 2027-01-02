@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "warlockery:alderwooddoor"
+          "name": "warlockery:ingredient_door_alder"
         }
       ],
       "rolls": 1.0,

@@ -8,8 +8,8 @@
   "casting_time": 100,
   "night_only": true,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyph_veil": 12
+    "circleglyph_veil": 16,
+    "circleglyphritual": 28
   },
   "requirements": {
     "ingredients": [

@@ -7,8 +7,8 @@ import net.minecraft.core.BlockPos;
 
 public final class VeilWaystoneRules {
     public static final int ATTUNEMENT_TICKS = 40;
-    public static final int POSITION_BINDING_POWER = 500;
-    public static final int CREATURE_BINDING_POWER = 1_600;
+    public static final int POSITION_BINDING_POWER = 0;
+    public static final int CREATURE_BINDING_POWER = 4_000;
     public static final int TELEPORT_POWER = 1_000;
     public static final int MAX_POSITION_WAYSTONES = 8;
     public static final int INHIBITOR_RADIUS = 10;
@@ -26,9 +26,7 @@ public final class VeilWaystoneRules {
         .filter(offset -> Math.max(Math.abs(offset.getX()), Math.abs(offset.getZ())) == 2)
         .filter(offset -> Math.abs(offset.getX()) != 2 || Math.abs(offset.getZ()) != 2)
         .toList();
-    private static final Set<BlockPos> BINDING_RING_SET = Set.copyOf(BINDING_RING);
     private static final Set<BlockPos> TRANSPOSITION_RING_SET = Set.copyOf(TRANSPOSITION_RING);
-    private static final Set<BlockPos> BINDING_SQUARE = square(1);
     private static final Set<BlockPos> TRANSPOSITION_SQUARE = square(2);
 
     private VeilWaystoneRules() {
@@ -42,16 +40,8 @@ public final class VeilWaystoneRules {
         return TRANSPOSITION_RING;
     }
 
-    static Set<BlockPos> bindingRingSet() {
-        return BINDING_RING_SET;
-    }
-
     static Set<BlockPos> transpositionRingSet() {
         return TRANSPOSITION_RING_SET;
-    }
-
-    static Set<BlockPos> bindingSquare() {
-        return BINDING_SQUARE;
     }
 
     static Set<BlockPos> transpositionSquare() {
@@ -66,7 +56,7 @@ public final class VeilWaystoneRules {
     }
 
     public static BindingMode bindingMode(final int plainWaystones, final boolean livingTargetPresent) {
-        return plainWaystones == 1 && livingTargetPresent
+        return plainWaystones > 0 && livingTargetPresent
             ? BindingMode.CREATURE
             : BindingMode.POSITION;
     }

@@ -2,31 +2,22 @@
   "type": "minecraft:entity",
   "pools": [
     {
+      "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",
           "name": "warlockery:archfiends_urn"
         }
-      ],
+      ]
+    },
+    {
       "rolls": 1,
-      "condition": {
-        "type": "minecraft:all_of",
-        "terms": [
-          {
-            "type": "minecraft:killed_by_player"
-          },
-          {
-            "enchanted_chance": {
-              "type": "minecraft:linear",
-              "base": 0.3,
-              "per_level_above_first": 0.1
-            },
-            "enchantment": "minecraft:looting",
-            "unenchanted_chance": 0.2,
-            "type": "minecraft:random_chance_with_enchanted_bonus"
-          }
-        ]
-      }
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:demonheart"
+        }
+      ]
     }
   ],
   "random_sequence": "warlockery:entities/emberhorn_archfiend"

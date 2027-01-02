@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_planting",
+  "ingredient": "#warlockery:custom_brew/effect/planting",
   "role": "effect",
   "capacity_cost": 1,
-  "source_brew": "planting"
+  "source_brew": "planting",
+  "altar_power": 0
 }

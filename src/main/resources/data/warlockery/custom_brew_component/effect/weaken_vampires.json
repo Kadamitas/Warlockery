@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_weaken_vampires",
+  "ingredient": "#warlockery:custom_brew/effect/weaken_vampires",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "weaken_vampires"
+  "source_brew": "weaken_vampires",
+  "altar_power": 500
 }

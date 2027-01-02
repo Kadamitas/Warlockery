@@ -1,12 +1,12 @@
 package com.kadamitas.warlockery.client;
 
 import com.google.gson.GsonBuilder;
-import com.kadamitas.warlockery.entity.GoblinPatronRules;
-import com.kadamitas.warlockery.entity.IllusionCreeperEntity;
-import com.kadamitas.warlockery.entity.MimicryRules;
-import com.kadamitas.warlockery.entity.StonebrokerEntity;
-import com.kadamitas.warlockery.entity.StormSimianEntity;
-import com.kadamitas.warlockery.entity.StormSimianRules;
+import com.kadamitas.warlockery.entity.goblin.GoblinPatronRules;
+import com.kadamitas.warlockery.entity.illusion.MimicEntity;
+import com.kadamitas.warlockery.entity.illusion.MimicryRules;
+import com.kadamitas.warlockery.entity.goblin.GoblinPatronEntity;
+import com.kadamitas.warlockery.entity.wildlife.StormSimianEntity;
+import com.kadamitas.warlockery.entity.wildlife.StormSimianRules;
 import com.kadamitas.warlockery.registry.ModEntities;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -56,9 +56,7 @@ public final class VisualRigMotionClientAcceptance implements FabricClientGameTe
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        evidence = Path.of(System.getProperty(
-            "warlockery.clientEvidence", ".codex-local/client-acceptance"
-        )).resolve("visual-rig-motion").resolve(UUID.randomUUID().toString());
+        evidence = ClientEvidence.root().resolve("visual-rig-motion").resolve(UUID.randomUUID().toString());
         final int originalFov = context.computeOnClient(client -> client.options.fov().get());
         final boolean originalHud = context.computeOnClient(client -> client.gui.hud.isHidden());
         report.put("capture_completed", false);
@@ -160,7 +158,7 @@ public final class VisualRigMotionClientAcceptance implements FabricClientGameTe
             player.teleportTo(level, 0.5, 100, 8.5, Set.of(), 180.0F, 5.0F, true);
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
                 "summon warlockery:stonebroker 0.5 100 0.5 {PersistenceRequired:1b}");
-            final StonebrokerEntity broker = one(StonebrokerEntity.class, level,
+            final GoblinPatronEntity broker = one(GoblinPatronEntity.class, level,
                 entity -> entity.getType() == ModEntities.ALL.get("stonebroker").get());
             subjectId = broker.getId();
             row().put("entity_uuid", broker.getStringUUID());
@@ -174,7 +172,7 @@ public final class VisualRigMotionClientAcceptance implements FabricClientGameTe
         for (int tick = 0; tick < 180 && !shotCaptured; tick++) {
             context.waitTicks(1);
             final Map<String, Object> sample = world.getServer().computeOnServer(server -> {
-                final StonebrokerEntity broker = requireSubject(server.overworld(), StonebrokerEntity.class);
+                final GoblinPatronEntity broker = requireSubject(server.overworld(), GoblinPatronEntity.class);
                 final var combat = broker.goblinPatronState().combat();
                 final List<String> arrows = server.overworld().getEntitiesOfClass(AbstractArrow.class, ARENA)
                     .stream().filter(arrow -> arrow.getOwner() == broker)
@@ -306,7 +304,7 @@ public final class VisualRigMotionClientAcceptance implements FabricClientGameTe
                 "summon minecraft:armor_stand 0.5 100 6.5 {Invisible:1b,Invulnerable:1b,PersistenceRequired:1b}");
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
                 "summon warlockery:illusion_creeper 0.5 100 0.5 {PersistenceRequired:1b}");
-            final IllusionCreeperEntity creeper = one(IllusionCreeperEntity.class, level,
+            final MimicEntity creeper = one(MimicEntity.class, level,
                 entity -> entity.getType() == ModEntities.ALL.get("illusion_creeper").get());
             subjectId = creeper.getId();
             row().put("entity_uuid", creeper.getStringUUID());
@@ -321,8 +319,8 @@ public final class VisualRigMotionClientAcceptance implements FabricClientGameTe
         for (int tick = 0; tick < 240 && !captured.contains(MimicryRules.Phase.SPENT); tick++) {
             context.waitTicks(1);
             final Map<String, Object> sample = world.getServer().computeOnServer(server -> {
-                final IllusionCreeperEntity creeper =
-                    requireSubject(server.overworld(), IllusionCreeperEntity.class);
+                final MimicEntity creeper =
+                    requireSubject(server.overworld(), MimicEntity.class);
                 final Map<String, Object> item = basic(creeper);
                 item.put("phase", creeper.presentationPhase().name());
                 return item;

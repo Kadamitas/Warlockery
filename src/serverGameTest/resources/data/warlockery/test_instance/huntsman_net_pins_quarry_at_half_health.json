@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:huntsman_net_pins_quarry_at_half_health",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "huntsman_net_pins_quarry_at_half_health",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}
