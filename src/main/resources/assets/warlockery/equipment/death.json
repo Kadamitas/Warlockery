@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [{"texture": "warlockery:death"}],
+    "humanoid_baby": [{"texture": "warlockery:death"}]
+  }
+}

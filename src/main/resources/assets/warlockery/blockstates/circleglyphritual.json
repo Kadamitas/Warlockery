@@ -1,6 +1,33 @@
 {
   "multipart": [
     {
+      "when": { "rune": "0" },
+      "apply": [
+        {"model": "warlockery:block/chalk_antler", "y": 0},
+        {"model": "warlockery:block/chalk_antler", "y": 90},
+        {"model": "warlockery:block/chalk_antler", "y": 180},
+        {"model": "warlockery:block/chalk_antler", "y": 270}
+      ]
+    },
+    {
+      "when": { "rune": "1" },
+      "apply": [
+        {"model": "warlockery:block/chalk_key", "y": 0},
+        {"model": "warlockery:block/chalk_key", "y": 90},
+        {"model": "warlockery:block/chalk_key", "y": 180},
+        {"model": "warlockery:block/chalk_key", "y": 270}
+      ]
+    },
+    {
+      "when": { "rune": "2" },
+      "apply": [
+        {"model": "warlockery:block/chalk_crook", "y": 0},
+        {"model": "warlockery:block/chalk_crook", "y": 90},
+        {"model": "warlockery:block/chalk_crook", "y": 180},
+        {"model": "warlockery:block/chalk_crook", "y": 270}
+      ]
+    },
+    {
       "apply": {
         "model": "warlockery:block/circleglyphritual"
       }

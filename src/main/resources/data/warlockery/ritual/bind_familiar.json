@@ -2,24 +2,38 @@
   "title": "ritual.warlockery.bind_familiar.title",
   "description": "ritual.warlockery.bind_familiar.description",
   "action": "bind_entity",
-  "power": 1500,
-  "radius": 5,
+  "power": 8000,
+  "radius": 7,
   "duration": 2400,
   "amplifier": 1,
-  "casting_time": 100,
+  "casting_time": 140,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyph_veil": 12
+    "circleglyphritual": 28
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_bone_needle",
+        "ingredient": "warlockery:ingredient_tear_of_the_goddess",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_focused_will",
+        "ingredient": "warlockery:ingredient_odour_of_purity",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_whiff_of_magic",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:diamond",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_infernal_blood",
         "count": 1,
         "consume": true
       }

@@ -515,7 +515,7 @@ final class ArcaneCreatureModel extends EntityModel<TexturedCreatureRenderers.Ar
      */
     static PractitionerPose hedgeCronePose(
         final Variant variant,
-        final com.kadamitas.warlockery.entity.HedgeCroneRules.Mode mode,
+        final com.kadamitas.warlockery.entity.coven.HedgeCroneRules.Mode mode,
         final boolean wardPrepared
     ) {
         if (variant != Variant.HEDGE_CRONE || mode == null) {
@@ -547,7 +547,7 @@ final class ArcaneCreatureModel extends EntityModel<TexturedCreatureRenderers.Ar
      */
     static PractitionerPose circleMagePose(
         final Variant variant,
-        final com.kadamitas.warlockery.entity.CircleMageRules.Mode mode,
+        final com.kadamitas.warlockery.entity.coven.CircleMageRules.Mode mode,
         final boolean focusPrepared
     ) {
         if (variant != Variant.CIRCLE_MAGE || mode == null) {
@@ -1176,11 +1176,7 @@ final class ArcaneCreatureModel extends EntityModel<TexturedCreatureRenderers.Ar
                 addPart(root, "exposed_jaw", 5.0F, 2.0F, 2.0F, 0.0F, -0.5F, -5.0F);
                 addPart(root, "burial_board", 4.0F, 14.0F, 2.0F, 5.0F, 7.0F, 5.0F, 0.0F, 0.0F, -0.3F);
             }
-            case GLASS_DOPPELGANGER -> {
-                addPair(root, "glass_shoulder", 4.0F, 6.0F, 3.0F, 5.5F, 2.0F, 0.0F, 0.0F, 0.0F, 0.45F);
-                addPair(root, "glass_crown", 2.0F, 6.0F, 2.0F, 2.5F, -10.0F, 0.0F, 0.0F, 0.0F, 0.28F);
-                addPart(root, "glass_core", 3.0F, 5.0F, 1.0F, 0.0F, 5.0F, -3.0F);
-            }
+            case GLASS_DOPPELGANGER -> { } // Rendered by GlassDoppelgangerRenderer.
             case WEREWOLF_HUNTER -> {
                 addPart(root, "hunter_hat_brim", 11.0F, 1.0F, 10.0F, 0.0F, -8.0F, 0.0F);
                 addPart(root, "hunter_hat_crown", 7.0F, 3.0F, 7.0F, 0.0F, -10.0F, 0.0F);

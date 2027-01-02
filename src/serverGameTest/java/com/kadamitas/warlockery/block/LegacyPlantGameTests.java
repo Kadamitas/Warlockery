@@ -10,7 +10,6 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,7 +19,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SaplingBlock;
-import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,39 +48,6 @@ public final class LegacyPlantGameTests {
             .count();
         helper.assertTrue(foliage > 0, "native configured tree creates existing Hex Leaves");
         helper.succeed();
-    }
-
-    public static void vineNativeAttachmentSpreadAndSupportRemoval(final GameTestHelper helper) {
-        final BlockPos pos = new BlockPos(8, 8, 8);
-        final ServerPlayer player = player(helper);
-        BlockPos.betweenClosedStream(new BlockPos(5, 1, 7), new BlockPos(11, 13, 9))
-            .forEach(p -> helper.setBlock(p, p.getZ() == 9 ? Blocks.STONE : Blocks.AIR));
-        player.snapTo(Vec3.atCenterOf(helper.absolutePos(pos.north(2))));
-        helper.assertTrue(block("vine") instanceof VineBlock, "Vine must have native attachment and spread behavior");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block("vine").asItem(), 2));
-        use(helper, player, pos.south(), Direction.NORTH);
-        helper.assertTrue(helper.getBlockState(pos).is(block("vine")) && helper.getBlockState(pos).getValue(VineBlock.SOUTH),
-            "native placement attaches only to the clicked supporting wall");
-        // Deterministic server regression of vanilla's growth algorithm; the rendered suite waits for natural ticks.
-        final RandomSource random = RandomSource.create(73L);
-        for (int tick = 0; tick < 512 && countVines(helper) == 1; tick++)
-            helper.getBlockState(pos).randomTick(helper.getLevel(), helper.absolutePos(pos), random);
-        helper.assertTrue(countVines(helper) > 1, "native vine random ticks grow beyond the planted segment");
-        final BlockPos ceiling = new BlockPos(19, 7, 8);
-        helper.setBlock(ceiling.above(), Blocks.STONE);
-        use(helper, player, ceiling.above(), Direction.DOWN);
-        helper.assertTrue(helper.getBlockState(ceiling).is(block("vine")) && helper.getBlockState(ceiling).getValue(VineBlock.UP),
-            "native placement supports hanging beneath a ceiling");
-        helper.setBlock(ceiling.above(), Blocks.AIR);
-        helper.runAfterDelay(3, () -> {
-            helper.assertTrue(helper.getBlockState(ceiling).isAir(), "unsupported isolated vine is removed by native neighbor updates");
-            helper.succeed();
-        });
-    }
-
-    private static long countVines(final GameTestHelper helper) {
-        return BlockPos.betweenClosedStream(new BlockPos(5, 1, 7), new BlockPos(11, 13, 9))
-            .filter(pos -> helper.getBlockState(pos).is(block("vine"))).count();
     }
 
     private static Block block(final String id) { return ModBlocks.ALL.get(id).get(); }

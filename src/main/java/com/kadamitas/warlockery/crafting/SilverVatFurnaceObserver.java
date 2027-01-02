@@ -24,6 +24,12 @@ public final class SilverVatFurnaceObserver {
         snapshot.forEach((position, progress) -> progressByFurnace.put(position, Math.max(0, progress)));
     }
 
+    // An output change gives one chance, including when several ingots arrive together.
+    // A newly placed vat must not harvest pre-existing gold simply by sitting next to it.
+    public static boolean outputIncreased(final int previous, final int current) {
+        return previous >= 0 && current > previous;
+    }
+
     private int advance(final FurnaceCycle furnace) {
         if (!furnace.active()) {
             final int previous = progressByFurnace.getOrDefault(furnace.position(), 0);

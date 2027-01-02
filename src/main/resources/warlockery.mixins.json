@@ -1,0 +1,35 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.kadamitas.warlockery.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CoffinSleepTimer",
+    "CoffinClockMixin",
+    "CoffinSleeperMixin",
+    "BolineHarvestMixin",
+    "FortuneHurtMixin",
+    "FortuneHarvestMixin",
+    "GuardArmorMixin",
+    "MirrorChatMixin",
+    "CompassDropMixin",
+    "DreamEntityMixin",
+    "SleepingBodyDamageMixin",
+    "VampireVillagerMixin",
+    "VillageReputationMixin"
+  ],
+  "client": [
+    "client.ScryingCameraAccessor",
+    "client.BrewTintRendererMixin",
+    "client.CoffinSleepPositionMixin",
+    "client.CoffinPoseStateMixin",
+    "client.CoffinAvatarMixin",
+    "client.CoffinPlayerModelMixin",
+    "client.MirrorNameMixin",
+    "client.MirrorSkinMixin",
+    "client.PlayerOutfitMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

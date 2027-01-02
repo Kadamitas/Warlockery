@@ -1,7 +1,19 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "warlockery:block/bloodcrucible"
-                          }
-                 }
+  "variants": {
+    "facing=north": {
+      "model": "warlockery:block/bloodcrucible"
+    },
+    "facing=east": {
+      "model": "warlockery:block/bloodcrucible",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "warlockery:block/bloodcrucible",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "warlockery:block/bloodcrucible",
+      "y": 270
+    }
+  }
 }

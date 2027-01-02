@@ -2,26 +2,35 @@
   "title": "ritual.warlockery.summon_familiar.title",
   "description": "ritual.warlockery.summon_familiar.description",
   "action": "summon_entity",
-  "power": 1800,
+  "power": 2000,
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 120,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyph_veil": 12
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#c:foods/raw_fish",
+        "ingredient": "warlockery:ingredient_drop_of_luck",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_focused_will",
+        "ingredient": "minecraft:porkchop",
         "count": 1,
         "consume": true
+      },
+      {
+        "ingredient": "minecraft:gold_ingot",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ritual_knife",
+        "count": 1,
+        "consume": false
       }
     ],
     "day_only": false,
@@ -31,6 +40,5 @@
     "dimension": "",
     "minimum_players": 1
   },
-  "night_only": true,
   "target": "warlockery:spectral_familiar"
 }

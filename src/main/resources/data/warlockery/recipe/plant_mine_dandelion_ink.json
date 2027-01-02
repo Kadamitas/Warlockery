@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "warlockery:plant_mine_ink",
+  "pattern": [
+    "BBB",
+    "PFP"
+  ],
+  "key": {
+    "B": "#warlockery:plant_mine_payloads/ink",
+    "P": "minecraft:stone_pressure_plate",
+    "F": "minecraft:dandelion"
+  },
+  "result": {
+    "id": "warlockery:plant_mine_dandelion_ink",
+    "count": 4
+  }
+}

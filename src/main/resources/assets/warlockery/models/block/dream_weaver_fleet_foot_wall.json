@@ -1,0 +1,6 @@
+{
+  "parent": "warlockery:block/dreamcatcher_wall",
+  "textures": {
+    "web": "minecraft:block/light_blue_wool"
+  }
+}

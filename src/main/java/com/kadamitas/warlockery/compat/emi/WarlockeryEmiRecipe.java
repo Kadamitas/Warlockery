@@ -70,6 +70,7 @@ public final class WarlockeryEmiRecipe implements EmiRecipe {
         if (recipe.requiresFuel()) text.add(Component.translatable("jei.warlockery.machine.fuel"));
         if (profile.requiresExternalHeat()) text.add(Component.translatable("jei.warlockery.machine.heat"));
         if (recipe.powerMode() == PowerMode.CONTINUOUS) text.add(Component.translatable("manual.warlockery.machine_recipe.continuous_power"));
+        if (recipe.machine().equals("alchemical_oven") && recipe.outputs().size() > 1) text.add(Component.translatable("manual.warlockery.machine_recipe.oven_fumes"));
         if (recipe.machine().equals("brazier")) text.add(Component.translatable("manual.warlockery.machine_recipe.ignite"));
         BrazierEffectRuntime.Effect.fromRecipe(match.id()).ifPresent(effect ->
             text.add(Component.translatable("jei.warlockery.effect." + effect.recipePath())));

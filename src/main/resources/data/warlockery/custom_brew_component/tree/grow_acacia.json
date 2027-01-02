@@ -1,0 +1,7 @@
+{
+  "ingredient": "minecraft:acacia_sapling",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "grow_acacia",
+  "altar_power": 200
+}

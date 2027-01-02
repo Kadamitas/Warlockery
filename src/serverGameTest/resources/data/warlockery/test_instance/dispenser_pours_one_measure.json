@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:dispenser_pours_one_measure",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "dispenser_pours_one_measure",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

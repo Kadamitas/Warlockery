@@ -1,6 +1,9 @@
 license="MIT"
 issueTrackerURL="https://github.com/Kadamitas/Warlockery/issues"
 
+[[mixins]]
+config="warlockery.mixins.json"
+
 [[mods]]
 modId="warlockery"
 rrv_client="com.kadamitas.warlockery.compat.rrv.WarlockeryRrvPlugin"
@@ -12,10 +15,9 @@ iconFile="warlockery-icon.png"
 iconBlur=false
 authors="Kadamitas"
 
-description='''A standalone ritual-magic mod for NeoForge and Minecraft 26.3.
-Warlockery includes data-driven circles and machines, magical plants, sympathetic magic,
-dolls, supernatural forms, creatures and bosses, goblin raids, peaceful travelling hobgoblins,
-silver-equipped Werewolf Hunters, and modern ore progression.'''
+description='''Draw a chalk circle, call your coven and raise an Ironbound Sentinel.
+Brew from your garden, hunt as a werewolf or slip through a Standing Mirror.
+When the Abyssal Regent stirs the water, race for the eye of the maelstrom.'''
 
 [features.warlockery]
     javaVersion="[25,)"

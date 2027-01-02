@@ -1,58 +1,63 @@
 package com.kadamitas.warlockery.registry;
 
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.entity.AbyssalRegentRules;
-import com.kadamitas.warlockery.entity.EchoShadeEntity;
-import com.kadamitas.warlockery.entity.EldritchWatcherEntity;
-import com.kadamitas.warlockery.entity.EntEntity;
-import com.kadamitas.warlockery.entity.BansheeEntity;
-import com.kadamitas.warlockery.entity.BrambleColossusEntity;
-import com.kadamitas.warlockery.entity.BroomEntity;
-import com.kadamitas.warlockery.entity.CircleMageEntity;
-import com.kadamitas.warlockery.entity.HedgeCroneEntity;
-import com.kadamitas.warlockery.entity.GlassDoppelgangerEntity;
-import com.kadamitas.warlockery.entity.IllusionCreeperEntity;
-import com.kadamitas.warlockery.entity.IllusionSpiderEntity;
-import com.kadamitas.warlockery.entity.IllusionZombieEntity;
-import com.kadamitas.warlockery.entity.IronboundSentinelEntity;
-import com.kadamitas.warlockery.entity.HexBatEntity;
-import com.kadamitas.warlockery.entity.HexBatRules;
-import com.kadamitas.warlockery.entity.HobgoblinEntity;
-import com.kadamitas.warlockery.entity.GoblinEntity;
-import com.kadamitas.warlockery.entity.StonebrokerEntity;
-import com.kadamitas.warlockery.entity.ForgewardenEntity;
-import com.kadamitas.warlockery.entity.ImpEntity;
-import com.kadamitas.warlockery.entity.GoblinBossRules;
-import com.kadamitas.warlockery.entity.LostSoulEntity;
-import com.kadamitas.warlockery.entity.MandrakeEntity;
-import com.kadamitas.warlockery.entity.LycanVillagerEntity;
-import com.kadamitas.warlockery.entity.LycanVillagerRules;
-import com.kadamitas.warlockery.entity.NamiEntity;
-import com.kadamitas.warlockery.entity.ParasyticLouseEntity;
-import com.kadamitas.warlockery.entity.NaamahEntity;
-import com.kadamitas.warlockery.entity.PoltergeistEntity;
 import com.kadamitas.warlockery.entity.ArcaneCreature.CreatureKind;
 import com.kadamitas.warlockery.entity.ArcaneMob;
-import com.kadamitas.warlockery.entity.HellhoundEntity;
-import com.kadamitas.warlockery.entity.CorpseEntity;
-import com.kadamitas.warlockery.entity.DeathEntity;
-import com.kadamitas.warlockery.entity.DreamrootEntity;
-import com.kadamitas.warlockery.entity.InfernalHierarchyEntity;
-import com.kadamitas.warlockery.entity.SpectreEntity;
-import com.kadamitas.warlockery.entity.SpectralSteedEntity;
-import com.kadamitas.warlockery.entity.SpiritEntity;
-import com.kadamitas.warlockery.entity.SpiritMob;
-import com.kadamitas.warlockery.entity.SpectralFamiliarEntity;
-import com.kadamitas.warlockery.entity.StormSimianEntity;
-import com.kadamitas.warlockery.entity.ThornedPursuerEntity;
-import com.kadamitas.warlockery.entity.UmbralSigilEntity;
-import com.kadamitas.warlockery.entity.UmbralSigilRules;
-import com.kadamitas.warlockery.entity.VampireCourtEntity;
-import com.kadamitas.warlockery.entity.FeralLycanEntity;
-import com.kadamitas.warlockery.entity.WerewolfEntity;
-import com.kadamitas.warlockery.entity.WerewolfHunterEntity;
-import com.kadamitas.warlockery.entity.WingedArcaneMob;
+import com.kadamitas.warlockery.entity.BroomEntity;
+import com.kadamitas.warlockery.item.SunCharge;
+import com.kadamitas.warlockery.item.replication.ReplicationCharge;
+import com.kadamitas.warlockery.magic.BranchBolt;
 import com.kadamitas.warlockery.entity.CreatureVisualProfile;
+import com.kadamitas.warlockery.entity.SpiritMob;
+import com.kadamitas.warlockery.entity.WingedArcaneMob;
+import com.kadamitas.warlockery.entity.court.NaamahEntity;
+import com.kadamitas.warlockery.entity.court.NamiEntity;
+import com.kadamitas.warlockery.entity.coven.CircleMageEntity;
+import com.kadamitas.warlockery.entity.coven.HedgeCroneEntity;
+import com.kadamitas.warlockery.entity.familiar.AnimalFamiliarMob;
+import com.kadamitas.warlockery.entity.goblin.GoblinPatronEntity;
+import com.kadamitas.warlockery.entity.goblin.GoblinPatronRules;
+import com.kadamitas.warlockery.entity.goblin.GoblinEntity;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinEntity;
+import com.kadamitas.warlockery.entity.guard.VillageGuardArrow;
+import com.kadamitas.warlockery.entity.guard.VillageGuardEntity;
+import com.kadamitas.warlockery.entity.guardian.BrambleColossusEntity;
+import com.kadamitas.warlockery.entity.guardian.EldritchWatcherEntity;
+import com.kadamitas.warlockery.entity.guardian.IronboundSentinelEntity;
+import com.kadamitas.warlockery.entity.guardian.HuntSpear;
+import com.kadamitas.warlockery.entity.guardian.ThornedPursuerEntity;
+import com.kadamitas.warlockery.entity.guardian.UmbralSigilEntity;
+import com.kadamitas.warlockery.entity.guardian.UmbralSigilRules;
+import com.kadamitas.warlockery.entity.illusion.MimicEntity;
+import com.kadamitas.warlockery.entity.illusion.MirrorFollower;
+import com.kadamitas.warlockery.entity.illusion.MimicryRules;
+import com.kadamitas.warlockery.entity.infernal.InfernalHierarchyRules;
+import com.kadamitas.warlockery.entity.infernal.HellhoundEntity;
+import com.kadamitas.warlockery.entity.infernal.ImpEntity;
+import com.kadamitas.warlockery.entity.infernal.InfernalHierarchyEntity;
+import com.kadamitas.warlockery.entity.lycan.WerewolfEntity;
+import com.kadamitas.warlockery.entity.lycan.LycanVillagerEntity;
+import com.kadamitas.warlockery.entity.lycan.LycanVillagerRules;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterEntity;
+import com.kadamitas.warlockery.entity.plant.DreamrootEntity;
+import com.kadamitas.warlockery.entity.plant.EntEntity;
+import com.kadamitas.warlockery.entity.plant.MandrakeEntity;
+import com.kadamitas.warlockery.entity.spectral.SpectralFamiliarEntity;
+import com.kadamitas.warlockery.entity.spectral.SpectralSteedEntity;
+import com.kadamitas.warlockery.entity.spirit.BansheeEntity;
+import com.kadamitas.warlockery.entity.spirit.EchoShadeEntity;
+import com.kadamitas.warlockery.entity.spirit.LostSoulEntity;
+import com.kadamitas.warlockery.entity.spirit.PoltergeistDebris;
+import com.kadamitas.warlockery.entity.spirit.PoltergeistEntity;
+import com.kadamitas.warlockery.entity.spirit.SpectreEntity;
+import com.kadamitas.warlockery.entity.spirit.SpiritEntity;
+import com.kadamitas.warlockery.entity.undead.CorpseEntity;
+import com.kadamitas.warlockery.entity.undead.DeathEntity;
+import com.kadamitas.warlockery.entity.vampire.VampireCourtEntity;
+import com.kadamitas.warlockery.entity.wildlife.HexBatEntity;
+import com.kadamitas.warlockery.entity.wildlife.HexBatRules;
+import com.kadamitas.warlockery.entity.wildlife.ParasyticLouseEntity;
+import com.kadamitas.warlockery.entity.wildlife.StormSimianEntity;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,28 +66,30 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-import net.minecraft.world.entity.SpawnPlacementTypes;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModEntities {
     private static final String BROOM_ID = "broom";
+    private static final String POLTERGEIST_DEBRIS_ID = "poltergeist_debris";
+    private static final String HUNT_SPEAR_ID = "hunt_spear";
     public static final DeferredRegister<EntityType<?>> REGISTRY = DeferredRegister.create(Registries.ENTITY_TYPE, Warlockery.MOD_ID);
     private static final Map<String, DeferredHolder<EntityType<?>, ? extends EntityType<?>>> MUTABLE = new LinkedHashMap<>();
 
@@ -164,10 +171,10 @@ public final class ModEntities {
         Map.entry(CreatureKind.BRAMBLE_COLOSSUS, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createBrambleColossus),
         Map.entry(CreatureKind.PALE_STEED, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createSpectralSteed),
         Map.entry(CreatureKind.NIGHTMARE, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createSpectralSteed),
-        Map.entry(CreatureKind.ILLUSION_CREEPER, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createIllusionCreeper),
-        Map.entry(CreatureKind.ILLUSION_SPIDER, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createIllusionSpider),
-        Map.entry(CreatureKind.ILLUSION_ZOMBIE, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createIllusionZombie),
-        Map.entry(CreatureKind.GLASS_DOPPELGANGER, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createGlassDoppelganger)
+        Map.entry(CreatureKind.ILLUSION_CREEPER, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createMimic),
+        Map.entry(CreatureKind.ILLUSION_SPIDER, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createMimic),
+        Map.entry(CreatureKind.ILLUSION_ZOMBIE, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createMimic),
+        Map.entry(CreatureKind.GLASS_DOPPELGANGER, (ContentFactory<EntityRegistration, EntityType<?>>) ModEntities::createMimic)
     );
     public static final Set<String> SPIRIT_IDS = ARCANE_KINDS.entrySet().stream()
         .filter(entry -> isSpiritKind(entry.getValue()))
@@ -187,6 +194,7 @@ public final class ModEntities {
     );
     private static final Set<String> PASSIVE_SPAWN_IDS = Set.of("ent", "goblin", "hobgoblin", "spirit", "owl");
     private static final List<AttributeFactoryRule> ATTRIBUTE_FACTORY_RULES = List.of(
+        AttributeFactoryRule.exact("village_guard", _ -> VillageGuardEntity.createAttributes().build()),
         AttributeFactoryRule.exact("corpse", _ -> CorpseEntity.createAttributes().build()),
         AttributeFactoryRule.exact("death", _ -> DeathEntity.createAttributes().build()),
         AttributeFactoryRule.exact("parasytic_louse", _ -> ParasyticLouseEntity.createAttributes().build()),
@@ -241,10 +249,10 @@ public final class ModEntities {
             .add(Attributes.FLYING_SPEED, HexBatRules.FLYING_SPEED)
             .build()),
         AttributeFactoryRule.exact("banshee", _ -> Vex.createAttributes()
-            .add(Attributes.FLYING_SPEED, com.kadamitas.warlockery.entity.BansheeRules.FLYING_SPEED)
+            .add(Attributes.FLYING_SPEED, com.kadamitas.warlockery.entity.spirit.BansheeRules.FLYING_SPEED)
             .build()),
         AttributeFactoryRule.exact("spectre", _ -> Vex.createAttributes()
-            .add(Attributes.FLYING_SPEED, com.kadamitas.warlockery.entity.SpectreRules.FLYING_SPEED)
+            .add(Attributes.FLYING_SPEED, com.kadamitas.warlockery.entity.spirit.SpectreRules.FLYING_SPEED)
             .build()),
         AttributeFactoryRule.exact("umbral_sigil", _ -> Vex.createAttributes()
             .add(Attributes.FLYING_SPEED, UmbralSigilRules.FLYING_SPEED)
@@ -268,6 +276,58 @@ public final class ModEntities {
             .updateInterval(1)
             .noSummon()
             .build(key(BROOM_ID)));
+    public static final DeferredHolder<EntityType<?>, EntityType<PoltergeistDebris>> POLTERGEIST_DEBRIS = REGISTRY.register(POLTERGEIST_DEBRIS_ID,
+        () -> EntityType.Builder.of(PoltergeistDebris::new, MobCategory.MISC)
+            .sized(0.25F, 0.25F)
+            .clientTrackingRange(8)
+            .updateInterval(1)
+            .noSave()
+            .noSummon()
+            .build(key(POLTERGEIST_DEBRIS_ID)));
+    public static final DeferredHolder<EntityType<?>, EntityType<HuntSpear>> HUNT_SPEAR = REGISTRY.register(HUNT_SPEAR_ID,
+        () -> EntityType.Builder.of(HuntSpear::new, MobCategory.MISC)
+            .sized(0.25F, 0.25F)
+            .clientTrackingRange(8)
+            .updateInterval(1)
+            .noLootTable()
+            .noSave()
+            .noSummon()
+            .build(key(HUNT_SPEAR_ID)));
+    public static final DeferredHolder<EntityType<?>, EntityType<ReplicationCharge>> REPLICATION_CHARGE = REGISTRY.register("replication_charge",
+        () -> EntityType.Builder.of(ReplicationCharge::new, MobCategory.MISC)
+            .sized(0.25F, 0.25F)
+            .clientTrackingRange(8)
+            .updateInterval(1)
+            .noLootTable()
+            .noSummon()
+            .build(key("replication_charge")));
+    public static final DeferredHolder<EntityType<?>, EntityType<SunCharge>> SUN_CHARGE = REGISTRY.register("sun_charge",
+        () -> EntityType.Builder.of(SunCharge::new, MobCategory.MISC)
+            .sized(0.25F, 0.25F)
+            .clientTrackingRange(8)
+            .updateInterval(1)
+            .noLootTable()
+            .noSummon()
+            .build(key("sun_charge")));
+    public static final DeferredHolder<EntityType<?>, EntityType<BranchBolt>> BRANCH_BOLT = REGISTRY.register("branch_bolt",
+        () -> EntityType.Builder.of(BranchBolt::new, MobCategory.MISC)
+            .sized(1.0F, 1.0F)
+            .clientTrackingRange(10)
+            .updateInterval(1)
+            .noSave()
+            .build(key("branch_bolt")));
+    public static final DeferredHolder<EntityType<?>, EntityType<MirrorFollower>> MIRROR_FOLLOWER = REGISTRY.register("mirror_follower",
+        () -> EntityType.Builder.of(MirrorFollower::new, MobCategory.CREATURE)
+            .sized(0.6F, 1.8F)
+            .clientTrackingRange(8)
+            .noLootTable()
+            .build(key("mirror_follower")));
+    public static final DeferredHolder<EntityType<?>, EntityType<VillageGuardArrow>> VILLAGE_GUARD_ARROW = REGISTRY.register("village_guard_arrow",
+        () -> EntityType.Builder.of(VillageGuardArrow::new, MobCategory.MISC)
+            .sized(0.6F, 1.8F)
+            .clientTrackingRange(4)
+            .updateInterval(20)
+            .build(key("village_guard_arrow")));
     public static final DeferredHolder<EntityType<?>, EntityType<WerewolfEntity>> WEREWOLF = register("werewolf",
         () -> {
             final CreatureVisualProfile visual = CreatureVisualProfile.forKind(CreatureKind.WEREWOLF);
@@ -295,18 +355,18 @@ public final class ModEntities {
                 .notInPeaceful()
                 .build(key("goblin"));
         });
-    public static final DeferredHolder<EntityType<?>, EntityType<StonebrokerEntity>> STONEBROKER = register("stonebroker",
+    public static final DeferredHolder<EntityType<?>, EntityType<GoblinPatronEntity>> STONEBROKER = register("stonebroker",
         () -> {
             final CreatureVisualProfile visual = CreatureVisualProfile.forKind(CreatureKind.STONEBROKER);
-            return EntityType.Builder.of(StonebrokerEntity::new, MobCategory.MONSTER)
+            return EntityType.Builder.of(GoblinPatronEntity::stonebroker, MobCategory.MONSTER)
                 .sized(visual.width(), visual.height())
                 .notInPeaceful()
                 .build(key("stonebroker"));
         });
-    public static final DeferredHolder<EntityType<?>, EntityType<ForgewardenEntity>> FORGEWARDEN = register("forgewarden",
+    public static final DeferredHolder<EntityType<?>, EntityType<GoblinPatronEntity>> FORGEWARDEN = register("forgewarden",
         () -> {
             final CreatureVisualProfile visual = CreatureVisualProfile.forKind(CreatureKind.FORGEWARDEN);
-            return EntityType.Builder.of(ForgewardenEntity::new, MobCategory.MONSTER)
+            return EntityType.Builder.of(GoblinPatronEntity::forgewarden, MobCategory.MONSTER)
                 .sized(visual.width(), visual.height())
                 .notInPeaceful()
                 .build(key("forgewarden"));
@@ -316,6 +376,12 @@ public final class ModEntities {
             .sized(0.6F, 1.8F)
             .clientTrackingRange(10)
             .build(key("nami")));
+    public static final DeferredHolder<EntityType<?>, EntityType<VillageGuardEntity>> VILLAGE_GUARD = register("village_guard",
+        () -> EntityType.Builder.of(VillageGuardEntity::new, MobCategory.CREATURE)
+            .sized(0.6F, 1.8F)
+            .eyeHeight(1.8F * 0.85F)
+            .clientTrackingRange(10)
+            .build(key("village_guard")));
 
     public static final Map<String, DeferredHolder<EntityType<?>, ? extends EntityType<?>>> ALL;
 
@@ -337,10 +403,10 @@ public final class ModEntities {
     private static EntityType<?> createWerewolf(final EntityRegistration registration) {
         final boolean feral = "feral_lycan".equals(registration.id());
         final EntityType.EntityFactory<WerewolfEntity> factory = feral
-            ? FeralLycanEntity::new
+            ? WerewolfEntity::feral
             : WerewolfEntity::new;
         return EntityType.Builder.of(factory, MobCategory.MONSTER)
-            .sized(feral ? 0.95F : registration.width(), feral ? 1.25F : registration.height())
+            .sized(feral ? 0.95F : registration.width(), registration.height())
             .notInPeaceful()
             .build(key(registration.id()));
     }
@@ -448,26 +514,9 @@ public final class ModEntities {
             .build(key(registration.id()));
     }
 
-    private static EntityType<?> createIllusionCreeper(final EntityRegistration registration) {
-        return EntityType.Builder.of(IllusionCreeperEntity::new, MobCategory.MONSTER)
-            .sized(registration.width(), registration.height()).notInPeaceful()
-            .build(key(registration.id()));
-    }
-
-    private static EntityType<?> createIllusionSpider(final EntityRegistration registration) {
-        return EntityType.Builder.of(IllusionSpiderEntity::new, MobCategory.MONSTER)
-            .sized(registration.width(), registration.height()).notInPeaceful()
-            .build(key(registration.id()));
-    }
-
-    private static EntityType<?> createIllusionZombie(final EntityRegistration registration) {
-        return EntityType.Builder.of(IllusionZombieEntity::new, MobCategory.MONSTER)
-            .sized(registration.width(), registration.height()).notInPeaceful()
-            .build(key(registration.id()));
-    }
-
-    private static EntityType<?> createGlassDoppelganger(final EntityRegistration registration) {
-        return EntityType.Builder.of(GlassDoppelgangerEntity::new, MobCategory.MONSTER)
+    private static EntityType<?> createMimic(final EntityRegistration registration) {
+        final var species = MimicryRules.speciesOf(registration.kind()).orElseThrow();
+        return EntityType.Builder.<MimicEntity>of((type, level) -> new MimicEntity(type, level, species), MobCategory.MONSTER)
             .sized(registration.width(), registration.height()).notInPeaceful()
             .build(key(registration.id()));
     }
@@ -574,9 +623,7 @@ public final class ModEntities {
     private static EntityType<?> createGround(final EntityRegistration registration) {
         final boolean passive = PASSIVE_GROUND_KINDS.contains(registration.kind());
         final EntityType.EntityFactory<ArcaneMob> factory = switch (registration.kind()) {
-            case CAT -> com.kadamitas.warlockery.entity.FamiliarCatEntity::new;
-            case OWL -> com.kadamitas.warlockery.entity.OwlEntity::new;
-            case TOAD -> com.kadamitas.warlockery.entity.ToadEntity::new;
+            case CAT, OWL, TOAD -> (type, level) -> new AnimalFamiliarMob(type, level, registration.kind());
             default -> (EntityType<ArcaneMob> type, net.minecraft.world.level.Level level) ->
                 new ArcaneMob(type, level, registration.kind());
         };
@@ -688,6 +735,7 @@ public final class ModEntities {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerAttributes(final EntityAttributeCreationEvent event) {
+        event.put(MIRROR_FOLLOWER.get(), MirrorFollower.attributes());
         ALL.forEach((id, object) -> {
             final EntityType type = object.get();
             event.put(type, attributesFor(id));
@@ -706,9 +754,9 @@ public final class ModEntities {
         final var attributes = Zombie.createAttributes();
         return switch (id) {
             case "abyssal_regent" -> attributes
-                .add(Attributes.MAX_HEALTH, AbyssalRegentRules.MAX_HEALTH)
-                .add(Attributes.ATTACK_DAMAGE, AbyssalRegentRules.ATTACK_DAMAGE)
-                .add(Attributes.ARMOR, AbyssalRegentRules.ARMOR)
+                .add(Attributes.MAX_HEALTH, InfernalHierarchyRules.MAX_HEALTH)
+                .add(Attributes.ATTACK_DAMAGE, InfernalHierarchyRules.ATTACK_DAMAGE)
+                .add(Attributes.ARMOR, InfernalHierarchyRules.ARMOR)
                 .add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0.0D);
             case "emberhorn_archfiend" -> attributes.add(Attributes.MAX_HEALTH, 100)
                 .add(Attributes.ATTACK_DAMAGE, 11)
@@ -719,7 +767,7 @@ public final class ModEntities {
             case "illusion_creeper", "illusion_spider", "illusion_zombie", "glass_doppelganger" ->
                 attributes.add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0.0D);
             case "hedge_crone" -> attributes.add(Attributes.MAX_HEALTH, 60).add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.ARMOR, 6);
-            case "demon" -> attributes.add(Attributes.MAX_HEALTH, 60)
+            case "demon" -> attributes.add(Attributes.MAX_HEALTH, 100)
                 .add(Attributes.ATTACK_DAMAGE, 9)
                 .add(Attributes.ARMOR, 6)
                 .add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0.0D);
@@ -737,13 +785,13 @@ public final class ModEntities {
                 attributes.add(Attributes.MAX_HEALTH, 36).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.MOVEMENT_SPEED, 0.3)
                     .add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0.0D);
             case "owl" -> attributes.add(Attributes.FLYING_SPEED,
-                com.kadamitas.warlockery.entity.OwlEntity.FLYING_SPEED);
+                AnimalFamiliarMob.OWL_FLYING_SPEED);
             default -> attributes;
         };
     }
 
     private static net.minecraft.world.entity.ai.attributes.AttributeSupplier patronAttributes(final CreatureKind kind) {
-        final GoblinBossRules.CombatProfile profile = GoblinBossRules.combatProfile(kind).orElseThrow();
+        final GoblinPatronRules.CombatProfile profile = GoblinPatronRules.combatProfile(kind).orElseThrow();
         return Villager.createAttributes()
             .add(Attributes.MAX_HEALTH, profile.health())
             .add(Attributes.ATTACK_DAMAGE, profile.attack())
@@ -768,8 +816,15 @@ public final class ModEntities {
             GoblinEntity::checkNaturalSpawnRules,
             RegisterSpawnPlacementsEvent.Operation.REPLACE
         );
+        event.register(
+            (EntityType<HellhoundEntity>) ALL.get("hellhound").get(),
+            SpawnPlacementTypes.IN_WATER,
+            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            HippocampusSpawning::canSpawn,
+            RegisterSpawnPlacementsEvent.Operation.REPLACE
+        );
         NATURAL_SPAWN_IDS.stream()
-            .filter(id -> !"hobgoblin".equals(id) && !"goblin".equals(id))
+            .filter(id -> !"hobgoblin".equals(id) && !"goblin".equals(id) && !"hellhound".equals(id))
             .forEach(id -> {
             final EntityType type = ALL.get(id).get();
             event.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

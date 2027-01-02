@@ -11,31 +11,27 @@ import net.minecraft.world.item.Item;
 public final class BrewFactory {
     private static final Map<String, BrewKind> KINDS_BY_ITEM_ID = createKindsByItemId();
     private static final Map<String, BrewKind> LEGACY_KINDS_BY_ITEM_ID = Map.ofEntries(
+        Map.entry("brew.fuel", BrewKind.COMBUSTION),
+        Map.entry("brew.water", BrewKind.ENDLESS_WATER),
         Map.entry("ingredient_brew_bats", BrewKind.BATS),
-        Map.entry("ingredient_brew_congealed_spirit", BrewKind.INVISIBLE),
         Map.entry("ingredient_brew_hexed_leaping", BrewKind.CURSED_LEAPING),
         Map.entry("ingredient_brew_depths", BrewKind.DEPTHS),
         Map.entry("ingredient_brew_erosion", BrewKind.EROSION),
         Map.entry("ingredient_brew_frogs_tongue", BrewKind.FROGS_TONGUE),
         Map.entry("ingredient_brew_grotesque", BrewKind.GROTESQUE),
-        Map.entry("ingredient_brew_hitchcock", BrewKind.MURDEROUS_FLOCK),
-        Map.entry("ingredient_brew_ice", BrewKind.FREEZE),
+        Map.entry("ingredient_brew_hitchcock", BrewKind.BODEGA),
+        Map.entry("ingredient_brew_ice", BrewKind.FROST),
         Map.entry("ingredient_brew_infection", BrewKind.INFECTION),
         Map.entry("ingredient_brew_ink", BrewKind.INK),
         Map.entry("ingredient_brew_love", BrewKind.LOVE),
         Map.entry("ingredient_brew_raising", BrewKind.RAISING),
         Map.entry("ingredient_brew_revealing", BrewKind.REVEALING),
         Map.entry("ingredient_brew_sleep", BrewKind.SLEEPING),
-        Map.entry("ingredient_brew_soaring", BrewKind.SOARING),
         Map.entry("ingredient_brew_solid_dirt", BrewKind.SOLIDIFY_DIRT),
         Map.entry("ingredient_brew_solid_erosion", BrewKind.SOLIDIFY_EROSION),
         Map.entry("ingredient_brew_solid_sand", BrewKind.SOLIDIFY_SAND),
         Map.entry("ingredient_brew_solid_sandstone", BrewKind.SOLIDIFY_SANDSTONE),
         Map.entry("ingredient_brew_solid_stone", BrewKind.SOLIDIFY_STONE),
-        Map.entry("ingredient_brew_soul_anguish", BrewKind.WEAKNESS),
-        Map.entry("ingredient_brew_soul_fear", BrewKind.FEAR),
-        Map.entry("ingredient_brew_soul_hunger", BrewKind.WASTING),
-        Map.entry("ingredient_brew_soul_torment", BrewKind.INSANITY),
         Map.entry("ingredient_brew_sprouting", BrewKind.SPROUTING),
         Map.entry("ingredient_brew_substitution", BrewKind.SUBSTITUTION),
         Map.entry("ingredient_brew_thorns", BrewKind.THORNS),
@@ -43,6 +39,31 @@ public final class BrewFactory {
         Map.entry("ingredient_brew_wasting", BrewKind.WASTING),
         Map.entry("ingredient_brew_web", BrewKind.WEBS)
     );
+
+    // Some bottled kettle ingredients are also usable on their own. Keep the old
+    // item IDs for saved inventories, but list only craftable variants in the tab.
+    private static final Map<String, String> KETTLE_INGREDIENTS = Map.ofEntries(
+        Map.entry("cursed_leaping", "ingredient_brew_hexed_leaping"),
+        Map.entry("depths", "ingredient_brew_depths"),
+        Map.entry("grotesque", "ingredient_brew_grotesque"),
+        Map.entry("bodega", "ingredient_brew_hitchcock"),
+        Map.entry("sleeping", "ingredient_brew_sleep"),
+        Map.entry("solidify_dirt", "ingredient_brew_solid_dirt"),
+        Map.entry("solidify_erosion", "ingredient_brew_solid_erosion"),
+        Map.entry("solidify_sand", "ingredient_brew_solid_sand"),
+        Map.entry("solidify_sandstone", "ingredient_brew_solid_sandstone"),
+        Map.entry("solidify_stone", "ingredient_brew_solid_stone"),
+        Map.entry("sprouting", "ingredient_brew_sprouting"),
+        Map.entry("substitution", "ingredient_brew_substitution")
+    );
+
+    public static Optional<String> kettleIngredient(final String brewId) {
+        return Optional.ofNullable(KETTLE_INGREDIENTS.get(brewId));
+    }
+
+    public static boolean visibleInCreativeTab(final String itemId) {
+        return !supportsLegacy(itemId) || KETTLE_INGREDIENTS.containsValue(itemId);
+    }
 
     private BrewFactory() {
     }

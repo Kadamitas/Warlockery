@@ -23,8 +23,11 @@ public final class AltarRangeIndex {
         final boolean focused,
         final Object owner
     ) {
-        LOADED_ALTARS.computeIfAbsent(level, ignored -> new HashMap<>())
-            .put(position.immutable(), new Entry(focused, owner));
+        final var positions = LOADED_ALTARS.computeIfAbsent(level, ignored -> new HashMap<>());
+        final Entry existing = positions.get(position);
+        if (existing == null || existing.focused() != focused || existing.owner() != owner) {
+            positions.put(position.immutable(), new Entry(focused, owner));
+        }
     }
 
     public static synchronized void remove(final ServerLevel level, final BlockPos position) {
@@ -46,14 +49,18 @@ public final class AltarRangeIndex {
         }
     }
 
-    public static synchronized Stream<BlockPos> within(
+    static synchronized Map<BlockPos, Entry> snapshot(final ServerLevel level) {
+        return Map.copyOf(LOADED_ALTARS.getOrDefault(level, Map.of()));
+    }
+
+    public static Stream<BlockPos> within(
         final ServerLevel level,
         final BlockPos center,
         final int horizontalRange,
         final int downRange,
         final int upRange
     ) {
-        return Map.copyOf(LOADED_ALTARS.getOrDefault(level, Map.of())).entrySet().stream()
+        return snapshot(level).entrySet().stream()
             .filter(entry -> reaches(entry.getKey(), center, horizontalRange, downRange, upRange,
                 entry.getValue().focused()))
             .map(Map.Entry::getKey);
@@ -81,5 +88,5 @@ public final class AltarRangeIndex {
     }
 
     // Owners are standalone identity tokens, never block entities that would retain the weak map's level.
-    private record Entry(boolean focused, Object owner) { }
+    record Entry(boolean focused, Object owner) { }
 }

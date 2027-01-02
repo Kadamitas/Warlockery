@@ -15,11 +15,13 @@ import net.minecraft.world.item.context.UseOnContext;
 
 public final class AttunedStoneItem extends Item {
     private static final String POWER = "WarlockeryAltarPower";
+    private static final int CAPACITY = 2_000;
+    private static final int TRANSFER_RATE = 250;
     private final int defaultPower;
 
     public AttunedStoneItem(final Properties properties, final boolean charged) {
-        super(properties.stacksTo(1));
-        defaultPower = charged ? AttunedStoneRules.CAPACITY : 0;
+        super(properties.stacksTo(64));
+        defaultPower = charged ? CAPACITY : 0;
     }
 
     @Override
@@ -29,32 +31,40 @@ public final class AttunedStoneItem extends Item {
         }
         final ItemStack stack = context.getItemInHand();
         final int before = storedPower(stack);
-        final AttunedStoneRules.Transfer transfer = context.getPlayer() != null && context.getPlayer().isSecondaryUseActive()
-            ? AttunedStoneRules.deposit(before, altar.getPower(), altar.getCapacity())
-            // Withdrawn against spendable power, not held power. Power promised to a rite in progress is
-            // physically in the altar and is what the altar reports, but draining it is refused, and this
-            // path used to ignore that refusal and charge the stone anyway.
-            : AttunedStoneRules.withdraw(before, altar.availablePower());
-        if (!transfer.succeeded()) {
+        final boolean depositing = context.getPlayer() != null && context.getPlayer().isSecondaryUseActive();
+        // Power reserved for a rite cannot be withdrawn.
+        final int available = depositing
+            ? Math.min(before, altar.getCapacity() - altar.getPower())
+            : Math.min(CAPACITY - before, altar.availablePower());
+        final int moved = Math.min(TRANSFER_RATE, available);
+        if (moved <= 0) {
             if (context.getPlayer() != null && !context.getLevel().isClientSide()) {
                 context.getPlayer().sendOverlayMessage(Component.translatable("message.warlockery.attuned_stone.no_power"));
             }
             return InteractionResult.FAIL;
         }
         if (!context.getLevel().isClientSide()) {
-            if (transfer.stonePower() > before) {
-                if (!altar.consumePower(transfer.moved())) {
-                    return InteractionResult.FAIL;
-                }
+            final int transferred = depositing ? altar.receivePower(moved) : altar.consumePower(moved) ? moved : 0;
+            if (transferred <= 0) return InteractionResult.FAIL;
+            final int after = depositing ? before - transferred : before + transferred;
+            // Identical stones stack. Transfer power to or from exactly one, never the whole stack.
+            if (stack.getCount() == 1) {
+                setStoredPower(stack, after);
             } else {
-                altar.receivePower(transfer.moved());
+                final ItemStack changed = stack.split(1);
+                setStoredPower(changed, after);
+                final var player = context.getPlayer();
+                if (player == null) {
+                    net.minecraft.world.level.block.Block.popResource(context.getLevel(), context.getClickedPos().above(), changed);
+                } else if (!player.getInventory().add(changed)) {
+                    player.drop(changed, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                }
             }
-            setStoredPower(stack, transfer.stonePower());
             if (context.getPlayer() != null) {
                 context.getPlayer().sendOverlayMessage(Component.translatable(
                     "message.warlockery.attuned_stone.power",
-                    transfer.stonePower(),
-                    AttunedStoneRules.CAPACITY
+                    after,
+                    CAPACITY
                 ));
             }
         }
@@ -70,23 +80,23 @@ public final class AttunedStoneItem extends Item {
     public static int storedPower(final ItemStack stack) {
         final CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (data.contains(POWER)) {
-            return AttunedStoneRules.bounded(data.getIntOr(POWER, 0));
+            return Math.clamp(data.getIntOr(POWER, 0), 0, CAPACITY);
         }
         return stack.getItem() instanceof AttunedStoneItem stone ? stone.defaultPower : 0;
     }
 
     static void setStoredPower(final ItemStack stack, final int power) {
-        final int bounded = AttunedStoneRules.bounded(power);
+        final int bounded = Math.clamp(power, 0, CAPACITY);
         CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.putInt(POWER, bounded));
         stack.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable(
             "tooltip.warlockery.attuned_stone.power",
             bounded,
-            AttunedStoneRules.CAPACITY
+            CAPACITY
         ))));
     }
 
     @Override
     public boolean isFoil(final ItemStack stack) {
-        return storedPower(stack) > 0 || super.isFoil(stack);
+        return defaultPower > 0 || storedPower(stack) > 0 || super.isFoil(stack);
     }
 }

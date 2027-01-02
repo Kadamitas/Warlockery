@@ -6,17 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.kadamitas.warlockery.block.DreamWeaverMode;
-import com.kadamitas.warlockery.block.FetishMode;
-import com.kadamitas.warlockery.block.PlantMinePayload;
+import com.kadamitas.warlockery.block.dreamweaver.DreamWeaverMode;
+import com.kadamitas.warlockery.block.fetish.FetishMode;
+import com.kadamitas.warlockery.block.trap.PlantMinePayload;
 import com.kadamitas.warlockery.brew.custom.CustomBrewDelivery;
 import com.kadamitas.warlockery.brew.custom.CustomBrewFailure;
 import com.kadamitas.warlockery.crafting.MachineProfiles;
-import com.kadamitas.warlockery.entity.EntEntity;
+import com.kadamitas.warlockery.entity.plant.EntEntity;
 import com.kadamitas.warlockery.item.DollHexAction;
 import com.kadamitas.warlockery.magic.MagicPath;
 import com.kadamitas.warlockery.magic.SymbolSpell;
 import com.kadamitas.warlockery.registry.ContentCatalog;
+import com.kadamitas.warlockery.ritual.hex.HexKind;
 import com.kadamitas.warlockery.transformation.SupernaturalForm;
 import com.kadamitas.warlockery.transformation.SupernaturalPower;
 import com.kadamitas.warlockery.transformation.VampireProgressionRules;
@@ -34,6 +35,8 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Test;
 
 final class LocalizationIntegrityTest {
@@ -72,6 +75,23 @@ final class LocalizationIntegrityTest {
     }
 
     @Test
+    void manualIntroductionsAndItemGuidesAreLocalized() {
+        for (String locale : LOCALES) {
+            final var translations = locale(locale);
+            assertEquals(translations.get("manual.warlockery.villages.title"),
+                translations.get("item.warlockery.ingredient_book_villages"), locale);
+            if (locale.equals("en_us")) continue;
+            ENGLISH.forEach((key, source) -> {
+                if (key.startsWith("manual.warlockery.use.") || key.startsWith("manual.warlockery.process.")
+                    || key.equals("manual.warlockery.villages.title")
+                    || (key.startsWith("manual.warlockery.") && key.endsWith(".preamble"))) {
+                    assertFalse(source.equals(translations.get(key)), locale + " still uses the English text for " + key);
+                }
+            });
+        }
+    }
+
+    @Test
     void everyBuiltInRitualUsesLocalizedTitleAndDescriptionKeys() throws IOException {
         try (Stream<Path> paths = Files.list(DATA.resolve("ritual"))) {
             paths.filter(path -> path.toString().endsWith(".json")).forEach(path -> {
@@ -103,7 +123,8 @@ final class LocalizationIntegrityTest {
         ).forEach(id -> assertKey("item.warlockery." + id));
         assertDynamicAssetKeys(ASSETS.resolve("blockstates"), "block.warlockery.");
         assertItemAssetKeys();
-        registeredEntityIds().forEach(id -> {
+        Set.of("broom", "branch_bolt", "poltergeist_debris").forEach(id -> assertKey("entity.warlockery." + id));
+        registeredMobIds().forEach(id -> {
             assertKey("entity.warlockery." + id);
             assertKey("item.warlockery." + id + "_spawn_egg");
         });
@@ -135,8 +156,13 @@ final class LocalizationIntegrityTest {
                 .flatMap(source -> TRANSLATION_SHAPED_STRING.matcher(source).results())
                 .map(match -> match.group(1))
                 .filter(key -> !key.endsWith("."))
+                .filter(key -> !key.equals("ritual.warlockery.hex_"))
                 .forEach(LocalizationIntegrityTest::assertKey);
         }
+        // HexKind resolves vanilla mob effects when its constants are initialized.
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        Stream.of(HexKind.values()).map(HexKind::ritualTitleKey).forEach(LocalizationIntegrityTest::assertKey);
         Stream.of(SupernaturalForm.values())
             .map(value -> "supernatural_form.warlockery." + value.name().toLowerCase(java.util.Locale.ROOT))
             .forEach(LocalizationIntegrityTest::assertKey);
@@ -255,14 +281,16 @@ final class LocalizationIntegrityTest {
         }
     }
 
-    private static Set<String> registeredEntityIds() {
+    private static Set<String> registeredMobIds() {
         final String source = read(JAVA.resolve("com/kadamitas/warlockery/registry/ModEntities.java"));
-        final Pattern pattern = Pattern.compile("(?:Map\\.entry|register|hobgoblin)\\(\"([a-z0-9_]+)\"");
+        // Only the local register helper populates the spawn egg map. Direct registry calls
+        // also include projectiles and vehicles, which need entity names only.
+        final Pattern pattern = Pattern.compile("(?:Map\\.entry|(?<!\\.)register|hobgoblin)\\(\"([a-z0-9_]+)\"");
         return pattern.matcher(source).results().map(result -> result.group(1)).collect(Collectors.toUnmodifiableSet());
     }
 
     private static Set<String> goblinProfessionIds() {
-        final String source = read(JAVA.resolve("com/kadamitas/warlockery/entity/GoblinProfession.java"));
+        final String source = read(JAVA.resolve("com/kadamitas/warlockery/entity/goblin/GoblinProfession.java"));
         final Pattern pattern = Pattern.compile("[A-Z_]+\\(\"([a-z_]+)\", Blocks\\.");
         final Set<String> ids = pattern.matcher(source).results()
             .map(result -> result.group(1))
@@ -272,7 +300,8 @@ final class LocalizationIntegrityTest {
     }
 
     private static List<String> placeholders(final String value) {
-        return PLACEHOLDER.matcher(value).results().map(MatchResult::group).toList();
+        final var tokens = PLACEHOLDER.matcher(value).results().map(MatchResult::group).toList();
+        return tokens.stream().allMatch(token -> token.contains("$")) ? tokens.stream().sorted().toList() : tokens;
     }
 
     private static void assertKey(final String key) {

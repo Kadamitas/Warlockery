@@ -2,13 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "GCG",
-    " A "
+    "GGG",
+    "GAG"
   ],
   "key": {
-    "G": "#c:ingots/gold",
-    "C": "#warlockery:woven_cruor",
-    "A": "#c:gems/amethyst"
+    "G": "#c:ingots/goblinite",
+    "A": "warlockery:ingredient_attuned_stone_charged"
   },
   "result": {
     "id": "warlockery:twisting_band"

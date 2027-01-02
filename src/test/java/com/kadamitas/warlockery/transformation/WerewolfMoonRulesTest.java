@@ -10,15 +10,15 @@ final class WerewolfMoonRulesTest {
     @Test
     void fullMoonForcesWolfFormAtEveryWerewolfLevel() {
         for (int level = 1; level <= WerewolfProgressionRules.MAX_LEVEL; level++) {
-            assertTrue(WerewolfMoonRules.forcesWolfForm(level, true, false));
+            assertTrue(WerewolfProgressionRules.forcesWolfForm(level, true, false));
         }
     }
 
     @Test
     void moonCharmOrWrongMoonPreventsForcedChange() {
-        assertFalse(WerewolfMoonRules.forcesWolfForm(10, true, true));
-        assertFalse(WerewolfMoonRules.forcesWolfForm(10, false, false));
-        assertFalse(WerewolfMoonRules.forcesWolfForm(0, true, false));
-        assertThrows(IllegalArgumentException.class, () -> WerewolfMoonRules.forcesWolfForm(11, true, false));
+        assertFalse(WerewolfProgressionRules.forcesWolfForm(10, true, true));
+        assertFalse(WerewolfProgressionRules.forcesWolfForm(10, false, false));
+        assertFalse(WerewolfProgressionRules.forcesWolfForm(0, true, false));
+        assertThrows(IllegalArgumentException.class, () -> WerewolfProgressionRules.forcesWolfForm(11, true, false));
     }
 }

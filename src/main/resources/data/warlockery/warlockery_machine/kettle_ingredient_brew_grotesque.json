@@ -5,16 +5,15 @@
     "amount": 250
   },
   "inputs": [
-    { "ingredient": "#warlockery:mutation/mutandis_extremis" },
-    { "ingredient": "#warlockery:brew_reagents/mandrake_roots" },
-    { "ingredient": "#warlockery:brew_reagents/water_artichokes" },
-    { "ingredient": "#warlockery:brew_reagents/dog_tongues" },
-    { "ingredient": "#warlockery:brew_reagents/golden_apples" },
-    { "ingredient": "#warlockery:brew_reagents/poisonous_potatoes" }
+    {
+      "ingredient": "warlockery:brew_grotesque"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:ingredient_brew_grotesque", "count": 3 }
+    {
+      "item": "warlockery:ingredient_brew_grotesque",
+      "count": 1
+    }
   ],
-  "processing_time": 240,
-  "altar_power": 500
+  "processing_time": 240
 }

@@ -1,0 +1,28 @@
+{
+  "machine": "cauldron",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "item_ritual": {
+    "trigger_index": 2
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_mandrake_root"
+    },
+    {
+      "ingredient": "minecraft:gold_nugget"
+    },
+    {
+      "ingredient": "warlockery:chalkritual"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:chalkheart"
+    }
+  ],
+  "processing_time": 360,
+  "altar_power": 2050
+}

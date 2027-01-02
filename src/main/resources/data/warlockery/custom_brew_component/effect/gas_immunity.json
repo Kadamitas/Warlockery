@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_gas_immunity",
+  "ingredient": "#warlockery:custom_brew/effect/gas_immunity",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "gas_immunity"
+  "source_brew": "gas_immunity",
+  "altar_power": 100
 }

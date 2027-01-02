@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:infusion_kettle_recipes",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "infusion_kettle_recipes",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty15x15x15",
+  "max_ticks": 400
+}

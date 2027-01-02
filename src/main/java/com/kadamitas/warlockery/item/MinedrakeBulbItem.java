@@ -1,13 +1,15 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.entity.MinedrakeCombatRules;
-import com.kadamitas.warlockery.entity.DreamrootEntity;
-import com.kadamitas.warlockery.entity.LivingRootsRules;
+import com.kadamitas.warlockery.entity.wildlife.MinedrakeCombat;
+import com.kadamitas.warlockery.entity.plant.DreamrootEntity;
+import com.kadamitas.warlockery.entity.plant.LivingRootsRules;
 import com.kadamitas.warlockery.registry.ModEntities;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -20,40 +22,39 @@ public final class MinedrakeBulbItem extends BlockItem {
 
     @Override
     public boolean onEntityItemUpdate(final ItemStack stack, final ItemEntity entity) {
-        if (!(entity.level() instanceof ServerLevel level)
-            || !MinedrakeCombatRules.bulbReady(entity.getAge(), stack.getCount(), true)) {
+        if (!(entity.level() instanceof ServerLevel level) || stack.isEmpty() || !entity.isAlive()) return false;
+        // Remember the toss before the player can leave the dimension. Never mark a picked-up stack.
+        final var data = entity.getPersistentData();
+        if (!data.contains("WarlockeryBulbThrower") && entity.getOwner() instanceof Player player) {
+            data.store("WarlockeryBulbThrower", UUIDUtil.CODEC, player.getUUID());
+        }
+        // This hook runs before vanilla advances the age and expires the item.
+        final UUID thrower = data.read("WarlockeryBulbThrower", UUIDUtil.CODEC).orElse(null);
+        final int nextAge = entity.getAge() + 1;
+        if (thrower == null) {
+            if (nextAge < entity.lifespan) return false;
+        } else if (!MinedrakeCombat.bulbReady(nextAge, stack.getCount(), true)) {
             return false;
         }
+
+        final var quota = LivingRootsRules.quota(level);
         int spawned = 0;
-        final int requested = stack.getCount();
-        final int batch = Math.min(requested, MinedrakeCombatRules.BULB_PER_WAKE_BATCH);
-        for (int index = 0; index < batch; index++) {
-            if (!LivingRootsRules.quota(level).bulb()) {
+        boolean deferred = false;
+        for (int index = 0; index < stack.getCount(); index++) {
+            if (!quota.bulb()) {
+                deferred = true;
                 break;
             }
             final Entity created = ModEntities.ALL.get("dreamroot").get().create(level, EntitySpawnReason.EVENT);
-            if (!(created instanceof Mob minedrake)) {
-                continue;
-            }
-            final double angle = Math.PI * 2.0 * index / requested;
-            minedrake.snapTo(
-                entity.getX() + Math.cos(angle) * 0.4,
-                entity.getY(),
-                entity.getZ() + Math.sin(angle) * 0.4
-            );
-            minedrake.setPersistenceRequired();
-            if (minedrake instanceof DreamrootEntity dreamroot
-                && entity.getOwner() instanceof net.minecraft.world.entity.player.Player owner
-                && owner.isAlive() && !owner.isSpectator() && !owner.isCreative()) {
-                dreamroot.setBulbOwnerHint(owner.getUUID());
-            }
+            if (!(created instanceof DreamrootEntity minedrake)) break;
+            minedrake.snapTo(entity.getX(), entity.getY(), entity.getZ());
+            if (thrower != null) minedrake.tameFromBulb(thrower);
             if (level.addFreshEntity(minedrake)) {
                 spawned++;
             }
         }
-        if (spawned == 0) {
-            return false;
-        }
+        // Skip vanilla expiry while a full per-level quota defers this stack.
+        if (spawned == 0) return deferred;
         stack.shrink(spawned);
         if (stack.isEmpty()) {
             entity.discard();

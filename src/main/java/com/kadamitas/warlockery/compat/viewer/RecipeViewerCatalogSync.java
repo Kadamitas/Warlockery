@@ -141,7 +141,7 @@ public final class RecipeViewerCatalogSync {
             new IllegalArgumentException("Unknown recipe catalog machine"));
         if (profile.hasFuelSlot() != definition.requiresFuel() || definition.inputs().size() > profile.inputSlots()
             || definition.outputs().size() > profile.outputSlots()
-            || definition.inputs().stream().anyMatch(input -> ItemIngredient.parse(input.ingredient()).isEmpty())
+            || definition.inputs().stream().anyMatch(input -> !input.validPotion() || ItemIngredient.parse(input.ingredient()).isEmpty())
             || definition.outputs().stream().anyMatch(output -> Identifier.tryParse(output.item()) == null)
             || definition.fluid().stream().anyMatch(input -> FluidIngredient.parse(input.ingredient()).isEmpty())) {
             throw new IllegalArgumentException("Invalid machine in recipe catalog");

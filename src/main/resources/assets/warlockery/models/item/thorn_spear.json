@@ -1,6 +1,6 @@
 {
-    "parent":  "minecraft:item/generated",
+    "parent":  "minecraft:item/handheld",
     "textures":  {
-                     "layer0":  "warlockery:item/thorn_spear"
+                     "layer0":  "warlockery:item/thorned_pursuer_spear"
                  }
 }

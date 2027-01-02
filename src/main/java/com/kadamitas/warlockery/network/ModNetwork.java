@@ -14,13 +14,18 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
+import net.minecraft.world.entity.animal.wolf.WolfVariants;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -41,6 +46,7 @@ public final class ModNetwork {
     };
     private static Consumer<SupernaturalSnapshotPayload> clientSupernaturalHandler = payload -> {
     };
+    private static Consumer<BrewTintPayload> clientTintHandler = payload -> { };
     private static Consumer<PlayerWolfVisualPayload> clientPlayerWolfVisualHandler = payload -> {
     };
 
@@ -58,15 +64,17 @@ public final class ModNetwork {
         event.register(DollActivationPayload.TYPE, ModNetwork::handleDollActivation);
         event.register(SupernaturalSnapshotPayload.TYPE, ModNetwork::handleSupernaturalSnapshot);
         event.register(PlayerWolfVisualPayload.TYPE, ModNetwork::handlePlayerWolfVisual);
+        event.register(BrewTintPayload.TYPE, (payload, context) -> clientTintHandler.accept(payload));
     }
 
     private static void registerPayloads(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("10");
+        final PayloadRegistrar registrar = event.registrar("11");
         registrar.playToClient(RecipeViewerCatalogPayload.TYPE, RecipeViewerCatalogPayload.STREAM_CODEC);
         registrar.playToClient(OpenRitualScreenPayload.TYPE, OpenRitualScreenPayload.STREAM_CODEC);
         registrar.playToClient(DollActivationPayload.TYPE, DollActivationPayload.STREAM_CODEC);
         registrar.playToClient(SupernaturalSnapshotPayload.TYPE, SupernaturalSnapshotPayload.STREAM_CODEC);
         registrar.playToClient(PlayerWolfVisualPayload.TYPE, PlayerWolfVisualPayload.STREAM_CODEC);
+        registrar.playToClient(BrewTintPayload.TYPE, BrewTintPayload.STREAM_CODEC);
         registrar.playToServer(RitualActionPayload.TYPE, RitualActionPayload.STREAM_CODEC, ModNetwork::handleRitualAction);
         registrar.playToServer(
             SupernaturalActionPayload.TYPE,
@@ -141,6 +149,10 @@ public final class ModNetwork {
         clientSupernaturalHandler = handler;
     }
 
+    public static void setClientTintHandler(final Consumer<BrewTintPayload> handler) {
+        clientTintHandler = handler;
+    }
+
     public static void setClientPlayerWolfVisualHandler(final Consumer<PlayerWolfVisualPayload> handler) {
         clientPlayerWolfVisualHandler = Objects.requireNonNull(handler, "handler");
     }
@@ -169,23 +181,30 @@ public final class ModNetwork {
         PacketDistributor.sendToPlayer(player, new SupernaturalSnapshotPayload(snapshot));
     }
 
-    public static void broadcastPlayerWolfVisual(final ServerPlayer player, final WerewolfShape shape) {
+    public static void broadcastBrewTint(final LivingEntity target, final int rgb, final int ticks) {
+        if (target.level().isClientSide() || target instanceof ServerPlayer player && player.connection == null) {
+            return;
+        }
+        final BrewTintPayload payload = new BrewTintPayload(target.getId(), rgb, ticks);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, payload);
+    }
+
+    public static void broadcastPlayerWolfVisual(final ServerPlayer player, final PlayerWolfVisualPayload payload) {
         if (!supportsPlayerWolfVisual(player)) {
             return;
         }
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(
             player,
-            new PlayerWolfVisualPayload(player.getUUID(), shape)
+            payload
         );
     }
 
     public static void sendPlayerWolfVisual(
         final ServerPlayer recipient,
-        final ServerPlayer subject,
-        final WerewolfShape shape
+        final PlayerWolfVisualPayload payload
     ) {
         if (supportsPlayerWolfVisual(recipient)) {
-            PacketDistributor.sendToPlayer(recipient, new PlayerWolfVisualPayload(subject.getUUID(), shape));
+            PacketDistributor.sendToPlayer(recipient, payload);
         }
     }
 
@@ -594,7 +613,31 @@ public final class ModNetwork {
         }
     }
 
-    public record PlayerWolfVisualPayload(UUID playerId, WerewolfShape shape) implements CustomPacketPayload {
+    public record BrewTintPayload(int entityId, int rgb, int ticks) implements CustomPacketPayload {
+        public static final Type<BrewTintPayload> TYPE = new Type<>(
+            Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "brew_tint")
+        );
+        public static final StreamCodec<RegistryFriendlyByteBuf, BrewTintPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (output, value) -> {
+                    output.writeVarInt(value.entityId());
+                    output.writeInt(value.rgb());
+                    output.writeVarInt(value.ticks());
+                },
+                input -> new BrewTintPayload(input.readVarInt(), input.readInt(), input.readVarInt())
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record PlayerWolfVisualPayload(
+        UUID playerId,
+        WerewolfShape shape,
+        ResourceKey<WolfVariant> wolfVariant
+    ) implements CustomPacketPayload {
         public static final Type<PlayerWolfVisualPayload> TYPE = new Type<>(
             Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "player_wolf_visual")
         );
@@ -603,13 +646,29 @@ public final class ModNetwork {
                 (output, value) -> {
                     output.writeUUID(value.playerId());
                     output.writeVarInt(value.shape().ordinal());
+                    if (value.shape() != WerewolfShape.HUMAN) {
+                        output.writeResourceKey(value.wolfVariant());
+                    }
                 },
-                input -> new PlayerWolfVisualPayload(input.readUUID(), shapeAt(input.readVarInt()))
+                input -> {
+                    final UUID playerId = input.readUUID();
+                    final WerewolfShape shape = shapeAt(input.readVarInt());
+                    return shape == WerewolfShape.HUMAN
+                        ? new PlayerWolfVisualPayload(playerId, shape)
+                        : new PlayerWolfVisualPayload(playerId, shape, input.readResourceKey(Registries.WOLF_VARIANT));
+                }
             );
+
+        public PlayerWolfVisualPayload(final UUID playerId, final WerewolfShape shape) {
+            this(playerId, shape, WolfVariants.DEFAULT);
+        }
 
         public PlayerWolfVisualPayload {
             Objects.requireNonNull(playerId, "playerId");
             Objects.requireNonNull(shape, "shape");
+            wolfVariant = shape == WerewolfShape.HUMAN
+                ? WolfVariants.DEFAULT
+                : Objects.requireNonNull(wolfVariant, "wolfVariant");
         }
 
         private static WerewolfShape shapeAt(final int ordinal) {

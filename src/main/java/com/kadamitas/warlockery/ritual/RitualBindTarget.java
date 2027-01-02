@@ -1,6 +1,5 @@
 package com.kadamitas.warlockery.ritual;
 
-import com.kadamitas.warlockery.entity.CreatureBehaviorTags;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.kadamitas.warlockery.util.EnumLookup;
 import com.kadamitas.warlockery.util.StringIdentified;
@@ -12,7 +11,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 
 public enum RitualBindTarget implements StringIdentified {
-    FAMILIAR("familiar", CreatureBehaviorTags.EntityTypes.FAMILIARS),
+    FAMILIAR("familiar", WarlockeryTags.EntityTypes.FAMILIARS),
     SPECTRAL("spectral", WarlockeryTags.EntityTypes.SPECTRAL);
 
     private static final EnumLookup<RitualBindTarget> LOOKUP = EnumLookup.create("bind target", values());

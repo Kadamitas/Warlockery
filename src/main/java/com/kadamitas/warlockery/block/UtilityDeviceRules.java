@@ -1,7 +1,6 @@
 package com.kadamitas.warlockery.block;
 
 import com.kadamitas.warlockery.item.UtilityDecision;
-import com.kadamitas.warlockery.transformation.SupernaturalProgression;
 
 public final class UtilityDeviceRules {
     private UtilityDeviceRules() {
@@ -46,41 +45,6 @@ public final class UtilityDeviceRules {
         return offering ? UtilityDecision.success("awakened") : UtilityDecision.failure("missing_sapling");
     }
 
-    public static UtilityDecision wolfAltar(final boolean head, final boolean offering, final boolean moonlit) {
-        if (!head) {
-            return UtilityDecision.failure("missing_wolf_head");
-        }
-        if (!offering) {
-            return UtilityDecision.failure("missing_offering");
-        }
-        return moonlit ? UtilityDecision.success("trial_complete") : UtilityDecision.failure("moon_required");
-    }
-
-    public static UtilityDecision wolfAltar(
-        final boolean head,
-        final boolean offering,
-        final boolean moonlit,
-        final int currentLevel
-    ) {
-        return currentLevel >= SupernaturalProgression.MAX_LEVEL
-            ? UtilityDecision.success("path_complete")
-            : wolfAltar(head, offering, moonlit);
-    }
-
-    public static WolfAltarProgression advanceWolf(final int currentLevel) {
-        final int boundedLevel = Math.clamp(currentLevel, 0, SupernaturalProgression.MAX_LEVEL);
-        final int nextLevel = Math.min(SupernaturalProgression.MAX_LEVEL, boundedLevel + 1);
-        return new WolfAltarProgression(
-            nextLevel,
-            nextLevel > boundedLevel,
-            boundedLevel == SupernaturalProgression.MAX_LEVEL - 1
-        );
-    }
-
-    public static boolean shadedGlassActive(final boolean redstoneSignal) {
-        return redstoneSignal;
-    }
-
     public static boolean harmsDisease(final boolean living, final boolean immune) {
         return living && !immune;
     }
@@ -89,6 +53,27 @@ public final class UtilityDeviceRules {
         return living && !sneaking;
     }
 
-    public record WolfAltarProgression(int level, boolean advanced, boolean hornEarned) {
+    static final int MAX_PAIR_DISTANCE = 16;
+    static final int REPLICATION_POWER = 2_000;
+
+    static boolean canPair(final double distance, final boolean sameDimension, final boolean exitClear) {
+        return sameDimension && exitClear && distance > 0.0 && distance <= MAX_PAIR_DISTANCE;
+    }
+
+    static double fairnessScore(
+        final float health,
+        final float maximumHealth,
+        final float absorption,
+        final int armor
+    ) {
+        final double vitality = maximumHealth <= 0.0F ? 0.0 : health / maximumHealth;
+        return vitality * 20.0 + absorption + armor * 0.5;
+    }
+
+    static String direction(final double horizontal, final double vertical) {
+        if (Math.abs(horizontal) > Math.abs(vertical)) {
+            return horizontal < 0.0 ? "west" : "east";
+        }
+        return vertical < 0.0 ? "north" : "south";
     }
 }

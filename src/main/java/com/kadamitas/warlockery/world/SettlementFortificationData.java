@@ -1,7 +1,7 @@
 package com.kadamitas.warlockery.world;
 
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.world.SettlementFortificationRules.SettlementKind;
+import com.kadamitas.warlockery.world.VillageAssaultRules.SettlementKind;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.LinkedHashMap;
@@ -20,11 +20,16 @@ public final class SettlementFortificationData extends SavedData {
         name -> SettlementKind.valueOf(name.toUpperCase(java.util.Locale.ROOT)),
         kind -> kind.name().toLowerCase(java.util.Locale.ROOT)
     );
+    private static final Codec<List<BlockPos>> POSITIONS = Codec.LONG.xmap(BlockPos::of, BlockPos::asLong).listOf();
     private static final Codec<Layout> LAYOUT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.LONG.fieldOf("center").forGetter(Layout::encodedCenter),
         KIND_CODEC.fieldOf("kind").forGetter(Layout::kind),
         Codec.INT.fieldOf("radius").forGetter(Layout::radius),
-        Codec.INT.fieldOf("deck_y").forGetter(Layout::deckY)
+        Codec.INT.fieldOf("deck_y").forGetter(Layout::deckY),
+        POSITIONS.optionalFieldOf("gates", List.of()).forGetter(Layout::gates),
+        POSITIONS.optionalFieldOf("patrol", List.of()).forGetter(Layout::patrol),
+        POSITIONS.optionalFieldOf("sentries", List.of()).forGetter(Layout::sentries),
+        Codec.INT.optionalFieldOf("stairs", 0).forGetter(Layout::stairs)
     ).apply(instance, Layout::new));
     private static final Codec<SettlementFortificationData> CODEC = LAYOUT_CODEC.listOf()
         .xmap(SettlementFortificationData::new, SettlementFortificationData::entries);
@@ -68,8 +73,11 @@ public final class SettlementFortificationData extends SavedData {
         final int radius,
         final int deckY
     ) {
-        final Layout layout = new Layout(center.asLong(), kind, radius, deckY);
-        if (!layout.equals(layouts.put(center.asLong(), layout))) {
+        mark(new Layout(center.asLong(), kind, radius, deckY));
+    }
+
+    void mark(final Layout layout) {
+        if (!layout.equals(layouts.put(layout.encodedCenter(), layout))) {
             setDirty();
         }
     }
@@ -78,15 +86,27 @@ public final class SettlementFortificationData extends SavedData {
         return layouts();
     }
 
-    public record Layout(long encodedCenter, SettlementKind kind, int radius, int deckY) {
+    public record Layout(
+        long encodedCenter, SettlementKind kind, int radius, int deckY,
+        List<BlockPos> gates, List<BlockPos> patrol, List<BlockPos> sentries, int stairs
+    ) {
+        public Layout(final long encodedCenter, final SettlementKind kind, final int radius, final int deckY) {
+            this(encodedCenter, kind, radius, deckY, List.of(), List.of(), List.of(), 0);
+        }
+
         public Layout {
+            gates = List.copyOf(gates);
+            patrol = List.copyOf(patrol);
+            sentries = List.copyOf(sentries);
+            final boolean district = kind == SettlementKind.HUMAN && !gates.isEmpty()
+                && radius > 1 && radius <= SettlementFortificationRules.MAX_DISTRICT_REACH;
             final boolean compactTestLayout = radius == 1;
             final boolean productionHumanLayout = kind == SettlementKind.HUMAN
                 && radius >= SettlementFortificationRules.MIN_HUMAN_RADIUS
                 && radius <= SettlementFortificationRules.MAX_HUMAN_RADIUS;
             final boolean productionHobgoblinLayout = kind == SettlementKind.HOBGOBLIN
                 && radius == SettlementFortificationRules.HOBGOBLIN_RADIUS;
-            if (!compactTestLayout && !productionHumanLayout && !productionHobgoblinLayout) {
+            if (!district && !compactTestLayout && !productionHumanLayout && !productionHobgoblinLayout) {
                 throw new IllegalArgumentException("Saved fortification radius is outside supported bounds");
             }
         }

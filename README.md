@@ -1,29 +1,48 @@
 # Warlockery
 
-[Releases](https://github.com/Kadamitas/Warlockery/releases) | [Issue tracker](https://github.com/Kadamitas/Warlockery/issues) | [MIT license](LICENSE)
+[Player wiki](https://github.com/Kadamitas/Warlockery/wiki) | [Releases](https://github.com/Kadamitas/Warlockery/releases) | [Issue tracker](https://github.com/Kadamitas/Warlockery/issues) | [MIT license](LICENSE)
 
-## Warlockery 2.0.1 for Minecraft 26.4.1
+**Warlockery 2.1.0** supports Minecraft **26.3** and **26.4.1** on Forge, NeoForge, Fabric and Quilt. This source tree builds **NeoForge for 26.3**.
 
-[Download the release](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.1-mc26.4.1) · [Patch sources and build instructions](https://github.com/Kadamitas/Warlockery/tree/main/patches/26.4.1)
+Warlockery is a ritual magic mod for Minecraft Java Edition by Kadamitas. Grow a garden to power your Altar, collect magical fumes from saplings and draw your first circle in chalk. A few ingredients can cook dinner. With a larger circle and a coven, you can change the weather, move between waystones and call spirits.
 
-Use Java 25 and install one Warlockery JAR for your loader. The Fabric edition requires Fabric API 0.170.1+26.4.1. The Quilt edition includes the required API modules and runs on Quilt Loader 0.30.2 without a separate Fabric API JAR.
+Start with **one Paper and two small flowers** in separate crafting slots. Hold *Getting Started* and press **Use**. Hover over an item in your inventory and press **H** to open its guide.
 
-## Minecraft 26.3 source tree
+[First day](https://github.com/Kadamitas/Warlockery/wiki/First-Day) · [First rite](https://github.com/Kadamitas/Warlockery/wiki/First-Rite) · [All 16 books](https://github.com/Kadamitas/Warlockery/wiki/Library) · [A to Z](https://github.com/Kadamitas/Warlockery/wiki/Index)
 
-Warlockery 1.5.6 is a standalone ritual magic mod by Kadamitas for Minecraft 26.3, Java 25, and NeoForge 26.3.0.7-beta or newer.
+## What's new in 2.1.0
 
-It adds interactive chalk-circle rites, custom brewing, ritual machines, dolls and links, vampire and werewolf progression, magical creatures, biome-aware Ents, goblin village enclaves, silver hunting equipment, and Netherite-tier Goblinite gear.
+- **[Coffins](https://github.com/Kadamitas/Warlockery/wiki/Coffins)** have moving lids and dyeable linings. Sleep in a coffin while a friend uses a bed. Vampires can sleep through daylight together and wake at dusk. The server's sleep percentage applies.
+- **[Special recipes](https://github.com/Kadamitas/Warlockery/wiki/Special-Recipes)** show 95 examples across 11 recipe types. Hover over a related item in your inventory, press **H** and choose **Special recipes**. Check the two vials on a Blood Link Doll, the doses in a Biting Belt or the doors on a Rowan Keyring.
+- **[Hobs and Goblins](https://github.com/Kadamitas/Warlockery/wiki/Hobs-and-Goblins)** keeps both tribes in a single volume. Follow a [mining crew](https://github.com/Kadamitas/Warlockery/wiki/Starting-a-Quarry) down its first staircase or set up a [Hobgoblin tree farm](https://github.com/Kadamitas/Warlockery/wiki/Hobs-and-Goblins#a-7-by-7-tree-farm) that replants itself.
 
 ## Installation
 
-1. Install Minecraft 26.3 with Java 25 and NeoForge 26.3.0.7-beta or newer.
-2. Download the matching Warlockery release and copy its JAR into the instance or server `mods` folder.
-3. Install the same Warlockery version on the client and server.
-4. Start Minecraft and confirm that Warlockery appears in the Mods screen.
+Use **Java 25**. Pick one Warlockery 2.1.0 file for your Minecraft version and loader. On a server, use the same file and required dependencies on both sides.
 
-JEI integration is optional and activates when the NeoForge build of JEI 31.3.0.17 or newer is installed.
+| Minecraft | Forge | NeoForge | Fabric | Quilt |
+| --- | --- | --- | --- | --- |
+| **26.3** | 66.0.2 | 26.3.0.7-beta | 0.19.5 with Fabric API 0.161.0+26.3 | 0.30.2 with Fabric API 0.161.0+26.3 |
+| **26.4.1** | 68.0.1 | 26.4.1.5-beta | 0.20.1 with Fabric API 0.170.1+26.4.1 | 0.30.2 with the required API modules included |
 
-Normal 1.5.6 releases target Minecraft 26.3 with Forge 66.0.2, NeoForge 26.3.0.7-beta, Fabric Loader 0.19.5, or Quilt Loader 0.30.1. Fabric and Quilt use Fabric API 0.161.0+26.3. The `1.5.5-LlaGuiT0-26.2.0.45` supporter build remains on Minecraft 26.2, NeoForge-only, and requires NeoForge `[26.2.0.45-beta,26.2.0.46-beta)`.
+**Quilt players** should install [Fabric API](https://modrinth.com/mod/fabric-api) separately on **26.3**. On **26.4.1**, leave the full Fabric API package out. Fabric players need the matching API on both versions.
+
+Copy the matching JAR to your profile's `mods` folder. The four loaders have separate files. Choose the correct game version even when both filenames say 2.1.0.
+
+The in-game guide works on all four loaders. Optional **JEI** shows the special recipes on Fabric and NeoForge for both versions and on Quilt for 26.3. Use the built-in guide on Forge and on Quilt for 26.4.1. The [installation guide](https://github.com/Kadamitas/Warlockery/wiki/Installation) lists the tested JEI versions.
+
+For developers, this checkout uses NeoForge 26.3.0.7-beta. The optional JEI integration targets NeoForge JEI 31.3.0.17.
+
+The `1.5.5-LlaGuiT0-26.2.0.45` supporter build remains on Minecraft 26.2, NeoForge-only, and requires NeoForge `[26.2.0.45-beta,26.2.0.46-beta)`.
+
+## Books and equipment from 2.0.4
+
+* Open any of the 16 books for direct links to common tasks. Search across unlocked chapters and use Esc to return to your previous page.
+* Hobs and Goblins keeps both tribes together and adds an illustrated quarry plan. Collecting Fumes links saplings to oven recipes.
+* Find plants, rites, signs, creatures, biomes and brew effects from the new indexes. Recipe pages put materials and costs first.
+* Includes the item and equipment updates, fixed overhead Crystal Ball view and the `/warlockery camerafix` recovery command.
+
+Travel through fortified villages and the World of Mirrors, find the eye of the Abyssal Regent's maelstrom, or gather your coven to cast the Rite of Guarding. Warlockery also includes new creature and machine models, expanded world generation, Tidal Infusion and 105 Mystic Branch gestures. See the [full changelog](changelog.txt) for details and upgrade notes.
 
 ## Languages
 
@@ -35,6 +54,7 @@ Standard Minecraft resource packs can replace Warlockery textures, item and bloc
 
 ## Documentation
 
+- [Player wiki](https://github.com/Kadamitas/Warlockery/wiki) has walkthroughs, item lookups, recipes and chalk diagrams.
 - [Features](FEATURES.md) lists rituals, dolls, important items, and progression interactions.
 - [Developer guide](DEV.md) explains building, testing, data files, configuration, resource packs, and compatibility contracts.
 - [Player manual](docs/WARLOCKERY_MANUAL.md) provides a practical progression reference.
@@ -49,7 +69,9 @@ Report bugs through the [issue tracker](https://github.com/Kadamitas/Warlockery/
 
 - `src/main/java` contains the NeoForge runtime and client implementation.
 - `src/main/resources` contains assets, recipes, tags, loot, world generation, manuals, and other data-driven content.
-- `src/test/java` contains unit, integration, and resource-contract tests.
+- `src/test/java` contains JUnit rules, codec and resource checks.
+- `src/serverGameTest` contains scenarios that run on a dedicated Minecraft server.
+- `src/assetTools` contains the creature texture generator and preview tools.
 - `docs` contains player and compatibility documentation.
 - `tools` contains reproducible content and original-asset generators.
 - `gradle` and the wrapper scripts provide the pinned build entry point.

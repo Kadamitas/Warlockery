@@ -82,6 +82,7 @@ public final class WarlockeryRrvPlugin implements ReliableRecipeViewerClientPlug
         if (recipe.requiresFuel()) paragraph(text, Component.translatable("jei.warlockery.machine.fuel"));
         if (profile.requiresExternalHeat()) paragraph(text, Component.translatable("jei.warlockery.machine.heat"));
         if (recipe.powerMode() == PowerMode.CONTINUOUS) paragraph(text, Component.translatable("manual.warlockery.machine_recipe.continuous_power"));
+        if (recipe.machine().equals("alchemical_oven") && recipe.outputs().size() > 1) paragraph(text, Component.translatable("manual.warlockery.machine_recipe.oven_fumes"));
         if (recipe.machine().equals("brazier")) paragraph(text, Component.translatable("manual.warlockery.machine_recipe.ignite"));
         BrazierEffectRuntime.Effect.fromRecipe(match.id()).ifPresent(effect -> paragraph(text, Component.translatable("jei.warlockery.effect." + effect.recipePath())));
         return new WarlockeryRrvRecipe(match.id(), category, inputs, outputs, List.of(), text, match, List.of(), false);

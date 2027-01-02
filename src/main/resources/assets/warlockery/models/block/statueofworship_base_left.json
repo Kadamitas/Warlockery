@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#stone",
+    "stone": "minecraft:block/polished_andesite",
+    "base": "minecraft:block/stone",
+    "trim": "minecraft:block/smooth_stone",
+    "recess": "minecraft:block/cyan_terracotta",
+    "robe": "minecraft:block/stone",
+    "veil": "minecraft:block/tuff_bricks",
+    "eye": "minecraft:block/gray_concrete",
+    "pick": "minecraft:block/polished_tuff",
+    "breast": "minecraft:block/smooth_stone"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        213,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    }
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {"name":"corner pier","from":[6.66,2.94,1.195],"to":[8.36,6.45,14.805],"faces":{"north":{"uv":[7,6,9,10],"texture":"#stone"},"east":{"uv":[1,6,14,10],"texture":"#stone"},"south":{"uv":[7,6,9,10],"texture":"#stone"},"west":{"uv":[1,6,14,10],"texture":"#stone"},"up":{"uv":[7,1,9,14],"texture":"#stone"},"down":{"uv":[7,1,9,14],"texture":"#stone"}}},
+    {"name":"pier head","from":[6.435,5.73,1.09],"to":[8.585,6.47,14.91],"faces":{"north":{"uv":[7,7,9,8],"texture":"#trim"},"east":{"uv":[1,7,14,8],"texture":"#trim"},"south":{"uv":[7,7,9,8],"texture":"#trim"},"west":{"uv":[1,7,14,8],"texture":"#trim"},"up":{"uv":[7,1,9,14],"texture":"#trim"},"down":{"uv":[7,1,9,14],"texture":"#trim"}}},
+    {"name":"flute L","from":[14.97,3.45,1.37],"to":[16.07,5.81,1.79],"faces":{"north":{"uv":[7,6,8,9],"texture":"#recess"},"east":{"uv":[7,6,8,9],"texture":"#recess"},"south":{"uv":[7,6,8,9],"texture":"#recess"},"west":{"uv":[7,6,8,9],"texture":"#recess"},"up":{"uv":[7,7,8,8],"texture":"#recess"},"down":{"uv":[7,7,8,8],"texture":"#recess"}}},
+    {"name":"flute L","from":[12.6,3.45,1.37],"to":[13.7,5.81,1.79],"faces":{"north":{"uv":[7,6,8,9],"texture":"#recess"},"east":{"uv":[7,6,8,9],"texture":"#recess"},"south":{"uv":[7,6,8,9],"texture":"#recess"},"west":{"uv":[7,6,8,9],"texture":"#recess"},"up":{"uv":[7,7,8,8],"texture":"#recess"},"down":{"uv":[7,7,8,8],"texture":"#recess"}}},
+    {"name":"flute L","from":[10.23,3.45,1.37],"to":[11.33,5.81,1.79],"faces":{"north":{"uv":[7,6,8,9],"texture":"#recess"},"east":{"uv":[7,6,8,9],"texture":"#recess"},"south":{"uv":[7,6,8,9],"texture":"#recess"},"west":{"uv":[7,6,8,9],"texture":"#recess"},"up":{"uv":[7,7,8,8],"texture":"#recess"},"down":{"uv":[7,7,8,8],"texture":"#recess"}}},
+    {"name":"webbed toe","from":[14.05,8,0.915],"to":[15.95,9.81,3.305],"faces":{"north":{"uv":[7,7,9,9],"texture":"#stone"},"east":{"uv":[6,7,9,9],"texture":"#stone"},"south":{"uv":[7,7,9,9],"texture":"#stone"},"west":{"uv":[6,7,9,9],"texture":"#stone"},"up":{"uv":[7,6,9,9],"texture":"#stone"},"down":{"uv":[7,6,9,9],"texture":"#stone"}},"rotation":{"origin":[15,8.905,2.11],"axis":"x","angle":-9}},
+    {"name":"tools L","from":[12.73,13.55,-0.22],"to":[16.01,17.73,2.48],"faces":{"north":{"uv":[6,5,10,10],"texture":"#stone"},"east":{"uv":[6,5,9,10],"texture":"#stone"},"south":{"uv":[6,5,10,10],"texture":"#stone"},"west":{"uv":[6,5,9,10],"texture":"#stone"},"up":{"uv":[6,6,10,9],"texture":"#stone"},"down":{"uv":[6,6,10,9],"texture":"#stone"}}},
+    {"name":"heel","from":[8.345,8,-0.43],"to":[10.915,10.2,2.15],"faces":{"north":{"uv":[6,6,9,9],"texture":"#trim"},"east":{"uv":[6,6,9,9],"texture":"#trim"},"south":{"uv":[6,6,9,9],"texture":"#trim"},"west":{"uv":[6,6,9,9],"texture":"#trim"},"up":{"uv":[6,6,9,9],"texture":"#trim"},"down":{"uv":[6,6,9,9],"texture":"#trim"}}}
+  ]
+}

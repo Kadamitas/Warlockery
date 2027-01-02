@@ -35,7 +35,8 @@ public final class BroomMotionGameTests {
         broom.setControlInput(new FlyingBroomRules.ControlInput(0.0D, 1.0D, false));
         final Vec3 startingPosition = broom.position();
 
-        helper.runAfterDelay(12, () -> {
+        // Observe after the initial low-thrust launch and a few ticks of coasting.
+        helper.runAfterDelay(15, () -> {
             final Vec3 displacement = broom.position().subtract(startingPosition);
             helper.assertTrue(broom.isAlive() && !broom.isRemoved(),
                 "the broom must remain alive while its rider is attached");

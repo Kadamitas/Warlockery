@@ -12,7 +12,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#warlockery:brew_reagents/ent_twigs"
+            "items": "#warlockery:manual_reagents/books"
           }
         ]
       }
@@ -22,27 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:dyes/black"
-          }
-        ]
-      }
-    },
-    "has_ingredient_2": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "#warlockery:manual_reagents/books"
-          }
-        ]
-      }
-    },
-    "has_ingredient_3": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "#c:feathers"
+            "items": "minecraft:paper"
           }
         ]
       }
@@ -52,9 +32,7 @@
     [
       "has_the_recipe",
       "has_ingredient_0",
-      "has_ingredient_1",
-      "has_ingredient_2",
-      "has_ingredient_3"
+      "has_ingredient_1"
     ]
   ],
   "rewards": {

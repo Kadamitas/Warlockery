@@ -6,8 +6,24 @@
       "bonus_rolls": 0,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "warlockery:bramble"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "warlockery:wild_bramble",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "warlockery:bramble",
+                "state": {
+                  "wild": "true"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "warlockery:bramble"
+            }
+          ]
         }
       ],
       "condition": {

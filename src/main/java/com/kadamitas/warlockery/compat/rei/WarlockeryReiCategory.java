@@ -8,7 +8,7 @@ import com.kadamitas.warlockery.crafting.MachineProfiles;
 import com.kadamitas.warlockery.crafting.MachineRecipeDefinition;
 import com.kadamitas.warlockery.crafting.MachineRecipeSlotPlan;
 import com.kadamitas.warlockery.crafting.PowerMode;
-import com.kadamitas.warlockery.menu.MachineUiLayout;
+import com.kadamitas.warlockery.compat.viewer.MachineRecipeDiagram;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.ritual.ChalkCircleLayout;
@@ -33,7 +33,6 @@ import net.minecraft.world.level.ItemLike;
 
 public final class WarlockeryReiCategory implements DisplayCategory<WarlockeryReiDisplay> {
     private static final int WIDTH = 240;
-    private static final int DIAGRAM_Y_OFFSET = 24;
     private final CategoryIdentifier<WarlockeryReiDisplay> identifier;
     private final WarlockeryReiDisplay.Kind kind;
     private final String machine;
@@ -59,7 +58,6 @@ public final class WarlockeryReiCategory implements DisplayCategory<WarlockeryRe
 
     static WarlockeryReiCategory machine(final String machine) {
         final MachineProfile profile = MachineProfiles.forRecipeType(machine).orElseThrow();
-        final MachineUiLayout layout = MachineUiLayout.forKind(machine);
         final int extra = machine.equals("brazier") ? 132 : 68;
         final ItemLike block = ModBlocks.ALL.get(profile.displayBlock()).get();
         return new WarlockeryReiCategory(
@@ -68,7 +66,7 @@ public final class WarlockeryReiCategory implements DisplayCategory<WarlockeryRe
             machine,
             Component.translatable(block.asItem().getDescriptionId()),
             block,
-            layout.statusY() - DIAGRAM_Y_OFFSET + extra
+            MachineRecipeDiagram.DETAILS_Y + extra
         );
     }
 
@@ -166,30 +164,28 @@ public final class WarlockeryReiCategory implements DisplayCategory<WarlockeryRe
         final var match = display.machineRecipe();
         final MachineRecipeDefinition recipe = match.recipe();
         final MachineProfile profile = MachineProfiles.forRecipeType(machine).orElseThrow();
-        final MachineUiLayout layout = MachineUiLayout.forKind(machine);
+        final int offsetX = (WIDTH - MachineRecipeDiagram.WIDTH) / 2;
+        final int arrowX = offsetX + MachineRecipeDiagram.ARROW_X;
+        final int arrowY = MachineRecipeDiagram.ARROW_Y;
         final List<Integer> inputSlots = MachineRecipeSlotPlan.inputSlots(profile, recipe);
         for (int index = 0; index < recipe.inputs().size(); index++) {
-            final MachineUiLayout.SlotPosition position = layout.slots().get(inputSlots.get(index));
-            widgets.add(Widgets.createSlot(point(bounds, position.x(), position.y() - DIAGRAM_Y_OFFSET))
+            final var position = MachineRecipeDiagram.slot(profile, inputSlots.get(index));
+            widgets.add(Widgets.createSlot(point(bounds, offsetX + position.x(), position.y()))
                 .entries(display.getInputEntries().get(index)).markInput());
         }
         recipe.fluid().ifPresent(fluid -> {
-            final int[] position = fluidPosition(machine);
-            widgets.add(Widgets.createSlot(point(bounds, position[0], position[1] - DIAGRAM_Y_OFFSET))
+            widgets.add(Widgets.createSlot(point(bounds, offsetX + MachineRecipeDiagram.FLUID_X, arrowY))
                 .entries(display.getInputEntries().get(recipe.inputs().size())).markInput());
         });
         for (int index = 0; index < display.getOutputEntries().size(); index++) {
-            final MachineUiLayout.SlotPosition position = layout.slots().get(profile.outputStart() + index);
-            final Point point = point(bounds, position.x(), position.y() - DIAGRAM_Y_OFFSET);
-            widgets.add(Widgets.createResultSlotBackground(point));
-            widgets.add(Widgets.createSlot(point).entries(display.getOutputEntries().get(index))
-                .disableBackground().markOutput());
+            final var position = MachineRecipeDiagram.slot(profile, profile.outputStart() + index);
+            widgets.add(Widgets.createSlot(point(bounds, offsetX + position.x(), position.y()))
+                .entries(display.getOutputEntries().get(index)).markOutput());
         }
-        final int[] arrow = arrowPosition(machine);
-        widgets.add(Widgets.createArrow(point(bounds, arrow[0], arrow[1] - DIAGRAM_Y_OFFSET))
+        widgets.add(Widgets.createArrow(point(bounds, arrowX, arrowY))
             .animationDurationTicks(recipe.processingTime()));
         if (recipe.requiresFuel()) {
-            widgets.add(Widgets.createBurningFire(point(bounds, arrow[0] - 2, arrow[1] + 18 - DIAGRAM_Y_OFFSET)));
+            widgets.add(Widgets.createBurningFire(point(bounds, arrowX - 2, arrowY + 18)));
         }
         Component details = Component.translatable(
             "jei.warlockery.machine.processing_time", Math.max(1, recipe.processingTime() / 20)
@@ -210,20 +206,24 @@ public final class WarlockeryReiCategory implements DisplayCategory<WarlockeryRe
                 "Add the shown fluid manually; REI item transfer does not fill machine tanks."
             ));
         }
-        text(widgets, bounds, details, 2, layout.statusY() - DIAGRAM_Y_OFFSET + 2, WIDTH - 4, 0xFF404040);
+        text(widgets, bounds, details, 2, MachineRecipeDiagram.DETAILS_Y + 2, WIDTH - 4, 0xFF404040);
         if (recipe.powerMode() == PowerMode.CONTINUOUS) {
             text(widgets, bounds, Component.translatable("manual.warlockery.machine_recipe.continuous_power"),
-                2, layout.statusY() - DIAGRAM_Y_OFFSET + 28, WIDTH - 4, 0xFF404040);
+                2, MachineRecipeDiagram.DETAILS_Y + 28, WIDTH - 4, 0xFF404040);
+        }
+        if (machine.equals("alchemical_oven") && recipe.outputs().size() > 1) {
+            text(widgets, bounds, Component.translatable("manual.warlockery.machine_recipe.oven_fumes"),
+                2, MachineRecipeDiagram.DETAILS_Y + 28, WIDTH - 4, 0xFF404040);
         }
         if (machine.equals("brazier")) {
             text(widgets, bounds, Component.translatable("manual.warlockery.machine_recipe.ignite"),
-                2, layout.statusY() - DIAGRAM_Y_OFFSET + 68, WIDTH - 4, 0xFF404040);
+                2, MachineRecipeDiagram.DETAILS_Y + 68, WIDTH - 4, 0xFF404040);
             BrazierEffectRuntime.Effect.fromRecipe(match.id()).ifPresent(effect -> text(
                 widgets,
                 bounds,
                 Component.translatable("jei.warlockery.effect." + effect.recipePath()),
                 2,
-                layout.statusY() - DIAGRAM_Y_OFFSET + 108,
+                MachineRecipeDiagram.DETAILS_Y + 108,
                 WIDTH - 4,
                 0xFF404040
             ));
@@ -410,27 +410,5 @@ public final class WarlockeryReiCategory implements DisplayCategory<WarlockeryRe
 
     private static Point point(final Rectangle bounds, final int x, final int y) {
         return new Point(bounds.x + x, bounds.y + y);
-    }
-
-    static int[] fluidPosition(final String machine) {
-        return switch (machine) {
-            case "distillery" -> new int[] {54, 84};
-            case "kettle" -> new int[] {94, 54};
-            case "cauldron" -> new int[] {70, 56};
-            default -> new int[] {78, 50};
-        };
-    }
-
-    static int[] arrowPosition(final String machine) {
-        return switch (machine) {
-            case "alchemical_oven" -> new int[] {103, 81};
-            case "distillery" -> new int[] {126, 84};
-            case "kettle" -> new int[] {126, 92};
-            case "cauldron" -> new int[] {154, 85};
-            case "silvervat" -> new int[] {104, 89};
-            case "spinningwheel" -> new int[] {146, 87};
-            case "brazier" -> new int[] {137, 87};
-            default -> new int[] {101, 82};
-        };
     }
 }

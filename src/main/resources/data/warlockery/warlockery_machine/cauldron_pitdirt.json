@@ -1,0 +1,29 @@
+{
+  "machine": "cauldron",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "item_ritual": {
+    "trigger_index": 2
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_mandrake_root"
+    },
+    {
+      "ingredient": "minecraft:dirt"
+    },
+    {
+      "ingredient": "warlockery:ingredient_tormented_twine"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:pitdirt",
+      "count": 4
+    }
+  ],
+  "processing_time": 360,
+  "altar_power": 4000
+}

@@ -2,25 +2,34 @@
   "title": "ritual.warlockery.summon_imp.title",
   "description": "ritual.warlockery.summon_imp.description",
   "action": "summon_entity",
-  "power": 1900,
+  "power": 5000,
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 120,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyphinfernal": 12
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_refined_evil",
+        "count": 1,
+        "consume": true
+      },
       {
         "ingredient": "warlockery:ingredient_infernal_blood",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "#c:gems/amethyst",
-        "count": 2,
+        "ingredient": "minecraft:ender_pearl",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone",
+        "count": 1,
         "consume": true
       }
     ],
@@ -29,8 +38,7 @@
     "raining": false,
     "thundering": false,
     "dimension": "",
-    "minimum_players": 1
+    "minimum_players": 2
   },
-  "night_only": true,
   "target": "warlockery:imp"
 }

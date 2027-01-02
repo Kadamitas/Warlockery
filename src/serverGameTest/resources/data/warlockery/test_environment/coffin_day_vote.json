@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:all_of",
+  "definitions": [
+    {
+      "type": "minecraft:weather",
+      "weather": "clear"
+    },
+    {
+      "type": "minecraft:clock_time",
+      "clock": "minecraft:overworld",
+      "time": 6000
+    },
+    {
+      "type": "minecraft:game_rules",
+      "rules": {
+        "minecraft:players_sleeping_percentage": 100,
+        "minecraft:advance_time": true,
+        "minecraft:advance_weather": false,
+        "minecraft:spawn_mobs": false
+      }
+    }
+  ]
+}

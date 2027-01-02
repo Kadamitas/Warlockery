@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class GenerateOriginalAssets {
+    private static final int COMPASS_FRAMES = 32;
     private static final Color TRANSPARENT = new Color(0, 0, 0, 0);
     private static final Color[] ARCANE = colors("121225", "27234b", "5d3295", "a65bd4", "d88b5b", "65d5c1", "e8d6ad");
     private static final Color[] VERDANT = colors("101b19", "1e3a2d", "376b42", "68a84f", "a7c957", "d0b46c", "e8dfb5");
@@ -62,7 +63,7 @@ public final class GenerateOriginalAssets {
         }
 
         if (retiredCharacterGenerator) {
-            System.out.println("Nami is intentionally pinned and unchanged; Naamah uses tools/creature_models/generate_naamah.ps1.");
+            System.out.println("Nami and Naamah use dedicated textures. Both remain unchanged.");
             return;
         }
 
@@ -183,11 +184,9 @@ public final class GenerateOriginalAssets {
             ImageIO.write(sprite.getValue(), "png", itemRoot.resolve(sprite.getKey()).toFile());
         }
 
-        for (int frame = 0; frame < 33; frame++) {
-            ImageIO.write(compassSprite(frame, 33, false), "png", itemRoot.resolve("playercompass" + frame + ".png").toFile());
-        }
-        for (int frame = 0; frame < 33; frame++) {
-            ImageIO.write(compassSprite(frame, 33, true), "png", itemRoot.resolve("shelfcompass_" + frame + ".png").toFile());
+        for (int frame = 0; frame < COMPASS_FRAMES; frame++) {
+            ImageIO.write(compassSprite(frame, false), "png", itemRoot.resolve("playercompass" + frame + ".png").toFile());
+            ImageIO.write(compassSprite(frame, true), "png", itemRoot.resolve("shelfcompass_" + frame + ".png").toFile());
         }
 
         final Path blockRoot = textureRoot.resolve("block");
@@ -201,7 +200,7 @@ public final class GenerateOriginalAssets {
         final Path modelRoot = root.resolve("src/main/resources/assets/warlockery/models/item");
         final Path definitionRoot = root.resolve("src/main/resources/assets/warlockery/items");
         Files.createDirectories(modelRoot);
-        for (int frame = 0; frame < 33; frame++) {
+        for (int frame = 0; frame < COMPASS_FRAMES; frame++) {
             writeGeneratedItemModel(modelRoot.resolve("playercompass" + frame + ".json"), "playercompass" + frame);
             writeGeneratedItemModel(modelRoot.resolve("shelfcompass_" + frame + ".json"), "shelfcompass_" + frame);
         }
@@ -238,7 +237,7 @@ public final class GenerateOriginalAssets {
     }
 
     private static String compassRangeDispatch(final String modelPrefix, final String target) {
-        final String entries = java.util.stream.IntStream.range(0, 32)
+        final String entries = java.util.stream.IntStream.range(0, COMPASS_FRAMES)
             .mapToObj(frame -> """
                 {
                   "model": {
@@ -256,16 +255,24 @@ public final class GenerateOriginalAssets {
             %s
               ],
               "property": "minecraft:compass",
-              "scale": 32,
+              "scale": %d,
               "target": "%s"
             }
-            """.formatted(entries.indent(4).stripTrailing(), target).strip();
+            """.formatted(entries.indent(4).stripTrailing(), COMPASS_FRAMES, target).strip();
+    }
+
+    // GenerateSpawnEggs owns both the egg sprites and their silhouettes.
+    private static boolean isSpawnEgg(final Path path) {
+        return path.getFileName().toString().endsWith("_spawn_egg.png");
     }
 
     private static void removeDetachedPaletteMarks(final Path itemRoot) throws IOException {
         final List<Path> textures;
         try (Stream<Path> files = Files.list(itemRoot)) {
-            textures = files.filter(path -> path.toString().endsWith(".png")).sorted().toList();
+            textures = files.filter(path -> path.toString().endsWith(".png"))
+                .filter(path -> !isSpawnEgg(path))
+                .sorted()
+                .toList();
         }
         for (final Path texture : textures) {
             final BufferedImage image = ImageIO.read(texture.toFile());
@@ -750,7 +757,7 @@ public final class GenerateOriginalAssets {
         return image;
     }
 
-    private static BufferedImage compassSprite(final int frame, final int frameCount, final boolean shelfCompass) {
+    private static BufferedImage compassSprite(final int frame, final boolean shelfCompass) {
         final BufferedImage image = image(16, 16);
         final Graphics2D graphics = pixelGraphics(image);
         final Color outline = new Color(0x12131B);
@@ -770,7 +777,7 @@ public final class GenerateOriginalAssets {
         graphics.setColor(new Color(0x181A24));
         graphics.fillOval(3, 3, 10, 10);
         graphics.setColor(shelfCompass ? new Color(0xB45DE2) : new Color(0x67D5D0));
-        final double angle = frame * Math.PI * 2.0 / frameCount - Math.PI / 2.0;
+        final double angle = frame * Math.PI * 2.0 / COMPASS_FRAMES - Math.PI / 2.0;
         final int tipX = 8 + (int) Math.round(Math.cos(angle) * 5.0);
         final int tipY = 8 + (int) Math.round(Math.sin(angle) * 5.0);
         graphics.drawLine(8, 8, tipX, tipY);
@@ -921,7 +928,7 @@ public final class GenerateOriginalAssets {
                 }
             });
         }
-        return textures.stream().sorted().toList();
+        return textures.stream().filter(path -> !isSpawnEgg(path)).sorted().toList();
     }
 
     private static Set<String> blockItemIds(final Path root) throws IOException {
@@ -1460,8 +1467,6 @@ public final class GenerateOriginalAssets {
         } else if (drawSemanticItem(graphics, lower, scale, palette)) {
         } else if (lower.contains("delvealloy")) {
             drawDelvealloyItem(graphics, lower, width, height, scale);
-        } else if (lower.contains("spawn_egg")) {
-            drawSpawnEgg(graphics, name, width, height, scale, palette);
         } else if (lower.contains("brew") || lower.contains("potion") || lower.contains("vial")
             || lower.contains("bottle") || lower.contains("goblet") || lower.contains("jar")) {
             drawBottle(graphics, name, width, height, scale, palette);
@@ -1554,8 +1559,8 @@ public final class GenerateOriginalAssets {
             case "vampirecoat_female" -> drawVampireCoat(graphics, scale, true);
             case "vampirechaincoat", "vampirechaincoat_female" ->
                 drawVampireChainCoat(graphics, scale, id.endsWith("_female"));
-            case "witchhat" -> drawWarlockHat(graphics, scale);
-            case "witchrobe" -> drawWarlockRobes(graphics, scale);
+            case "warlockhat" -> drawWarlockHat(graphics, scale);
+            case "warlockrobe" -> drawWarlockRobes(graphics, scale);
             case "forgewardens_girdle" -> drawForgewardenGirdle(graphics, scale);
             case "stonebrokers_quiver" -> drawStonebrokerQuiver(graphics, scale);
             case "archfiends_urn" -> drawArchfiendsUrn(graphics, scale);
@@ -3420,7 +3425,7 @@ public final class GenerateOriginalAssets {
         graphics.fillRect(12 * scale, 7 * scale, 3 * scale, 2 * scale);
         final int frame = Integer.parseInt(name.replaceAll("\\D", "").isEmpty()
             ? "0" : name.replaceAll("\\D", ""));
-        final double angle = frame * Math.PI * 2.0 / 33.0;
+        final double angle = frame * Math.PI * 2.0 / COMPASS_FRAMES;
         final int tipX = 8 + (int) Math.round(Math.cos(angle) * 4.0);
         final int tipY = 8 + (int) Math.round(Math.sin(angle) * 4.0);
         graphics.setColor(new Color(0x70D8D0));
@@ -3937,37 +3942,6 @@ public final class GenerateOriginalAssets {
         }
         graphics.setColor(palette[4]);
         graphics.fillRect(random.nextInt(width), random.nextInt(height), 2, 1);
-    }
-
-    private static void drawSpawnEgg(
-        final Graphics2D graphics,
-        final String name,
-        final int width,
-        final int height,
-        final int scale,
-        final Color[] palette
-    ) {
-        final Polygon egg = new Polygon(
-            new int[]{width / 2, width - 4 * scale, width - 2 * scale, width - 3 * scale, 3 * scale, 2 * scale, 4 * scale},
-            new int[]{scale, 3 * scale, 7 * scale, height - 2 * scale, height - 2 * scale, 7 * scale, 3 * scale},
-            7
-        );
-        graphics.setColor(new Color(0x17151C));
-        graphics.fillPolygon(egg);
-        graphics.setColor(palette[2]);
-        graphics.fillOval(3 * scale, 2 * scale, Math.max(scale, width - 6 * scale), Math.max(scale, height - 4 * scale));
-        graphics.setColor(palette[4]);
-        final RandomGenerator random = random(name);
-        for (int index = 0; index < 7; index++) {
-            graphics.fillRect((4 + random.nextInt(8)) * scale, (3 + random.nextInt(10)) * scale, scale, scale);
-        }
-        graphics.setColor(palette[0]);
-        graphics.fillRect(5 * scale, 6 * scale, 2 * scale, 2 * scale);
-        graphics.fillRect(9 * scale, 6 * scale, 2 * scale, 2 * scale);
-        graphics.fillRect(7 * scale, 10 * scale, 2 * scale, scale);
-        graphics.setColor(palette[6]);
-        graphics.fillRect(6 * scale, 6 * scale, scale, scale);
-        graphics.fillRect(10 * scale, 6 * scale, scale, scale);
     }
 
     private static void drawBottle(
@@ -5213,9 +5187,6 @@ public final class GenerateOriginalAssets {
 
     private static Color[] palette(final String name) {
         final String lower = name.toLowerCase();
-        if (lower.endsWith("_spawn_egg.png")) {
-            return entityPalette(lower.replaceFirst("_spawn_egg\\.png$", ""));
-        }
         final Color[] base;
         if (lower.contains("altar") && !lower.contains("wolf")) {
             base = ARCANE;

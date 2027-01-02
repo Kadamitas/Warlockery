@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_paralysis",
+  "ingredient": "#warlockery:custom_brew/effect/paralysis",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "paralysis"
+  "source_brew": "paralysis",
+  "altar_power": 750
 }

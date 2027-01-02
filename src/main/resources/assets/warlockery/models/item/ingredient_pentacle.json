@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_pentacle"
+                     "layer0":  "warlockery:item/pentacle_ingredient"
                  }
 }

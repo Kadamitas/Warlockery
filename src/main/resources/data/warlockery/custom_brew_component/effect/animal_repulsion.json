@@ -3,5 +3,6 @@
   "role": "effect",
   "capacity_cost": 4,
   "source_brew": "animal_repulsion",
-  "inverse_brew": "animal_attraction"
+  "inverse_brew": "animal_attraction",
+  "altar_power": 500
 }

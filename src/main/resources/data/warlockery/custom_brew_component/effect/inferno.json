@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_inferno",
+  "ingredient": "#warlockery:custom_brew/effect/inferno",
   "role": "effect",
   "capacity_cost": 5,
-  "source_brew": "inferno"
+  "source_brew": "inferno",
+  "altar_power": 3000
 }

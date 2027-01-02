@@ -18,14 +18,14 @@ final class BrewSubstitutionRulesTest {
 
     @Test
     void substitutesOnlyTheExactBlockTypeHit() {
-        assertTrue(BrewRuntime.canSubstitute(
+        assertTrue(BrewTerrainRuntime.canSubstitute(
             Blocks.STONE.defaultBlockState(),
             Blocks.STONE,
             Blocks.DIRT,
             false,
             true
         ));
-        assertFalse(BrewRuntime.canSubstitute(
+        assertFalse(BrewTerrainRuntime.canSubstitute(
             Blocks.COBBLESTONE.defaultBlockState(),
             Blocks.STONE,
             Blocks.DIRT,
@@ -36,21 +36,21 @@ final class BrewSubstitutionRulesTest {
 
     @Test
     void substitutionPreservesBlockEntitiesAndRejectsInvalidReplacements() {
-        assertFalse(BrewRuntime.canSubstitute(
+        assertFalse(BrewTerrainRuntime.canSubstitute(
             Blocks.STONE.defaultBlockState(),
             Blocks.STONE,
             Blocks.DIRT,
             true,
             true
         ));
-        assertFalse(BrewRuntime.canSubstitute(
+        assertFalse(BrewTerrainRuntime.canSubstitute(
             Blocks.STONE.defaultBlockState(),
             Blocks.STONE,
             Blocks.DIRT,
             false,
             false
         ));
-        assertFalse(BrewRuntime.canSubstitute(
+        assertFalse(BrewTerrainRuntime.canSubstitute(
             Blocks.STONE.defaultBlockState(),
             Blocks.STONE,
             Blocks.STONE,

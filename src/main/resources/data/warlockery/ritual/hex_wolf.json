@@ -2,30 +2,44 @@
   "title": "ritual.warlockery.hex_wolf.title",
   "description": "ritual.warlockery.hex_wolf.description",
   "action": "transform_werewolf",
-  "power": 4200,
-  "radius": 6,
+  "power": 10000,
+  "radius": 8,
   "duration": 1200,
   "amplifier": 0,
   "casting_time": 300,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 16
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "#warlockery:sympathetic_containers",
+        "ingredient": "warlockery:sympathetic_vial",
         "count": 1,
         "consume": false
       },
       {
-        "ingredient": "#warlockery:lycanthropy_catalysts",
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "#warlockery:wolfsbane_reagents",
-        "count": 2,
+        "ingredient": "warlockery:hellhound_head",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_wolfsbane",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:diamond",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_grotesque",
+        "count": 1,
         "consume": true
       }
     ],

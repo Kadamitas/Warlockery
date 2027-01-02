@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:statue_stonebroker_fan_fires_three_arrows",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "statue_stonebroker_fan_fires_three_arrows",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

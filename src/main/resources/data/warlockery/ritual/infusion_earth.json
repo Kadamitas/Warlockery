@@ -2,24 +2,19 @@
   "title": "ritual.warlockery.infusion_earth.title",
   "description": "ritual.warlockery.infusion_earth.description",
   "action": "infuse_path",
-  "power": 1800,
+  "power": 4000,
   "radius": 6,
   "duration": 7200,
   "amplifier": 1,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 12
+    "circleglyphritual": 44
   },
   "requirements": {
     "ingredients": [
       {
         "ingredient": "#warlockery:world_souls",
         "count": 1,
-        "consume": true
-      },
-      {
-        "ingredient": "#c:stones",
-        "count": 4,
         "consume": true
       }
     ],

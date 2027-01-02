@@ -1,0 +1,605 @@
+package com.kadamitas.warlockery.entity.goblin;
+
+import com.kadamitas.warlockery.entity.goblin.GoblinTradeCatalog.Merchant;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.CampPhase;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.Mode;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.RelationFact;
+import com.kadamitas.warlockery.entity.goblin.HobgoblinJourneyRules.RouteFailure;
+import com.kadamitas.warlockery.util.DataParsing;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+
+/**
+ * Versioned, fixed-cardinality F11 Hobgoblin semantics. Exactly one mode, one
+ * caravan reference, one camp reference, one job claim, one direct aggressor, and at most eight
+ * player relationship facts may exist at a time. Nothing here stores a path, {@code Level},
+ * {@code Entity}, {@code Container}, block snapshot, navigation object, capability, chunk, Java
+ * clock, or unbounded collection.
+ *
+ * <p>Every duration is a remaining loaded-tick count rather than an absolute world deadline, so an
+ * unloaded traveler pauses its meaning instead of expiring it and no missed work is replayed on
+ * load. Zero always reads as due.</p>
+ */
+public record HobgoblinJourneyState(
+    int schemaVersion,
+    GoblinProfession profession,
+    Merchant merchant,
+    Mode mode,
+    Caravan caravan,
+    Camp camp,
+    Job job,
+    Combat combat,
+    List<Relation> relations,
+    Cadence cadence,
+    int childGiftCooldownTicks,
+    int birthCooldownTicks
+) {
+    public static final int SCHEMA_VERSION = HobgoblinJourneyRules.STATE_SCHEMA_VERSION;
+
+    public HobgoblinJourneyState {
+        profession = profession == null ? GoblinProfession.FALLBACK : profession;
+        merchant = Objects.requireNonNull(merchant, "merchant");
+        mode = mode == null ? Mode.IDLE : mode;
+        caravan = Objects.requireNonNull(caravan, "caravan");
+        camp = Objects.requireNonNull(camp, "camp");
+        job = Objects.requireNonNull(job, "job");
+        combat = Objects.requireNonNull(combat, "combat");
+        relations = normalizeRelations(relations);
+        cadence = Objects.requireNonNull(cadence, "cadence");
+        childGiftCooldownTicks = HobgoblinJourneyRules.clampRemaining(
+            childGiftCooldownTicks, HobgoblinJourneyRules.CHILD_GIFT_COOLDOWN_TICKS
+        );
+        birthCooldownTicks = HobgoblinJourneyRules.clampRemaining(
+            birthCooldownTicks, HobgoblinJourneyRules.BIRTH_COOLDOWN_TICKS
+        );
+        schemaVersion = SCHEMA_VERSION;
+    }
+
+    // ---------------------------------------------------------------- components
+
+    /** At most one caravan reference plus its dimension-qualified shared route waypoint. */
+    public record Caravan(
+        Optional<Long> key,
+        Optional<UUID> leader,
+        Optional<BlockPos> waypoint,
+        Optional<String> dimension,
+        int routeRemainingTicks,
+        int regroupRemainingTicks
+    ) {
+        public Caravan {
+            key = Objects.requireNonNull(key, "key");
+            leader = Objects.requireNonNull(leader, "leader");
+            waypoint = Objects.requireNonNull(waypoint, "waypoint").map(BlockPos::immutable);
+            dimension = Objects.requireNonNull(dimension, "dimension").filter(value -> !value.isBlank());
+            routeRemainingTicks = HobgoblinJourneyRules.clampRemaining(
+                routeRemainingTicks, HobgoblinJourneyRules.FAR_FUTURE_TICKS
+            );
+            regroupRemainingTicks = HobgoblinJourneyRules.clampRemaining(
+                regroupRemainingTicks, HobgoblinJourneyRules.REGROUP_DEADLINE_TICKS
+            );
+            // Identity shape: a route clock is meaningless without the waypoint it counts down to.
+            if (waypoint.isEmpty() || dimension.isEmpty()) {
+                waypoint = Optional.empty();
+                dimension = Optional.empty();
+                routeRemainingTicks = 0;
+            }
+            // Identity shape: no caravan means no leader and no regroup deadline to run.
+            if (key.isEmpty()) {
+                leader = Optional.empty();
+                regroupRemainingTicks = 0;
+            }
+        }
+
+        public static Caravan none() {
+            return new Caravan(
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), 0, 0
+            );
+        }
+
+        public boolean present() {
+            return key.isPresent();
+        }
+
+        public Caravan withKey(final long updated) {
+            return new Caravan(
+                Optional.of(updated), leader, waypoint, dimension,
+                routeRemainingTicks, regroupRemainingTicks
+            );
+        }
+
+        public Caravan withLeader(final Optional<UUID> updated) {
+            return new Caravan(
+                key, updated == null ? Optional.empty() : updated, waypoint, dimension,
+                routeRemainingTicks, regroupRemainingTicks
+            );
+        }
+
+        public Caravan withWaypoint(final BlockPos updated, final String updatedDimension, final int ticks) {
+            return new Caravan(
+                key, leader, Optional.ofNullable(updated), Optional.ofNullable(updatedDimension),
+                ticks, regroupRemainingTicks
+            );
+        }
+
+        public Caravan clearWaypoint() {
+            return new Caravan(key, leader, Optional.empty(), Optional.empty(), 0, regroupRemainingTicks);
+        }
+
+        public Caravan withRegroup(final int ticks) {
+            return new Caravan(key, leader, waypoint, dimension, routeRemainingTicks, ticks);
+        }
+    }
+
+    /** At most one camp reference plus the phase this traveler expects that camp to be in. */
+    public record Camp(Optional<Long> key, CampPhase phase) {
+        public Camp {
+            key = Objects.requireNonNull(key, "key");
+            phase = phase == null ? CampPhase.NONE : phase;
+            // Identity shape: a phase without a camp key names nothing.
+            if (key.isEmpty()) {
+                phase = CampPhase.NONE;
+            }
+        }
+
+        public static Camp none() {
+            return new Camp(Optional.empty(), CampPhase.NONE);
+        }
+
+        public static Camp at(final long key, final CampPhase phase) {
+            return new Camp(Optional.of(key), phase);
+        }
+
+        public boolean present() {
+            return key.isPresent() && phase != CampPhase.NONE;
+        }
+    }
+
+    /**
+     * The single job claim. An exhausted lease is reported rather than
+     * silently ended, so the tick branch that releases the real lease from saved data always runs.
+     */
+    public record Job(
+        Optional<UUID> claimId,
+        Optional<BlockPos> target,
+        Optional<String> dimension,
+        int commitRemainingTicks
+    ) {
+        public Job {
+            claimId = Objects.requireNonNull(claimId, "claimId");
+            target = Objects.requireNonNull(target, "target").map(BlockPos::immutable);
+            dimension = Objects.requireNonNull(dimension, "dimension").filter(value -> !value.isBlank());
+            commitRemainingTicks = HobgoblinJourneyRules.clampRemaining(
+                commitRemainingTicks, HobgoblinJourneyRules.CLAIM_LEASE_TICKS
+            );
+            // Identity shape only. The lease clock reaching zero is deliberately NOT handled here:
+            // see leaseExpired(), which the tick branch reads before releasing the real claim.
+            if (target.isEmpty() || dimension.isEmpty()) {
+                target = Optional.empty();
+                dimension = Optional.empty();
+            }
+        }
+
+        public static Job none() {
+            return new Job(Optional.empty(), Optional.empty(), Optional.empty(), 0);
+        }
+
+        public boolean holdsClaim() {
+            return claimId.isPresent();
+        }
+
+        /** Reported, never applied here. */
+        public boolean leaseExpired() {
+            return claimId.isPresent() && HobgoblinJourneyRules.isDue(commitRemainingTicks);
+        }
+    }
+
+    /**
+     * Exactly one remembered direct aggressor. The identity deliberately survives its own timer
+     * reaching zero so the tick branch that clears it can also stop the chase and re-arm travel.
+     */
+    public record Combat(Optional<UUID> aggressor, int aggressorRemainingTicks, boolean retreating) {
+        public Combat {
+            aggressor = Objects.requireNonNull(aggressor, "aggressor");
+            aggressorRemainingTicks = HobgoblinJourneyRules.clampRemaining(
+                aggressorRemainingTicks, HobgoblinJourneyRules.AGGRESSOR_MEMORY_TICKS
+            );
+            // Identity shape only. The memory clock reaching zero is deliberately NOT handled
+            // here: see aggressorLapsed(), which the tick branch reads before clearing the target.
+            if (aggressor.isEmpty()) {
+                aggressorRemainingTicks = 0;
+            }
+        }
+
+        public static Combat none() {
+            return new Combat(Optional.empty(), 0, false);
+        }
+
+        public static Combat aggressor(final UUID id) {
+            return new Combat(
+                Optional.ofNullable(id), HobgoblinJourneyRules.AGGRESSOR_MEMORY_TICKS, false
+            );
+        }
+
+        public boolean remembersAggressor() {
+            return aggressor.isPresent() && !HobgoblinJourneyRules.isDue(aggressorRemainingTicks);
+        }
+
+        /** Reported, never applied here. */
+        public boolean aggressorLapsed() {
+            return aggressor.isPresent() && HobgoblinJourneyRules.isDue(aggressorRemainingTicks);
+        }
+
+        public Combat withRetreating(final boolean updated) {
+            return new Combat(aggressor, aggressorRemainingTicks, updated);
+        }
+    }
+
+    /** One bounded hospitality fact about one player. */
+    public record Relation(UUID id, RelationFact kind, int remainingTicks) {
+        public Relation {
+            Objects.requireNonNull(id, "id");
+            kind = kind == null ? RelationFact.FAIR_TRADE : kind;
+            remainingTicks = HobgoblinJourneyRules.clampRemaining(remainingTicks, kind.expiryTicks());
+        }
+
+        public static Relation of(final UUID id, final RelationFact kind) {
+            return new Relation(id, kind, kind == null ? 0 : kind.expiryTicks());
+        }
+
+        public boolean live() {
+            return !HobgoblinJourneyRules.isDue(remainingTicks);
+        }
+    }
+
+    /** Route failure bookkeeping and the blocked-exit counter that arms the village backoff. */
+    public record Cadence(
+        RouteFailure lastFailure,
+        int routeFailures,
+        int retryRemainingTicks,
+        boolean stuck,
+        int blockedExits
+    ) {
+        public Cadence {
+            lastFailure = lastFailure == null ? RouteFailure.NONE : lastFailure;
+            routeFailures = Math.clamp(routeFailures, 0, HobgoblinJourneyRules.MAX_ROUTE_FAILURES);
+            retryRemainingTicks = HobgoblinJourneyRules.clampRemaining(
+                retryRemainingTicks, HobgoblinJourneyRules.ROUTE_BACKOFF_TICKS
+            );
+            blockedExits = Math.clamp(blockedExits, 0, HobgoblinJourneyRules.MAX_BLOCKED_EXITS);
+        }
+
+        public static Cadence none() {
+            return new Cadence(RouteFailure.NONE, 0, 0, false, 0);
+        }
+
+        public Cadence withBlockedExits(final int updated) {
+            return new Cadence(lastFailure, routeFailures, retryRemainingTicks, stuck, updated);
+        }
+    }
+
+    // ---------------------------------------------------------------- factories
+
+    public static HobgoblinJourneyState empty() {
+        return new HobgoblinJourneyState(
+            SCHEMA_VERSION,
+            GoblinProfession.FALLBACK,
+            Merchant.initial(),
+            Mode.IDLE,
+            Caravan.none(),
+            Camp.none(),
+            Job.none(),
+            Combat.none(),
+            List.of(),
+            Cadence.none(),
+            0,
+            0
+        );
+    }
+
+    /** One snapshot per loaded tick. The runtime still owns every expiry transition. */
+    HobgoblinJourneyState tickTimers() {
+        final Merchant nextMerchant = merchant.tickSpacing();
+        final Caravan nextCaravan = caravan.routeRemainingTicks() == 0 && caravan.regroupRemainingTicks() == 0
+            ? caravan : new Caravan(caravan.key(), caravan.leader(), caravan.waypoint(), caravan.dimension(),
+                caravan.routeRemainingTicks() - 1, caravan.regroupRemainingTicks() - 1);
+        final Job nextJob = job.commitRemainingTicks() == 0 ? job : new Job(
+            job.claimId(), job.target(), job.dimension(), job.commitRemainingTicks() - 1);
+        final Combat nextCombat = combat.aggressorRemainingTicks() == 0 ? combat : new Combat(
+            combat.aggressor(), combat.aggressorRemainingTicks() - 1, combat.retreating());
+        final Cadence nextCadence = cadence.retryRemainingTicks() == 0 ? cadence : new Cadence(
+            cadence.lastFailure(), cadence.routeFailures(), cadence.retryRemainingTicks() - 1, cadence.stuck(),
+            cadence.blockedExits());
+        if (nextMerchant == merchant && nextCaravan == caravan
+            && nextJob == job && nextCombat == combat && nextCadence == cadence
+            && relations.isEmpty() && childGiftCooldownTicks == 0 && birthCooldownTicks == 0) {
+            return this;
+        }
+        final List<Relation> aged = relations.isEmpty() ? List.of() : new ArrayList<>(relations.size());
+        for (final Relation relation : relations) {
+            if (relation.remainingTicks() > 1) {
+                aged.add(new Relation(relation.id(), relation.kind(), relation.remainingTicks() - 1));
+            }
+        }
+        return new HobgoblinJourneyState(schemaVersion, profession, nextMerchant, mode,
+            nextCaravan, camp, nextJob, nextCombat, aged, nextCadence,
+            childGiftCooldownTicks - 1, birthCooldownTicks - 1);
+    }
+
+    // ---------------------------------------------------------------- copy-on-write
+
+    public HobgoblinJourneyState withProfession(final GoblinProfession updated) {
+        return new HobgoblinJourneyState(schemaVersion, updated, merchant, mode, caravan,
+            camp, job, combat, relations, cadence, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withMerchant(final Merchant updated) {
+        return new HobgoblinJourneyState(schemaVersion, profession, updated, mode, caravan,
+            camp, job, combat, relations, cadence, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withMode(final Mode updated) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, updated,
+            caravan, camp, job, combat, relations, cadence, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withCaravan(final Caravan updated) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, mode, updated,
+            camp, job, combat, relations, cadence, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withCamp(final Camp updated) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, mode, caravan,
+            updated, job, combat, relations, cadence, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withJob(final Job updated) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, mode, caravan,
+            camp, updated, combat, relations, cadence, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withCombat(final Combat updated) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, mode, caravan,
+            camp, job, updated, relations, cadence, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withRelations(final List<Relation> updated) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, mode, caravan,
+            camp, job, combat, updated, cadence, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withCadence(final Cadence updated) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, mode, caravan,
+            camp, job, combat, relations, updated, childGiftCooldownTicks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withChildGiftCooldown(final int ticks) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, mode, caravan,
+            camp, job, combat, relations, cadence, ticks, birthCooldownTicks);
+    }
+
+    public HobgoblinJourneyState withBirthCooldown(final int ticks) {
+        return new HobgoblinJourneyState(schemaVersion, profession, merchant, mode, caravan,
+            camp, job, combat, relations, cadence, childGiftCooldownTicks, ticks);
+    }
+
+    /** Drops the job claim, the target, and the mode without changing the caravan. */
+    public HobgoblinJourneyState releaseJob() {
+        return withJob(Job.none()).withMode(Mode.IDLE);
+    }
+
+    // ---------------------------------------------------------------- relations
+
+    /**
+     * Records one fact, collapsing by player and kind, and evicting the weakest then oldest entry at
+     * capacity. Ordering is deterministic; no hash-map iteration decides which fact survives.
+     */
+    public HobgoblinJourneyState withRelation(final UUID player, final RelationFact fact) {
+        if (player == null || fact == null) {
+            return this;
+        }
+        final List<Relation> updated = new ArrayList<>(relations);
+        for (int index = 0; index < updated.size(); index++) {
+            final Relation existing = updated.get(index);
+            if (existing.id().equals(player) && existing.kind() == fact) {
+                updated.set(index, Relation.of(player, fact));
+                return withRelations(updated);
+            }
+        }
+        if (updated.size() >= HobgoblinJourneyRules.MAX_RELATION_FACTS) {
+            final int victim = HobgoblinJourneyRules.evictionIndex(
+                updated.stream().map(Relation::kind).toList(),
+                updated.stream()
+                    .map(relation -> relation.kind().expiryTicks() - relation.remainingTicks())
+                    .toList()
+            );
+            if (victim >= 0) {
+                updated.remove(victim);
+            }
+        }
+        updated.add(Relation.of(player, fact));
+        return withRelations(updated);
+    }
+
+    /** The clamped bounded score for one player, computed only from live facts. */
+    public int relationScore(final UUID player) {
+        if (player == null) {
+            return 0;
+        }
+        return HobgoblinJourneyRules.relationScore(relations.stream()
+            .filter(relation -> relation.id().equals(player))
+            .filter(Relation::live)
+            .map(Relation::kind)
+            .toList());
+    }
+
+    // ---------------------------------------------------------------- persistence
+
+    public CompoundTag write() {
+        final CompoundTag tag = new CompoundTag();
+        tag.putInt("Version", schemaVersion);
+        tag.putString("Profession", profession.id());
+        merchant.write(tag);
+        tag.putString("Mode", lower(mode.name()));
+        caravan.key().ifPresent(key -> tag.putLong("CaravanKey", key));
+        caravan.leader().ifPresent(id -> tag.putString("CaravanLeader", id.toString()));
+        caravan.waypoint().ifPresent(position -> tag.putLong("Waypoint", position.asLong()));
+        caravan.dimension().ifPresent(dimension -> tag.putString("WaypointDim", dimension));
+        tag.putInt("RouteLeft", caravan.routeRemainingTicks());
+        tag.putInt("RegroupLeft", caravan.regroupRemainingTicks());
+        camp.key().ifPresent(key -> tag.putLong("CampKey", key));
+        tag.putString("CampPhase", lower(camp.phase().name()));
+        job.claimId().ifPresent(id -> tag.putString("ClaimId", id.toString()));
+        job.target().ifPresent(position -> tag.putLong("JobTarget", position.asLong()));
+        job.dimension().ifPresent(dimension -> tag.putString("JobDim", dimension));
+        tag.putInt("JobLeft", job.commitRemainingTicks());
+        combat.aggressor().ifPresent(id -> tag.putString("Aggressor", id.toString()));
+        tag.putInt("AggressorLeft", combat.aggressorRemainingTicks());
+        tag.putBoolean("Retreating", combat.retreating());
+        final ListTag facts = new ListTag();
+        for (final Relation relation : relations) {
+            final CompoundTag entry = new CompoundTag();
+            entry.putString("Id", relation.id().toString());
+            entry.putString("Kind", lower(relation.kind().name()));
+            entry.putInt("Left", relation.remainingTicks());
+            facts.add(entry);
+        }
+        tag.put("Relations", facts);
+        tag.putString("RouteFail", lower(cadence.lastFailure().name()));
+        tag.putInt("RouteFails", cadence.routeFailures());
+        tag.putInt("RouteRetry", cadence.retryRemainingTicks());
+        tag.putBoolean("Stuck", cadence.stuck());
+        tag.putInt("BlockedExits", cadence.blockedExits());
+        tag.putInt("GiftCooldown", childGiftCooldownTicks);
+        tag.putInt("BirthCooldown", birthCooldownTicks);
+        return tag;
+    }
+
+    /**
+     * Reads schema version 1. A missing, malformed, or unknown-future schema resets to a safe
+     * solitary traveler rather than guessing, while the public entity identity, inventory, offers,
+     * profession, and age are decoded by the merchant body itself and are never discarded here.
+     *
+     * <p>Retired hiring fields are ignored along with transient claims. Caravan membership,
+     * camp references and relationships survive the migration.</p>
+     */
+    public static HobgoblinJourneyState read(final CompoundTag tag, final String currentDimension) {
+        if (tag == null || tag.getIntOr("Version", 0) != SCHEMA_VERSION) {
+            return empty();
+        }
+        final Caravan caravan = new Caravan(
+            DataParsing.storedLong(tag, "CaravanKey"),
+            DataParsing.uuid(tag, "CaravanLeader"),
+            DataParsing.storedPosition(tag, "Waypoint"),
+            DataParsing.nonBlank(tag, "WaypointDim").filter(dimension -> dimension.equals(currentDimension)),
+            tag.getIntOr("RouteLeft", 0),
+            tag.getIntOr("RegroupLeft", 0)
+        );
+        final Camp camp = new Camp(
+            DataParsing.storedLong(tag, "CampKey"),
+            DataParsing.enumName(CampPhase.values(), tag.getStringOr("CampPhase", ""), CampPhase.NONE)
+        );
+        final Combat combat = new Combat(
+            DataParsing.uuid(tag, "Aggressor"),
+            tag.getIntOr("AggressorLeft", 0),
+            tag.getBooleanOr("Retreating", false)
+        );
+        final List<Relation> relations = new ArrayList<>();
+        final ListTag encodedRelations = tag.getListOrEmpty("Relations");
+        final int factCount = Math.min(
+            encodedRelations.size(), HobgoblinJourneyRules.MAX_RELATION_FACTS
+        );
+        for (int index = 0; index < factCount; index++) {
+            final CompoundTag entry = encodedRelations.getCompoundOrEmpty(index);
+            DataParsing.uuid(entry, "Id").ifPresent(id -> relations.add(new Relation(
+                id,
+                DataParsing.enumName(RelationFact.values(), entry.getStringOr("Kind", ""), RelationFact.FAIR_TRADE),
+                entry.getIntOr("Left", 0)
+            )));
+        }
+        final Cadence cadence = new Cadence(
+            DataParsing.enumName(RouteFailure.values(), tag.getStringOr("RouteFail", ""), RouteFailure.NONE),
+            tag.getIntOr("RouteFails", 0),
+            tag.getIntOr("RouteRetry", 0),
+            tag.getBooleanOr("Stuck", false),
+            tag.getIntOr("BlockedExits", 0)
+        );
+        return new HobgoblinJourneyState(
+            SCHEMA_VERSION,
+            GoblinProfession.byId(tag.getStringOr("Profession", GoblinProfession.FALLBACK.id())),
+            Merchant.read(tag),
+            Mode.IDLE,
+            caravan,
+            camp,
+            Job.none(),
+            combat,
+            relations,
+            cadence,
+            tag.getIntOr("GiftCooldown", 0),
+            tag.getIntOr("BirthCooldown", 0)
+        );
+    }
+
+    /**
+     * Carry forward the old profession, merchant XP and child-gift deadline from 1.4.
+     */
+    public static HobgoblinJourneyState migrateLegacy(
+        final String legacyProfessionId,
+        final int legacyVillagerXp,
+        final long legacyNextGiftGameTime,
+        final long currentGameTime
+    ) {
+        final int giftRemaining = legacyNextGiftGameTime <= currentGameTime
+            ? 0
+            : (int) Math.min(
+                HobgoblinJourneyRules.CHILD_GIFT_COOLDOWN_TICKS,
+                legacyNextGiftGameTime - currentGameTime
+            );
+        return empty()
+            .withProfession(GoblinProfession.byId(
+                legacyProfessionId == null ? GoblinProfession.FALLBACK.id() : legacyProfessionId
+            ))
+            .withMerchant(Merchant.initial().withXp(Math.max(0, legacyVillagerXp)))
+            .withChildGiftCooldown(giftRemaining);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private static List<Relation> normalizeRelations(final List<Relation> supplied) {
+        if (supplied == null || supplied.isEmpty()) {
+            return List.of();
+        }
+        // Keep the first eight distinct keys in insertion order. Later duplicates replace the fact.
+        final int cap = HobgoblinJourneyRules.MAX_RELATION_FACTS;
+        final List<Relation> collapsed = new ArrayList<>(Math.min(cap, supplied.size()));
+        for (final Relation relation : supplied) {
+            if (relation == null) {
+                continue;
+            }
+            int i = 0;
+            while (i < collapsed.size()) {
+                final Relation existing = collapsed.get(i);
+                if (existing.kind() == relation.kind() && existing.id().equals(relation.id())) {
+                    break;
+                }
+                i++;
+            }
+            if (i < collapsed.size()) {
+                collapsed.set(i, relation);
+            } else if (i < cap) {
+                collapsed.add(relation);
+            }
+        }
+        return List.copyOf(collapsed);
+    }
+
+    private static String lower(final String value) {
+        return value.toLowerCase(Locale.ROOT);
+    }
+}

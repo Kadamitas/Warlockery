@@ -1,11 +1,17 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    "#minecraft:foot_armor",
-    "#c:dyes/red",
-    "#c:ender_pearls",
-    "warlockery:ingredient_whiff_of_magic"
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "aba",
+    "tst",
+    "aba"
   ],
+  "key": {
+    "a": "warlockery:ingredient_attuned_stone",
+    "b": "warlockery:ingredient_infernal_blood",
+    "t": "warlockery:ingredient_golden_thread",
+    "s": "warlockery:seepingshoes"
+  },
   "result": {
     "id": "warlockery:ruby_slippers"
   }

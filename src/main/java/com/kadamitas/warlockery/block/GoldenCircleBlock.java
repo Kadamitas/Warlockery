@@ -1,8 +1,9 @@
 package com.kadamitas.warlockery.block;
 
 import com.kadamitas.warlockery.block.entity.CircleHeartBlockEntity;
-import com.kadamitas.warlockery.item.ManualItem;
+import com.kadamitas.warlockery.block.glyph.ConnectedGlyphBlock;
 import com.kadamitas.warlockery.item.RitualBookAccess;
+import com.kadamitas.warlockery.item.manual.ManualItem;
 import com.kadamitas.warlockery.network.ModNetwork;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;

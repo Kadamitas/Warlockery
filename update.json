@@ -3,17 +3,20 @@
   "promos": {
     "26.2-latest": "1.5.5",
     "26.2-recommended": "1.5.5",
-    "26.3-latest": "1.5.6",
-    "26.3-recommended": "1.5.6",
-    "26.4.1-latest": "2.0.3",
-    "26.4.1-recommended": "2.0.3"
+    "26.3-latest": "2.1.0",
+    "26.3-recommended": "2.1.0",
+    "26.4.1-latest": "2.1.0",
+    "26.4.1-recommended": "2.1.0"
   },
   "26.4.1": {
+    "2.1.0": "Learn spells with animated book lessons, dive with Nymph magic, dye coffin linings and look up special recipes. Hobs and Goblins covers trading, quarry work and tree farms.",
     "2.0.3": "Adds hats and helmets for familiars, river crossings and searchable machine recipes. Fixes fluid transfers, furnace rewards and recipe viewer crashes.",
     "2.0.1": "Fixes startup crashes during client registration and adds a standalone Quilt edition."
   },
   "26.3": {
-    "1.5.6": "Updates active loader editions to Minecraft 26.3, preserving magical world generation and adapting fuel, block, entity, and rendering APIs."
+    "2.1.0": "Learn spells with animated book lessons, dive with Nymph magic, dye coffin linings and look up special recipes. Hobs and Goblins covers trading, quarry work and tree farms.",
+    "1.5.6": "Updates active loader editions to Minecraft 26.3, preserving magical world generation and adapting fuel, block, entity, and rendering APIs.",
+    "2.0.4": "New guidebook indexes and shortcuts, illustrated quarry plan, equipment updates and Crystal Ball camera recovery."
   },
   "26.2": {
     "1.0.0-alpha.1": "Initial public alpha.",

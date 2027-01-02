@@ -4,7 +4,7 @@
   "environment": {
     "type": "warlockery:isolated",
     "id": "demon_conflicting_owners_preserve_direct_pact",
-    "delegate": "warlockery:infernal_hierarchy_isolated"
+    "delegate": "warlockery:empty"
   },
   "structure": "warlockery:empty32x32x32",
   "max_ticks": 400

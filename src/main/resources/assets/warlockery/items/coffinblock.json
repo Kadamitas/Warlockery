@@ -1,6 +1,27 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "warlockery:item/coffinblock"
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "warlockery:item/coffinblock",
+        "tints": [
+          {
+            "type": "minecraft:dye",
+            "default": 10428478
+          }
+        ]
+      },
+      {
+        "type": "minecraft:model",
+        "model": "warlockery:block/coffinblock_single_lid",
+        "tints": [
+          {
+            "type": "minecraft:dye",
+            "default": 10428478
+          }
+        ]
+      }
+    ]
   }
 }

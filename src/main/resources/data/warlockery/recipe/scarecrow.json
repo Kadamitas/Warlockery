@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "SHS",
+    " S "
+  ],
+  "key": {
+    "P": "minecraft:carved_pumpkin",
+    "S": "#c:rods/wooden",
+    "H": "minecraft:hay_block"
+  },
+  "result": {
+    "id": "warlockery:scarecrow"
+  }
+}

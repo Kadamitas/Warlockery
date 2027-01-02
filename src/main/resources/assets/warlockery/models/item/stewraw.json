@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/stewraw"
+                     "layer0":  "warlockery:item/raw_meaty_stew"
                  }
 }

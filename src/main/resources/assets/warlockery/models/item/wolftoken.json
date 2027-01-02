@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/wolftoken"
+                     "layer0":  "warlockery:item/creative_bat_wolf_token"
                  }
 }

@@ -1,14 +1,16 @@
 # Warlockery Features
 
+Find the [2.1.0 player wiki](https://github.com/Kadamitas/Warlockery/wiki), [all 16 books](https://github.com/Kadamitas/Warlockery/wiki/Library) and [special crafting examples](https://github.com/Kadamitas/Warlockery/wiki/Special-Recipes) for Minecraft 26.3 and 26.4.1.
+
 Warlockery combines data-driven circle rites, ritual machines, custom brewing, supernatural progression, sympathetic magic, magical creatures, village integration, and modern diagnostic interfaces. Floating displays identify missing requirements and show a green check when an interaction is ready.
 
 ## Using ritual circles
 
 Draw the required chalk circles, provide a powered altar, and place the ingredients near the center. Use the center to open the ritual browser. Select a ritual to see each required glyph, ingredient, nearby entity sacrifice, structure part, and environmental condition. Activation is available when every line is complete and the green check is visible.
 
-Golden Chalk normally places the single heart that opens a ritual. Crouch while placing it to draw golden ring marks for rites such as handfasting without creating extra ritual centers.
+Golden Chalk normally places the single heart that opens a ritual. For plain golden marks around the heart, hold Golden Chalk in **both hands** and crouch while drawing.
 
-A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave an Attuned Stone or Subdued Spirit in its empty center for three seconds to reveal the direction and distance to the nearest village in the Overworld or Nether fortress in the Nether.
+A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave an Attuned Stone or Subdued Spirit in its empty center for three seconds to reveal the direction and distance to the nearest village in the Overworld or Nether fortress in the Nether. Calling a guide spends all eight marks and a plain stone, but leaves a Subdued Spirit. A charged stone gives directions and keeps its charge, the stone and the marks.
 
 ## Ritual catalog
 
@@ -21,7 +23,7 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Portable Rite of Binding: Circle**: Refreshes a circle talisman for use away from a permanent altar.
 - **Rite of Binding: Circle Talisman**: Pulls the prepared circle into a talisman for portable rites.
 - **Rite of Binding: Familiar**: Strengthens and protects a familiar standing in the circle.
-- **Rite of Binding: Fetish**: Consumes distinct spectral beings and writes the resulting protective mode into a bound Scarecrow.
+- **Rite of Binding: Fetish**: Bind spirits for Spectres or one Iron Golem for a Sentinel.
 - **Rite of Binding: Spectral Creatures**: Condenses spectral creatures into a refreshed Spectral Stone.
 - **Rite of Binding: Statue**: Copies a sympathetic player imprint into a Hobgoblin Patron statue so offerings bless that bound player.
 - **Rite of Binding: Blooded Waystone**: Creates a waystone bound through a creature sympathetic imprint.
@@ -62,11 +64,12 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Rite of Fertility**: Accelerates nearby crops, saplings, and flowers.
 - **Rite of the Forest**: Grows surrounding saplings and spreads mature woodland.
 - **Fortification of the Corpse**: Grants nearby undead temporary health, resistance, and strength.
-- **Rite of Glyphic Transformation: Infernal**: Transforms the outer glyphs into infernal chalk.
+- **Rite of Glyphic Transformation: Underdepth**: Recolors the outer ring with Underdepth Chalk.
 - **Rite of Glyphic Transformation: Ritual**: Transforms the outer glyphs into ritual chalk.
 - **Rite of Glyphic Transformation: the Veil**: Transforms the outer glyphs into Veil Chalk.
 - **Hex of Hell on Earth**: Unleashes a horde of the dead in the Overworld at night.
 - **Graveyard Mist**: Fills the circle with ash that restores and conceals undead while hindering the living.
+- **Rite of Guarding** summons an Ironbound Sentinel to defend the circle against hostile mobs. Offer a block of iron, a shield and Focused Will with 3,200 altar power.
 - **Rite of Icy Expansion**: Builds a hollow sphere of packed ice around the circle.
 - **Rite of Imprisonment**: Cripples movement inside the circle so captured foes cannot escape.
 - **Rite of Infusion: Brew of the Grave**: Combines tagged Congealed Spirit and Graveyard Dust into a lasting grave attunement brew.
@@ -78,7 +81,7 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Rite of Infusion: Seer Stone**: Infuses a stone for communication among a coven.
 - **Rite of Infusion: Earth**: Infuses those in the circle with the endurance of stone.
 - **Rite of Infusion: the Veil**: Infuses those in the circle with otherworldly speed.
-- **Rite of Infusion: Infernal**: Infuses those in the circle with protection from flame.
+- **Rite of Tidal Infusion** grants access to creature gifts such as the Guardian beam and Elder Guardian whirlpool through the Arcane Focus.
 - **Rite of Infusion: Light**: Infuses those in the circle with radiant sight.
 - **Rite of Infusion: Sky**: Infuses those in the circle with the grace of flight.
 - **Rite of Manifestation**: Temporarily manifests spirit walkers as visible, mobile ghosts.
@@ -98,9 +101,9 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Portable Rite of Sky's Wrath**: Calls a focused thunderstorm from a circle talisman.
 - **Rite of Sky's Wrath**: Calls a violent thunderstorm over the area.
 - **Audience of Naamah**: Summons Naamah, whose dropped blood must be offered to her for vampire initiation.
-- **Rite of Summoning: Demon**: Calls a Warlockery demon from the infernal realm.
+- **Rite of Summoning: Reef Demon**: Calls a Reef Demon.
 - **Rite of Summoning: Familiar**: Summons a cat familiar to aid the warlock.
-- **Rite of Summoning: Imp**: Calls a flame imp that can be bound through infernal contracts.
+- **Rite of Summoning: Nymph**: Calls a Nymph that can be bound through infernal contracts.
 - **Rite of Summoning: Banshee**: Calls a banshee from beyond the veil.
 - **Rite of Summoning: Poltergeist**: Calls a Poltergeist needed by the greater Rite of Binding.
 - **Rite of Summoning: Echo Shade**: Releases the hostile Echo Shade held within an infused mirror.
@@ -109,9 +112,9 @@ A hollow 3 by 3 ring of eight Ritual Chalk marks acts as a Listening Ring. Leave
 - **Rite of Summoning: Wither**: Calls forth a Wither and requires a clear inner circle.
 - **Rite of Calling: Lost Soul**: Calls a Lost Soul that can be bound with a tagged spirit vessel.
 - **Rite of Infestation: Parasytic Louse**: Calls a louse that can store and redirect potion effects.
-- **Rite of Challenge: Forgewarden**: Calls a combat-ready goblin patron that strengthens nearby goblins.
-- **Rite of Challenge: Stonebroker**: Calls an armored goblin patron for combat, worship, and blessings.
-- **Rite of the Bloodied Effigy**: Consumes four bloodied wicker bundles at the cardinal points to summon the Thorned Pursuer.
+- **Rite of Challenge: Anvilbeak**: Calls a dark brown hobgoblin armed with a great hammer. He strengthens nearby goblins.
+- **Rite of Challenge: Quillshot**: Calls a dark green goblin archer for combat, worship, and blessings. Sidestep the line of sparks before the heavy shot. Up close, take cover from a fan of three arrows.
+- **Rite of the Bloodied Effigy**: Consumes four bloodied wicker bundles at the cardinal points to summon The Wild Hunt. Leave six blocks of headroom on solid ground near the effigy.
 - **Rite of Transposition: Creature**: Summons the creature or player identified by a bound sympathetic imprint.
 - **Rite of Transposition: Waystone**: Teleports the caster to a bound waystone in the same dimension.
 - **Rite of Transposition: Ore**: Draws ore from the rock below and deposits it at the circle.
@@ -141,9 +144,9 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 ### Ritual and sympathetic tools
 
 - **Arcane Focus**: Opens the circle ritual browser and controls the active infusion path on blocks, creatures, or the wielder.
-- **Mystic Branch**: Provides direct click-based spell control without gesture recognition.
+- **Mystic Branch**: Recognizes 105 gestures across 31 spells. Draw the strokes in sequence, including repeated directions.
 - **Ritual Chalk**: Draws the standard glyphs used by most circle rites.
-- **Infernal Chalk**: Draws infernal glyphs for demon, fire, and Nether rites.
+- **Underdepth Chalk**: Draws blue Underdepth Glyphs for demon, fire, and Nether rites.
 - **Veil Chalk**: Draws glyphs used by spirit, concealment, and otherworld rites.
 - **Circle Talisman**: Captures a prepared chalk layout and restores it at a clear destination.
 - **Attuned Stone**: Stores portable altar power and transfers charge to or from a nearby altar.
@@ -168,12 +171,12 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 - **Broom**: Clears tagged chalk glyphs and serves as the base for enchanted flight.
 - **Enchanted Broom**: Uses forward thrust with aim-based steering and offers a graceful glide control for descending safely.
 - **Flying Ointment**: Supplies the ritual component needed to create and enhance enchanted brooms.
-- **Crystal Ball**: Reports weather, moon, progression, and bound-waystone information.
+- [Crystal Ball](https://github.com/Kadamitas/Warlockery/wiki/Crystal-Ball) readings show fortunes and information about a marked place. Hold **Use** with a Bound Waystone or your own sample for a fixed view up to eight blocks above it. Another sample lets you see through the tracked target’s eyes. Each vision costs 500 altar power and lasts up to 60 seconds. Release **Use**, open a menu or press **Esc** to leave. `/warlockery camerafix` resets the camera.
 - **Seer Stone**: Provides portable supernatural and progression diagnostics, and calls the owner's loaded recruited Circle Mages when used on a golden circle center.
 - **Spectral Stone**: Stores captured spectral creatures for binding and necromancy rites.
 - **Necromantic Stone**: Commands tagged undead and supports advanced necromantic interactions.
 - **Infernal Mirror**: Holds an Echo Shade and releases it through its summoning rite.
-- **Horn of the Hunt**: Rewards completed werewolf progression and summons the Thorned Pursuer.
+- **Horn of the Hunt**: Use the Wolf Altar with an empty hand at level 4 to receive the horn. Sound it in open ground to summon The Wild Hunt.
 - **Soul of Torment**: Banishes a non-player target into the generated Abyss dimension.
 - **Infernal Animus**: Binds a tagged demon to the wielder's combat commands.
 
@@ -187,7 +190,7 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 - **Goblinite Equipment**: Provides a complete Netherite-tier tool and armor family with fire resistance and common-tag repair materials.
 - **Silver Equipment**: Provides a complete repairable tool and armor family whose armor retaliates against attacking werewolves.
 - **Werewolf Hunter Equipment**: Protects hunters from supernatural targets and supports silver ranged combat.
-- **Ice Slippers**: Use modern Frost Walker behavior to create temporary ice while travelling over water.
+- [Icy Slippers](https://github.com/Kadamitas/Warlockery/wiki/The-Warlocks-Satchel#icy-slippers) turn lava into obsidian and the water underfoot into regular ice. Frost Walker II extends the path with temporary ice.
 - **Sun Grenade**: Releases stored sunlight against vampires and other tagged sunlight-vulnerable creatures.
 - **Garlic Garland**: Creates a visible ward that burns vampires attempting to cross it.
 
@@ -195,14 +198,19 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 
 - **Doll Shelf**: Stores bound dolls while keeping their protection available to the linked player.
 - **Rowan Door Key**: Records access to a protected Rowan door.
-- **Rowan Keyring**: Combines access for up to sixteen bound Rowan doors.
-- **Biting Belt**: Stores and reapplies configured potion effects.
-- **Coffin**: Provides the expected sleeping and vampire-rest interactions.
+- [Rowan Keyrings](https://github.com/Kadamitas/Warlockery/wiki/Special-Recipes#rowan-keyring) remember doors across dimensions. The tooltip shows the door count. Craft a key onto a ring, or merge two rings by holding one in each hand and using the receiving ring in the air.
+- The [Biting Belt](https://github.com/Kadamitas/Warlockery/wiki/Special-Recipes#biting-belt-and-parasytic-louse) holds two doses. A third replaces the oldest. A Parasytic Louse holds one dose.
+- [Coffins](https://github.com/Kadamitas/Warlockery/wiki/Coffins) have a moving lid and dyeable lining. Mortals can share the night vote with players in beds. Vampires rest by day and wake at dusk.
 - **Replication Staff**: Copies a bounded safe block selection to a clear destination.
-- **Player Compass**: Tracks the player recorded by its sympathetic binding, including across dimensions.
+- The [Player Compass](https://github.com/Kadamitas/Warlockery/wiki/The-Warlocks-Satchel-Diviners-and-Compasses#player-compass) follows the player or creature bound to it. It spins for an unavailable target. From the Spirit World you can follow an Overworld target.
 - **Shelf Compass**: Locates the nearest compatible doll shelf.
-- **Warlockery Manuals**: Open a searchable manual library with clickable book and chapter navigation.
+- The [book library](https://github.com/Kadamitas/Warlockery/wiki/Library) covers 16 searchable volumes and the Torn Page. Press **H** on a related inventory item and select **Special recipes** to browse 95 examples across 11 recipe types.
 - **Wedding Rings**: Are offered as a pair during handfasting and receive the names of the newly bound spouses.
+
+## Special crafting
+
+- A [Concentrated Bat Ball](https://github.com/Kadamitas/Warlockery/wiki/Special-Recipes#concentrated-bat-ball) takes four Critter Snares holding bats and four Slimeballs. The ball can carry up to eight bats.
+- Craft [Quicklime](https://github.com/Kadamitas/Warlockery/wiki/Circle-Magic#quicklime) from one Wood Ash. Use it in the Distillery or throw it to blind an opponent.
 
 ## Other ritual-like interactions
 
@@ -210,7 +218,7 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 - **Vampire cure**: Bind a sympathetic imprint to the vampire and complete Rite of Hexbreaking: Vampirism.
 - **Werewolf capture**: Arm a Silver Werewolf Trap beside a Wolf Altar, keep an adult sheep within eight blocks, and wait for a full-moon night until the trap display shows a green check.
 - **Werewolf initiation**: Complete Hex of the Wolf on a bound mortal during its listed moon and coven conditions.
-- **Wolf Altar progression**: Complete full-moon Wolf Altar trials with the required head and offering; reaching level ten awards the Horn of the Hunt.
+- **Wolf Altar progression**: Advance through ten trials. Defeat The Wild Hunt in wolf form to unlock the upright wolfman form at level 5. When the hunter sounds his horn, up to six black wolves join him if there’s room.
 - **Werewolf cure**: Bind a sympathetic imprint to the werewolf and complete Rite of Hexbreaking: Lycanthropy.
 - **Marriage**: Stand with another unmarried player or an unmarried Nami inside the prepared golden circle and complete the Rite of Handfasting.
 - **Nami marriage**: A married Nami claims one of fifteen world-unique names, follows her spouse, casts harmless-to-terrain combat magic, and returns to the spouse's bed at one health when defeated. Naamah can never marry.
@@ -223,5 +231,5 @@ Right-clicking air binds an eligible protection, mending, or guard doll to the u
 
 ## Goblins and hobgoblins
 
-- **Goblins**: Spawn rarely in wooded biomes, hunt ordinary villagers, and leave friendly hobgoblins and their travelling trade role alone.
-- **Hobgoblins**: Travel peacefully, receive a miner, smith, shaman, or prospector profession when they appear, and trade or work for players without attacking villagers.
+- **Goblins** form settlements, raid villages and trade with travelers. Free Miners trade ore but never mine it. Goblins assigned to a quarry can dig, haul ore or run a furnace.
+- **Hobgoblins** travel in peaceful caravans of woodcutters, smiths, shamans and prospectors. At a tree farm they harvest and replant trees, using some of the timber to make up to two chests per statue.

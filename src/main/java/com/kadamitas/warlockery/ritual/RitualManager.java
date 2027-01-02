@@ -1,49 +1,38 @@
 package com.kadamitas.warlockery.ritual;
 
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
-import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
-import com.kadamitas.warlockery.crafting.AltarPowerNetwork;
-import com.kadamitas.warlockery.item.DollItem;
-import com.kadamitas.warlockery.block.FetishRuntime;
-import com.kadamitas.warlockery.block.FetishBindingRules;
-import com.kadamitas.warlockery.block.VoidBrambleBlock;
-import com.kadamitas.warlockery.block.FetishBindingState;
+import com.kadamitas.warlockery.block.MagicMirrorMemory;
 import com.kadamitas.warlockery.block.StatueBlock;
 import com.kadamitas.warlockery.block.StatueWardData;
-import com.kadamitas.warlockery.item.CircleTalismanItem;
+import com.kadamitas.warlockery.block.VoidBrambleBlock;
+import com.kadamitas.warlockery.block.entity.AltarBlockEntity;
+import com.kadamitas.warlockery.block.fetish.FetishRuntime;
+import com.kadamitas.warlockery.crafting.AltarPowerNetwork;
+import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
+import com.kadamitas.warlockery.entity.BoundedEntityQuery;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.court.NaamahEntity;
+import com.kadamitas.warlockery.entity.court.NamiEntity;
+import com.kadamitas.warlockery.entity.undead.DeathRuntime;
 import com.kadamitas.warlockery.item.BiomeNoteState;
-import com.kadamitas.warlockery.item.ManualItem;
+import com.kadamitas.warlockery.item.CircleTalismanItem;
+import com.kadamitas.warlockery.item.DollItem;
 import com.kadamitas.warlockery.item.EquipmentSetEffects;
-import com.kadamitas.warlockery.item.SympatheticBinding;
-import com.kadamitas.warlockery.item.SeerCovenRuntime;
-import com.kadamitas.warlockery.item.SpectralStoneState;
-import com.kadamitas.warlockery.item.WaystoneState;
+import com.kadamitas.warlockery.item.divination.SeerCovenRuntime;
+import com.kadamitas.warlockery.item.manual.ManualItem;
 import com.kadamitas.warlockery.magic.MagicPath;
-import com.kadamitas.warlockery.magic.MagicPathRuntime;
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
-import com.kadamitas.warlockery.entity.CreatureBehaviorTags;
-import com.kadamitas.warlockery.entity.AnimalFamiliarBindingRules;
-import com.kadamitas.warlockery.entity.AnimalFamiliarBindingRuntime;
-import com.kadamitas.warlockery.entity.DeathImpersonationRules;
-import com.kadamitas.warlockery.entity.FamiliarRecallRules;
-import com.kadamitas.warlockery.entity.NamiEntity;
-import com.kadamitas.warlockery.entity.NaamahEntity;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
-import com.kadamitas.warlockery.ritual.hex.BlightHex;
-import com.kadamitas.warlockery.ritual.hex.ToadRainHex;
 import com.kadamitas.warlockery.ritual.marriage.MarriageData;
 import com.kadamitas.warlockery.ritual.marriage.MarriageRuntime;
-import com.kadamitas.warlockery.util.IngredientAllocator;
-import com.kadamitas.warlockery.util.EntityTypeIngredient;
-import com.kadamitas.warlockery.util.ItemIngredient;
 import com.kadamitas.warlockery.transformation.SupernaturalForm;
-import com.kadamitas.warlockery.transformation.SupernaturalState;
-import java.util.Comparator;
+import com.kadamitas.warlockery.util.EntityTypeIngredient;
+import com.kadamitas.warlockery.util.IngredientAllocator;
+import com.kadamitas.warlockery.util.ItemIngredient;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +40,6 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -66,49 +54,39 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.tags.EntityTypeTags;
-import net.minecraft.world.entity.monster.ElderGuardian;
-import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
-import net.minecraft.world.level.block.BonemealableBlock;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.MoonPhase;
-import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.tags.TagKey;
-import net.neoforged.neoforge.event.EventHooks;
 import org.jspecify.annotations.Nullable;
 
 public final class RitualManager extends SimpleJsonResourceReloadListener<RitualDefinition> {
     public static final double OFFERING_RADIUS = 6.0;
-    private static final int REQUIRED_VOLCANIC_SOURCES = 4;
-    private static final int VOLCANIC_SEARCH_DEPTH = 48;
     private static final int CLIMATE_EMPOWERMENT_PARTICIPANTS = 5;
     private static final TagKey<Item> COMMON_NETHER_STARS = TagKey.create(
         Registries.ITEM,
@@ -156,13 +134,20 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final Player caster,
         final Identifier ritualId
     ) {
-        final RitualDefinition definition = rituals.get(ritualId);
+        final RitualDefinition definition = rituals.get(canonicalId(ritualId));
         if (definition == null) {
             return List.of(unmet("condition", "known_rite"));
         }
         final RitualOption option = diagnose(ritualId, definition, level, center, caster);
         if (!option.ready()) {
             return unmetOf(option.requirements());
+        }
+        // Taking the stone away must never redirect a volcano or a storm onto its caster.
+        final Optional<Long> destination = definition.relocatable()
+            ? RitualProjection.resolve(level, center, caster, definition).map(mark -> mark.destination().asLong())
+            : Optional.empty();
+        if (definition.relocatable() && destination.isEmpty()) {
+            return List.of(unmet("condition", "reachable_waystone"));
         }
         final Optional<TransformSelection> transform = transformSelection(level, center, definition);
         final RitualAction action = RitualAction.require(definition.action());
@@ -175,9 +160,8 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         // Everything the activation is going to take is resolved before anything is taken. The offerings are
         // loose item entities and can move or despawn between the inspection and this point, and consuming a
         // plan that no longer holds used to fail after the altar had already been drained.
-        final Optional<String> shortfall = transform.isPresent()
-            ? Optional.empty()
-            : unofferedIngredient(level, center, definition.requirements().ingredients());
+        final var ingredients = offerings(definition);
+        final Optional<String> shortfall = unofferedIngredient(level, center, definition, ingredients);
         if (shortfall.isPresent()) {
             return List.of(unmet("ingredient", shortfall.orElseThrow()));
         }
@@ -187,18 +171,17 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             return List.of(unmet("power", "altar_power"));
         }
         final BlockPos escrowAltar = escrow.orElseThrow();
-        if (transform.isPresent()) {
-            consumeTransformChalk(level, center, transform.orElseThrow());
-        } else {
-            consumeIngredients(level, center, definition.requirements().ingredients());
-        }
+        final int heading = action == RitualAction.BROKEN_EARTH
+            ? RitualTerrainRuntime.fissureHeading(level, center) : 0;
+        transform.ifPresent(selection -> consumeTransformChalk(level, center, selection));
+        consumeIngredients(level, center, definition, ingredients);
         climateShift.ifPresent(plan -> consumeClimateNetherStars(level, center, plan.netherStars()));
         consumeEntityRequirements(level, center, definition.requirements().entities());
         final int variant = transform.map(selection -> selection.size().ordinal() + 1)
-            .orElseGet(() -> climateShift.map(BiomeShiftPlan::chunkRadius).orElse(0));
+            .orElseGet(() -> climateShift.map(BiomeShiftPlan::chunkRadius).orElse(heading));
         if (!sessions.start(
             center, ritualId, caster.getUUID(), definition.castingTime(), variant,
-            escrowAltar, definition.power()
+            escrowAltar, definition.power(), destination
         )) {
             releaseAltarEscrow(level, escrowAltar, definition.power());
             return List.of(unmet("session", "inactive"));
@@ -209,7 +192,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
 
     public Optional<RitualOption> option(final ServerLevel level, final BlockPos center,
         final @Nullable Player caster, final Identifier id) {
-        final RitualDefinition definition = rituals.get(id);
+        final RitualDefinition definition = rituals.get(canonicalId(id));
         return definition == null || !definition.visible() ? Optional.empty()
             : Optional.of(diagnose(id, definition, level, center, caster));
     }
@@ -233,9 +216,20 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final int variant,
         final @Nullable Player caster
     ) {
-        final RitualDefinition definition = rituals.get(ritualId);
+        return castingObstacles(level, center, ritualId, variant, caster, Optional.empty());
+    }
+
+    List<RequirementStatus> castingObstacles(
+        final ServerLevel level, final BlockPos center, final Identifier ritualId, final int variant,
+        final @Nullable Player caster, final Optional<Long> destination
+    ) {
+        final RitualDefinition definition = rituals.get(canonicalId(ritualId));
         if (definition == null) {
             return List.of(unmet("condition", "known_rite"));
+        }
+        if (destination.isPresent() && !destination.equals(RitualProjection.resolve(level, center, caster, definition)
+                .map(mark -> mark.destination().asLong()))) {
+            return List.of(unmet("condition", "unchanged_waystone"));
         }
         return unmetOf(inspect(definition, level, center, caster, variant).stream()
             .filter(SiteRequirement::survivesCasting)
@@ -264,9 +258,17 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final Identifier ritualId,
         final int variant
     ) {
-        final RitualDefinition definition = rituals.get(ritualId);
+        final RitualDefinition definition = rituals.get(canonicalId(ritualId));
         if (definition != null) {
             perform(level, center, caster, definition, variant);
+            // The rite spends the charge, leaving the inert stone at the heart.
+            for (final var offering : definition.requirements().ingredients()) {
+                if (offering.consume() && offering.ingredient().equals("warlockery:ingredient_attuned_stone_charged")) {
+                    final var stone = new ItemStack(ModItems.ALL.get("ingredient_attuned_stone").get(), offering.count());
+                    level.addFreshEntity(new ItemEntity(level, center.getX() + 0.5, center.getY() + 0.5,
+                        center.getZ() + 0.5, stone));
+                }
+            }
         }
     }
 
@@ -293,9 +295,9 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         if (!start.isValid()) {
             return false;
         }
-        return level.getEntitiesOfClass(
-            ElderGuardian.class, AABB.of(start.getBoundingBox()), LivingEntity::isAlive
-        ).isEmpty();
+        return !BoundedEntityQuery.any(
+            level, ElderGuardian.class, AABB.of(start.getBoundingBox()), LivingEntity::isAlive
+        );
     }
 
     static Optional<RequirementStatus> actionEnvironmentRequirement(
@@ -305,13 +307,36 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final @Nullable Player caster
     ) {
         final RitualAction action = RitualAction.require(definition.action());
+        if (definition.summonsGuard()) {
+            final GuardingRite.Site site = GuardingRite.inspect(level, center, caster);
+            return Optional.of(condition(site.requirement(), site.station().isPresent()));
+        }
+        if (CurseRites.targeted(definition)) {
+            return CurseRites.requirement(level, center, caster, definition);
+        }
+        if (action == RitualAction.SUMMON_ENTITY && RitualSummons.standard(definition)) {
+            final int blocked = RitualSummons.obstructions(level, center);
+            return Optional.of(new RequirementStatus("condition", "summoning_clearance", 1, blocked, blocked <= 1));
+        }
+        if (action == RitualAction.COOK) {
+            return Optional.of(condition("cookable_food", level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(center).inflate(definition.radius()), ItemEntity::isAlive).stream()
+                .anyMatch(item -> cookingResult(level, item.getItem()).isPresent())));
+        }
+        final var location = RitualProjection.resolve(level, center, caster, definition);
+        if (location.isEmpty()) return Optional.of(unmet("condition", "reachable_waystone"));
         final Optional<RequirementStatus> general = actionEnvironmentRequirement(
             action,
             definition.radius(),
             level,
-            center
+            location.get().destination()
         );
         if (general.isPresent()) {
+            if (action == RitualAction.SUMMON_HUNTSMAN && general.get().met()
+                && "warlockery:thorned_pursuer".equals(definition.target())
+                && HuntsmanSummoningStructure.spawnPoint(level, location.get().destination()).isEmpty()) {
+                return Optional.of(condition("huntsman_space", false));
+            }
             return general;
         }
         if (action == RitualAction.TRANSFORM_NAMI) {
@@ -330,8 +355,8 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             ));
         }
         if (action == RitualAction.CLEANSE) {
-            final Optional<LivingEntity> target = boundTargetWithin(level, center, definition.radius());
-            final boolean active = target.map(entity -> HexBehaviors.isActive(entity, definition.target())).orElse(false);
+            final Optional<LivingEntity> target = RitualTargets.boundWithin(level, center, definition.radius());
+            final boolean active = target.map(entity -> HexBehavior.isActive(entity, definition.target())).orElse(false);
             return Optional.of(new RequirementStatus(
                 "condition",
                 target.isPresent() ? "selected_hex_present" : "bound_hex_target",
@@ -344,25 +369,46 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             if (caster == null) {
                 return Optional.of(absentCaster());
             }
-            final boolean present = ownedFamiliar(level, caster).isPresent();
-            return Optional.of(new RequirementStatus(
-                "condition", "owned_familiar", 1, present ? 1 : 0, present
-            ));
+            return Optional.of(condition("owned_familiar", RitualSummons.canCallFamiliar(level, center)));
         }
         if (action == RitualAction.BIND_FETISH) {
-            final boolean present = FetishBindingRules.plan(spectralCounts(level, center, definition.radius())).isPresent();
-            return Optional.of(new RequirementStatus(
-                "condition", "fetish_spectral_pattern", 1, present ? 1 : 0, present
-            ));
+            return Optional.of(condition("fetish_spectral_pattern",
+                RitualBindingRuntime.fetishBindingReady(level, center, definition.radius())));
         }
-        if (action == RitualAction.BIND_ITEM) {
-            final boolean present = nearbyItems(level, center).stream()
+        if (action == RitualAction.TELEPORT_WAYSTONE && BloodedWaystoneRitual.TARGET.equals(definition.target())) {
+            return Optional.of(condition("bound_sympathetic_sample", BloodedWaystoneRitual.hasOffering(level, center)));
+        }
+        if (action == RitualAction.TELEPORT_WAYSTONE) {
+            return Optional.of(condition("bound_location_stone",
+                BloodedWaystoneRitual.positionStone(level, center).isPresent()));
+        }
+        if (action == RitualAction.BIND_ITEM || action == RitualAction.TELEPORT_ENTITY
+            || action == RitualAction.COPY_WAYSTONE) {
+            return Optional.of(condition(action == RitualAction.COPY_WAYSTONE
+                ? "bound_location_stone" : action == RitualAction.BIND_ITEM ? "binding_player_present" : "bound_sympathetic_sample",
+                RitualBindingRuntime.bindingReady(level, center, definition)));
+        }
+        if (action == RitualAction.BIND_CIRCLE) {
+            final boolean empty = RitualTargets.nearbyItems(level, center).stream()
                 .map(ItemEntity::getItem)
-                .map(SympatheticBinding::read)
-                .anyMatch(Optional::isPresent);
-            return Optional.of(new RequirementStatus(
-                "condition", "bound_sympathetic_sample", 1, present ? 1 : 0, present
-            ));
+                .anyMatch(stack -> stack.is(ModItems.ALL.get("circletalisman").get())
+                    && com.kadamitas.warlockery.item.CircleTalismanState.read(stack).isEmpty());
+            if (!empty) {
+                return Optional.of(condition("empty_circle_talisman", false));
+            }
+            return Optional.of(condition("complete_circle",
+                com.kadamitas.warlockery.item.CircleTalismanState.capture(level, center).isPresent()));
+        }
+        if (action == RitualAction.BIND_ENTITY) {
+            if (RitualBindTarget.SPECTRAL.id().equals(definition.target())
+                && RitualTargets.nearbyItems(level, center).stream()
+                    .map(ItemEntity::getItem)
+                    .noneMatch(stack -> stack.is(ModItems.ALL.get("spectralstone").get())
+                        && com.kadamitas.warlockery.item.SpectralStoneState.read(stack).captured().isEmpty())) {
+                return Optional.of(condition("empty_spectral_stone", false));
+            }
+            return Optional.of(condition("nearby_" + definition.target(),
+                RitualBindingRuntime.entityBindingReady(level, center, caster, definition)));
         }
         if (action == RitualAction.MARRIAGE) {
             if (caster == null) {
@@ -391,29 +437,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             final boolean married = MarriageData.get(level).isMarried(caster.getUUID());
             return Optional.of(new RequirementStatus("condition", "existing_marriage", 1, married ? 1 : 0, married));
         }
-        if (action == RitualAction.TRANSFORM_WEREWOLF
-            || action == RitualAction.HEX && definition.target().equals("corrupt_doll")) {
-            if (caster == null) {
-                return Optional.of(absentCaster());
-            }
-            final boolean present = ownedFamiliar(level, caster).isPresent();
-            return Optional.of(new RequirementStatus(
-                "condition", "owned_familiar", 1, present ? 1 : 0, present
-            ));
-        }
-        if (action != RitualAction.BIND_ENTITY) {
-            return Optional.empty();
-        }
-        final boolean present = definition.target().equals("spectral")
-            ? spectralBindingReady(level, center, definition.radius())
-            : caster != null && bindingCandidate(level, center, definition.radius(), definition.target(), caster).isPresent();
-        return Optional.of(new RequirementStatus(
-            "condition",
-            "nearby_" + definition.target(),
-            1,
-            present ? 1 : 0,
-            present
-        ));
+        return Optional.empty();
     }
 
     static Optional<RequirementStatus> actionEnvironmentRequirement(
@@ -423,44 +447,26 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final BlockPos center
     ) {
         if (action == RitualAction.EARTHS_WRATH) {
-            final int present = countVolcanicSources(level, center, radius);
+            final int present = RitualTerrainRuntime.countVolcanicSources(level, center, radius);
             return Optional.of(new RequirementStatus(
                 "condition",
                 "nearby_volcanic_fluid",
-                REQUIRED_VOLCANIC_SOURCES,
+                RitualTerrainRuntime.REQUIRED_VOLCANIC_SOURCES,
                 present,
-                present >= REQUIRED_VOLCANIC_SOURCES
+                present >= RitualTerrainRuntime.REQUIRED_VOLCANIC_SOURCES
             ));
         }
         if (action == RitualAction.CLIMATE_SHIFT) {
-            final boolean present = nearbyRecordedBiome(level, center).isPresent();
-            return Optional.of(new RequirementStatus(
-                "condition", "recorded_biome_book", 1, present ? 1 : 0, present
-            ));
+            if (!ClimateFocus.allowed(level, center)) return Optional.of(condition("climate_realm", false));
+            return Optional.of(condition("climate_focus",
+                nearbyRecordedBiome(level, center).isPresent() || ClimateFocus.present(level, center)));
         }
         if (action == RitualAction.PRIOR_INCARNATION) {
-            final Optional<LivingEntity> target = boundTarget(level, center)
-                .filter(entity -> entity.level() == level)
-                .filter(entity -> entity.distanceToSqr(Vec3.atCenterOf(center)) <= (double) radius * radius);
-            final int present = target
-                .map(LivingEntity::getUUID)
-                .map(player -> PriorIncarnationRuntime.countRecoverable(level, center, player, 16))
-                .orElse(0);
-            return Optional.of(new RequirementStatus(
-                "condition", target.isPresent() ? "recoverable_death_drops" : "prior_incarnation_target",
-                1, present, present > 0
-            ));
+            return Optional.of(condition("keep_inventory_off", PriorIncarnationRuntime.allowed(level)));
         }
         if (action == RitualAction.MANIFEST) {
-            final ManifestationRules.Decision decision = ManifestationRuntime.diagnose(
-                boundTargetWithin(level, center, radius)
-                    .filter(ServerPlayer.class::isInstance)
-                    .map(ServerPlayer.class::cast)
-                    .orElse(null)
-            );
-            return Optional.of(new RequirementStatus(
-                "condition", decision.diagnostic().id(), 1, decision.ready() ? 1 : 0, decision.ready()
-            ));
+            return Optional.of(condition("manifestation_players",
+                !RitualInfusions.players(level, center, radius).isEmpty()));
         }
         if (action == RitualAction.SUMMON_HUNTSMAN) {
             final int present = HuntsmanSummoningStructure.completedBundles(level, center);
@@ -524,7 +530,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             requirements.add(persistent(new RequirementStatus(
                 "chalk",
                 inspection.sourceGlyph().orElse("chalk_ring"),
-                inspection.size().markCount(),
+                1,
                 inspection.presentMarks(),
                 variant == 0
                     ? inspection.ringReady()
@@ -535,7 +541,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
                 inspection.targetChalk(),
                 Math.clamp(inspection.matchingChalk(), 1, 3),
                 inspection.matchingChalk(),
-                inspection.matchingChalk() >= 1 && inspection.matchingChalk() <= 3
+                inspection.matchingChalk() >= 1
             )));
             requirements.add(consumedAtStart(condition(
                 "matching_transform_chalk",
@@ -548,9 +554,9 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
                     "chalk", ring.glyph(), ring.requiredCount(), present, present == ring.requiredCount()
                 )));
             });
-            inspectIngredients(level, center, definition.requirements().ingredients())
-                .forEach(status -> requirements.add(consumedAtStart(status)));
         }
+        inspectIngredients(level, center, definition, offerings(definition))
+            .forEach(status -> requirements.add(consumedAtStart(status)));
         inspectEntityRequirements(level, center, definition.requirements().entities())
             .forEach(status -> requirements.add(consumedAtStart(status)));
         final Optional<AltarBlockEntity> altar = findBestAltar(level, center);
@@ -594,7 +600,8 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         }
         actionEnvironmentRequirement(definition, level, center, caster)
             .ifPresent(status -> requirements.add(persistent(status)));
-        if (RitualAction.require(definition.action()) == RitualAction.CLIMATE_SHIFT) {
+        if (RitualAction.require(definition.action()) == RitualAction.CLIMATE_SHIFT
+            && nearbyRecordedBiome(level, center).isPresent()) {
             final ClimateShiftInputs inputs = climateShiftInputs(level, center, caster);
             requirements.add(consumedAtStart(new RequirementStatus(
                 "optional", "climate_seer_stone", 1, inputs.seerStone() ? 1 : 0, inputs.seerStone()
@@ -643,12 +650,38 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         return new RequirementStatus("condition", label, 1, met ? 1 : 0, met);
     }
 
+    // Transformation selects its ring from the chalk count and spends one piece separately.
+    private static List<RitualDefinition.Ingredient> offerings(final RitualDefinition definition) {
+        final var ingredients = definition.requirements().ingredients();
+        if (!definition.action().equals("glyph_transform")) return ingredients;
+        return ingredients.stream().filter(input -> !input.ingredient().startsWith("warlockery:chalk")).toList();
+    }
+
+    private static List<ItemEntity> offeredItems(
+        final ServerLevel level, final BlockPos center, final RitualDefinition definition
+    ) {
+        final List<ItemEntity> items = RitualTargets.nearbyItems(level, center);
+        if ("warlockery:echo_shade".equals(definition.target())) {
+            // Inspection, final validation and consumption must all skip a carried chamber or visitor log.
+            return items.stream().filter(entity -> !MagicMirrorMemory.carriesState(entity.getItem())).toList();
+        }
+        if (!definition.action().equals("recharge_path")) return items;
+        return items.stream().filter(entity -> {
+            final ItemStack stack = entity.getItem();
+            return !stack.is(net.minecraft.world.item.Items.POTION)
+                || stack.getOrDefault(DataComponents.POTION_CONTENTS,
+                    net.minecraft.world.item.alchemy.PotionContents.EMPTY)
+                    .is(net.minecraft.world.item.alchemy.Potions.REGENERATION);
+        }).toList();
+    }
+
     private static List<RequirementStatus> inspectIngredients(
         final ServerLevel level,
         final BlockPos center,
+        final RitualDefinition definition,
         final List<RitualDefinition.Ingredient> requirements
     ) {
-        final List<ItemEntity> entities = level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(OFFERING_RADIUS), ItemEntity::isAlive);
+        final List<ItemEntity> entities = offeredItems(level, center, definition);
         final IngredientAllocator.Allocation allocation = IngredientAllocator.allocate(
             requirements,
             entities.stream().map(ItemEntity::getItem).toList()
@@ -656,7 +689,8 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         return allocation.requirements().stream()
             .map(match -> new RequirementStatus(
                 "ingredient",
-                match.requirement().ingredient(),
+                definition.action().equals("recharge_path") && match.requirement().ingredient().equals("minecraft:potion")
+                    ? "regeneration_potion" : match.requirement().ingredient(),
                 match.requirement().count(),
                 match.matched(),
                 match.complete()
@@ -667,9 +701,10 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
     private static void consumeIngredients(
         final ServerLevel level,
         final BlockPos center,
+        final RitualDefinition definition,
         final List<RitualDefinition.Ingredient> requirements
     ) {
-        final List<ItemEntity> entities = level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(OFFERING_RADIUS), ItemEntity::isAlive);
+        final List<ItemEntity> entities = offeredItems(level, center, definition);
         final List<ItemStack> stacks = entities.stream().map(ItemEntity::getItem).toList();
         final List<RitualDefinition.Ingredient> consumed = requirements.stream()
             .filter(RitualDefinition.Ingredient::consume)
@@ -692,11 +727,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final String targetChalk = targetTransformChalk(definition).orElse("");
         int matching = 0;
         int foreign = 0;
-        for (final ItemEntity entity : level.getEntitiesOfClass(
-            ItemEntity.class,
-            new AABB(center).inflate(OFFERING_RADIUS),
-            ItemEntity::isAlive
-        )) {
+        for (final ItemEntity entity : RitualTargets.nearbyItems(level, center)) {
             final Identifier itemId = BuiltInRegistries.ITEM.getKey(entity.getItem().getItem());
             if (itemId == null || !Warlockery.MOD_ID.equals(itemId.getNamespace())
                 || !TRANSFORM_CHALKS.contains(itemId.getPath())) {
@@ -704,12 +735,13 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             }
             if (targetChalk.equals(itemId.toString())) {
                 matching += entity.getItem().getCount();
-            } else {
+            } else if (matching == 0) {
+                // The first chalk determines the color. Other colors after it are left alone.
                 foreign += entity.getItem().getCount();
             }
         }
-        final ChalkCircleLayout.Size size = matching >= 1 && matching <= 3
-            ? ChalkCircleLayout.Size.forOfferingCount(matching)
+        final ChalkCircleLayout.Size size = matching >= 1
+            ? ChalkCircleLayout.Size.forOfferingCount(Math.min(3, matching))
             : transformSize(definition, 0);
         final Optional<String> source = transformRing(level, center, definition, size);
         return new TransformInspection(
@@ -757,11 +789,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final TransformSelection selection
     ) {
         int remaining = selection.count();
-        for (final ItemEntity entity : level.getEntitiesOfClass(
-            ItemEntity.class,
-            new AABB(center).inflate(OFFERING_RADIUS),
-            ItemEntity::isAlive
-        )) {
+        for (final ItemEntity entity : RitualTargets.nearbyItems(level, center)) {
             if (remaining == 0) {
                 break;
             }
@@ -785,7 +813,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final BlockPos center,
         final List<RitualDefinition.EntityRequirement> requirements
     ) {
-        final List<Mob> entities = level.getEntitiesOfClass(Mob.class, new AABB(center).inflate(OFFERING_RADIUS), Mob::isAlive);
+        final List<Mob> entities = RitualTargets.nearbyMobs(level, center);
         final var reserved = new HashSet<java.util.UUID>();
         final List<RequirementStatus> statuses = new ArrayList<>();
         for (final RitualDefinition.EntityRequirement requirement : requirements) {
@@ -807,7 +835,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final BlockPos center,
         final List<RitualDefinition.EntityRequirement> requirements
     ) {
-        final List<Mob> entities = level.getEntitiesOfClass(Mob.class, new AABB(center).inflate(OFFERING_RADIUS), Mob::isAlive);
+        final List<Mob> entities = RitualTargets.nearbyMobs(level, center);
         final var claimed = new HashSet<java.util.UUID>();
         // Inspection reserves across every entity requirement out of one pool, so a mob it counted towards a
         // presence-only requirement is already spoken for. Claiming those first here keeps the two passes on the
@@ -852,6 +880,15 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
       * nobody else's, so the caster is threaded to every site that asks; there is deliberately no overload
       * that counts every Mage in range, because such an overload is exactly how the rule would erode.
       */
+    private static final ScopedValue<Integer> CAST_HELPERS = ScopedValue.newInstance();
+
+    public static int helpers(final ServerLevel level, final BlockPos center, final @Nullable Player caster) {
+        if (CAST_HELPERS.isBound()) return CAST_HELPERS.get();
+        final boolean counted = caster != null && caster.isAlive() && caster.level() == level
+            && caster.getBoundingBox().intersects(new AABB(center).inflate(SeerCovenRuntime.PARTICIPANT_RADIUS));
+        return Math.max(0, nearbyParticipants(level, center, caster) - (counted ? 1 : 0));
+    }
+
     static int nearbyParticipants(
         final ServerLevel level,
         final BlockPos center,
@@ -949,11 +986,10 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
     private static Optional<String> unofferedIngredient(
         final ServerLevel level,
         final BlockPos center,
+        final RitualDefinition definition,
         final List<RitualDefinition.Ingredient> requirements
     ) {
-        final List<ItemStack> offered = level
-            .getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(OFFERING_RADIUS), ItemEntity::isAlive)
-            .stream()
+        final List<ItemStack> offered = offeredItems(level, center, definition).stream()
             .map(ItemEntity::getItem)
             .toList();
         return IngredientAllocator.allocate(
@@ -1029,38 +1065,45 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final RitualDefinition definition,
         final int variant
     ) {
+        final var target = RitualProjection.resolve(level, center, caster, definition);
+        if (target.isEmpty()) return false;
+        final RitualProjection projection = target.get();
+        final int helpers = helpers(level, center, caster);
+        final boolean changed = ScopedValue.where(CAST_HELPERS, helpers).call(() ->
+            applyRite(level, projection.destination(), center, caster, definition, variant));
+        if (changed) projection.spend();
+        return changed;
+    }
+
+    private static boolean applyRite(
+        final ServerLevel level, final BlockPos center, final BlockPos source, final @Nullable Player caster,
+        final RitualDefinition definition, final int variant
+    ) {
         return switch (RitualAction.require(definition.action())) {
             case EFFECT -> applyEffect(level, center, definition);
-            case STORM -> setStorm(level, definition.duration());
-            case FERTILITY -> fertility(level, center, caster, definition);
-            case FORESTATION -> forestation(level, center, definition);
-            case NATURES_POWER -> restoreNature(level, center, definition.radius());
+            case STORM -> RitualStorm.begin(level, center, caster, definition);
+            case FERTILITY -> RitualTerrainRuntime.fertility(level, center, caster, definition);
+            case FORESTATION -> RitualTerrainRuntime.forestation(level, center, caster, definition);
+            case NATURES_POWER -> RitualInfusions.nature(level, center, caster, helpers(level, center, caster));
             case BLIGHT -> applyBlight(level, center, caster, definition);
-            case TOAD_RAIN -> {
-                startRain(level, definition.duration());
-                yield ToadRainHex.apply(
-                    level,
-                    center,
-                    definition.radius(),
-                    definition.count(),
-                    definition.duration()
-                ).spawned() > 0;
-            }
+            case TOAD_RAIN -> RitualTerrainRuntime.rainOfToads(level, center, caster, definition);
             case BANISH -> banish(level, center, definition.radius());
             case CALL_BEASTS -> callBeasts(level, center, definition);
             case CALL_FAMILIAR -> callFamiliar(level, center, caster);
             case ANGUISH_UNDEAD -> anguishUndead(level, center, definition);
-            case DRAIN_GROWTH -> drainGrowth(level, center, definition.radius());
+            case DRAIN_GROWTH -> RitualTerrainRuntime.drainGrowth(level, center, caster, definition.radius());
             case FORTIFY_UNDEAD -> fortifyUndead(level, center, definition);
             case GRAVEYARD_MIST -> graveyardMist(level, center, definition);
             case SUMMON_ENTITY -> summonEntities(level, center, caster, definition);
             case SUMMON_HUNTSMAN -> summonHuntsman(level, center, caster, definition);
-            case SUMMON_ITEM -> summonItem(level, center, definition);
-            case RAISE_COLUMN -> raiseColumn(level, center, definition);
-            case BROKEN_EARTH -> createFissure(level, center, caster, definition.radius());
-            case EARTHS_WRATH -> raiseVolcano(level, center, definition.radius());
+            case SUMMON_ITEM -> RitualInfusions.createsItem(definition)
+                ? RitualInfusions.summon(level, center, caster, definition)
+                : summonItem(level, center, definition);
+            case RAISE_COLUMN -> RitualTerrainRuntime.raiseColumn(level, center, caster, definition, source);
+            case BROKEN_EARTH -> RitualTerrainRuntime.createFissure(level, center, caster, definition.radius(), variant);
+            case EARTHS_WRATH -> RitualTerrainRuntime.raiseVolcano(level, center, caster, definition.radius(), source);
             case SKYS_WRATH -> skyWrath(level, center, caster, definition);
-            case HELL_ON_EARTH -> hellOnEarth(level, center, definition);
+            case HELL_ON_EARTH -> RitualTerrainRuntime.hellOnEarth(level, center, caster, definition);
             case COOK -> cookItems(level, center, definition.radius());
             case ECLIPSE -> eclipse(level, center, definition);
             case REMOVE_VAMPIRISM -> removeVampirism(level, center, definition.radius());
@@ -1075,27 +1118,31 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             case REMOVE_WEREWOLF -> removeWerewolf(level, center, definition.radius());
             case HEX -> applyHex(level, center, caster, definition);
             case CLEANSE -> cleanse(level, center, definition);
-            case BIND_CIRCLE -> CircleTalismanItem.captureFromRitual(level, center);
-            case BIND_WAYSTONE -> bindWaystone(level, center);
-            case COPY_WAYSTONE -> copyWaystone(level, center);
-            case TELEPORT_WAYSTONE -> teleportToWaystone(level, center, caster);
-            case TELEPORT_ENTITY -> teleportBoundEntity(level, center, definition);
-            case TRANSPOSE_ORE -> transposeOres(level, center, definition.radius());
-            case ICE_SPHERE -> iceSphere(level, center, definition.radius(), nearbyParticipants(level, center, caster));
+            case BIND_CIRCLE -> CircleTalismanItem.captureFromRitual(level, center, caster);
+            case BIND_WAYSTONE -> RitualBindingRuntime.bindWaystone(level, center);
+            case COPY_WAYSTONE -> RitualBindingRuntime.copyWaystone(level, center);
+            case TELEPORT_WAYSTONE -> BloodedWaystoneRitual.TARGET.equals(definition.target())
+                ? BloodedWaystoneRitual.cast(level, center, caster)
+                : RitualBindingRuntime.teleportToWaystone(level, center, caster);
+            case TELEPORT_ENTITY -> RitualBindingRuntime.teleportBoundEntity(level, center, definition, caster);
+            case TRANSPOSE_ORE -> RitualTerrainRuntime.transposeOres(level, center, caster, definition.radius());
+            case ICE_SPHERE -> RitualTerrainRuntime.iceSphere(
+                level, center, caster, definition.radius(), nearbyParticipants(level, center, caster)
+            );
             case MANIFEST -> manifest(level, center, caster, definition);
-            case IMPRISONMENT_WARD -> placeWard(level, center, definition, RitualWardType.IMPRISONMENT);
-            case PROTECTION_WARD -> placeWard(level, center, definition, RitualWardType.PROTECTION);
-            case SANCTITY_WARD -> placeWard(level, center, definition, RitualWardType.SANCTITY);
-            case CLIMATE_SHIFT -> shiftClimate(level, center, variant);
+            case IMPRISONMENT_WARD -> placeWard(level, center, source, caster, definition, RitualWardType.IMPRISONMENT);
+            case PROTECTION_WARD -> placeWard(level, center, source, caster, definition, RitualWardType.PROTECTION);
+            case SANCTITY_WARD -> placeWard(level, center, source, caster, definition, RitualWardType.SANCTITY);
+            case CLIMATE_SHIFT -> shiftClimate(level, center, caster, variant);
             case PRIOR_INCARNATION -> priorIncarnation(level, center, caster, definition);
             case INFUSE_PATH -> infusePath(level, center, definition);
             case RECHARGE_PATH -> rechargePaths(level, center, definition);
-            case BIND_ENTITY -> bindEntity(level, center, caster, definition);
-            case BIND_FETISH -> bindFetish(level, center, definition);
-            case BIND_ITEM -> bindItem(level, center, definition);
+            case BIND_ENTITY -> RitualBindingRuntime.bindEntity(level, center, caster, definition);
+            case BIND_FETISH -> RitualBindingRuntime.bindFetish(level, center, definition);
+            case BIND_ITEM -> RitualBindingRuntime.bindItem(level, center, definition);
             case MARRIAGE -> marry(level, center, caster, definition);
             case DIVORCE -> divorce(level, center, caster);
-            case GLYPH_TRANSFORM -> transformGlyphs(level, center, definition, transformSize(definition, variant));
+            case GLYPH_TRANSFORM -> transformGlyphs(level, center, definition, transformSize(definition, variant), caster);
         };
     }
 
@@ -1119,212 +1166,8 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         return true;
     }
 
-    private static void startRain(final ServerLevel level, final int duration) {
-        final var weather = level.getWeatherData();
-        weather.setRaining(true);
-        weather.setThundering(false);
-        weather.setRainTime(Math.max(200, duration));
-        weather.setThunderTime(0);
-    }
-
-    private static boolean fertility(
-        final ServerLevel level,
-        final BlockPos center,
-        final @Nullable Player caster,
-        final RitualDefinition definition
-    ) {
-        final int grown = growTaggedPlants(level, center, definition.radius(), 1);
-        final AABB area = new AABB(center).inflate(definition.radius());
-        final List<Player> players = level.getEntitiesOfClass(Player.class, area);
-        players.forEach(player -> {
-            player.removeEffect(MobEffects.POISON);
-            player.removeEffect(MobEffects.NAUSEA);
-            player.removeEffect(MobEffects.BLINDNESS);
-        });
-        final List<ZombieVillager> zombies = level.getEntitiesOfClass(ZombieVillager.class, area);
-        zombies.forEach(zombie -> cureZombieVillager(level, zombie));
-        if (caster != null && hasFertilityFamiliar(level, caster, definition.radius())) {
-            players.forEach(player -> {
-                player.addEffect(new MobEffectInstance(
-                    MobEffects.REGENERATION,
-                    Math.max(200, definition.duration() / 2),
-                    Math.max(0, definition.amplifier())
-                ));
-                player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 1, 0));
-            });
-        }
-        return grown > 0 || !players.isEmpty() || !zombies.isEmpty();
-    }
-
-    private static void cureZombieVillager(final ServerLevel level, final ZombieVillager zombie) {
-        if (!EventHooks.canLivingConvert(zombie, EntityTypes.VILLAGER, _ -> { })) {
-            return;
-        }
-        zombie.convertTo(EntityTypes.VILLAGER, ConversionParams.single(zombie, false, false), villager -> {
-            villager.setVillagerDataFinalized(zombie.getVillagerDataFinalized());
-            villager.setVillagerData(zombie.getVillagerData());
-            villager.setVillagerXp(zombie.getVillagerXp());
-            villager.finalizeSpawn(
-                level,
-                level.getCurrentDifficultyAt(villager.blockPosition()),
-                EntitySpawnReason.CONVERSION,
-                null
-            );
-            villager.refreshBrain(level);
-            level.levelEvent(null, 1027, zombie.blockPosition(), 0);
-            EventHooks.onLivingConvert(zombie, villager);
-        });
-    }
-
-    private static boolean hasFertilityFamiliar(
-        final ServerLevel level,
-        final Player caster,
-        final int radius
-    ) {
-        return !level.getEntitiesOfClass(
-            LivingEntity.class,
-            caster.getBoundingBox().inflate(Math.max(6, radius)),
-            entity -> entity.typeHolder().is(WarlockeryTags.EntityTypes.FERTILITY_FAMILIARS)
-        ).isEmpty();
-    }
-
-    private static int growTaggedPlants(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius,
-        final int passes
-    ) {
-        return Math.toIntExact(BlockPos.betweenClosedStream(
-                center.offset(-radius, -2, -radius),
-                center.offset(radius, 3, radius)
-            )
-            .filter(pos -> pos.distSqr(center) <= radius * radius)
-            .filter(pos -> level.getBlockState(pos).is(WarlockeryTags.Blocks.RITUAL_GROWABLES))
-            .limit(2_048)
-            .map(BlockPos::immutable)
-            .toList()
-            .stream()
-            .filter(pos -> forceGrow(level, pos, passes))
-            .count());
-    }
-
-    private static boolean forceGrow(final ServerLevel level, final BlockPos pos, final int passes) {
-        boolean grew = false;
-        for (int pass = 0; pass < passes; pass++) {
-            final BlockState state = level.getBlockState(pos);
-            if (!state.is(WarlockeryTags.Blocks.RITUAL_GROWABLES)
-                || !(state.getBlock() instanceof BonemealableBlock growable)
-                || !growable.isValidBonemealTarget(level, pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION)) {
-                return grew;
-            }
-            growable.performBonemeal(level, level.getRandom(), pos, state, net.minecraft.world.level.block.BonemealSource.INTERACTION);
-            grew = true;
-        }
-        return grew;
-    }
-
-    private static boolean restoreNature(final ServerLevel level, final BlockPos center, final int radius) {
-        final long restored = BlockPos.betweenClosedStream(
-                center.offset(-radius, -2, -radius),
-                center.offset(radius, 3, radius)
-            )
-            .filter(pos -> pos.distSqr(center) <= radius * radius)
-            .limit(4_096)
-            .map(BlockPos::immutable)
-            .toList()
-            .stream()
-            .filter(pos -> repairNature(level, pos))
-            .count();
-        return growTaggedPlants(level, center, radius, 2) > 0 || restored > 0;
-    }
-
-    private static boolean repairNature(final ServerLevel level, final BlockPos pos) {
-        final BlockState state = level.getBlockState(pos);
-        if (state.is(WarlockeryTags.Blocks.NATURE_REPAIRABLE_SOILS)
-            && level.getBlockEntity(pos) == null
-            && level.getBlockState(pos.above()).canBeReplaced()) {
-            return level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
-        }
-        if (!state.is(WarlockeryTags.Blocks.NATURE_DAMAGED_VEGETATION)) {
-            return false;
-        }
-        final BlockState grass = Blocks.SHORT_GRASS.defaultBlockState();
-        return grass.canSurvive(level, pos) && level.setBlockAndUpdate(pos, grass);
-    }
-
-    private static boolean forestation(
-        final ServerLevel level,
-        final BlockPos center,
-        final RitualDefinition definition
-    ) {
-        final BlockPos origin = nearbyItems(level, center).stream()
-            .map(ItemEntity::getItem)
-            .map(WaystoneState::read)
-            .flatMap(Optional::stream)
-            .filter(location -> location.dimension().equals(level.dimension().identifier()))
-            .map(WaystoneState.Location::position)
-            .findFirst()
-            .orElse(center);
-        level.getChunkAt(origin);
-        final long grown = BlockPos.betweenClosedStream(
-                origin.offset(-definition.radius(), -2, -definition.radius()),
-                origin.offset(definition.radius(), 3, definition.radius())
-            )
-            .filter(pos -> level.getBlockState(pos).is(WarlockeryTags.Blocks.RITUAL_SAPLINGS))
-            .map(BlockPos::immutable)
-            .limit(128)
-            .toList()
-            .stream()
-            .filter(pos -> forceGrow(level, pos, 3))
-            .count();
-
-        int placed = 0;
-        for (BlockPos column : RitualTerrainPlan.forestColumns(origin, definition.radius())) {
-            if (placed >= Math.clamp(definition.count(), 1, 32)) {
-                break;
-            }
-            final Optional<BlockState> sapling = BuiltInRegistries.BLOCK
-                .getRandomElementOf(WarlockeryTags.Blocks.RITUAL_SAPLINGS, level.getRandom())
-                .map(holder -> holder.value().defaultBlockState())
-                .filter(state -> state.getBlock() instanceof BonemealableBlock);
-            if (sapling.isEmpty()) {
-                break;
-            }
-            final Optional<BlockPos> destination = findPlantingPosition(level, column, sapling.orElseThrow());
-            if (destination.isPresent()) {
-                final BlockPos pos = destination.orElseThrow();
-                level.setBlockAndUpdate(pos, sapling.orElseThrow());
-                forceGrow(level, pos, 3);
-                placed++;
-            }
-        }
-        return placed > 0 || grown > 0;
-    }
-
-    private static Optional<BlockPos> findPlantingPosition(
-        final ServerLevel level,
-        final BlockPos column,
-        final BlockState sapling
-    ) {
-        for (int offset = 3; offset >= -3; offset--) {
-            final BlockPos pos = column.offset(0, offset, 0);
-            if (level.getBlockEntity(pos) == null
-                && level.getBlockState(pos).canBeReplaced()
-                && sapling.canSurvive(level, pos)) {
-                return Optional.of(pos.immutable());
-            }
-        }
-        return Optional.empty();
-    }
-
     private static boolean banish(final ServerLevel level, final BlockPos center, final int radius) {
-        final List<LivingEntity> demons = level.getEntitiesOfClass(
-            LivingEntity.class,
-            new AABB(center).inflate(radius),
-            entity -> entity.typeHolder().is(WarlockeryTags.EntityTypes.DEMONS)
-        );
-        demons.forEach(LivingEntity::discard);
-        return !demons.isEmpty();
+        return RitualSummons.banish(level, center, radius);
     }
 
     private static boolean callBeasts(
@@ -1332,25 +1175,8 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final BlockPos center,
         final RitualDefinition definition
     ) {
-        final List<Mob> beasts = level.getEntitiesOfClass(
-                Mob.class,
-                new AABB(center).inflate(Math.max(16, definition.radius() * 4)),
-                mob -> mob.typeHolder().is(WarlockeryTags.EntityTypes.RITUAL_BEASTS)
-            ).stream()
-            .sorted(Comparator.comparingDouble(mob -> mob.distanceToSqr(
-                center.getX() + 0.5,
-                center.getY() + 0.5,
-                center.getZ() + 0.5
-            )))
-            .limit(Math.clamp(definition.count(), 1, 128))
-            .toList();
-        beasts.forEach(mob -> mob.getNavigation().moveTo(
-            center.getX() + 0.5,
-            center.getY() + 0.5,
-            center.getZ() + 0.5,
-            1.25
-        ));
-        return !beasts.isEmpty();
+        HellRiftData.get(level).callBeasts(level, center, definition.radius());
+        return true;
     }
 
     private static boolean anguishUndead(
@@ -1366,34 +1192,6 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             Math.max(0, definition.amplifier())
         )));
         return !affected.isEmpty();
-    }
-
-    private static boolean drainGrowth(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius
-    ) {
-        final long drained = BlockPos.betweenClosedStream(center.offset(-radius, -2, -radius), center.offset(radius, 3, radius))
-            .filter(pos -> level.getBlockState(pos).is(WarlockeryTags.Blocks.RITUAL_CROPS))
-            .filter(pos -> level.getBlockState(pos).getBlock() instanceof CropBlock)
-            .filter(pos -> {
-                final var state = level.getBlockState(pos);
-                return ((CropBlock) state.getBlock()).getAge(state) > 0;
-            })
-            .limit(256)
-            .mapToLong(pos -> {
-                final CropBlock crop = (CropBlock) level.getBlockState(pos).getBlock();
-                level.setBlockAndUpdate(pos, crop.getStateForAge(0));
-                return 1L;
-            })
-            .sum();
-        final List<LivingEntity> undead = level.getEntitiesOfClass(
-            LivingEntity.class,
-            new AABB(center).inflate(radius),
-            entity -> entity.typeHolder().is(EntityTypeTags.UNDEAD)
-        );
-        undead.forEach(entity -> entity.heal(Math.min(20.0F, drained * 0.5F)));
-        return drained > 0 || !undead.isEmpty();
     }
 
     private static boolean fortifyUndead(
@@ -1449,6 +1247,10 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final @Nullable Player caster,
         final RitualDefinition definition
     ) {
+        if (RitualSummons.standard(definition)) return RitualSummons.summon(level, center, caster, definition);
+        if (definition.summonsGuard()) {
+            return GuardingRite.summon(level, center, caster);
+        }
         final Identifier id = Identifier.tryParse(definition.target());
         if (id == null) {
             return false;
@@ -1457,7 +1259,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             final Optional<Player> impersonator = level.getEntitiesOfClass(
                     Player.class,
                     new AABB(center).inflate(Math.max(8, definition.radius())),
-                    DeathImpersonationRules::isComplete
+                    DeathRuntime::isComplete
                 ).stream()
                 .min(Comparator.comparingDouble(player -> player.distanceToSqr(Vec3.atCenterOf(center))));
             if (impersonator.isPresent()) {
@@ -1543,19 +1345,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final BlockPos center,
         final @Nullable Player caster
     ) {
-        if (caster == null || FetishRuntime.protects(caster)) {
-            return false;
-        }
-        return ownedFamiliar(level, caster).map(familiar -> familiar.teleport(
-            new net.minecraft.world.level.portal.TeleportTransition(
-                level,
-                Vec3.atCenterOf(center).add(0.0, 1.0, 0.0),
-                Vec3.ZERO,
-                familiar.getYRot(),
-                familiar.getXRot(),
-                net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING
-            )
-        ) != null).orElse(false);
+        return RitualSummons.callFamiliars(level, center);
     }
 
     private static Optional<Mob> ownedFamiliar(final ServerLevel level, final Player caster) {
@@ -1563,11 +1353,8 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             .flatMap(candidateLevel -> StreamSupport.stream(candidateLevel.getAllEntities().spliterator(), false))
             .filter(Mob.class::isInstance)
             .map(Mob.class::cast)
-            .filter(entity -> FamiliarRecallRules.eligible(
-                entity.typeHolder().is(CreatureBehaviorTags.EntityTypes.FAMILIARS),
-                entity.isAlive(),
-                CreatureBehaviorState.isOwnedBy(entity, caster.getUUID())
-            ))
+            .filter(entity -> entity.typeHolder().is(WarlockeryTags.EntityTypes.FAMILIARS)
+                && entity.isAlive() && CreatureBehaviorState.isOwnedBy(entity, caster.getUUID()))
             .min(Comparator.comparingDouble(entity -> entity.level() == level
                 ? entity.distanceToSqr(caster)
                 : Double.MAX_VALUE));
@@ -1579,6 +1366,9 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final @Nullable Player caster,
         final RitualDefinition definition
     ) {
+        if ("warlockery:thorned_pursuer".equals(definition.target())) {
+            return HuntsmanSummoningStructure.summon(level, center);
+        }
         return HuntsmanSummoningStructure.consume(level, center)
             && summonEntities(level, center, caster, definition);
     }
@@ -1597,128 +1387,6 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         ))).orElse(false);
     }
 
-    private static boolean raiseColumn(final ServerLevel level, final BlockPos center, final RitualDefinition definition) {
-        final Identifier id = Identifier.tryParse(definition.target());
-        if (id == null) {
-            return false;
-        }
-        return BuiltInRegistries.BLOCK.get(id).map(holder -> {
-            final int radius = Math.clamp(definition.radius() / 3, 1, 4);
-            final int height = Math.clamp(definition.count(), 1, 16);
-            return BlockPos.betweenClosedStream(
-                    center.offset(-radius, 0, -radius),
-                    center.offset(radius, height, radius)
-                )
-                .filter(pos -> {
-                    final int dx = pos.getX() - center.getX();
-                    final int dz = pos.getZ() - center.getZ();
-                    return dx * dx + dz * dz <= radius * radius;
-                })
-                .filter(pos -> level.getBlockEntity(pos) == null && level.getBlockState(pos).canBeReplaced())
-                .limit(2_048)
-                .map(BlockPos::immutable)
-                .toList()
-                .stream()
-                .filter(pos -> level.setBlockAndUpdate(pos, holder.value().defaultBlockState()))
-                .count() > 0;
-        }).orElse(false);
-    }
-
-    private static boolean createFissure(
-        final ServerLevel level,
-        final BlockPos center,
-        final @Nullable Player caster,
-        final int radius
-    ) {
-        final Direction direction = caster == null ? Direction.NORTH : caster.getDirection();
-        return RitualTerrainPlan.fissure(center, direction, radius).stream()
-            .filter(level::isLoaded)
-            .filter(pos -> level.getBlockEntity(pos) == null)
-            .filter(pos -> {
-                final BlockState state = level.getBlockState(pos);
-                return state.is(WarlockeryTags.Blocks.FISSURE_BREAKABLES)
-                    && state.getDestroySpeed(level, pos) >= 0.0F;
-            })
-            .limit(768)
-            .toList()
-            .stream()
-            .filter(pos -> level.destroyBlock(pos, false))
-            .count() > 0;
-    }
-
-    private static boolean raiseVolcano(final ServerLevel level, final BlockPos center, final int radius) {
-        return nearestVolcanicSource(level, center, radius).map(source -> {
-            final FluidState volcanicFluid = level.getFluidState(source);
-            final int surface = Math.max(
-                center.getY() + 1,
-                level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, center.getX(), center.getZ())
-            );
-            final int height = Math.clamp(radius / 2, 3, 6);
-            final BlockPos basin = new BlockPos(center.getX(), surface + height, center.getZ());
-            final List<BlockPos> column = java.util.stream.IntStream.range(surface, basin.getY())
-                .mapToObj(y -> new BlockPos(center.getX(), y, center.getZ()))
-                .toList();
-            final List<BlockPos> rim = BlockPos.betweenClosedStream(
-                    basin.offset(-1, 0, -1), basin.offset(1, 0, 1)
-                )
-                .filter(pos -> !pos.equals(basin))
-                .map(BlockPos::immutable)
-                .toList();
-            if (java.util.stream.Stream.concat(column.stream(), rim.stream()).allMatch(pos -> safeTerrainPlacement(level, pos))
-                && safeTerrainPlacement(level, basin)) {
-                column.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.BASALT.defaultBlockState()));
-                level.setBlockAndUpdate(basin.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
-                rim.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.BASALT.defaultBlockState()));
-                level.setBlockAndUpdate(source, Blocks.AIR.defaultBlockState());
-                level.setBlockAndUpdate(basin, volcanicFluid.createLegacyBlock());
-                return true;
-            }
-            return false;
-        }).orElse(false);
-    }
-
-    private static boolean safeTerrainPlacement(final ServerLevel level, final BlockPos pos) {
-        return level.isLoaded(pos)
-            && level.isInWorldBounds(pos)
-            && level.getBlockEntity(pos) == null
-            && level.getBlockState(pos).canBeReplaced();
-    }
-
-    private static int countVolcanicSources(final ServerLevel level, final BlockPos center, final int radius) {
-        return (int) volcanicSources(level, center, radius).limit(REQUIRED_VOLCANIC_SOURCES).count();
-    }
-
-    private static Optional<BlockPos> nearestVolcanicSource(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius
-    ) {
-        return volcanicSources(level, center, radius)
-            .min(Comparator.comparingDouble(pos -> pos.distSqr(center)));
-    }
-
-    private static java.util.stream.Stream<BlockPos> volcanicSources(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius
-    ) {
-        final int searchRadius = Math.clamp(radius * 2, 8, 24);
-        final int depth = Math.min(VOLCANIC_SEARCH_DEPTH, center.getY() - level.getMinY());
-        if (depth <= 0) {
-            return java.util.stream.Stream.empty();
-        }
-        return BlockPos.betweenClosedStream(
-                center.offset(-searchRadius, -depth, -searchRadius),
-                center.offset(searchRadius, -1, searchRadius)
-            )
-            .filter(level::isLoaded)
-            .filter(pos -> {
-                final FluidState state = level.getFluidState(pos);
-                return state.isSource() && state.typeHolder().is(WarlockeryTags.Fluids.VOLCANIC_FLUIDS);
-            })
-            .map(BlockPos::immutable);
-    }
-
     private static boolean skyWrath(
         final ServerLevel level,
         final BlockPos center,
@@ -1726,7 +1394,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final RitualDefinition definition
     ) {
         setStorm(level, definition.duration());
-        final Optional<LivingEntity> target = boundTargetWithin(level, center, definition.radius())
+        final Optional<LivingEntity> target = RitualTargets.boundWithin(level, center, definition.radius())
             .filter(LivingEntity::isAlive)
             .or(() -> level.getEntitiesOfClass(
                     LivingEntity.class,
@@ -1750,52 +1418,14 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         return level.addFreshEntity(lightning);
     }
 
-    private static boolean hellOnEarth(
-        final ServerLevel level,
-        final BlockPos center,
-        final RitualDefinition definition
-    ) {
-        final BlockPos destination = nearbyItems(level, center).stream()
-            .map(ItemEntity::getItem)
-            .map(WaystoneState::read)
-            .flatMap(Optional::stream)
-            .filter(location -> location.dimension().equals(level.dimension().identifier()))
-            .map(WaystoneState.Location::position)
-            .findFirst()
-            .orElse(center);
-        level.getChunkAt(destination);
-        HellRiftData.get(level).open(level, destination, center, definition.radius(), definition.duration());
-        final BlockState controlledFire = Blocks.SOUL_CAMPFIRE.defaultBlockState();
-        RitualTerrainPlan.fireRing(destination, definition.radius(), definition.count()).forEach(column ->
-            findControlledFirePosition(level, column, controlledFire)
-                .ifPresent(pos -> level.setBlockAndUpdate(pos, controlledFire))
-        );
-        return true;
-    }
-
-    private static Optional<BlockPos> findControlledFirePosition(
-        final ServerLevel level,
-        final BlockPos column,
-        final BlockState controlledFire
-    ) {
-        for (int offset = 3; offset >= -3; offset--) {
-            final BlockPos pos = column.offset(0, offset, 0);
-            if (level.getBlockState(pos.below()).is(WarlockeryTags.Blocks.CONTROLLED_FIRE_SUPPORTS)
-                && level.getBlockEntity(pos) == null
-                && level.getBlockState(pos).canBeReplaced()
-                && controlledFire.canSurvive(level, pos)) {
-                return Optional.of(pos.immutable());
-            }
-        }
-        return Optional.empty();
-    }
-
     private static boolean cookItems(final ServerLevel level, final BlockPos center, final int radius) {
         return level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(radius)).stream()
             .filter(entity -> {
                 final ItemStack stack = entity.getItem();
                 return cookingResult(level, stack)
                     .map(result -> {
+                        entity.setPos(center.getX() + 0.5, center.getY() + 0.05, center.getZ() + 0.5);
+                        entity.setDeltaMovement(Vec3.ZERO);
                         replaceItemEntity(level, entity, result, stack.getCount());
                         return true;
                     })
@@ -1807,8 +1437,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
     private static Optional<ItemStack> cookingResult(final ServerLevel level, final ItemStack stack) {
         final SingleRecipeInput input = new SingleRecipeInput(stack.copyWithCount(1));
         return cookingResult(level, RecipeType.SMELTING, input)
-            .or(() -> cookingResult(level, RecipeType.SMOKING, input))
-            .or(() -> cookingResult(level, RecipeType.CAMPFIRE_COOKING, input));
+            .filter(result -> result.has(DataComponents.FOOD));
     }
 
     private static <T extends AbstractCookingRecipe> Optional<ItemStack> cookingResult(
@@ -1845,29 +1474,19 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
     }
 
     private static boolean eclipse(final ServerLevel level, final BlockPos center, final RitualDefinition definition) {
-        RitualEclipseData.get(level).begin(level, definition.duration());
-        final RitualDefinition darkness = new RitualDefinition(
-            "effect", "minecraft:darkness", definition.power(), definition.radius(), definition.duration(), 0,
-            definition.glyphs(), definition.nightOnly(), definition.castingTime(), "", 1
-        );
-        applyEffect(level, center, darkness);
-        return true;
+        return level.dimensionType().defaultClock().map(clock -> {
+            final long now = level.clockManager().getInstance(clock).totalTicks();
+            level.clockManager().setTotalTicks(clock, now - Math.floorMod(now, 24_000L) + 18_000L);
+            return true;
+        }).orElse(false);
     }
 
     private static boolean removeVampirism(final ServerLevel level, final BlockPos center, final int radius) {
-        final List<Player> cured = targetPlayers(level, center, radius).stream()
-            .filter(player -> SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE)
-            .toList();
-        cured.forEach(com.kadamitas.warlockery.transformation.SupernaturalProgression::cure);
-        return !cured.isEmpty();
+        return CurseRites.cure(level, center, radius, SupernaturalForm.VAMPIRE);
     }
 
     private static boolean removeWerewolf(final ServerLevel level, final BlockPos center, final int radius) {
-        final List<Player> cured = targetPlayers(level, center, radius).stream()
-            .filter(player -> SupernaturalState.getForm(player) == SupernaturalForm.WEREWOLF)
-            .toList();
-        cured.forEach(com.kadamitas.warlockery.transformation.SupernaturalProgression::cure);
-        return !cured.isEmpty();
+        return CurseRites.cure(level, center, radius, SupernaturalForm.WEREWOLF);
     }
 
     private static boolean transform(
@@ -1877,18 +1496,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final int radius,
         final SupernaturalForm form
     ) {
-        final List<Player> changed = targetPlayers(level, center, radius).stream()
-            .filter(player -> SupernaturalState.getForm(player) == SupernaturalForm.NONE)
-            .filter(player -> !protectedFromHex(player, caster))
-            .toList();
-        changed.forEach(player -> {
-            if (form == SupernaturalForm.WEREWOLF) {
-                com.kadamitas.warlockery.transformation.SupernaturalAdvancement.beginWerewolf(player);
-            } else if (form == SupernaturalForm.VAMPIRE) {
-                com.kadamitas.warlockery.transformation.SupernaturalAdvancement.beginVampire(player);
-            }
-        });
-        return !changed.isEmpty();
+        return CurseRites.transform(level, center, caster);
     }
 
     private static boolean applyBlight(
@@ -1897,20 +1505,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final @Nullable Player caster,
         final RitualDefinition definition
     ) {
-        final boolean intercepted = level.getEntitiesOfClass(
-                Player.class,
-                new AABB(center).inflate(definition.radius()),
-                Player::isAlive
-            ).stream()
-            .anyMatch(player -> protectedFromHex(player, caster));
-        if (intercepted) {
-            return false;
-        }
-        final BlightHex.BlightReport report =
-            BlightHex.apply(level, center, definition.radius(), definition.duration());
-        return report.vegetationDestroyed() > 0
-            || report.soilsSpoiled() > 0
-            || report.victimsAfflicted() > 0;
+        return CurseRites.wave(level, center, caster, definition);
     }
 
     private static boolean applyHex(
@@ -1919,12 +1514,14 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final @Nullable Player caster,
         final RitualDefinition definition
     ) {
-        final Optional<HexBehavior> behavior = HexBehaviors.find(definition.target());
+        if (definition.target().equals("blindness")) return CurseRites.wave(level, center, caster, definition);
+        if (CurseRites.targeted(definition)) return CurseRites.cast(level, center, caster, definition, true);
+        final Optional<HexBehavior> behavior = HexBehavior.find(definition.target());
         if (behavior.isEmpty()) {
             Warlockery.LOGGER.error("Ritual hex target {} reaches no behavior", definition.target());
             return false;
         }
-        final List<LivingEntity> affected = targetLiving(level, center, definition.radius()).stream()
+        final List<LivingEntity> affected = RitualTargets.living(level, center, definition.radius()).stream()
             .filter(target -> !protectedFromHex(target, caster))
             .toList();
         affected.forEach(target -> behavior.orElseThrow().apply(target, definition.duration()));
@@ -1957,12 +1554,13 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
     }
 
     private static boolean cleanse(final ServerLevel level, final BlockPos center, final RitualDefinition definition) {
-        final Optional<HexBehavior> behavior = HexBehaviors.find(definition.target());
+        if (CurseRites.targeted(definition)) return CurseRites.cast(level, center, null, definition, false);
+        final Optional<HexBehavior> behavior = HexBehavior.find(definition.target());
         if (behavior.isEmpty()) {
             Warlockery.LOGGER.error("Ritual cleanse target {} reaches no behavior", definition.target());
             return false;
         }
-        final List<LivingEntity> targets = targetLiving(level, center, definition.radius());
+        final List<LivingEntity> targets = RitualTargets.living(level, center, definition.radius());
         targets.forEach(target -> behavior.orElseThrow().remove(target));
         return !targets.isEmpty();
     }
@@ -2036,7 +1634,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             }
         }
         player.sendSystemMessage(Component.translatable("message.warlockery.divorce.complete"));
-        level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(OFFERING_RADIUS), ItemEntity::isAlive).stream()
+        RitualTargets.nearbyItems(level, center).stream()
             .filter(entity -> MarriageRuntime.isWeddingRing(entity.getItem()))
             .findFirst()
             .ifPresent(entity -> entity.getItem().shrink(1));
@@ -2049,7 +1647,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final Player caster,
         final int radius
     ) {
-        final Optional<LivingEntity> bound = boundTarget(level, center)
+        final Optional<LivingEntity> bound = RitualTargets.bound(level, center)
             .filter(target -> target != caster)
             .filter(target -> target instanceof ServerPlayer || target instanceof NamiEntity);
         if (bound.isPresent()) {
@@ -2071,7 +1669,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final Component first,
         final Component second
     ) {
-        level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(OFFERING_RADIUS), ItemEntity::isAlive).stream()
+        RitualTargets.nearbyItems(level, center).stream()
             .map(ItemEntity::getItem)
             .filter(MarriageRuntime::isWeddingRing)
             .findFirst()
@@ -2081,201 +1679,14 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             ));
     }
 
-    private static List<Player> targetPlayers(final ServerLevel level, final BlockPos center, final int radius) {
-        final Optional<LivingEntity> bound = boundTarget(level, center);
-        if (bound.filter(Player.class::isInstance).isPresent()) {
-            return List.of((Player) bound.orElseThrow());
-        }
-        return level.getEntitiesOfClass(Player.class, new AABB(center).inflate(radius));
-    }
-
-    private static List<LivingEntity> targetLiving(final ServerLevel level, final BlockPos center, final int radius) {
-        return boundTargetWithin(level, center, radius).<List<LivingEntity>>map(List::of)
-            .orElseGet(() -> level.getEntitiesOfClass(LivingEntity.class, new AABB(center).inflate(radius)));
-    }
-
-    private static Optional<LivingEntity> boundTarget(final ServerLevel level, final BlockPos center) {
-        return nearbyItems(level, center).stream()
-            .map(ItemEntity::getItem)
-            .map(SympatheticBinding::read)
-            .flatMap(Optional::stream)
-            .map(binding -> binding.resolve(level.getServer()))
-            .flatMap(Optional::stream)
-            .findFirst();
-    }
-
-    private static Optional<LivingEntity> boundTargetWithin(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius
-    ) {
-        return boundTarget(level, center)
-            .filter(target -> target.level() == level)
-            .filter(target -> target.distanceToSqr(Vec3.atCenterOf(center)) <= (double) radius * radius);
-    }
-
-    private static Optional<java.util.UUID> boundTargetId(final ServerLevel level, final BlockPos center) {
-        return nearbyItems(level, center).stream()
-            .map(ItemEntity::getItem)
-            .map(SympatheticBinding::read)
-            .flatMap(Optional::stream)
-            .map(SympatheticBinding::targetId)
-            .findFirst();
-    }
-
-    private static List<ItemEntity> nearbyItems(final ServerLevel level, final BlockPos center) {
-        return level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(OFFERING_RADIUS), ItemEntity::isAlive);
-    }
-
-    private static boolean bindWaystone(final ServerLevel level, final BlockPos center) {
-        final Item boundItem = ModItems.ALL.get("ingredient_waystone_bound").get();
-        return nearbyItems(level, center).stream()
-            .filter(entity -> entity.getItem().is(ModItems.ALL.get("ingredient_waystone").get()))
-            .findFirst()
-            .map(entity -> {
-                final ItemStack bound = entity.getItem().transmuteCopy(boundItem, entity.getItem().getCount());
-                CustomData.update(DataComponents.CUSTOM_DATA, bound, data -> {
-                    data.putString("WarlockeryDimension", level.dimension().identifier().toString());
-                    data.putLong("WarlockeryWaystonePos", center.asLong());
-                });
-                entity.setItem(bound);
-                return true;
-            })
-            .orElse(false);
-    }
-
-    private static boolean copyWaystone(final ServerLevel level, final BlockPos center) {
-        final List<ItemEntity> items = nearbyItems(level, center);
-        final Optional<ItemStack> source = items.stream().map(ItemEntity::getItem)
-            .filter(stack -> stack.is(ModItems.ALL.get("ingredient_waystone_bound").get()))
-            .filter(stack -> !stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).isEmpty())
-            .findFirst();
-        return source.flatMap(bound -> items.stream()
-            .filter(entity -> entity.getItem().is(ModItems.ALL.get("ingredient_waystone").get()))
-            .findFirst()
-            .map(entity -> {
-                entity.setItem(bound.copyWithCount(entity.getItem().getCount()));
-                return true;
-            })).orElse(false);
-    }
-
-    private static boolean teleportToWaystone(
-        final ServerLevel level,
-        final BlockPos center,
-        final @Nullable Player caster
-    ) {
-        if (caster == null || FetishRuntime.protects(caster)) {
-            return false;
-        }
-        return nearbyItems(level, center).stream().map(ItemEntity::getItem)
-            .filter(stack -> stack.is(ModItems.ALL.get("ingredient_waystone_bound").get()))
-            .map(stack -> stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag())
-            .filter(tag -> tag.contains("WarlockeryWaystonePos"))
-            .findFirst()
-            .map(tag -> {
-                final BlockPos destination = BlockPos.of(tag.getLongOr("WarlockeryWaystonePos", center.asLong()));
-                final Identifier dimension = Identifier.tryParse(tag.getStringOr("WarlockeryDimension", ""));
-                if (dimension == null) {
-                    return false;
-                }
-                if (dimension.equals(level.dimension().identifier())) {
-                    caster.teleportTo(destination.getX() + 0.5, destination.getY() + 1.0, destination.getZ() + 0.5);
-                    return true;
-                }
-                if (!(caster instanceof ServerPlayer player) || !MagicPathRuntime.hasOtherwhere(player)) {
-                    return false;
-                }
-                MagicPathRuntime.teleportToBoundPosition(player, dimension, destination);
-                return true;
-            })
-            .orElse(false);
-    }
-
-    private static boolean teleportBoundEntity(
-        final ServerLevel level,
-        final BlockPos center,
-        final RitualDefinition definition
-    ) {
-        return boundTargetWithin(level, center, definition.radius())
-            .filter(target -> !FetishRuntime.protects(target))
-            .map(target -> {
-                target.teleportTo(center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5);
-                return true;
-            })
-            .orElse(false);
-    }
-
-    private static boolean transposeOres(final ServerLevel level, final BlockPos center, final int radius) {
-        return BlockPos.betweenClosedStream(
-                center.offset(-radius, -Math.min(32, radius * 3), -radius),
-                center.offset(radius, -1, radius)
-            )
-            .filter(pos -> level.getBlockState(pos).is(WarlockeryTags.Blocks.RITUAL_ORES))
-            .limit(48)
-            .map(BlockPos::immutable)
-            .toList()
-            .stream()
-            .filter(pos -> {
-                final Block block = level.getBlockState(pos).getBlock();
-                level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
-                return level.addFreshEntity(new ItemEntity(level, center.getX() + 0.5, center.getY() + 1.0,
-                    center.getZ() + 0.5, new ItemStack(block.asItem())));
-            })
-            .count() > 0;
-    }
-
-    private static boolean iceSphere(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius,
-        final int participants
-    ) {
-        final int safeRadius = Math.clamp(radius + Math.max(0, participants - 3), 2, 8);
-        final long shell = BlockPos.betweenClosedStream(
-                center.offset(-safeRadius, -safeRadius, -safeRadius),
-                center.offset(safeRadius, safeRadius, safeRadius)
-            )
-            .filter(pos -> {
-                final double distance = Math.sqrt(pos.distSqr(center));
-                return distance >= safeRadius - 0.75 && distance <= safeRadius + 0.25;
-            })
-            .filter(pos -> level.getBlockEntity(pos) == null && level.getBlockState(pos).canBeReplaced())
-            .limit(1_024)
-            .map(BlockPos::immutable)
-            .toList()
-            .stream()
-            .filter(pos -> level.setBlockAndUpdate(pos, Blocks.PACKED_ICE.defaultBlockState()))
-            .count();
-        BlockPos.betweenClosedStream(
-                center.offset(-safeRadius + 1, -safeRadius + 1, -safeRadius + 1),
-                center.offset(safeRadius - 1, safeRadius - 1, safeRadius - 1)
-            )
-            .filter(pos -> pos.distSqr(center) < (safeRadius - 0.75) * (safeRadius - 0.75))
-            .filter(pos -> level.getBlockEntity(pos) == null)
-            .filter(pos -> !level.getFluidState(pos).isEmpty())
-            .limit(1_024)
-            .map(BlockPos::immutable)
-            .toList()
-            .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
-        return shell > 0;
-    }
-
     private static boolean manifest(
         final ServerLevel level,
         final BlockPos center,
         final @Nullable Player caster,
         final RitualDefinition definition
     ) {
-        return boundTargetWithin(level, center, definition.radius())
-            .filter(ServerPlayer.class::isInstance)
-            .map(ServerPlayer.class::cast)
-            .map(dreamer -> ManifestationRuntime.manifest(
-                level,
-                center,
-                dreamer,
-                ManifestationRules.durationTicks(definition.duration(), nearbyParticipants(level, center, caster))
-            ))
-            .orElse(false);
+        return RitualInfusions.manifest(level, center, definition.radius(),
+            ManifestationRuntime.durationTicks(definition.duration(), helpers(level, center, caster) + 1));
     }
 
     private static boolean infusePath(
@@ -2283,9 +1694,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final BlockPos center,
         final RitualDefinition definition
     ) {
-        final List<Player> players = targetPlayers(level, center, definition.radius());
-        MagicPathRuntime.infuse(players, MagicPath.require(definition.target()));
-        return !players.isEmpty();
+        return RitualInfusions.infuse(level, center, definition);
     }
 
     private static boolean rechargePaths(
@@ -2293,229 +1702,34 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final BlockPos center,
         final RitualDefinition definition
     ) {
-        MagicPathRuntime.recharge(targetPlayers(level, center, definition.radius()), definition.power());
-        RitualWardData.get(level).place(
-            level,
-            RitualWardType.RECHARGE,
-            center,
-            definition.radius(),
-            level.getGameTime() + definition.duration(),
-            true
-        );
-        return true;
-    }
-
-    private static boolean bindEntity(
-        final ServerLevel level,
-        final BlockPos center,
-        final @Nullable Player caster,
-        final RitualDefinition definition
-    ) {
-        if (definition.target().equals(RitualBindTarget.SPECTRAL.id())) {
-            return bindSpectralStone(level, center, definition.radius());
-        }
-        if (caster == null) {
-            return false;
-        }
-        return bindingCandidate(level, center, definition.radius(), definition.target(), caster)
-            .map(entity -> AnimalFamiliarBindingRuntime.bind(level, entity, caster, definition.duration()))
-            .orElse(false);
-    }
-
-
-    private static boolean spectralBindingReady(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius
-    ) {
-        final List<SpectralStoneState> stones = nearbyItems(level, center).stream()
-            .map(ItemEntity::getItem)
-            .filter(stack -> stack.is(ModItems.ALL.get("spectralstone").get()))
-            .map(SpectralStoneState::read)
-            .toList();
-        if (stones.isEmpty()) {
-            return false;
-        }
-        final RitualCandidateIndex<Identifier, Mob> candidates = RitualCandidateIndex.create(
-            spectralCandidates(level, center, radius),
-            entity -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
-        );
-        return stones.stream().anyMatch(state -> candidates.anyKey(state::canCapture));
-    }
-
-    private static boolean bindSpectralStone(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius
-    ) {
-        final Optional<ItemStack> stone = nearbyItems(level, center).stream()
-            .map(ItemEntity::getItem)
-            .filter(stack -> stack.is(ModItems.ALL.get("spectralstone").get()))
-            .findFirst();
-        if (stone.isEmpty()) {
-            return false;
-        }
-        final ItemStack stack = stone.orElseThrow();
-        final SpectralStoneState initialState = SpectralStoneState.read(stack);
-        final Optional<Map.Entry<Identifier, List<Mob>>> compatible = RitualCandidateIndex.create(
-            spectralCandidates(level, center, radius),
-            entity -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
-        ).largestMatching(initialState::canCapture);
-        if (compatible.isEmpty()) {
-            return false;
-        }
-        final Map.Entry<Identifier, List<Mob>> selection = compatible.orElseThrow();
-        SpectralStoneState state = initialState;
-        final int count = Math.min(SpectralStoneState.CAPACITY - state.captured().size(), selection.getValue().size());
-        for (int index = 0; index < count; index++) {
-            state = state.with(selection.getKey());
-            selection.getValue().get(index).discard();
-        }
-        state.write(stack);
-        return count > 0;
-    }
-
-    private static boolean bindFetish(
-        final ServerLevel level,
-        final BlockPos center,
-        final RitualDefinition definition
-    ) {
-        final RitualCandidateIndex<String, Mob> candidates = RitualCandidateIndex.create(
-            spectralCandidates(level, center, definition.radius()),
-            RitualManager::spectralKind
-        );
-        final Optional<FetishBindingRules.BindingPlan> plan = FetishBindingRules.plan(candidates.counts());
-        final Identifier id = Identifier.tryParse(definition.target());
-        if (plan.isEmpty() || id == null) {
-            return false;
-        }
-        return BuiltInRegistries.ITEM.get(id).map(holder -> {
-            final ItemStack output = new ItemStack(holder.value());
-            FetishBindingState.write(output, plan.orElseThrow().mode());
-            level.addFreshEntity(new ItemEntity(
-                level,
-                center.getX() + 0.5,
-                center.getY() + 1.0,
-                center.getZ() + 0.5,
-                output
-            ));
-            plan.orElseThrow().requirements().forEach((kind, count) ->
-                candidates.candidates(kind).stream().limit(count).forEach(Mob::discard)
-            );
-            return true;
-        }).orElse(false);
-    }
-
-    private static Map<String, Integer> spectralCounts(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius
-    ) {
-        return RitualCandidateIndex.create(
-            spectralCandidates(level, center, radius),
-            RitualManager::spectralKind
-        ).counts();
-    }
-
-    private static List<Mob> spectralCandidates(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius
-    ) {
-        return level.getEntitiesOfClass(
-            Mob.class,
-            new AABB(center).inflate(radius),
-            entity -> entity.isAlive() && entity.typeHolder().is(WarlockeryTags.EntityTypes.SPECTRAL)
-        );
-    }
-
-    private static String spectralKind(final Mob entity) {
-        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
-    }
-
-    private static Optional<Mob> bindingCandidate(
-        final ServerLevel level,
-        final BlockPos center,
-        final int radius,
-        final String target,
-        final Player caster
-    ) {
-        return RitualBindTarget.find(target).stream()
-            .flatMap(bindTarget -> level
-                .getEntitiesOfClass(Mob.class, new AABB(center).inflate(radius), Mob::isAlive).stream()
-                .filter(entity -> bindTarget.matches(entity)
-                    || bindTarget == RitualBindTarget.FAMILIAR
-                        && (entity instanceof net.minecraft.world.entity.animal.feline.Cat
-                            || entity instanceof net.minecraft.world.entity.animal.frog.Frog)))
-            .filter(entity -> AnimalFamiliarBindingRules.outcome(new AnimalFamiliarBindingRules.Candidate(
-                AnimalFamiliarBindingRuntime.kind(entity),
-                entity.distanceToSqr(Vec3.atCenterOf(center)),
-                entity.getUUID(),
-                AnimalFamiliarBindingRuntime.tameOwner(entity),
-                entity.isLeashed(), entity.isPassenger(), entity.isVehicle()
-            ), caster.getUUID()) != AnimalFamiliarBindingRules.Outcome.REJECT)
-            .min(Comparator.comparingDouble((Mob entity) -> entity.distanceToSqr(Vec3.atCenterOf(center)))
-                .thenComparing(entity -> entity.getUUID().toString()));
-    }
-
-    private static boolean bindItem(
-        final ServerLevel level,
-        final BlockPos center,
-        final RitualDefinition definition
-    ) {
-        final Optional<SympatheticBinding> binding = nearbyItems(level, center).stream()
-            .map(ItemEntity::getItem)
-            .map(SympatheticBinding::read)
-            .flatMap(Optional::stream)
-            .findFirst();
-        final Identifier id = Identifier.tryParse(definition.target());
-        if (binding.isEmpty() || id == null) {
-            return false;
-        }
-        return BuiltInRegistries.ITEM.get(id).map(holder -> {
-            final ItemStack output = new ItemStack(holder.value(), Math.clamp(definition.count(), 1, 64));
-            binding.orElseThrow().write(output);
-            return level.addFreshEntity(new ItemEntity(
-                level,
-                center.getX() + 0.5,
-                center.getY() + 1.0,
-                center.getZ() + 0.5,
-                output
-            ));
-        }).orElse(false);
+        return RitualInfusions.recharge(level, center, definition);
     }
 
     private static boolean placeWard(
-        final ServerLevel level,
-        final BlockPos center,
-        final RitualDefinition definition,
-        final RitualWardType type
+        final ServerLevel level, final BlockPos center, final BlockPos source, final @Nullable Player caster,
+        final RitualDefinition definition, final RitualWardType type
     ) {
-        RitualWardData.get(level).place(
-            level,
-            type,
-            center,
-            definition.radius(),
-            level.getGameTime() + definition.duration(),
-            definition.power() > 0
-        );
-        return true;
+        return RitualWardData.get(level).placeRitual(level, type, center, source, caster, definition);
     }
 
     private static boolean shiftClimate(
         final ServerLevel level,
         final BlockPos center,
+        final @Nullable Player caster,
         final int chunkRadius
     ) {
-        return nearbyRecordedBiome(level, center).flatMap(id -> level.registryAccess()
+        if (!ClimateFocus.allowed(level, center)) return false;
+        final Optional<Identifier> record = nearbyRecordedBiome(level, center);
+        if (record.isEmpty()) return ClimateFocus.begin(level, center, caster);
+        return record.flatMap(id -> level.registryAccess()
             .lookupOrThrow(Registries.BIOME)
             .get(ResourceKey.create(Registries.BIOME, id)))
-            .map(biome -> BiomeShiftRuntime.apply(level, center, biome, chunkRadius) > 0)
+            .map(biome -> BiomeShiftPlan.apply(level, center, caster, biome, chunkRadius) > 0)
             .orElse(false);
     }
 
     static Optional<Identifier> nearbyRecordedBiome(final ServerLevel level, final BlockPos center) {
-        return nearbyItems(level, center).stream()
+        return RitualTargets.nearbyItems(level, center).stream()
             .map(ItemEntity::getItem)
             .filter(RitualManager::isBiomeRecord)
             .map(BiomeNoteState::read)
@@ -2540,8 +1754,13 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final BlockPos center,
         final @Nullable Player caster
     ) {
-        final List<ItemStack> offerings = nearbyItems(level, center).stream().map(ItemEntity::getItem).toList();
+        final List<ItemStack> offerings = RitualTargets.nearbyItems(level, center).stream()
+            .map(ItemEntity::getItem)
+            .toList();
         final int participants = nearbyParticipants(level, center, caster);
+        if (nearbyRecordedBiome(level, center).isEmpty()) {
+            return new ClimateShiftInputs(BiomeShiftPlan.create(false, 0), false, participants);
+        }
         final boolean seerStone = offerings.stream()
             .anyMatch(stack -> stack.is(ModItems.ALL.get("ingredient_seer_stone").get()));
         final int stars = offerings.stream()
@@ -2570,7 +1789,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final int requested
     ) {
         int remaining = Math.clamp(requested, 0, BiomeShiftPlan.MAX_NETHER_STARS);
-        for (final ItemEntity entity : nearbyItems(level, center)) {
+        for (final ItemEntity entity : RitualTargets.nearbyItems(level, center)) {
             if (remaining == 0) {
                 return;
             }
@@ -2595,11 +1814,9 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final @Nullable Player caster,
         final RitualDefinition definition
     ) {
-        final Optional<java.util.UUID> target = boundTargetId(level, center)
-            .or(() -> Optional.ofNullable(caster).map(Player::getUUID));
-        final PriorIncarnationRuntime.RecoveryReport report = target
-            .map(player -> PriorIncarnationRuntime.recover(level, center, player, 16))
-            .orElse(PriorIncarnationRuntime.RecoveryReport.EMPTY);
+        if (!PriorIncarnationRuntime.allowed(level)) return false;
+        final PriorIncarnationRuntime.RecoveryReport report =
+            PriorIncarnationRuntime.recoverNearby(level, center, definition.radius());
         if (caster != null) {
             caster.sendSystemMessage(Component.translatable(
                 report.recoveredAnything()
@@ -2609,17 +1826,18 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
                 report.stacks()
             ));
         }
-        return report.recoveredAnything();
+        return true;
     }
 
     private static boolean transformGlyphs(
         final ServerLevel level,
         final BlockPos center,
         final RitualDefinition definition,
-        final ChalkCircleLayout.Size size
+        final ChalkCircleLayout.Size size,
+        final @Nullable Player caster
     ) {
         final Identifier targetId = Identifier.tryParse(definition.target());
-        return targetId != null && transformGlyphRing(level, center, size, targetId);
+        return targetId != null && transformGlyphRing(level, center, size, targetId, caster);
     }
 
     static boolean transformGlyphRing(
@@ -2628,17 +1846,27 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         final ChalkCircleLayout.Size size,
         final Identifier targetId
     ) {
-        final Optional<net.minecraft.core.Holder.Reference<Block>> target = BuiltInRegistries.BLOCK.get(targetId);
-        if (target.isEmpty() || ChalkCircleLayout.uniformGlyph(level, center, size)
-            .filter(TRANSFORMABLE_GLYPHS::contains)
-            .filter(source -> !source.equals(targetId.getPath()))
-            .isEmpty()) {
+        return transformGlyphRing(level, center, size, targetId, null);
+    }
+
+    private static boolean transformGlyphRing(final ServerLevel level, final BlockPos center,
+        final ChalkCircleLayout.Size size, final Identifier targetId, final @Nullable Player caster) {
+        if (!Warlockery.MOD_ID.equals(targetId.getNamespace()) || !TRANSFORMABLE_GLYPHS.contains(targetId.getPath())) {
             return false;
         }
-        size.offsets().stream()
-            .map(center::offset)
-            .forEach(position -> level.setBlockAndUpdate(position, target.orElseThrow().value().defaultBlockState()));
-        return true;
+        final Block target = BuiltInRegistries.BLOCK.getValue(targetId);
+        if (target == null) {
+            return false;
+        }
+        boolean changed = false;
+        for (final BlockPos offset : size.offsets()) {
+            final BlockPos pos = center.offset(offset);
+            if (transformable(level, pos, targetId).isPresent()
+                && com.kadamitas.warlockery.block.MagicBlockProtection.mayUse(level, pos, caster)) {
+                changed |= level.setBlockAndUpdate(pos, target.withPropertiesOf(level.getBlockState(pos)));
+            }
+        }
+        return changed;
     }
 
     private static ChalkCircleLayout.Size transformSize(
@@ -2648,7 +1876,8 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         if (variant >= 1 && variant <= ChalkCircleLayout.Size.values().length) {
             return ChalkCircleLayout.Size.forOfferingCount(variant);
         }
-        return ChalkCircleLayout.rings(definition.glyphs()).getFirst().size();
+        return ChalkCircleLayout.rings(definition.glyphs()).stream()
+            .map(ChalkCircleLayout.Ring::size).findFirst().orElse(ChalkCircleLayout.Size.SMALL);
     }
 
     private static Optional<String> transformRing(
@@ -2661,8 +1890,12 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         if (target == null) {
             return Optional.empty();
         }
-        return ChalkCircleLayout.uniformGlyph(level, center, size)
-            .filter(TRANSFORMABLE_GLYPHS::contains)
+        return size.offsets().stream().map(center::offset)
+            .map(pos -> transformable(level, pos, target)).flatMap(Optional::stream).findFirst();
+    }
+
+    private static Optional<String> transformable(final ServerLevel level, final BlockPos pos, final Identifier target) {
+        return ChalkCircleLayout.glyphId(level, pos).filter(TRANSFORMABLE_GLYPHS::contains)
             .filter(source -> !source.equals(target.getPath()));
     }
 
@@ -2721,12 +1954,15 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             case SUMMON_ITEM, BIND_CIRCLE, BIND_FETISH, BIND_ITEM ->
                 registryProblem(BuiltInRegistries.ITEM, "target", target);
             case RAISE_COLUMN, GLYPH_TRANSFORM -> registryProblem(BuiltInRegistries.BLOCK, "target", target);
-            case HEX, CLEANSE -> HexBehaviors.supports(target)
+            case HEX, CLEANSE -> HexBehavior.supports(target)
                 ? Optional.empty()
                 : Optional.of("target: no hex behavior is registered for " + target);
             case INFUSE_PATH -> MagicPath.find(target).isPresent()
                 ? Optional.empty()
                 : Optional.of("target: unknown magic path " + target);
+            case TELEPORT_WAYSTONE -> target.isBlank() || BloodedWaystoneRitual.TARGET.equals(target)
+                ? Optional.empty()
+                : Optional.of("target: unknown waystone " + target);
             case BIND_ENTITY -> RitualBindTarget.find(target).isPresent()
                 ? Optional.empty()
                 : Optional.of("target: unknown bind target " + target);
@@ -2737,7 +1973,7 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
             case STORM, FERTILITY, FORESTATION, NATURES_POWER, BLIGHT, BANISH, CALL_BEASTS, CALL_FAMILIAR,
                 ANGUISH_UNDEAD, DRAIN_GROWTH, FORTIFY_UNDEAD, GRAVEYARD_MIST, BROKEN_EARTH, EARTHS_WRATH,
                 SKYS_WRATH, HELL_ON_EARTH, COOK, ECLIPSE, REMOVE_VAMPIRISM, TRANSFORM_NAMI, TRANSFORM_WEREWOLF,
-                REMOVE_WEREWOLF, BIND_WAYSTONE, COPY_WAYSTONE, TELEPORT_WAYSTONE, TELEPORT_ENTITY, TRANSPOSE_ORE,
+                REMOVE_WEREWOLF, BIND_WAYSTONE, COPY_WAYSTONE, TELEPORT_ENTITY, TRANSPOSE_ORE,
                 ICE_SPHERE, MANIFEST, IMPRISONMENT_WARD, PROTECTION_WARD, SANCTITY_WARD, CLIMATE_SHIFT,
                 PRIOR_INCARNATION, RECHARGE_PATH, MARRIAGE, DIVORCE -> Optional.empty();
         };
@@ -2765,7 +2001,14 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
     }
 
     public Optional<Entry> byId(final Identifier id) {
-        return Optional.ofNullable(rituals.get(id)).map(definition -> new Entry(id, definition));
+        final Identifier key = canonicalId(id);
+        return Optional.ofNullable(rituals.get(key)).map(definition -> new Entry(key, definition));
+    }
+
+    // Old in-progress casts and saved talismans may still refer to the previous rite.
+    private static Identifier canonicalId(final Identifier id) {
+        return Warlockery.MOD_ID.equals(id.getNamespace()) && "bind_witch_ladder".equals(id.getPath())
+            ? Identifier.fromNamespaceAndPath(Warlockery.MOD_ID, "bind_warlock_ladder") : id;
     }
 
     private record TransformInspection(
@@ -2777,13 +2020,12 @@ public final class RitualManager extends SimpleJsonResourceReloadListener<Ritual
         int presentMarks
     ) {
         private boolean ringReady() {
-            return sourceGlyph.isPresent() && presentMarks == size.markCount();
+            return sourceGlyph.isPresent();
         }
 
         private boolean ready() {
             return !targetChalk.isBlank()
                 && matchingChalk >= 1
-                && matchingChalk <= 3
                 && foreignChalk == 0
                 && ringReady();
         }

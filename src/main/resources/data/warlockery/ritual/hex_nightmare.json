@@ -2,14 +2,13 @@
   "title": "ritual.warlockery.hex_nightmare.title",
   "description": "ritual.warlockery.hex_nightmare.description",
   "action": "hex",
-  "power": 2600,
+  "power": 10000,
   "radius": 6,
   "duration": 2147483647,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyphinfernal": 16
+    "circleglyphinfernal": 28
   },
   "requirements": {
     "ingredients": [
@@ -19,12 +18,27 @@
         "consume": false
       },
       {
-        "ingredient": "#warlockery:disturbed_fibers",
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_condensed_fear",
+        "ingredient": "warlockery:ingredient_mellifluous_hunger",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_tormented_twine",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:diamond",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_grotesque",
         "count": 1,
         "consume": true
       }

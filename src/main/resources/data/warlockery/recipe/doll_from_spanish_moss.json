@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WMW",
+    "NMS",
+    "W W"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "M": "warlockery:spanishmoss",
+    "N": "warlockery:ingredient_bone_needle",
+    "S": "#c:strings"
+  },
+  "result": {
+    "id": "warlockery:doll"
+  }
+}

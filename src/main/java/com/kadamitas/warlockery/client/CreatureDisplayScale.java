@@ -1,5 +1,6 @@
 package com.kadamitas.warlockery.client;
 
+import com.kadamitas.warlockery.entity.ArcaneCreature.CreatureKind;
 import com.kadamitas.warlockery.entity.CreatureVisualProfile;
 import com.kadamitas.warlockery.registry.ModEntities;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -7,7 +8,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Vector3f;
 
 /** Converts every dedicated rig to the approved player-relative visual height. */
-final class CreatureDisplayScale {
+public final class CreatureDisplayScale {
     private static final float PLAYER_HEIGHT_BLOCKS = 1.8F;
     private static final float PLAYER_MODEL_HEIGHT = 32.0F;
 
@@ -15,11 +16,15 @@ final class CreatureDisplayScale {
     }
 
     static float factor(final String id, final ModelPart root) {
-        final CreatureVisualProfile profile = CreatureVisualProfile.forKind(ModEntities.kindFor(id));
+        return factor(ModEntities.kindFor(id), root);
+    }
+
+    public static float factor(final CreatureKind kind, final ModelPart root) {
+        final CreatureVisualProfile profile = CreatureVisualProfile.forKind(kind);
         final float targetHeight = profile.height() / PLAYER_HEIGHT_BLOCKS * PLAYER_MODEL_HEIGHT;
         final float rawHeight = modelHeight(root);
         if (!Float.isFinite(rawHeight) || rawHeight <= 0.0F) {
-            throw new IllegalStateException("Dedicated creature has no measurable geometry: " + id);
+            throw new IllegalStateException("Dedicated creature has no measurable geometry: " + kind);
         }
         return targetHeight / rawHeight;
     }

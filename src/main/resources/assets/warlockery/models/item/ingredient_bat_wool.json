@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_bat_wool"
+                     "layer0":  "warlockery:item/wool_of_bat"
                  }
 }

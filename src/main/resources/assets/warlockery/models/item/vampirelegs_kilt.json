@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/vampirelegs_kilt"
+                     "layer0":  "warlockery:item/vampire_skirted_pants"
                  }
 }

@@ -1,5 +1,6 @@
 {
   "machine": "cauldron",
+  "item_ritual": {"trigger_index": 0, "extra_power": 300},
   "fluid": {
     "ingredient": "#minecraft:water",
     "amount": 250

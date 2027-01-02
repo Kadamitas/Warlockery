@@ -1,7 +1,7 @@
 {
   "parent": "warlockery:block/chalk_glyph_south_west",
   "textures": {
-    "glyph": "warlockery:block/chalk_surface_infernal",
-    "particle": "warlockery:block/chalk_surface_infernal"
+    "glyph": "warlockery:block/chalk_surface_underdepth",
+    "particle": "warlockery:block/chalk_surface_underdepth"
   }
 }

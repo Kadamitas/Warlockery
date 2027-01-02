@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:veil_waystone_protects_failed_offerings",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "veil_waystone_protects_failed_offerings",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 160
+}

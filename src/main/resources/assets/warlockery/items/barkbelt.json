@@ -1,6 +1,12 @@
 {
-    "model":  {
-                  "type":  "minecraft:model",
-                  "model":  "warlockery:item/barkbelt"
-              }
+  "model": {
+    "type": "minecraft:model",
+    "model": "warlockery:item/barkbelt",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -1
+      }
+    ]
+  }
 }

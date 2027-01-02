@@ -1,5 +1,7 @@
 {
   "ingredient": "#warlockery:custom_brew/power/blaze",
   "role": "power",
-  "value": 1
+  "value": 1,
+  "threshold": 2,
+  "altar_power": 100
 }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:replication_staff_large_rotations",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "replication_staff_large_rotations",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 160
+}

@@ -2,18 +2,18 @@
   "title": "ritual.warlockery.raise_earth_large.title",
   "description": "ritual.warlockery.raise_earth_large.description",
   "action": "raise_column",
-  "power": 2200,
+  "power": 0,
   "radius": 9,
   "duration": 1200,
   "amplifier": 0,
   "casting_time": 160,
   "glyphs": {
-    "circleglyphritual": 16
+    "circleglyphritual": 40
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_brew_sprouting",
+        "ingredient": "#warlockery:brew_reagents/sprouting_brews",
         "count": 1,
         "consume": true
       },
@@ -21,10 +21,15 @@
         "ingredient": "minecraft:cactus",
         "count": 1,
         "consume": true
+      },
+      {
+        "ingredient": "minecraft:glowstone_dust",
+        "count": 1,
+        "consume": true
       }
     ],
     "minimum_players": 1
   },
   "target": "minecraft:stone",
-  "count": 12
+  "count": 8
 }

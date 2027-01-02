@@ -1,186 +1,76 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "warlockery:block/altar_wood",
     "wood": "warlockery:block/altar_wood",
-    "cloth": "minecraft:block/red_wool"
+    "particle": "#wood",
+    "top": "warlockery:block/altar_single"
   },
   "elements": [
     {
       "from": [
         0,
-        0,
+        12,
         0
       ],
       "to": [
         16,
-        2,
+        16,
         16
       ],
       "faces": {
-        "down": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ]
-        },
         "north": {
           "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "north"
-        },
-        "south": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "south"
-        },
-        "west": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "west"
+            0.0,
+            0.0,
+            8.0,
+            2.0
+          ]
         },
         "east": {
           "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "east"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        2,
-        0
-      ],
-      "to": [
-        16,
-        13,
-        16
-      ],
-      "faces": {
-        "down": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
+            0.0,
+            0.0,
+            8.0,
+            2.0
           ]
-        },
-        "up": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        13,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "down": {
-          "texture": "#wood",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ]
-        },
-        "up": {
-          "texture": "#cloth",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "up"
-        },
-        "north": {
-          "texture": "#cloth",
-          "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "north"
         },
         "south": {
-          "texture": "#cloth",
+          "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "south"
+            0.0,
+            0.0,
+            8.0,
+            2.0
+          ]
         },
         "west": {
-          "texture": "#cloth",
+          "texture": "#wood",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "west"
+            0.0,
+            0.0,
+            8.0,
+            2.0
+          ]
         },
-        "east": {
-          "texture": "#cloth",
+        "up": {
+          "texture": "#top",
           "uv": [
-            0.25,
-            0.25,
-            0.75,
-            0.75
-          ],
-          "cullface": "east"
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            8.0,
+            0.0,
+            16.0,
+            8.0
+          ]
         }
       }
     }

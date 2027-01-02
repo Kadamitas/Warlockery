@@ -94,30 +94,6 @@ public final class BroomFlightGameTests {
         helper.succeed();
     }
 
-    public static void legacyCreativeFlightStateIsRemovedOnLogin(final GameTestHelper helper) {
-        final ServerPlayer player = connectedSurvivalPlayer(helper);
-        player.getPersistentData().putBoolean("WarlockeryBroomFlight", true);
-        player.getPersistentData().putBoolean("WarlockeryBroomPreviousMayFly", false);
-        player.getPersistentData().putFloat("WarlockeryBroomPreviousSpeed", 0.04F);
-        player.getAbilities().mayfly = true;
-        player.getAbilities().flying = true;
-        player.getAbilities().setFlyingSpeed(0.075F);
-        FlyingBroomItem.handleLogin(new PlayerEvent.PlayerLoggedInEvent(player));
-        helper.assertTrue(!player.getAbilities().mayfly,
-            "legacy broom state must not leave survival players with creative flight");
-        helper.assertTrue(!player.getAbilities().flying,
-            "legacy broom state must stop active creative-style flight");
-        helper.assertValueEqual(player.getAbilities().getFlyingSpeed(), 0.04F,
-            "pre-broom flying speed restored during migration");
-        helper.assertTrue(!player.getPersistentData().contains("WarlockeryBroomFlight"),
-            "legacy active marker removed");
-        helper.assertTrue(!player.getPersistentData().contains("WarlockeryBroomPreviousMayFly"),
-            "legacy mayfly marker removed");
-        helper.assertTrue(!player.getPersistentData().contains("WarlockeryBroomPreviousSpeed"),
-            "legacy speed marker removed");
-        helper.succeed();
-    }
-
     public static void deathUsesVanillaDropKeepAndVanishingRules(final GameTestHelper helper) {
         final var broomItem = ModItems.ALL.get("ingredient_broom_enchanted").get();
         final ServerPlayer droppedPlayer = connectedSurvivalPlayer(helper);

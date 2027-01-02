@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": ["warlockery:wolfhead"]
+  "values": [
+    "warlockery:wolfhead",
+    "warlockery:hellhound_head"
+  ]
 }

@@ -1,15 +1,11 @@
 package com.kadamitas.warlockery.brew;
 
-public final class BrewRules {
-    private BrewRules() {
-    }
+import net.minecraft.world.phys.Vec3;
 
-    public static boolean canGrow(
-        final boolean bonemealable,
-        final boolean validTarget,
-        final boolean successful
-    ) {
-        return bonemealable && validTarget && successful;
+public final class BrewRules {
+    private static final double MIN_DISTANCE_SQUARED = 1.0E-6;
+
+    private BrewRules() {
     }
 
     public static boolean shouldExtinguish(
@@ -69,10 +65,6 @@ public final class BrewRules {
         return matchingFluid && source && surface;
     }
 
-    public static boolean shouldSolidify(final boolean hollowTears) {
-        return hollowTears;
-    }
-
     public static boolean canErodeBelowHollowTears(
         final boolean hollowTears,
         final boolean air,
@@ -80,5 +72,21 @@ public final class BrewRules {
         final float destroySpeed
     ) {
         return !hollowTears && !air && !blockEntity && destroySpeed >= 0.0F;
+    }
+
+    public static Vec3 radialVelocity(
+        final Vec3 center,
+        final Vec3 subject,
+        final double strength,
+        final boolean inward
+    ) {
+        final double safeStrength = Math.clamp(strength, 0.0, 4.0);
+        Vec3 direction = inward ? center.subtract(subject) : subject.subtract(center);
+        direction = new Vec3(direction.x, 0.0, direction.z);
+        if (direction.lengthSqr() < MIN_DISTANCE_SQUARED) {
+            return new Vec3(0.0, safeStrength * 0.25, 0.0);
+        }
+        final Vec3 horizontal = direction.normalize().scale(safeStrength);
+        return new Vec3(horizontal.x, Math.min(0.4, safeStrength * 0.2), horizontal.z);
     }
 }

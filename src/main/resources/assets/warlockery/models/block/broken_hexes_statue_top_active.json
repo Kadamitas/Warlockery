@@ -1,0 +1,7 @@
+{
+  "parent": "warlockery:block/broken_hexes_statue_top",
+  "textures": {
+    "rune": "minecraft:block/oxidized_copper",
+    "crack": "minecraft:block/diamond_block"
+  }
+}

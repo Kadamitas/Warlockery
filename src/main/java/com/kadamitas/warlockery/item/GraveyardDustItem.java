@@ -1,6 +1,6 @@
 package com.kadamitas.warlockery.item;
 
-import com.kadamitas.warlockery.entity.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -25,7 +25,8 @@ public final class GraveyardDustItem extends Item {
         final LivingEntity target,
         final InteractionHand hand
     ) {
-        if (!target.typeHolder().is(WarlockeryTags.EntityTypes.SPECTRAL)
+        if (!(target.typeHolder().is(WarlockeryTags.EntityTypes.SPECTRAL)
+            || target.entityTags().contains("warlockery_raised"))
             || !CreatureBehaviorState.isOwnedBy(target, player.getUUID())) {
             return InteractionResult.PASS;
         }
@@ -35,7 +36,7 @@ public final class GraveyardDustItem extends Item {
         }
         if (!player.level().isClientSide()) {
             health.setBaseValue(boostedHealth(health.getBaseValue()));
-            target.heal((float) HEALTH_PER_USE);
+            target.setHealth(target.getMaxHealth());
             stack.consume(1, player);
         }
         return InteractionResult.SUCCESS;

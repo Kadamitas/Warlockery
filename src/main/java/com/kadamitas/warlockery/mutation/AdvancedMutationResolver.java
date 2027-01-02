@@ -1,13 +1,13 @@
 package com.kadamitas.warlockery.mutation;
 
-import com.kadamitas.warlockery.block.CritterSnareBlock;
-import com.kadamitas.warlockery.block.CritterSnarePayload;
 import com.kadamitas.warlockery.block.GrassperBlock;
+import com.kadamitas.warlockery.block.MagicBlockProtection;
+import com.kadamitas.warlockery.block.trap.CritterSnareBlock;
+import com.kadamitas.warlockery.block.trap.CritterSnarePayload;
 import com.kadamitas.warlockery.item.AttunedStoneItem;
 import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.ModEntities;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -32,6 +32,9 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public final class AdvancedMutationResolver {
+    private static final int ENTITY_RADIUS = 4;
+    private static final int RAY_LENGTH = 3;
+    private static final List<Direction> CARDINALS = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
     private AdvancedMutationResolver() {
     }
 
@@ -46,17 +49,21 @@ public final class AdvancedMutationResolver {
         final BlockPos center,
         final Player player
     ) {
-        final MutationContext context = scan(level, center);
+        final MutationContext context = scan(level, center, player);
         final AdvancedMutationAssessment assessment = AdvancedMutationRules.select(context.snapshot());
         if (!assessment.complete()) {
             player.sendOverlayMessage(missingMessage(assessment));
             return new Outcome(assessment.kind(), false, 0, assessment.diagnostic());
         }
+        if (!permitted(level, context, assessment.kind(), player)) {
+            return new Outcome(assessment.kind(), false, 0, "The mutation site is protected.");
+        }
         final int affected = switch (assessment.kind()) {
-            case TOAD -> createToads(level, context);
-            case OWL -> createOwls(level, context);
+            case TOAD -> createFromSnares(level, context, context.slimeSnares(), context.toadHosts().getFirst(), "toad");
+            case OWL -> createFromSnares(level, context, context.batSnares(), context.wolfHosts().getFirst(), "owl");
             case MINEDRAKE -> createMinedrakes(level, context);
         };
+        if (affected == 0) return new Outcome(assessment.kind(), false, 0, "Nothing was transformed.");
         final String diagnostic = "\u2713 " + assessment.kind().displayName() + " mutation created " + affected;
         player.sendOverlayMessage(Component.translatable(
             "message.warlockery.advanced_mutation.created",
@@ -92,47 +99,71 @@ public final class AdvancedMutationResolver {
         );
     }
 
-    private static MutationContext scan(final ServerLevel level, final BlockPos center) {
-        final List<BlockPos> nearbySnarePositions = BlockPos.betweenClosedStream(
-                center.offset(-AdvancedMutationLayout.ENTITY_RADIUS, -1, -AdvancedMutationLayout.ENTITY_RADIUS),
-                center.offset(AdvancedMutationLayout.ENTITY_RADIUS, 1, AdvancedMutationLayout.ENTITY_RADIUS)
-            )
-            .filter(position -> level.getBlockState(position).getBlock() instanceof CritterSnareBlock)
-            .map(BlockPos::immutable)
-            .toList();
-        final List<BlockPos> slimeSnares = nearbySnarePositions.stream()
-            .filter(position -> isSnare(level.getBlockState(position), AdvancedMutationTags.Blocks.SLIME_SNARES, CritterSnarePayload.SLIME))
-            .toList();
-        final List<BlockPos> batSnares = nearbySnarePositions.stream()
-            .filter(position -> isSnare(level.getBlockState(position), AdvancedMutationTags.Blocks.BAT_SNARES, CritterSnarePayload.BAT))
-            .toList();
-        final List<BlockPos> mandrakeCrops = AdvancedMutationLayout.cardinalRays(center).stream()
-            .map(ray -> ray.stream()
-                .filter(position -> isMatureMandrake(level.getBlockState(position)))
-                .findFirst())
-            .flatMap(Optional::stream)
-            .toList();
-        final List<IngredientSlot> grasspers = AdvancedMutationLayout.diagonalRays(center).stream()
-            .map(ray -> ray.stream()
-                .filter(position -> level.getBlockState(position).is(AdvancedMutationTags.Blocks.GRASSPERS))
-                .findFirst())
-            .flatMap(Optional::stream)
-            .map(position -> new IngredientSlot(position, storedIngredient(level, position).orElse(ItemStack.EMPTY)))
-            .toList();
-        final AABB entityArea = new AABB(center).inflate(
-            AdvancedMutationLayout.ENTITY_RADIUS,
-            2.0,
-            AdvancedMutationLayout.ENTITY_RADIUS
-        );
-        final List<Mob> toadHosts = nearbyHosts(level, center, entityArea, AdvancedMutationTags.EntityTypes.TOAD_HOSTS);
-        final List<Mob> wolfHosts = nearbyHosts(level, center, entityArea, AdvancedMutationTags.EntityTypes.OWL_HOSTS);
-        final List<Mob> creeperHosts = nearbyHosts(level, center, entityArea, AdvancedMutationTags.EntityTypes.CREEPER_HOSTS);
-        final List<Mob> livingMandrakes = nearbyHosts(
-            level,
-            center,
-            entityArea,
-            AdvancedMutationTags.EntityTypes.LIVING_MANDRAKES
-        );
+    // Two adjacent snares suffice. Retain the wider four-snare setups, without taking unrelated
+    // distant catches when a complete pair has been placed right beside the web.
+    private static void selectSnares(final BlockPos center, final List<BlockPos> snares) {
+        final var adjacent = snares.stream().filter(pos -> pos.getY() == center.getY() && pos.distManhattan(center) == 1).toList();
+        if (adjacent.size() >= 2 || snares.size() < 4) {
+            snares.clear();
+            snares.addAll(adjacent);
+        }
+    }
+
+    private static MutationContext scan(final ServerLevel level, final BlockPos center, final Player player) {
+        final List<BlockPos> slimeSnares = new ArrayList<>();
+        final List<BlockPos> batSnares = new ArrayList<>();
+        for (final BlockPos pos : BlockPos.betweenClosed(
+            center.offset(-ENTITY_RADIUS, -1, -ENTITY_RADIUS), center.offset(ENTITY_RADIUS, 1, ENTITY_RADIUS)
+        )) {
+            if (!level.isLoaded(pos)) continue;
+            final BlockState state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof CritterSnareBlock)) continue;
+            if (isSnare(state, AdvancedMutationTags.Blocks.SLIME_SNARES, CritterSnarePayload.SLIME)) {
+                slimeSnares.add(pos.immutable());
+            } else if (isSnare(state, AdvancedMutationTags.Blocks.BAT_SNARES, CritterSnarePayload.BAT)) {
+                batSnares.add(pos.immutable());
+            }
+        }
+
+        selectSnares(center, slimeSnares);
+        selectSnares(center, batSnares);
+
+        final List<BlockPos> mandrakeCrops = new ArrayList<>(4);
+        for (final Direction direction : CARDINALS) {
+            for (int distance = 1; distance <= RAY_LENGTH; distance++) {
+                final BlockPos pos = center.relative(direction, distance);
+                if (!level.isLoaded(pos)) break;
+                if (!isMatureMandrake(level.getBlockState(pos))) continue;
+                mandrakeCrops.add(pos);
+                break;
+            }
+        }
+        final List<IngredientSlot> grasspers = new ArrayList<>(4);
+        for (int dx = 1; dx >= -1; dx -= 2) {
+            for (int dz = 1; dz >= -1; dz -= 2) {
+                for (int distance = 1; distance <= RAY_LENGTH; distance++) {
+                    final BlockPos pos = center.offset(dx * distance, 0, dz * distance);
+                    if (!level.isLoaded(pos)) break;
+                    if (!level.getBlockState(pos).is(AdvancedMutationTags.Blocks.GRASSPERS)) continue;
+                    grasspers.add(new IngredientSlot(pos, storedIngredient(level, pos).orElse(ItemStack.EMPTY)));
+                    break;
+                }
+            }
+        }
+
+        final AABB entityArea = new AABB(center).inflate(ENTITY_RADIUS, 2.0, ENTITY_RADIUS);
+        final List<Mob> toadHosts = new ArrayList<>();
+        final List<Mob> wolfHosts = new ArrayList<>();
+        final List<Mob> creeperHosts = new ArrayList<>();
+        final List<Mob> livingMandrakes = new ArrayList<>();
+        for (final Mob mob : level.getEntitiesOfClass(Mob.class, entityArea, Mob::isAlive)) {
+            if (!SprigArrangements.eligibleHost(mob, player)) continue;
+            final var type = mob.typeHolder();
+            if (type.is(AdvancedMutationTags.EntityTypes.TOAD_HOSTS)) addHost(toadHosts, mob, center);
+            if (type.is(AdvancedMutationTags.EntityTypes.OWL_HOSTS)) addHost(wolfHosts, mob, center);
+            if (type.is(AdvancedMutationTags.EntityTypes.CREEPER_HOSTS)) addHost(creeperHosts, mob, center);
+            if (type.is(AdvancedMutationTags.EntityTypes.LIVING_MANDRAKES)) addHost(livingMandrakes, mob, center);
+        }
         final List<ItemStack> ingredients = grasspers.stream().map(IngredientSlot::stack).toList();
         final AdvancedMutationSnapshot snapshot = new AdvancedMutationSnapshot(
             level.getBlockState(center).is(AdvancedMutationTags.Blocks.COBWEBS),
@@ -163,21 +194,19 @@ public final class AdvancedMutationResolver {
         );
     }
 
-    private static List<Mob> nearbyHosts(
-        final ServerLevel level,
-        final BlockPos center,
-        final AABB area,
-        final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> tag
-    ) {
-        return level.getEntitiesOfClass(
-            Mob.class,
-            area,
-            entity -> entity.isAlive() && entity.typeHolder().is(tag)
-        ).stream().sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(
-            center.getX() + 0.5,
-            center.getY() + 0.5,
-            center.getZ() + 0.5
-        ))).toList();
+    // The ritual consumes only the nearest host, with ties kept in encounter order.
+    private static void addHost(final List<Mob> hosts, final Mob mob, final BlockPos center) {
+        if (!hosts.isEmpty()) {
+            final double x = center.getX() + 0.5;
+            final double y = center.getY() + 0.5;
+            final double z = center.getZ() + 0.5;
+            if (mob.distanceToSqr(x, y, z) < hosts.getFirst().distanceToSqr(x, y, z)) {
+                final Mob previous = hosts.set(0, mob);
+                hosts.add(previous);
+                return;
+            }
+        }
+        hosts.add(mob);
     }
 
     private static boolean isSnare(
@@ -188,8 +217,7 @@ public final class AdvancedMutationResolver {
         if (!state.is(tag)) {
             return false;
         }
-        return !(state.getBlock() instanceof CritterSnareBlock)
-            || state.getValue(CritterSnareBlock.PAYLOAD) == payload;
+        return state.getValue(CritterSnareBlock.PAYLOAD) == payload;
     }
 
     private static boolean isMatureMandrake(final BlockState state) {
@@ -202,7 +230,7 @@ public final class AdvancedMutationResolver {
         return stack.is(AdvancedMutationTags.Items.MUTANDIS_EXTREMIS);
     }
 
-    private static boolean isChargedAttunedStone(final ItemStack stack) {
+    static boolean isChargedAttunedStone(final ItemStack stack) {
         return stack.is(AdvancedMutationTags.Items.CHARGED_ATTUNED_STONES)
             && (!(stack.getItem() instanceof AttunedStoneItem) || AttunedStoneItem.storedPower(stack) > 0);
     }
@@ -271,42 +299,48 @@ public final class AdvancedMutationResolver {
         return List.copyOf(handlers);
     }
 
-    private static int createToads(final ServerLevel level, final MutationContext context) {
-        consumeWeb(level, context.center());
-        context.grasspers().forEach(slot -> consumeIngredient(level, slot.position()));
-        context.toadHosts().getFirst().discard();
-        int spawned = 0;
-        for (BlockPos snarePos : context.slimeSnares()) {
-            clearSnare(level, snarePos);
-            final Entity toad = ModEntities.ALL.get("toad").get().create(level, EntitySpawnReason.EVENT);
-            if (toad instanceof Mob mob) {
-                mob.snapTo(snarePos.getX() + 0.5, snarePos.getY() + 0.1, snarePos.getZ() + 0.5);
-                mob.setPersistenceRequired();
-                if (level.addFreshEntity(mob)) {
-                    spawned++;
-                }
-            }
+    private static boolean permitted(final ServerLevel level, final MutationContext context,
+                                     final AdvancedMutationKind kind, final Player player) {
+        if (!MagicBlockProtection.mayReplace(level, context.center(), player)) return false;
+        final List<BlockPos> inputs = switch (kind) {
+            case TOAD -> context.slimeSnares();
+            case OWL -> context.batSnares();
+            case MINEDRAKE -> context.mandrakeCrops();
+        };
+        final List<Mob> hosts = switch (kind) {
+            case TOAD -> List.of(context.toadHosts().getFirst());
+            case OWL -> List.of(context.wolfHosts().getFirst());
+            case MINEDRAKE -> List.of(context.creeperHosts().getFirst(), context.livingMandrakes().getFirst());
+        };
+        for (final BlockPos pos : inputs) if (!MagicBlockProtection.mayReplace(level, pos, player)) return false;
+        for (final IngredientSlot slot : context.grasspers()) {
+            if (!MagicBlockProtection.mayUse(level, slot.position(), player)) return false;
         }
-        return spawned;
+        for (final Mob host : hosts) if (!MagicBlockProtection.mayUse(level, host.blockPosition(), player)) return false;
+        return true;
     }
 
-    private static int createOwls(final ServerLevel level, final MutationContext context) {
-        consumeWeb(level, context.center());
-        context.grasspers().forEach(slot -> consumeIngredient(level, slot.position()));
-        context.wolfHosts().getFirst().discard();
-        int spawned = 0;
-        for (BlockPos snarePos : context.batSnares()) {
-            clearSnare(level, snarePos);
-            final Entity owl = ModEntities.ALL.get("owl").get().create(level, EntitySpawnReason.EVENT);
-            if (owl instanceof Mob mob) {
-                mob.snapTo(snarePos.getX() + 0.5, snarePos.getY() + 0.1, snarePos.getZ() + 0.5);
+    private static int createFromSnares(final ServerLevel level, final MutationContext context,
+                                       final List<BlockPos> snares, final Mob host, final String id) {
+        final List<Mob> spawned = new ArrayList<>(snares.size());
+        for (final BlockPos pos : snares) {
+            final Entity entity = ModEntities.ALL.get(id).get().create(level, EntitySpawnReason.EVENT);
+            if (entity instanceof Mob mob) {
+                mob.snapTo(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5);
                 mob.setPersistenceRequired();
                 if (level.addFreshEntity(mob)) {
-                    spawned++;
+                    spawned.add(mob);
+                    continue;
                 }
             }
+            spawned.forEach(Mob::discard);
+            return 0;
         }
-        return spawned;
+        consumeWeb(level, context.center());
+        context.grasspers().forEach(slot -> consumeIngredient(level, slot.position()));
+        host.discard();
+        snares.forEach(pos -> clearSnare(level, pos));
+        return spawned.size();
     }
 
     private static int createMinedrakes(final ServerLevel level, final MutationContext context) {

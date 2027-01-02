@@ -15,5 +15,6 @@
   "outputs": [
     { "item": "warlockery:ingredient_redstone_soup" }
   ],
-  "processing_time": 400
+  "processing_time": 400,
+  "altar_power": 1000
 }

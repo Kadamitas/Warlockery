@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid_baby": [{"texture": "warlockery:forgewardens_girdle"}],
+    "humanoid_leggings": [{"texture": "warlockery:forgewardens_girdle"}]
+  }
+}

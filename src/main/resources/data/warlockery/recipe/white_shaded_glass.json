@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "warlockery:shaded_glass",
+  "pattern": [
+    "GGG",
+    "GRG",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:white_stained_glass",
+    "R": "#c:dusts/redstone"
+  },
+  "result": {
+    "id": "warlockery:white_shaded_glass",
+    "count": 8
+  }
+}

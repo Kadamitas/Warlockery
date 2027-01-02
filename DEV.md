@@ -72,10 +72,26 @@ Delete a development world before retesting world generation changes. Keep test 
 | `src/main/resources/data/warlockery/tags` | Mod-specific extension tags |
 | `src/main/resources/data/c/tags` | Common cross-mod material tags |
 | `src/main/resources/data/minecraft/tags` | Vanilla behavior integration |
-| `src/test/java/com/kadamitas/warlockery` | JUnit tests |
+| `src/test/java/com/kadamitas/warlockery` | JUnit rules, codecs and resource checks, grouped by feature |
+| `src/serverGameTest` | Server scenarios, registrations in `registry/ModGameTests.java`, and data under `resources/data/warlockery` |
+| `src/assetTools/java` | Optional creature texture tooling, built separately with `assetToolsClasses` and run with `bakeCreatureTextures` |
+| `gradle/server-gametests.gradle` | Server test source set and generated arena structures under `build/generated/gameTestResources` |
+| `gradle/release.gradle` | Release bundles and checksums |
+| `gradle/verification.gradle` | JUnit configuration and production JAR checks |
 | `tools` | Asset and content generation utilities |
 
 The entry point is `Warlockery.java`. Registry classes live under `registry`, while larger gameplay systems are divided into packages such as `ritual`, `brew`, `crafting`, `entity`, `item`, and `transformation`. Client-only screens and renderers belong under `client` and must not be referenced from dedicated-server code.
+
+### Finding gameplay code
+
+- Look in `item/manual` for book navigation and saved reading progress, `item/replication` for replication tools and `item/divination` for seer interactions.
+- Blocks keep their state and rules together under `block/glyph`, `block/dreamweaver`, `block/fetish` and `block/trap`.
+- Look under `entity` for base mob types, combat and shared entity queries. `entity/behavior` covers hazards, tactics, ambient activities and block read limits.
+- Goblins and hobgoblins share `entity/goblin`. Quillshot and Anvilbeak both use `GoblinPatronEntity`. The cat, owl and toad use `entity/familiar/AnimalFamiliarMob`. Spectral mounts and familiars live in `entity/spectral` and spirits in `entity/spirit`.
+- `registry/WarlockeryTags` defines creature, ambient and contact hazard tags. `entity/behavior/RouteRequest` handles navigation retries and reuses active paths to the same block.
+- Start at `BrewRuntime` for impact dispatch, `VillageAssaultRuntime` for raids and `SupernaturalProgressionRuntime` for player progression. Their package helpers handle individual effects and actions.
+- `util/DataParsing` reads saved UUIDs, enum names and positions. Use `positionIfPresent` when every packed position is valid and `storedPosition` when the save format reserves `Long.MIN_VALUE` for an absent position.
+- `crafting/MachineProfile` defines which slots accept items and which faces expose inputs, fuel and outputs. `crafting/MachineProfiles` maps registered blocks to those profiles.
 
 ## Adding game content
 
@@ -111,13 +127,15 @@ Warlockery uses NeoForge item and fluid capabilities for machine automation. Sha
 
 Altar power is its own gameplay resource, not NeoForge Energy. Integrating another mod's energy or mana system requires an optional adapter for that specific API.
 
-The optional JEI integration compiles against JEI 30.15.0's common and NeoForge APIs. Development runs include the full NeoForge JEI runtime through Gradle's local-only runtime configuration. The published Warlockery JAR does not bundle JEI and remains usable without it.
+The optional JEI integration compiles against JEI 31.3.0.17's common and NeoForge APIs. Development runs include the full NeoForge JEI runtime through Gradle's local-only runtime configuration. The published Warlockery JAR does not bundle JEI and remains usable without it.
 
 The available material, equipment, creature, machine, and guide-book extension points are documented in [Cross-mod compatibility](docs/CROSS_MOD_COMPATIBILITY.md).
 
 ## Server configuration
 
-Warlockery creates `warlockery-server.toml` in a world's `serverconfig` directory. Server owners can enable or disable hobgoblin settlements, settlement fortifications, village assaults, silver hunts, and automatic silver equipment for pillagers. The same file controls event chances, check intervals, and the multiplier used for time between village assaults. New worlds use the gameplay defaults defined in `WarlockeryConfig`.
+Warlockery creates `warlockery-server.toml` in a world's `serverconfig` directory. Server owners can enable or disable Hobgoblin caravan encounters, village fortifications, village assaults, silver hunts, and automatic silver equipment for pillagers. The same file controls event chances, check intervals, and the multiplier used for time between village assaults. New worlds use the gameplay defaults defined in `WarlockeryConfig`.
+
+Existing worlds keep their buildings. The keys `enableHobgoblinEnclaves`, `hobgoblinEnclaveAttemptIntervalTicks` and `hobgoblinEnclaveChance` now control visits by travelling caravans. Their temporary shelters use the normal camp rules.
 
 Keep server configuration with the world or modpack configuration. Do not place it in a resource pack or data pack.
 
@@ -138,6 +156,7 @@ My Warlockery Pack/
         entity/
         item/
         gui/
+      items/
       models/
         block/
         item/
@@ -159,23 +178,29 @@ For Minecraft 26.3, a minimal `pack.mcmeta` is:
 
 Copy only the assets being replaced and keep their paths and file names identical to the originals in `src/main/resources/assets/warlockery`. Put the custom pack above other packs that replace the same asset. Preserve a texture's companion `.png.mcmeta` file when replacing an animated texture. A pack that introduces custom OGG files must also supply matching entries in `assets/warlockery/sounds.json`. Resource packs can replace creature textures, but creature geometry implemented in Java requires a code-level renderer or model integration.
 
+Tinted brews share the bottle model at `assets/warlockery/models/item/brew_splash.json`. To replace just one bottle, copy that brew's item definition into your pack and keep its tint settings. For example, in `assets/warlockery/items/brew_heal.json` set `model.model` to `warlockery:item/brew_heal` and supply `assets/warlockery/models/item/brew_heal.json`. Packs that already supply a per-brew model need the corresponding item definition to select it.
+
 ## Tests
 
-Run all JUnit tests with:
+Start with the affected class or package. These examples run the scan rules and the ritual suite separately.
 
 ```powershell
-.\gradlew.bat test --parallel --max-workers=24
+.\gradlew.bat test --tests '*ScanEnvelopeCoverageTest' --parallel --max-workers=24
+.\gradlew.bat test --tests 'com.kadamitas.warlockery.ritual.*' --parallel --max-workers=24
 ```
 
-HTML reports are written to `build/reports/tests/test`. Machine-readable results are written to `build/test-results/test`.
+Run the smallest relevant test while iterating. Use JUnit for decisions, serialization and data contracts. Prefer a representative boundary case or a concrete regression over a test for each catalog entry. Check behavior directly. Avoid matching snippets of Java source to verify gameplay. `PackagedRitualDataTest` uses `JsonFixtureLoader` to decode and validate the shipped ritual definitions.
 
-Run NeoForge GameTests after changing world interactions, entities, item use, capabilities, networking, rituals, or machines:
+Use server GameTests for behavior that needs a live registry, level, entity, inventory or tick loop. Each registration needs a matching `test_instance/<id>.json` with a unique isolation ID. Scenarios with no environment setup can share the `warlockery:empty` delegate. Keep structures free of entities so batch cleanup cannot discard actors from the next scenario.
+
+The first command runs JUnit, compiles the server scenarios, and checks both release JARs for development files. The second launches the server suite.
 
 ```powershell
+.\gradlew.bat check --parallel --max-workers=24
 .\gradlew.bat runGameTestServer --parallel --max-workers=24
 ```
 
-Keep small rules and serialization tests in JUnit. Use GameTests when the behavior needs a real level, registry access, ticking, entities, inventories, or block entities.
+JUnit writes HTML to `build/reports/tests/test` and XML to `build/test-results/test`. Check `run/logs/latest.log` for the server completion count and any failed scenarios.
 
 ## Troubleshooting
 
@@ -186,6 +211,17 @@ If Gradle uses the wrong Java version, compare `java -version` with `.\gradlew.b
 If a client feature crashes a dedicated server, inspect common classes for imports from `net.minecraft.client` and move the client registration behind a client-only event subscriber.
 
 ## Preparing a release
+
+For Warlockery 2.1.0, prepare separate Forge, NeoForge, Fabric and Quilt binaries for each supported Minecraft version. The Fabric project for each version also builds its Quilt JAR. Use Java 25 for both lines.
+
+| Minecraft | Forge | NeoForge | Fabric Loader and API | Quilt Loader and API |
+|---|---|---|---|---|
+| 26.3 | 66.0.2 | 26.3.0.7-beta | 0.19.5 with 0.161.0+26.3 | 0.30.2 with external Fabric API 0.161.0+26.3 |
+| 26.4.1 | 68.0.1 | 26.4.1.5-beta | 0.20.1 with 0.170.1+26.4.1 | 0.30.2 with the required modules included in the Quilt JAR |
+
+This checkout builds 26.3. Use the separate 26.4.1 projects for that target. Check each loader's manifest, launch the packaged Quilt JAR independently, and verify the built-in recipe guide on both sides of a multiplayer session. Check all 11 special recipe types and 95 examples. Test JEI 31.3.0.17 on Fabric, NeoForge and Quilt for 26.3. Test JEI 32.5.0.18 on Fabric and NeoForge for 26.4.1. Use the built-in guide on Forge and on Quilt for 26.4.1.
+
+For 2.1.0, verify all eight player JARs. Confirm the version and in-game description in each loader manifest, and check the packaged changelog against the Minecraft version. Open *Hobs and Goblins* and follow the links between the tree farm and replanting lessons. Select assets by game version as well as loader. The publishing checks need to recognize the exact 26.4.1 dependency constraints and the bundled modules on Quilt 26.4.1. Keep the external Fabric API requirement on Quilt 26.3.
 
 1. Update the version in `build.gradle`, `update.json`, and `changelog.txt`.
 2. Run `clean build` and inspect the JUnit report.

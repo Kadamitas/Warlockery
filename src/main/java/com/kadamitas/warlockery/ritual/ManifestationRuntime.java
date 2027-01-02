@@ -1,10 +1,10 @@
 package com.kadamitas.warlockery.ritual;
 
+import com.kadamitas.warlockery.dream.DreamLanding;
 import com.kadamitas.warlockery.dream.SpiritManifestationRules;
 import com.kadamitas.warlockery.dream.SpiritManifestationState;
 import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
 import com.kadamitas.warlockery.dream.SpiritWorldState;
-import com.kadamitas.warlockery.registry.ModItems;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,8 +19,6 @@ import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -41,16 +39,22 @@ public final class ManifestationRuntime {
     private ManifestationRuntime() {
     }
 
-    public static ManifestationRules.Decision diagnose(final @Nullable ServerPlayer target) {
+    static Diagnostic diagnose(final @Nullable ServerPlayer target) {
         if (target == null) {
-            return ManifestationRules.decide(false, false, false);
+            return Diagnostic.MISSING_BOUND_TARGET;
         }
-        final long tick = target.level().getServer().getTickCount();
-        return ManifestationRules.decide(
-            true,
-            target.isSleeping() || SpiritWorldRuntime.isDreaming(target),
-            SpiritManifestationState.granted(target, tick)
-        );
+        if (!com.kadamitas.warlockery.block.CoffinRest.isResting(target) && !SpiritWorldRuntime.isDreaming(target)) {
+            return Diagnostic.TARGET_AWAKE;
+        }
+        return SpiritManifestationState.granted(target, target.level().getServer().getTickCount())
+            ? Diagnostic.ALREADY_MANIFESTED : Diagnostic.READY;
+    }
+
+    static void charge(final ServerPlayer player, final int duration) {
+        SpiritManifestationState.storeRitualTime(player, duration);
+        player.sendSystemMessage(Component.translatable(
+            "message.warlockery.manifestation.granted", duration / 20
+        ));
     }
 
     public static boolean manifest(
@@ -59,7 +63,7 @@ public final class ManifestationRuntime {
         final ServerPlayer dreamer,
         final int duration
     ) {
-        if (!diagnose(dreamer).ready()) {
+        if (diagnose(dreamer) != Diagnostic.READY) {
             return false;
         }
         final long expiration = level.getServer().getTickCount() + Math.max(20, duration);
@@ -73,11 +77,7 @@ public final class ManifestationRuntime {
 
     public static SpiritManifestationRules.Decision portalDecision(final ServerPlayer player) {
         final long tick = player.level().getServer().getTickCount();
-        final Optional<SpiritWorldState.Session> dream = SpiritWorldState.read(player);
-        final boolean destination = dream
-            .map(SpiritWorldState.Session::sourceDimension)
-            .map(identifier -> player.level().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, identifier)))
-            .isPresent();
+        final boolean destination = SpiritWorldState.read(player).isPresent();
         return SpiritManifestationRules.enter(
             SpiritWorldRuntime.isDreaming(player),
             SpiritWorldRuntime.isSpiritWorld(player.level(), player),
@@ -92,6 +92,7 @@ public final class ManifestationRuntime {
     }
 
     public static boolean enterPortal(final ServerPlayer player, final BlockPos portal) {
+        if (player.isPassenger() || player.isVehicle()) return false;
         final SpiritManifestationRules.Decision decision = portalDecision(player);
         if (!decision.ready()) {
             player.sendOverlayMessage(Component.translatable(
@@ -99,16 +100,9 @@ public final class ManifestationRuntime {
             ));
             return false;
         }
-        final SpiritWorldState.Session dream = SpiritWorldState.read(player).orElseThrow();
-        final ServerLevel destination = player.level().getServer().getLevel(ResourceKey.create(
-            Registries.DIMENSION,
-            dream.sourceDimension()
-        ));
-        if (destination == null) {
-            return false;
-        }
-        destination.getChunkAt(portal);
-        final Optional<Vec3> arrival = safeArrival(destination, portal, player);
+        // Manifestation enters the Overworld. Waking is the separate trip back to the sleeping body.
+        final ServerLevel destination = player.level().getServer().overworld();
+        final Optional<Vec3> arrival = DreamLanding.column(destination, player.blockPosition(), player);
         if (arrival.isEmpty()) {
             player.sendOverlayMessage(Component.translatable(
                 "message.warlockery.manifestation.destination_unavailable"
@@ -172,17 +166,21 @@ public final class ManifestationRuntime {
         if (destination == null) {
             return false;
         }
-        destination.getChunkAt(BlockPos.containing(
-            manifestation.returnX(),
-            manifestation.returnY(),
-            manifestation.returnZ()
-        ));
+        final Optional<Vec3> arrival = returnLanding(destination, player, manifestation);
+        if (arrival.isEmpty()) return false;
+        final Vec3 target = arrival.orElseThrow();
         prepareExternalReturn(player);
         final boolean teleported = managedTeleport(player, () -> player.teleportTo(
-            destination, manifestation.returnX(), manifestation.returnY(), manifestation.returnZ(),
-            Set.of(), manifestation.returnYaw(), manifestation.returnPitch(), true));
+            destination, target.x(), target.y(), target.z(),
+            Set.of(), player.getYRot(), player.getXRot(), true));
         finishReturn(player, teleported, cause);
         return teleported;
+    }
+
+    private static Optional<Vec3> returnLanding(final ServerLevel level, final ServerPlayer player,
+                                               final SpiritManifestationState.ActiveManifestation saved) {
+        return DreamLanding.column(level, player.blockPosition(), player).or(() ->
+            DreamLanding.near(level, BlockPos.containing(saved.returnX(), saved.returnY(), saved.returnZ()), player));
     }
 
     /** Prepare while still outside, before a command or another mod transfers the manifested player. */
@@ -193,13 +191,21 @@ public final class ManifestationRuntime {
         final int selected = player.getInventory().getSelectedSlot();
         PENDING_RETURNS.put(player, new ReturnTransaction(manifestation, player.level(), player.position(), complete, selected));
         SpiritWorldState.restore(player.getInventory(), complete.stream()
-            .filter(entry -> entry.stack().is(com.kadamitas.warlockery.registry.WarlockeryTags.Items.SPIRIT_WORLD_CARRY_IN))
+            .filter(entry -> canReturnWithGhost(entry.stack()))
             .toList(), selected);
     }
 
     public static boolean finishExternalReturn(final ServerPlayer player, final boolean succeeded) {
         if (isManagedTransfer(player)) return false;
-        return finishReturn(player, succeeded, ReturnCause.PORTAL);
+        final var transaction = PENDING_RETURNS.get(player);
+        if (transaction == null) return false;
+        final var saved = transaction.manifestation();
+        final boolean handled = finishReturn(player, succeeded, ReturnCause.PORTAL);
+        if (succeeded && player.level().dimension().identifier().equals(saved.returnDimension())) {
+            returnLanding(player.level(), player, saved)
+                .ifPresent(point -> player.teleportTo(point.x(), point.y(), point.z()));
+        }
+        return handled;
     }
 
     private static boolean finishReturn(final ServerPlayer player, final boolean succeeded, final ReturnCause cause) {
@@ -208,13 +214,13 @@ public final class ManifestationRuntime {
         final var manifestation = transaction.manifestation();
         if (!succeeded || !player.level().dimension().identifier().equals(manifestation.returnDimension())) {
             SpiritWorldState.rollbackBoundary(player, transaction.inventory(),
-                stack -> stack.is(com.kadamitas.warlockery.registry.WarlockeryTags.Items.SPIRIT_WORLD_CARRY_IN), transaction.selectedSlot());
+                ManifestationRuntime::canReturnWithGhost, transaction.selectedSlot());
             player.containerMenu.broadcastChanges();
             return true;
         }
         // Physical acquisitions stay at the exact departure location, never at the newly arrived Spirit position.
         transaction.inventory().stream().map(ItemStackWithSlot::stack)
-            .filter(stack -> !stack.is(com.kadamitas.warlockery.registry.WarlockeryTags.Items.SPIRIT_WORLD_CARRY_IN))
+            .filter(stack -> !canReturnWithGhost(stack))
             .forEach(stack -> transaction.source().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
                 transaction.source(), transaction.position().x, transaction.position().y, transaction.position().z, stack.copy())));
         final List<ItemStackWithSlot> carried = SpiritWorldState.snapshot(player.getInventory());
@@ -241,8 +247,20 @@ public final class ManifestationRuntime {
         final long tick = level.getServer().getTickCount();
         level.players().stream()
             .filter(SpiritManifestationState::active)
+            .toList() // Returning to the spirit world removes the player from this level.
             .forEach(player -> {
-                if (SpiritManifestationRules.expired(tick, SpiritManifestationState.expiration(player))) {
+                final int remaining = SpiritManifestationState.remaining(player);
+                if (remaining > 0 && player.tickCount % 100 == 0
+                    && (!SpiritManifestationState.consumePause(player) || remaining <= 100)) {
+                    final int next = Math.max(0, remaining - 100);
+                    SpiritManifestationState.storeRitualTime(player, next);
+                    if (next == 1200 || next == 600 || next == 300) {
+                        player.sendSystemMessage(Component.translatable(
+                            "message.warlockery.manifestation.countdown", next / 20
+                        ));
+                    }
+                }
+                if (!SpiritManifestationState.granted(player, tick)) {
                     returnToSpiritWorld(player, ReturnCause.EXPIRED);
                     return;
                 }
@@ -263,48 +281,17 @@ public final class ManifestationRuntime {
             });
     }
 
-    public static int sustain(final ServerLevel level, final AABB area, final int duration) {
-        final long offered = level.getServer().getTickCount() + Math.max(20, duration);
-        final List<ServerPlayer> manifestations = level.players().stream()
-            .filter(SpiritManifestationState::active)
-            .filter(player -> area.contains(player.position()))
-            .toList();
-        manifestations.forEach(player -> SpiritManifestationState.grant(player, sustainedExpiration(
-            SpiritManifestationState.expiration(player),
-            offered
-        )));
-        return manifestations.size();
-    }
-
-    static long sustainedExpiration(final long current, final long offered) {
-        return SpiritManifestationRules.extend(current, offered);
-    }
-
-    private static Optional<Vec3> safeArrival(
-        final ServerLevel level,
-        final BlockPos equivalentPortal,
-        final ServerPlayer player
-    ) {
-        return List.of(
-            equivalentPortal,
-            equivalentPortal.above(),
-            equivalentPortal.north(),
-            equivalentPortal.south(),
-            equivalentPortal.east(),
-            equivalentPortal.west(),
-            equivalentPortal.above(2)
-        ).stream().filter(level::isInWorldBounds).filter(candidate -> level.noCollision(
-            player,
-            player.getBoundingBox().move(
-                candidate.getX() + 0.5 - player.getX(),
-                candidate.getY() - player.getY(),
-                candidate.getZ() + 0.5 - player.getZ()
-            )
-        )).map(candidate -> Vec3.atBottomCenterOf(candidate)).findFirst();
+    public static boolean pauseNextDeduction(final ServerPlayer player) {
+        return SpiritManifestationState.pauseNextDeduction(player);
     }
 
     private static boolean canCrossSpiritBoundary(final ItemStack stack) {
-        return stack.is(com.kadamitas.warlockery.registry.WarlockeryTags.Items.SPIRIT_WORLD_EXPORTS);
+        return stack.is(com.kadamitas.warlockery.registry.ModItems.ALL.get("ingredient_icy_needle").get());
+    }
+
+    private static boolean canReturnWithGhost(final ItemStack stack) {
+        return canCrossSpiritBoundary(stack)
+            || com.kadamitas.warlockery.block.fetish.FetishBindingState.read(stack).isPresent();
     }
 
     private static void addOrDrop(final ServerPlayer player, final ItemStack stack) {
@@ -322,6 +309,28 @@ public final class ManifestationRuntime {
         private final String id;
 
         ReturnCause(final String id) {
+            this.id = id;
+        }
+
+        public String id() {
+            return id;
+        }
+    }
+
+    static int durationTicks(final int baseDuration, final int participants) {
+        final long duration = Math.max(20, baseDuration) + (long) Math.max(0, participants - 1) * 500L;
+        return (int) Math.min(Integer.MAX_VALUE, duration);
+    }
+
+    enum Diagnostic {
+        MISSING_BOUND_TARGET("bound_sleeping_target"),
+        TARGET_AWAKE("sleeping_target"),
+        ALREADY_MANIFESTED("unmanifested_target"),
+        READY("manifestation_ready");
+
+        private final String id;
+
+        Diagnostic(final String id) {
             this.id = id;
         }
 

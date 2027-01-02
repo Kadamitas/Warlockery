@@ -1,6 +1,9 @@
 license="MIT"
 issueTrackerURL="https://github.com/Kadamitas/Warlockery/issues"
 
+[[mixins]]
+config="warlockery.mixins.json"
+
 [[mods]]
 modId="warlockery"
 rrv_client="com.kadamitas.warlockery.compat.rrv.WarlockeryRrvPlugin"
@@ -12,10 +15,7 @@ iconFile="warlockery-icon.png"
 iconBlur=false
 authors="Kadamitas"
 
-description='''A standalone ritual-magic mod for NeoForge and Minecraft 26.3.
-Warlockery includes data-driven circles and machines, magical plants, sympathetic magic,
-dolls, supernatural forms, creatures and bosses, goblin raids, peaceful travelling hobgoblins,
-silver-equipped Werewolf Hunters, and modern ore progression.'''
+description='''Grow Belladonna, bottle magical fumes and draw chalk circles to cast spells. Fly a broom over fortified villages, hunt with a werewolf pack or rest in a coffin until dusk as a vampire.'''
 
 [features.warlockery]
     javaVersion="[25,)"

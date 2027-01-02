@@ -1,6 +1,8 @@
 package com.kadamitas.warlockery.world;
 
-import com.kadamitas.warlockery.entity.WerewolfEntity;
+import com.kadamitas.warlockery.brew.BrewMarkerState;
+import com.kadamitas.warlockery.entity.EntityPresence;
+import com.kadamitas.warlockery.entity.lycan.WerewolfEntity;
 import com.kadamitas.warlockery.registry.ModEntities;
 import java.util.List;
 import java.util.Optional;
@@ -15,11 +17,13 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.level.MoonPhase;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import org.jspecify.annotations.Nullable;
 
 public final class WerewolfVillagerInfectionRuntime {
     public static final String INFECTION_MARKER = "WarlockeryWerewolfInfection";
@@ -29,17 +33,36 @@ public final class WerewolfVillagerInfectionRuntime {
     private static final String ORIGINAL_XP = "WarlockeryOriginalVillagerXp";
     private static final String ORIGINAL_BABY = "WarlockeryOriginalVillagerBaby";
     private static final String ORIGINAL_VILLAGER_DATA = "WarlockeryOriginalVillagerData";
+    private static final String WOLF_VARIANT = "WarlockeryWolfVariant";
     private static final int UPDATE_INTERVAL_TICKS = 40;
 
     private WerewolfVillagerInfectionRuntime() {
     }
 
     public static boolean markInfected(final Villager villager) {
-        if (villager.getType() != EntityTypes.VILLAGER || isInfected(villager)) {
+        return markInfected(villager, null);
+    }
+
+    public static boolean markInfected(final Villager villager, final @Nullable ResourceKey<WolfVariant> coat) {
+        if (!(villager.level() instanceof ServerLevel) || villager.getType() != EntityTypes.VILLAGER
+            || !villager.isAlive() || isInfected(villager)) {
             return false;
         }
-        villager.getPersistentData().putBoolean(INFECTION_MARKER, true);
+        final CompoundTag data = villager.getPersistentData();
+        if (coat != null) {
+            data.putString(WOLF_VARIANT, coat.identifier().toString());
+        }
+        data.putBoolean(INFECTION_MARKER, true);
         return true;
+    }
+
+    public static Optional<ResourceKey<WolfVariant>> infectedWolfVariant(final Villager villager) {
+        if (!isInfected(villager)) {
+            return Optional.empty();
+        }
+        return villager.getPersistentData().getString(WOLF_VARIANT)
+            .map(Identifier::tryParse)
+            .map(id -> ResourceKey.create(Registries.WOLF_VARIANT, id));
     }
 
     public static boolean isInfected(final Entity entity) {
@@ -48,6 +71,35 @@ public final class WerewolfVillagerInfectionRuntime {
 
     public static boolean isTransformedVillager(final Entity entity) {
         return entity.getPersistentData().getBooleanOr(TRANSFORMED_VILLAGER_MARKER, false);
+    }
+
+    public static boolean cure(final Entity target) {
+        if (!(target.level() instanceof ServerLevel level)) return false;
+        final Villager cured;
+        if (target instanceof WerewolfEntity wolf && isTransformedVillager(wolf)) {
+            cured = restoreVillager(level, wolf).orElse(null);
+            if (cured == null) return false;
+        } else if (target instanceof Villager villager && isInfected(villager)) {
+            cured = villager;
+        } else {
+            cured = EntityTypes.VILLAGER.create(level, EntitySpawnReason.CONVERSION);
+            if (cured == null) return false;
+            if (target instanceof Villager original) {
+                cured.setVillagerData(original.getVillagerData());
+                cured.setVillagerXp(original.getVillagerXp());
+                cured.setBaby(original.isBaby());
+            } else if (target instanceof WerewolfEntity wolf) {
+                wolf.transformedVillagerData().ifPresent(cured::setVillagerData);
+            } else return false;
+            cured.snapTo(target.getX(), target.getY(), target.getZ(), target.getYRot(), target.getXRot());
+            cured.setPersistenceRequired();
+            if (!level.addFreshEntity(cured)) return false;
+            target.discard();
+        }
+        final CompoundTag data = cured.getPersistentData();
+        data.remove(INFECTION_MARKER);
+        data.remove(WOLF_VARIANT);
+        return true;
     }
 
     public static void tick(final ServerLevel level) {
@@ -60,7 +112,7 @@ public final class WerewolfVillagerInfectionRuntime {
             infectedVillagers(level).forEach(villager -> convertInfectedVillager(level, villager));
             return;
         }
-        if (VillageAssaultRules.shouldRestoreVillager(!night)) {
+        if (VillageAssaultRules.shouldRestoreVillager(!night) && EntityPresence.hasWerewolves(level)) {
             transformedVillagers(level).forEach(werewolf -> restoreVillager(level, werewolf));
         }
     }
@@ -69,13 +121,20 @@ public final class WerewolfVillagerInfectionRuntime {
         final ServerLevel level,
         final Villager villager
     ) {
-        if (villager.getType() != EntityTypes.VILLAGER || !isInfected(villager) || !villager.isAlive()) {
+        if (villager.getType() != EntityTypes.VILLAGER || !isInfected(villager) || !villager.isAlive()
+            || BrewMarkerState.preventsWolfShift(villager, 1)) {
             return Optional.empty();
         }
         final WerewolfEntity werewolf = ModEntities.WEREWOLF.get().spawn(
             level,
+            // Unrecorded or missing variants keep the local coat chosen by finalizeSpawn.
+            wolf -> infectedWolfVariant(villager)
+                .flatMap(level.registryAccess().lookupOrThrow(Registries.WOLF_VARIANT)::get)
+                .ifPresent(wolf::setWolfVariant),
             villager.blockPosition(),
-            EntitySpawnReason.CONVERSION
+            EntitySpawnReason.CONVERSION,
+            false,
+            false
         );
         if (werewolf == null) {
             return Optional.empty();
@@ -110,7 +169,8 @@ public final class WerewolfVillagerInfectionRuntime {
         final ServerLevel level,
         final WerewolfEntity werewolf
     ) {
-        if (!werewolf.isAlive() || !isTransformedVillager(werewolf)) {
+        if (!werewolf.isAlive() || !isTransformedVillager(werewolf)
+            || BrewMarkerState.preventsWolfShift(werewolf, 1)) {
             return Optional.empty();
         }
         final Optional<CompoundTag> saved = werewolf.getPersistentData().getCompound(ORIGINAL_VILLAGER_DATA);
@@ -132,6 +192,9 @@ public final class WerewolfVillagerInfectionRuntime {
         );
         villager.setPersistenceRequired();
         villager.getPersistentData().putBoolean(INFECTION_MARKER, true);
+        werewolf.wolfVariant().unwrapKey().ifPresent(key ->
+            villager.getPersistentData().putString(WOLF_VARIANT, key.identifier().toString())
+        );
         final long bloodDrainedUntil = werewolf.getPersistentData().getLongOr(
             VillageAssaultRuntime.BLOOD_DRAINED_UNTIL,
             VillageAssaultRuntime.bloodDrainedUntil(villager)

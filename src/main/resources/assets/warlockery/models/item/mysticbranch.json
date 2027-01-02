@@ -1,6 +1,6 @@
 {
-    "parent":  "minecraft:item/generated",
+    "parent":  "minecraft:item/handheld",
     "textures":  {
-                     "layer0":  "warlockery:item/mysticbranch"
+                     "layer0":  "warlockery:item/mystic_branch"
                  }
 }

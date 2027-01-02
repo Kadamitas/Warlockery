@@ -13,19 +13,16 @@ public final class UndeadMendingMobEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(final ServerLevel level, final LivingEntity entity, final int amplifier) {
-        final float amount = UndeadMendingRules.healingAmount(
-            entity.typeHolder().is(EntityTypeTags.UNDEAD),
-            entity.getHealth(),
-            entity.getMaxHealth()
-        );
-        if (amount > 0.0F) {
-            entity.heal(amount);
+        if (entity.typeHolder().is(EntityTypeTags.UNDEAD)) {
+            final float missing = entity.getMaxHealth() - entity.getHealth();
+            if (missing > 0) entity.heal(Math.min(1.0F, missing));
         }
         return true;
     }
 
     @Override
     public boolean shouldApplyEffectTickThisTick(final int duration, final int amplifier) {
-        return UndeadMendingRules.healsThisTick(duration, amplifier);
+        final int interval = 50 >> amplifier;
+        return interval <= 0 || duration % interval == 0;
     }
 }

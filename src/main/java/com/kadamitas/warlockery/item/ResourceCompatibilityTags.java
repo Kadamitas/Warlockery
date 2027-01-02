@@ -14,6 +14,7 @@ public final class ResourceCompatibilityTags {
 
     public static final class Blocks {
         public static final TagKey<Block> ALTAR_POWER_HEARTS = create("altar_power_hearts");
+        public static final TagKey<Block> BOLINE_SHEARABLES = create("boline_shearables");
 
         private Blocks() {
         }

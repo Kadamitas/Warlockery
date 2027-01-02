@@ -1,0 +1,31 @@
+{
+  "machine": "cauldron",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "item_ritual": {
+    "trigger_index": 3
+  },
+  "inputs": [
+    {
+      "ingredient": "minecraft:nether_wart"
+    },
+    {
+      "ingredient": "warlockery:ingredient_tear_of_the_goddess"
+    },
+    {
+      "ingredient": "minecraft:ender_pearl"
+    },
+    {
+      "ingredient": "warlockery:chalkritual"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:chalk_veil"
+    }
+  ],
+  "processing_time": 360,
+  "altar_power": 3150
+}

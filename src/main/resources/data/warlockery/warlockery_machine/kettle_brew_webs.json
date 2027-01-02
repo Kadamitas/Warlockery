@@ -2,23 +2,32 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
     {
-      "ingredient": "warlockery:ingredient_infusion_base"
+      "ingredient": "warlockery:ingredient_web"
     },
     {
-      "ingredient": "#minecraft:swords"
+      "ingredient": "minecraft:red_mushroom"
     },
     {
-      "ingredient": "minecraft:cobweb"
+      "ingredient": "warlockery:ingredient_bat_wool"
+    },
+    {
+      "ingredient": "minecraft:dandelion"
+    },
+    {
+      "ingredient": "warlockery:ingredient_whiff_of_magic"
+    },
+    {
+      "ingredient": "warlockery:ingredient_belladonna"
     }
   ],
   "outputs": [
     {
       "item": "warlockery:brew_webs",
-      "count": 1
+      "count": 3
     }
   ],
   "processing_time": 200

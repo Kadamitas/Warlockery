@@ -1,13 +1,16 @@
 package com.kadamitas.warlockery.client;
 
-import com.kadamitas.warlockery.network.ModNetwork;
+import com.kadamitas.warlockery.network.ModNetwork.PlayerWolfVisualPayload;
+import com.kadamitas.warlockery.transformation.WerewolfShape;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import com.kadamitas.warlockery.transformation.WerewolfShape;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.animal.wolf.WolfVariant;
+import net.minecraft.world.entity.animal.wolf.WolfVariants;
 
 public final class PlayerWolfVisualState {
-    private static final ConcurrentMap<UUID, WerewolfShape> SHAPES = new ConcurrentHashMap<>();
+    private static final ConcurrentMap<UUID, PlayerWolfVisualPayload> VISUALS = new ConcurrentHashMap<>();
 
     private PlayerWolfVisualState() {
     }
@@ -17,18 +20,24 @@ public final class PlayerWolfVisualState {
     }
 
     public static WerewolfShape shape(final UUID playerId) {
-        return SHAPES.getOrDefault(playerId, WerewolfShape.HUMAN);
+        final PlayerWolfVisualPayload visual = VISUALS.get(playerId);
+        return visual == null ? WerewolfShape.HUMAN : visual.shape();
     }
 
-    public static void update(final ModNetwork.PlayerWolfVisualPayload payload) {
+    public static ResourceKey<WolfVariant> wolfVariant(final UUID playerId) {
+        final PlayerWolfVisualPayload visual = VISUALS.get(playerId);
+        return visual == null ? WolfVariants.DEFAULT : visual.wolfVariant();
+    }
+
+    public static void update(final PlayerWolfVisualPayload payload) {
         if (payload.shape() == WerewolfShape.HUMAN) {
-            SHAPES.remove(payload.playerId());
+            VISUALS.remove(payload.playerId());
         } else {
-            SHAPES.put(payload.playerId(), payload.shape());
+            VISUALS.put(payload.playerId(), payload);
         }
     }
 
     public static void clear() {
-        SHAPES.clear();
+        VISUALS.clear();
     }
 }

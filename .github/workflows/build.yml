@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -29,7 +33,12 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
+      - name: Build and test
+        if: github.event_name == 'pull_request'
+        run: ./gradlew build --stacktrace
+
       - name: Build, test, and package
+        if: github.event_name != 'pull_request'
         run: ./gradlew releaseBundle --stacktrace
 
       - name: Run dedicated-server GameTests
@@ -39,7 +48,7 @@ jobs:
         run: python3 tools/test_release_compatibility.py
 
       - name: Upload test diagnostics
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: warlockery-neoforge-diagnostics-${{ github.sha }}
@@ -48,13 +57,12 @@ jobs:
             build/reports/tests/**/*
             build/gametest-results.xml
             build/gametest/logs/**/*
-            build/runGameTestServer/**/*
+            build/runGameTestServer/logs/*.log
             run/logs/**/*
-            .codex-local/client-acceptance/**/*
           if-no-files-found: warn
-          include-hidden-files: true
 
       - name: Upload build artifacts
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: warlockery-neoforge-${{ github.sha }}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFW",
+    "FFS",
+    "PAP"
+  ],
+  "key": {
+    "F": "minecraft:item_frame",
+    "W": "#minecraft:wool",
+    "S": "#c:rods/wooden",
+    "P": "#minecraft:planks",
+    "A": "warlockery:ingredient_attuned_stone"
+  },
+  "result": {
+    "id": "warlockery:spinningwheel"
+  }
+}

@@ -16,7 +16,9 @@
                     "type": "minecraft:match_block",
                     "blocks": "warlockery:snowbell",
                     "state": {
-                      "age": "7"
+                      "age": {
+                        "min": "4"
+                      }
                     }
                   }
                 ]
@@ -38,13 +40,12 @@
           "name": "warlockery:seedssnowbell",
           "modifier": [
             {
-              "enchantment": "minecraft:fortune",
-              "formula": "minecraft:binomial_with_bonus_count",
-              "parameters": {
-                "extra": 3,
-                "probability": 0.5714286
-              },
-              "type": "minecraft:apply_bonus"
+              "type": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:binomial",
+                "n": 3,
+                "p": 0.53333336
+              }
             }
           ]
         }
@@ -57,7 +58,9 @@
             "type": "minecraft:match_block",
             "blocks": "warlockery:snowbell",
             "state": {
-              "age": "7"
+              "age": {
+                "min": "4"
+              }
             }
           }
         ]
@@ -72,14 +75,8 @@
             "type": "minecraft:all_of",
             "terms": [
               {
-                "chances": [
-                  0.2,
-                  0.25,
-                  0.33333334,
-                  0.5
-                ],
-                "enchantment": "minecraft:fortune",
-                "type": "minecraft:table_bonus"
+                "type": "minecraft:random_chance",
+                "chance": 0.2
               }
             ]
           }
@@ -93,7 +90,9 @@
             "type": "minecraft:match_block",
             "blocks": "warlockery:snowbell",
             "state": {
-              "age": "7"
+              "age": {
+                "min": "4"
+              }
             }
           }
         ]

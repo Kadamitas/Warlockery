@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:potion_crafting_grids",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "potion_crafting_grids",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty15x15x15",
+  "max_ticks": 100
+}
