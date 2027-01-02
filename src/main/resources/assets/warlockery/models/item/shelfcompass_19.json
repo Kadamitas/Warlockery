@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "warlockery:item/shelfcompass_19"
+    "layer0": "warlockery:item/doll_shelf_compass_19"
   }
 }

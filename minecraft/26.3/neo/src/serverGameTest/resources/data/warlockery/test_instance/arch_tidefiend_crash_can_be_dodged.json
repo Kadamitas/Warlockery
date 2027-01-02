@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:arch_tidefiend_crash_can_be_dodged",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "arch_tidefiend_crash_can_be_dodged",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

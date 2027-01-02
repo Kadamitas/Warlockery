@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "SNS",
+    "WBW",
+    "SNS"
+  ],
+  "key": {
+    "S": "#warlockery:hunter_silver",
+    "N": "warlockery:ingredient_nullcatalyst",
+    "W": "warlockery:ingredient_wolfsbane",
+    "B": "warlockery:beartrap"
+  },
+  "result": {
+    "id": "warlockery:wolftrap"
+  }
+}

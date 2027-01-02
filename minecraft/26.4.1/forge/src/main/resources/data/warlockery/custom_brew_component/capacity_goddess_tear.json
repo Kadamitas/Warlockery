@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/capacity/goddess_tear",
+  "role": "capacity",
+  "value": 2,
+  "threshold": 4,
+  "altar_power": 100
+}

@@ -2,24 +2,38 @@
   "title": "ritual.warlockery.summon_witch.title",
   "description": "ritual.warlockery.summon_witch.description",
   "action": "summon_entity",
-  "power": 1300,
+  "power": 2000,
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 140,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyph_veil": 12
+    "circleglyphinfernal": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_mandrake_root",
+        "ingredient": "warlockery:ingredient_diamond_vapour",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:glass_bottle",
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:magma_cream",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ritual_knife",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "minecraft:fermented_spider_eye",
         "count": 1,
         "consume": true
       }

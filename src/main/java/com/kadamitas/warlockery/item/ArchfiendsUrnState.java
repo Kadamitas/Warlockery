@@ -1,97 +1,100 @@
 package com.kadamitas.warlockery.item;
 
+import com.kadamitas.warlockery.brew.BrewFactory;
+import com.kadamitas.warlockery.brew.BrewItem;
 import com.kadamitas.warlockery.brew.BrewKind;
+import com.kadamitas.warlockery.brew.custom.CustomBrewDelivery;
+import com.kadamitas.warlockery.brew.custom.CustomBrewRuntime;
+import com.kadamitas.warlockery.registry.ModItems;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 
-public record ArchfiendsUrnState(List<String> brews) {
+/** Each seal keeps its own position, including holes left when another bottle is removed. */
+public final class ArchfiendsUrnState {
     private static final String STORED_BREWS = "WarlockeryStoredUrnBrews";
+    private static final String SOCKETS = "WarlockeryUrnCapacity";
     public static final int CAPACITY = 4;
 
-    public ArchfiendsUrnState {
-        brews = List.copyOf(brews.stream()
-            .map(value -> Objects.requireNonNull(value, "brew").strip())
-            .filter(value -> BrewKind.find(value).isPresent())
-            .distinct()
-            .limit(CAPACITY)
-            .toList());
+    private ArchfiendsUrnState() {
     }
 
-    public static ArchfiendsUrnState empty() {
-        return new ArchfiendsUrnState(List.of());
+    public static int capacity(final ItemStack urn) {
+        if (!(urn.getItem() instanceof ArchfiendsUrnItem)) return 0;
+        final var data = urn.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        // Both previous save formats had four places and no grade. Keep all of them accessible.
+        final boolean legacy = urn.has(DataComponents.CONTAINER) || data.contains(STORED_BREWS);
+        return Math.clamp(data.getIntOr(SOCKETS, legacy ? CAPACITY : 1), 1, CAPACITY);
     }
 
-    public static ArchfiendsUrnState read(final ItemStack stack) {
-        return read(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag());
-    }
-
-    public static ArchfiendsUrnState read(final CompoundTag data) {
-        final List<String> brews = data.getListOrEmpty(STORED_BREWS).stream()
-            .filter(CompoundTag.class::isInstance)
-            .map(CompoundTag.class::cast)
-            .map(entry -> entry.getStringOr("brew", ""))
-            .toList();
-        return new ArchfiendsUrnState(brews);
-    }
-
-    public AddResult add(final BrewKind brew) {
-        Objects.requireNonNull(brew, "brew");
-        if (brews.contains(brew.id())) {
-            return new AddResult(this, Diagnostic.ALREADY_STORED);
+    public static ItemStack empty(final int capacity) {
+        final var urn = new ItemStack(ModItems.ALL.get("archfiends_urn").get());
+        if (capacity != 1) {
+            setCapacity(urn, capacity);
         }
-        if (brews.size() >= CAPACITY) {
-            return new AddResult(this, Diagnostic.FULL);
-        }
-        return new AddResult(
-            new ArchfiendsUrnState(java.util.stream.Stream.concat(
-                brews.stream(),
-                java.util.stream.Stream.of(brew.id())
-            ).toList()),
-            Diagnostic.STORED
-        );
+        return urn;
     }
 
-    public List<BrewKind> resolvedBrews() {
-        return brews.stream().map(BrewKind::require).toList();
-    }
-
-    public void write(final ItemStack stack) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, this::write);
-    }
-
-    public void write(final CompoundTag data) {
-        final ListTag values = new ListTag();
-        brews.forEach(brew -> {
-            final CompoundTag entry = new CompoundTag();
-            entry.putString("brew", brew);
-            values.add(entry);
-        });
-        if (values.isEmpty()) {
+    private static void setCapacity(final ItemStack urn, final int capacity) {
+        if (capacity < 1 || capacity > CAPACITY) throw new IllegalArgumentException("Invalid urn capacity");
+        CustomData.update(DataComponents.CUSTOM_DATA, urn, data -> {
             data.remove(STORED_BREWS);
+            data.putInt(SOCKETS, capacity);
+        });
+    }
+
+    public static boolean accepts(final ItemStack stack) {
+        return stack.getItem() instanceof BrewItem && CustomBrewRuntime.read(stack)
+            .filter(formula -> formula.delivery() != CustomBrewDelivery.DRINKABLE).isPresent();
+    }
+
+    public static List<ItemStack> read(final ItemStack urn) {
+        final NonNullList<ItemStack> slots = NonNullList.withSize(capacity(urn), ItemStack.EMPTY);
+        final ItemContainerContents stored = urn.get(DataComponents.CONTAINER);
+        if (stored != null) {
+            stored.copyInto(slots);
+            return slots;
+        }
+        // Older Warlockery saves retained only the kind, with no formula or item components.
+        final var legacy = urn.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
+            .getListOrEmpty(STORED_BREWS);
+        for (int index = 0; index < Math.min(slots.size(), legacy.size()); index++) {
+            if (legacy.get(index) instanceof CompoundTag entry) {
+                final int slot = index;
+                BrewKind.find(entry.getStringOr("brew", "").strip())
+                    .map(BrewFactory::itemId).map(ModItems.ALL::get)
+                    .ifPresent(item -> slots.set(slot, new ItemStack(item.get())));
+            }
+        }
+        return slots;
+    }
+
+    static void write(final ItemStack urn, final List<ItemStack> slots) {
+        if (slots.size() != capacity(urn)) throw new IllegalArgumentException("Wrong urn slot count");
+        // Record the grade before adding or clearing the container, including on migrated urns.
+        setCapacity(urn, slots.size());
+        if (slots.stream().allMatch(ItemStack::isEmpty)) {
+            urn.remove(DataComponents.CONTAINER);
         } else {
-            data.put(STORED_BREWS, values);
+            urn.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(slots));
         }
     }
 
-    public enum Diagnostic {
-        STORED,
-        ALREADY_STORED,
-        FULL
-    }
-
-    public record AddResult(ArchfiendsUrnState state, Diagnostic diagnostic) {
-        public AddResult {
-            Objects.requireNonNull(state, "state");
-            Objects.requireNonNull(diagnostic, "diagnostic");
-        }
-
-        public boolean changed() {
-            return diagnostic == Diagnostic.STORED;
-        }
+    /** Keep the larger urn's seal assignments. The basic urn contributes the new socket. */
+    static ItemStack combine(final ItemStack first, final ItemStack second) {
+        final int a = capacity(first);
+        final int b = capacity(second);
+        if (Math.min(a, b) != 1 || Math.max(a, b) >= CAPACITY) return ItemStack.EMPTY;
+        final ItemStack result = (a >= b ? first : second).copyWithCount(1);
+        final var bottles = new ArrayList<>(read(result));
+        bottles.add(read(a >= b ? second : first).getFirst());
+        setCapacity(result, bottles.size());
+        write(result, bottles);
+        return result;
     }
 }

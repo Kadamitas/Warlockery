@@ -27,14 +27,7 @@ public final class BiomeNoteItem extends Item {
             return InteractionResult.FAIL;
         }
         final var biome = key.orElseThrow().identifier();
-        BiomeNoteState.write(context.getItemInHand(), biome);
-        context.getItemInHand().set(DataComponents.CUSTOM_NAME, Component.translatable(
-            "item.warlockery.biomenote.recorded",
-            BiomeNoteState.displayName(biome)
-        ));
-        context.getItemInHand().set(DataComponents.LORE, new ItemLore(java.util.List.of(
-            Component.translatable("tooltip.warlockery.biome_note", BiomeNoteState.displayName(biome))
-        )));
+        record(context.getItemInHand(), biome);
         if (context.getPlayer() != null) {
             context.getPlayer().sendOverlayMessage(Component.translatable(
                 "message.warlockery.biome_note.recorded",
@@ -42,6 +35,17 @@ public final class BiomeNoteItem extends Item {
             ).withStyle(ChatFormatting.GREEN));
         }
         return InteractionResult.SUCCESS;
+    }
+
+    static void record(final net.minecraft.world.item.ItemStack stack, final net.minecraft.resources.Identifier biome) {
+        BiomeNoteState.write(stack, biome);
+        stack.set(DataComponents.CUSTOM_NAME, Component.translatable(
+            "item.warlockery.biomenote.recorded",
+            BiomeNoteState.displayName(biome)
+        ));
+        stack.set(DataComponents.LORE, new ItemLore(java.util.List.of(
+            Component.translatable("tooltip.warlockery.biome_note", BiomeNoteState.displayName(biome))
+        )));
     }
 
     @Override

@@ -1,0 +1,57 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#plant",
+    "plant": "warlockery:block/brew_lily"
+  },
+  "elements": [
+    {
+      "from": [0.66, 0.038, 0.66], "to": [15.34, 0.038, 15.34],
+      "faces": {
+        "up": {"texture": "#plant", "uv": [8, 0, 16, 8]},
+        "down": {"texture": "#plant", "uv": [8, 8, 16, 0]}
+      }
+    },
+    {
+      "from": [0.72, 0.142, 0.72], "to": [15.28, 0.142, 15.28],
+      "faces": {
+        "up": {"texture": "#plant", "uv": [0, 0, 8, 8]},
+        "down": {"texture": "#plant", "uv": [0, 8, 8, 0]}
+      }
+    },
+    {
+      "from": [6.54, 0.018, 6.54], "to": [9.46, 0.618, 9.46],
+      "faces": {
+        "south": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "north": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "east": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "west": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "up": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "down": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]}
+      }
+    },
+    {
+      "from": [7.19, 0.42, 7.235], "to": [8.81, 1.34, 8.765],
+      "faces": {
+        "south": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "north": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "east": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "west": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "up": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "down": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]}
+      }
+    },
+    {
+      "from": [7.61, 1.2, 7.605], "to": [8.39, 1.72, 8.395],
+      "faces": {
+        "south": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "north": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "east": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "west": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "up": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]},
+        "down": {"texture": "#plant", "uv": [8, 12, 9.5, 13.5]}
+      }
+    }
+  ]
+}

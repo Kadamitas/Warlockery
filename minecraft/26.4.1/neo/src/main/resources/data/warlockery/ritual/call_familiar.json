@@ -1,0 +1,38 @@
+{
+  "title": "ritual.warlockery.call_familiar.title",
+  "description": "ritual.warlockery.call_familiar.description",
+  "action": "call_familiar",
+  "power": 1000,
+  "radius": 7,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_breath_of_the_goddess",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_hint_of_rebirth",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_whiff_of_magic",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

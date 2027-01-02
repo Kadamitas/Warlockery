@@ -4,7 +4,7 @@
   "environment": {
     "type": "warlockery:isolated",
     "id": "spectral_familiar_owner_defense_interrupts_then_returns",
-    "delegate": "warlockery:spectral_familiar_isolated"
+    "delegate": "warlockery:empty"
   },
   "structure": "warlockery:empty32x32x32",
   "max_ticks": 400

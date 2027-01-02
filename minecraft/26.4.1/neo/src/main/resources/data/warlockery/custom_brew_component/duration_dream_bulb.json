@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/duration/dream_bulb",
+  "role": "duration",
+  "multiplier": 2.0,
+  "threshold": 3,
+  "altar_power": 150
+}

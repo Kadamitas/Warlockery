@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " H ",
+    "HSH",
+    "SWS"
+  ],
+  "key": {
+    "H": "#warlockery:wolf_altar_heads",
+    "S": "minecraft:stone",
+    "W": "warlockery:ingredient_wolfsbane"
+  },
+  "result": {
+    "id": "warlockery:wolfaltar"
+  }
+}

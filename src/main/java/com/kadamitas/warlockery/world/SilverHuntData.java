@@ -1,9 +1,10 @@
 package com.kadamitas.warlockery.world;
 
 import com.kadamitas.warlockery.Warlockery;
-import com.kadamitas.warlockery.entity.WerewolfHunterRules;
-import com.kadamitas.warlockery.entity.WerewolfHunterRules.HuntFailure;
-import com.kadamitas.warlockery.entity.WerewolfHunterRules.HuntStage;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterRules;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterRules.HuntFailure;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterRules.HuntStage;
+import com.kadamitas.warlockery.util.DataParsing;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ public final class SilverHuntData extends SavedData {
         Codec.STRING.optionalFieldOf("failure", HuntFailure.NONE.name()).forGetter(record -> record.failure().name())
     ).apply(instance, (version, huntId, anchor, createdAt, expiresAt, stage, hunterId, quarryId, cleanupDeadline, failure) ->
         new HuntRecord(version, huntId, BlockPos.of(anchor), createdAt, expiresAt,
-            parseStage(stage), hunterId, quarryId, cleanupDeadline, parseFailure(failure))
+            DataParsing.enumName(HuntStage.values(), stage, HuntStage.CLEANUP), hunterId, quarryId, cleanupDeadline, DataParsing.enumName(HuntFailure.values(), failure, HuntFailure.NONE))
     ));
     private static final Codec<SilverHuntData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         RECORD_CODEC.listOf().optionalFieldOf("records", List.of()).forGetter(SilverHuntData::records),
@@ -179,19 +180,5 @@ public final class SilverHuntData extends SavedData {
         }
         if (touched > 0) setDirty();
         return touched;
-    }
-
-    private static HuntStage parseStage(final String value) {
-        for (final HuntStage stage : HuntStage.values()) {
-            if (stage.name().equalsIgnoreCase(value)) return stage;
-        }
-        return HuntStage.CLEANUP;
-    }
-
-    private static HuntFailure parseFailure(final String value) {
-        for (final HuntFailure failure : HuntFailure.values()) {
-            if (failure.name().equalsIgnoreCase(value)) return failure;
-        }
-        return HuntFailure.NONE;
     }
 }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "BDM",
+    " H "
+  ],
+  "key": {
+    "E": "minecraft:fermented_spider_eye",
+    "B": "warlockery:ingredient_belladonna",
+    "M": "warlockery:ingredient_mandrake_root",
+    "D": "warlockery:doll",
+    "H": "warlockery:ingredient_exhale_of_the_horned_one"
+  },
+  "result": {
+    "id": "warlockery:hexing_doll"
+  }
+}

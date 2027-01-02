@@ -1,0 +1,8 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/bottling",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "bottling",
+  "inverse_brew": "insanity",
+  "altar_power": 5000
+}

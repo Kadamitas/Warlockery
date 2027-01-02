@@ -1,0 +1,22 @@
+{
+  "machine": "cauldron",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "item_ritual": {
+    "trigger_index": 0
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:arcane_focus"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:rotten_flesh",
+      "count": 6
+    }
+  ],
+  "processing_time": 360
+}

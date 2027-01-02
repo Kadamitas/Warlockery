@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OPO",
+    "TRT",
+    "O O"
+  ],
+  "key": {
+    "O": "minecraft:oak_log",
+    "P": "minecraft:jack_o_lantern",
+    "T": "warlockery:ingredient_tormented_twine",
+    "R": "warlockery:rowan_log"
+  },
+  "result": {
+    "id": "warlockery:trent"
+  }
+}

@@ -1,10 +1,11 @@
 package com.kadamitas.warlockery.world;
 
 import com.kadamitas.warlockery.config.WarlockeryConfig;
+import com.kadamitas.warlockery.entity.BoundedEntityQuery;
 import com.kadamitas.warlockery.world.SettlementFortificationRules.GatePlacement;
 import com.kadamitas.warlockery.world.SettlementFortificationRules.LayoutPlan;
 import com.kadamitas.warlockery.world.SettlementFortificationRules.Offset;
-import com.kadamitas.warlockery.world.SettlementFortificationRules.SettlementKind;
+import com.kadamitas.warlockery.world.VillageAssaultRules.SettlementKind;
 import com.kadamitas.warlockery.world.SettlementFortificationRules.StairPlacement;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -18,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.animal.golem.IronGolem;
@@ -40,24 +42,66 @@ public final class SettlementFortificationRuntime {
     }
 
     public static FortificationResult fortifyHumanVillage(final ServerLevel level, final BlockPos center) {
-        if (!WarlockeryConfig.settlementFortifications()) {
-            final LayoutPlan fallback = SettlementFortificationRules.plan(SettlementKind.HUMAN);
-            return new FortificationResult(0, 0, fallback.gates().size(), fallback.stairs().size());
+        if (!WarlockeryConfig.settlementFortifications()) return none();
+        final var existing = registeredLayout(level, center);
+        if (existing.isPresent()) return revisit(level, existing.orElseThrow());
+        final int distance = SettlementFortificationRules.MAX_HUMAN_RADIUS;
+        if (!VillageWallSurvey.loaded(level, center.getX() - distance, center.getZ() - distance,
+            center.getX() + distance, center.getZ() + distance)) return none();
+        final List<BlockPos> sites = level.getPoiManager().getInSquare(
+            holder -> holder.is(PoiTypeTags.VILLAGE), center, distance, PoiManager.Occupancy.ANY
+        ).map(record -> record.getPos()).toList();
+        final var x = sites.stream().mapToInt(BlockPos::getX).summaryStatistics();
+        final var z = sites.stream().mapToInt(BlockPos::getZ).summaryStatistics();
+        return fortifyHumanVillage(level, center,
+            Math.min(x.getMin(), center.getX() - 6), Math.min(z.getMin(), center.getZ() - 6),
+            Math.max(x.getMax(), center.getX() + 6), Math.max(z.getMax(), center.getZ() + 6));
+    }
+
+    /** Inclusive world-space bounds of the district, including any additional structures. */
+    public static FortificationResult fortifyHumanVillage(final ServerLevel level, final BlockPos center,
+                                                           final int minX, final int minZ,
+                                                           final int maxX, final int maxZ) {
+        if (!WarlockeryConfig.settlementFortifications()) return none();
+        final var existing = registeredLayout(level, center);
+        if (existing.isPresent()) return revisit(level, existing.orElseThrow());
+        return VillageRamparts.surround(level, center, minX, minZ, maxX, maxZ)
+            .orElseGet(SettlementFortificationRuntime::none);
+    }
+
+    private static FortificationResult none() {
+        return new FortificationResult(0, 0, 0, 0);
+    }
+
+    private static FortificationResult revisit(final ServerLevel level,
+                                                final SettlementFortificationData.Layout layout) {
+        if (!layout.gates().isEmpty()) {
+            return new FortificationResult(0, reinforce(level, layout), layout.gates().size(), layout.stairs());
         }
-        final SettlementFortificationData data = SettlementFortificationData.get(level);
-        final Optional<SettlementFortificationData.Layout> saved = data.layout(center);
-        if (saved.isPresent()) {
-            final LayoutPlan plan = planFor(saved.orElseThrow());
-            return new FortificationResult(
-                0,
-                spawnMissingGuards(level, center, plan),
-                plan.gates().size(),
-                plan.stairs().size()
-            );
+        final LayoutPlan plan = planFor(layout);
+        return new FortificationResult(0, spawnMissingGuards(level, layout.center(), plan),
+            plan.gates().size(), plan.stairs().size());
+    }
+
+    static int reinforce(final ServerLevel level, final SettlementFortificationData.Layout layout) {
+        final BlockPos center = layout.center();
+        final int radius = layout.radius();
+        final int count = layout.sentries().size();
+        if (count == 0 || layout.patrol().stream().anyMatch(p -> !level.hasChunkAt(p))) return 0;
+        final String tag = GUARD_CENTER_PREFIX + layout.encodedCenter();
+        final int present = BoundedEntityQuery.collect(level, Mob.class,
+            new AABB(center.getX() - radius - 8, level.getMinY(), center.getZ() - radius - 8,
+                center.getX() + radius + 9, level.getMaxY(), center.getZ() + radius + 9),
+            guard -> guard.entityTags().contains(GUARD_TAG) && guard.entityTags().contains(tag), count).size();
+        int spawned = 0;
+        // Stair landings can obstruct a post after the deck was surveyed. Use a
+        // clear patrol square for any remaining watchmen, without stacking them on one post.
+        for (final BlockPos feet : Stream.concat(layout.sentries().stream(), layout.patrol().stream()).distinct().toList()) {
+            if (present + spawned == count) break;
+            if (!level.getEntitiesOfClass(Mob.class, new AABB(feet).expandTowards(0, 1, 0), Mob::isAlive).isEmpty()) continue;
+            if (spawnGuard(level, feet, Optional.of(layout))) spawned++;
         }
-        return adaptiveHumanLayout(level, center)
-            .map(layout -> build(level, center, layout.plan(), layout.terrain(), layout.deckY()))
-            .orElseGet(() -> new FortificationResult(0, 0, 0, 0));
+        return spawned;
     }
 
     public static FortificationResult fortifyHobgoblinSettlement(final ServerLevel level, final BlockPos center) {
@@ -150,7 +194,7 @@ public final class SettlementFortificationRuntime {
         return SettlementFortificationData.get(level).layout(center)
             .filter(layout -> layout.kind() == kind)
             .map(SettlementFortificationData.Layout::radius)
-            .orElseGet(() -> SettlementFortificationRules.plan(kind).radius());
+            .orElse(SettlementFortificationRules.defaultRadius(kind));
     }
 
     public static Optional<SettlementFortificationData.Layout> registeredLayout(
@@ -178,13 +222,16 @@ public final class SettlementFortificationRuntime {
         final ServerLevel level,
         final BlockPos center
     ) {
-        return registeredLayout(level, center).stream()
-            .flatMap(layout -> {
-                final LayoutPlan plan = planFor(layout);
-                return plan.gates().stream().map(gate -> findGateBlock(level, center, layout, gate)
-                    .orElseGet(() -> surface(level, center.offset(gate.offset().x(), 0, gate.offset().z()))));
-            })
-            .toList();
+        final var existing = registeredLayout(level, center);
+        if (existing.isEmpty()) return List.of();
+        final var layout = existing.orElseThrow();
+        if (!layout.gates().isEmpty()) {
+            return layout.gates().stream().filter(level::hasChunkAt)
+                .filter(p -> level.getBlockState(p).getBlock() instanceof FenceGateBlock).toList();
+        }
+        return gatesFor(layout).stream()
+            .map(gate -> findGateBlock(level, center, layout, gate))
+            .flatMap(Optional::stream).toList();
     }
 
     public static Optional<BlockPos> nearestGate(
@@ -201,17 +248,14 @@ public final class SettlementFortificationRuntime {
         final BlockPos center,
         final boolean open
     ) {
-        SettlementFortificationData.get(level).layout(center).ifPresent(layout -> {
-            final LayoutPlan plan = planFor(layout);
-            plan.gates().forEach(gate -> {
-                findGateBlock(level, center, layout, gate).ifPresent(position -> {
-                    final var state = level.getBlockState(position);
-                    if (state.getValue(FenceGateBlock.OPEN) != open) {
-                        level.setBlockAndUpdate(position, state.setValue(FenceGateBlock.OPEN, open));
-                    }
-                });
-            });
-        });
+        for (BlockPos position : gatePositions(level, center)) {
+            final var state = level.getBlockState(position);
+            if (state.getValue(FenceGateBlock.OPEN) != open) {
+                level.setBlock(position, state.setValue(FenceGateBlock.OPEN, open),
+                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                        | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
     }
 
     private static Optional<BlockPos> findGateBlock(
@@ -222,62 +266,28 @@ public final class SettlementFortificationRuntime {
     ) {
         final int x = center.getX() + gate.offset().x();
         final int z = center.getZ() + gate.offset().z();
-        return java.util.stream.IntStream.iterate(layout.deckY(), y -> y >= layout.deckY()
-                - SettlementFortificationRules.MAX_DECK_RISE - 4, y -> y - 1)
-            .mapToObj(y -> new BlockPos(x, y, z))
-            .filter(position -> level.getBlockState(position).getBlock() instanceof FenceGateBlock)
-            .findFirst();
+        if (!level.hasChunkAt(new BlockPos(x, layout.deckY(), z))) return Optional.empty();
+        final int bottom = layout.deckY() - SettlementFortificationRules.MAX_DECK_RISE - 4;
+        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = layout.deckY(); y >= bottom; y--) {
+            pos.set(x, y, z);
+            if (level.getBlockState(pos).getBlock() instanceof FenceGateBlock) {
+                return Optional.of(pos.immutable());
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static List<GatePlacement> gatesFor(final SettlementFortificationData.Layout layout) {
+        return layout.radius() == 1
+            ? SettlementFortificationRules.compactPlan(layout.kind()).gates()
+            : SettlementFortificationRules.gates(layout.radius());
     }
 
     private static LayoutPlan planFor(final SettlementFortificationData.Layout layout) {
         return layout.radius() == 1
             ? SettlementFortificationRules.compactPlan(layout.kind())
             : SettlementFortificationRules.plan(layout.kind(), layout.radius());
-    }
-
-    private static Optional<PreparedLayout> adaptiveHumanLayout(
-        final ServerLevel level,
-        final BlockPos center
-    ) {
-        final List<Offset> poiOffsets = level.getPoiManager()
-            .getInSquare(
-                holder -> holder.is(PoiTypeTags.VILLAGE),
-                center,
-                SettlementFortificationRules.MAX_HUMAN_RADIUS,
-                PoiManager.Occupancy.ANY
-            )
-            .map(record -> record.getPos().subtract(center))
-            .map(position -> new Offset(position.getX(), position.getZ()))
-            .toList();
-        final int initialRadius = SettlementFortificationRules.humanRadiusForPoiOffsets(poiOffsets);
-        final int centerSurface = surfaceY(level, center.getX(), center.getZ());
-        for (int radius = initialRadius; radius <= SettlementFortificationRules.MAX_HUMAN_RADIUS; radius++) {
-            final LayoutPlan plan = SettlementFortificationRules.plan(SettlementKind.HUMAN, radius);
-            final Map<Offset, Integer> terrain = terrainSnapshot(level, center, plan);
-            final OptionalInt deckY = SettlementFortificationRules.boundedPatrolDeckY(plan, terrain::get, centerSurface);
-            if (deckY.isPresent() && safePlacement(level, center, plan, terrain, deckY.orElseThrow())) {
-                return Optional.of(new PreparedLayout(plan, terrain, deckY.orElseThrow()));
-            }
-        }
-        return Optional.empty();
-    }
-
-    private static boolean safePlacement(
-        final ServerLevel level,
-        final BlockPos center,
-        final LayoutPlan plan,
-        final Map<Offset, Integer> terrain,
-        final int deckY
-    ) {
-        return SettlementFortificationRules.mutationFootprint(plan).stream().noneMatch(offset -> {
-            final int surface = terrain.computeIfAbsent(
-                offset,
-                key -> surfaceY(level, center.getX() + key.x(), center.getZ() + key.z())
-            );
-            return java.util.stream.IntStream.rangeClosed(surface - 1, Math.max(surface + 3, deckY + 3))
-                .mapToObj(y -> absolute(center, offset, y))
-                .anyMatch(position -> isProtectedBlock(level, position));
-        });
     }
 
     public static boolean isProtectedBlock(final ServerLevel level, final BlockPos position) {
@@ -424,21 +434,51 @@ public final class SettlementFortificationRuntime {
         return changed;
     }
 
+    /** A stationary keep lookout has no wall patrol assignment. */
+    public static boolean spawnLookout(final ServerLevel level, final BlockPos feet) {
+        return spawnGuard(level, feet, Optional.empty());
+    }
+
+    private static boolean spawnGuard(final ServerLevel level, final BlockPos feet,
+                                      final Optional<SettlementFortificationData.Layout> assignment) {
+        if (!level.hasChunkAt(feet.offset(-1, 0, -1)) || !level.hasChunkAt(feet.offset(1, 0, 1))
+            || !level.hasChunkAt(feet.offset(-1, 0, 1)) || !level.hasChunkAt(feet.offset(1, 0, -1))
+            || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)) {
+            return false;
+        }
+        final var guard = VillageGuardDuty.create(level, EntitySpawnReason.STRUCTURE);
+        if (guard == null) return false;
+        guard.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        if (!level.noCollision(guard, guard.getBoundingBox())) return false;
+        assignment.ifPresent(layout -> {
+            guard.setHomeTo(layout.center(), (int) (layout.radius() * 1.5));
+            guard.addTag(GUARD_CENTER_PREFIX + layout.encodedCenter());
+            guard.addTag(GUARD_RADIUS_PREFIX + layout.radius());
+        });
+        return level.addFreshEntity(guard);
+    }
+
     private static int spawnMissingGuards(
         final ServerLevel level,
         final BlockPos center,
         final LayoutPlan plan
     ) {
         final String centerTag = GUARD_CENTER_PREFIX + center.asLong();
-        final int present = level.getEntitiesOfClass(
-            IronGolem.class,
+        final int present = BoundedEntityQuery.collect(
+            level, Mob.class,
             new AABB(center).inflate(plan.radius() + 8.0, 24.0, plan.radius() + 8.0),
-            guard -> guard.entityTags().contains(GUARD_TAG) && guard.entityTags().contains(centerTag)
+            guard -> guard.entityTags().contains(GUARD_TAG) && guard.entityTags().contains(centerTag),
+            plan.guardSpawns().size()
         ).size();
         int spawned = 0;
         for (int index = present; index < plan.guardSpawns().size(); index++) {
             final Offset offset = plan.guardSpawns().get(index);
+            if (!level.hasChunkAt(center.offset(offset.x(), 0, offset.z()))) continue;
             final BlockPos position = surface(level, center.offset(offset.x(), 0, offset.z()));
+            if (plan.kind() == SettlementKind.HUMAN) {
+                if (spawnGuard(level, position, registeredLayout(level, center))) spawned++;
+                continue;
+            }
             final IronGolem guard = EntityTypes.IRON_GOLEM.create(level, EntitySpawnReason.STRUCTURE);
             if (guard == null) {
                 continue;
@@ -447,7 +487,7 @@ public final class SettlementFortificationRuntime {
             guard.setPlayerCreated(false);
             guard.setPersistenceRequired();
             guard.addTag(GUARD_TAG);
-            guard.addTag(plan.kind() == SettlementKind.HUMAN ? HUMAN_GUARD_TAG : HOBGOBLIN_GUARD_TAG);
+            guard.addTag(HOBGOBLIN_GUARD_TAG);
             guard.addTag(centerTag);
             guard.addTag(GUARD_RADIUS_PREFIX + plan.radius());
             if (level.addFreshEntity(guard)) {
@@ -482,9 +522,6 @@ public final class SettlementFortificationRuntime {
 
     private static int surfaceY(final ServerLevel level, final int x, final int z) {
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-    }
-
-    private record PreparedLayout(LayoutPlan plan, Map<Offset, Integer> terrain, int deckY) {
     }
 
     public record FortificationResult(int blocksPlaced, int guardsSpawned, int gateColumns, int stairBlocks) {

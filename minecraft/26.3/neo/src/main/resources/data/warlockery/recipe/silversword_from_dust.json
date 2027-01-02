@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "DDD",
+    "DSD",
+    "DDD"
+  ],
+  "key": {
+    "D": "warlockery:ingredient_silverdust",
+    "S": "minecraft:golden_sword"
+  },
+  "result": {
+    "id": "warlockery:silversword"
+  }
+}

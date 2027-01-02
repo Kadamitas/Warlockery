@@ -14,6 +14,8 @@ public final class SpiritManifestationState {
     private static final String ROOT = "WarlockerySpiritManifestation";
     private static final String EXPIRATION = "expiration";
     private static final String ACTIVE = "active";
+    private static final String REMAINING = "ritual_ticks";
+    private static final String PAUSED = "skip_next_deduction";
     private static final String RETURN_DIMENSION = "return_dimension";
     private static final String RETURN_X = "return_x";
     private static final String RETURN_Y = "return_y";
@@ -27,6 +29,38 @@ public final class SpiritManifestationState {
     private SpiritManifestationState() {
     }
 
+    /** The rite banks its remaining time across dreams. A fetish can hold only one deduction. */
+    public static void storeRitualTime(final ServerPlayer player, final int ticks) {
+        final CompoundTag root = root(player);
+        root.putInt(REMAINING, Math.max(0, ticks));
+        player.getPersistentData().put(ROOT, root);
+    }
+
+    public static int remaining(final ServerPlayer player) {
+        return player.getPersistentData().getCompound(ROOT)
+            .map(root -> root.getIntOr(REMAINING, 0)).orElse(0);
+    }
+
+    public static boolean pauseNextDeduction(final ServerPlayer player) {
+        if (!active(player) || remaining(player) <= 100) return false;
+        final var data = player.getPersistentData().getCompound(ROOT).orElseThrow();
+        data.putBoolean(PAUSED, true);
+        return true;
+    }
+
+    public static boolean consumePause(final ServerPlayer player) {
+        final var data = player.getPersistentData().getCompound(ROOT).orElseThrow();
+        if (!data.getBooleanOr(PAUSED, false)) return false;
+        data.remove(PAUSED);
+        return true;
+    }
+
+    public static void finishDream(final ServerPlayer player) {
+        final int ticks = remaining(player);
+        clear(player);
+        if (ticks > 0) storeRitualTime(player, ticks);
+    }
+
     public static void grant(final ServerPlayer player, final long expiration) {
         final CompoundTag root = root(player);
         root.putLong(EXPIRATION, SpiritManifestationRules.extend(
@@ -38,7 +72,8 @@ public final class SpiritManifestationState {
 
     public static boolean granted(final ServerPlayer player, final long serverTick) {
         return player.getPersistentData().getCompound(ROOT)
-            .map(root -> !SpiritManifestationRules.expired(serverTick, root.getLongOr(EXPIRATION, 0L)))
+            .map(root -> root.getIntOr(REMAINING, 0) >= 100
+                || !SpiritManifestationRules.expired(serverTick, root.getLongOr(EXPIRATION, 0L)))
             .orElse(false);
     }
 
@@ -114,6 +149,7 @@ public final class SpiritManifestationState {
     public static void finish(final ServerPlayer player) {
         player.getPersistentData().getCompound(ROOT).ifPresent(root -> {
             root.putBoolean(ACTIVE, false);
+            root.remove(PAUSED);
             root.remove(RETURN_DIMENSION);
             root.remove(RETURN_X);
             root.remove(RETURN_Y);

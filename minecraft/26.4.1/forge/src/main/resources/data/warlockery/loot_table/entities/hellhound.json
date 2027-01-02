@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:ingredient_dog_tongue"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:hellhound_head"
+        }
+      ],
+      "condition": {
+        "unenchanted_chance": 0.08333333333333333,
+        "enchanted_chance": {
+          "type": "minecraft:clamped",
+          "value": {
+            "type": "minecraft:linear",
+            "base": 0.16666666666666666,
+            "per_level_above_first": 0.08333333333333333
+          },
+          "min": 0,
+          "max": 0.3333333333333333
+        },
+        "enchantment": "minecraft:looting",
+        "type": "minecraft:random_chance_with_enchanted_bonus"
+      }
+    }
+  ],
+  "random_sequence": "warlockery:entities/hellhound"
+}

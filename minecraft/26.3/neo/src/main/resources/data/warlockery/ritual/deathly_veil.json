@@ -1,0 +1,30 @@
+{
+  "title": "ritual.warlockery.deathly_veil.title",
+  "description": "ritual.warlockery.deathly_veil.description",
+  "action": "effect",
+  "effect": "minecraft:invisibility",
+  "power": 1100,
+  "radius": 6,
+  "duration": 1800,
+  "casting_time": 80,
+  "glyphs": {
+    "circleglyph_veil": 16,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_spectral_dust",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "#c:dyes/black",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  },
+  "night_only": true
+}

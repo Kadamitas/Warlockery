@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LLL",
+    "L L",
+    "L L"
+  ],
+  "key": {
+    "L": "warlockery:ingredient_nullifiedleather"
+  },
+  "result": {
+    "id": "warlockery:werewolf_hunter_leggings"
+  }
+}

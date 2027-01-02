@@ -3,7 +3,8 @@
   "category": "misc",
   "ingredients": [
     "warlockery:ingredient_contract",
-    "minecraft:sponge"
+    "minecraft:kelp",
+    "minecraft:prismarine_crystals"
   ],
   "result": {
     "id": "warlockery:ingredient_contract_evaporate",

@@ -36,11 +36,13 @@ public final class CreativeInventoryCatalog {
         "spiritflowing",
         "wallgen"
     );
+    private static final String STARTER_GUIDE = "ingredient_book_getting_started";
     private static final Set<String> MANUALS = Set.of(
-        "cauldronbook", "vampirebook", "bookbiomes2",
+        STARTER_GUIDE, "cauldronbook", "vampirebook", "bookbiomes2",
         "ingredient_book_biomes", "ingredient_book_burning", "ingredient_book_circle_magic",
         "ingredient_book_distilling", "ingredient_book_herbology", "ingredient_book_infusions",
-        "ingredient_book_oven", "ingredient_book_wands"
+        "ingredient_book_oven", "ingredient_book_wands",
+        "ingredient_book_worlds", "ingredient_book_villages", "ingredient_book_creatures", "ingredient_book_satchel"
     );
     private static final Set<String> MACHINES = Set.of(
         "alchemical_oven", "altar", "bloodcrucible", "brazier", "cauldron", "daylightcollector",
@@ -51,7 +53,7 @@ public final class CreativeInventoryCatalog {
     private static final Set<String> BREW_CONTAINERS = Set.of("brewbag", "bucketbrew");
     private static final Set<String> RITUAL_OBJECTS = Set.of(
         "alluringskull", "broken_hexes_statue", "candelabra", "chalice", "crystalball", "demonheart", "dreamcatcher",
-        "occluded_summons_statue", "pentacle", "scarecrow", "statuegoddess", "statueofworship",
+        "occluded_summons_statue", "pentacle", "scarecrow", "servitude_collar", "statuegoddess", "statueofworship",
         "trent", "wickerbundle", "wolfhead", "wolftrap"
     );
     private static final Set<String> BLOCK_IDS = ContentCatalog.BLOCKS.stream()
@@ -60,7 +62,7 @@ public final class CreativeInventoryCatalog {
     private static final List<String> EQUIPMENT_TERMS = List.of(
         "sword", "knife", "boline", "axe", "pickaxe", "shovel", "hoe", "spear", "staff", "branch",
         "hat", "helm", "helmet", "robe", "coat", "boot", "legging", "slipper", "shoe",
-        "belt", "girdle", "quiver"
+        "belt", "girdle", "quiver", "earmuffs"
     );
     private static final List<String> NATURE_TERMS = List.of(
         "sapling", "leaves", "log", "planks", "artichoke", "belladonna", "bloodrose", "bramble",
@@ -102,7 +104,9 @@ public final class CreativeInventoryCatalog {
     public static List<String> sortedIds(final Collection<String> ids) {
         return ids.stream()
             .filter(CreativeInventoryCatalog::isVisible)
-            .sorted(Comparator.comparing(CreativeInventoryCatalog::section).thenComparing(String::compareTo))
+            .sorted(Comparator.comparing(CreativeInventoryCatalog::section)
+                .thenComparing(id -> !STARTER_GUIDE.equals(id))
+                .thenComparing(String::compareTo))
             .toList();
     }
 

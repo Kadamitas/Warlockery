@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_poison_weapon",
+  "ingredient": "#warlockery:custom_brew/effect/poison_weapon",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "poison_weapon"
+  "source_brew": "poison_weapon",
+  "altar_power": 200
 }

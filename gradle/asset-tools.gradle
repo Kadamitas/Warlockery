@@ -1,0 +1,26 @@
+sourceSets {
+    assetTools {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+tasks.register('bakeCreatureTextures', JavaExec) {
+    group = 'warlockery assets'
+    description = 'Projects approved creature concept views onto the dedicated models real UV faces.'
+    dependsOn tasks.named('assetToolsClasses')
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'com.kadamitas.warlockery.client.texture.ConceptTextureBatchTool'
+    if (project.hasProperty('creature')) {
+        args '--entity', project.property('creature')
+    }
+    if (project.hasProperty('creatureTextureOutput')) {
+        args '--output-root', project.property('creatureTextureOutput')
+    }
+    if (project.hasProperty('installCreatureTextures')) {
+        args '--install'
+    }
+    if (project.hasProperty('checkCreatureTextures')) {
+        args '--check'
+    }
+}

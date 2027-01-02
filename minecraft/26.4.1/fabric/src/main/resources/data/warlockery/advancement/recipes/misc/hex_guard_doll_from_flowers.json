@@ -1,0 +1,98 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:hex_guard_doll_from_flowers"
+      }
+    },
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:doll"
+          }
+        ]
+      }
+    },
+    "has_item_minecraft_brown_mushroom": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:brown_mushroom"
+          }
+        ]
+      }
+    },
+    "has_item_minecraft_dandelion": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:dandelion"
+          }
+        ]
+      }
+    },
+    "has_item_minecraft_poppy": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:poppy"
+          }
+        ]
+      }
+    },
+    "has_item_minecraft_red_mushroom": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:red_mushroom"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_belladonna": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_belladonna"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_mandrake_root": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_mandrake_root"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient",
+      "has_item_minecraft_brown_mushroom",
+      "has_item_minecraft_dandelion",
+      "has_item_minecraft_poppy",
+      "has_item_minecraft_red_mushroom",
+      "has_item_warlockery_ingredient_belladonna",
+      "has_item_warlockery_ingredient_mandrake_root"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:hex_guard_doll_from_flowers"
+    ]
+  }
+}

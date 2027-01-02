@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#warlockery:utility_reagents/null_catalysts",
+    "#warlockery:brew_reagents/infection_brews",
+    "#warlockery:brew_reagents/wasting_brews"
+  ],
+  "result": {
+    "id": "warlockery:universal_antidote",
+    "count": 2
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/dissipate_gas",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "dissipate_gas",
+  "altar_power": 0
+}

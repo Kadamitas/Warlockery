@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "STS",
+    "TAT",
+    " C "
+  ],
+  "key": {
+    "S": "#c:rods/wooden",
+    "T": "#c:strings",
+    "A": "warlockery:ingredient_attuned_stone",
+    "C": "minecraft:cauldron"
+  },
+  "result": {
+    "id": "warlockery:kettle"
+  }
+}

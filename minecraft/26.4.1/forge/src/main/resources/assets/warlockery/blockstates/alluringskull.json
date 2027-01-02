@@ -1,0 +1,17 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "warlockery:block/alluringskull"
+      }
+    },
+    {
+      "when": {
+        "active": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/alluringskull_soul"
+      }
+    }
+  ]
+}

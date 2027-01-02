@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_shifting_seasons",
+  "ingredient": "#warlockery:custom_brew/effect/shifting_seasons",
   "role": "effect",
   "capacity_cost": 8,
-  "source_brew": "shifting_seasons"
+  "source_brew": "shifting_seasons",
+  "altar_power": 5000
 }

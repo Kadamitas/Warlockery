@@ -1,0 +1,21 @@
+{
+  "machine": "cauldron",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "item_ritual": {
+    "trigger_index": 0
+  },
+  "inputs": [
+    {
+      "ingredient": "minecraft:mutton"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:cooked_mutton"
+    }
+  ],
+  "processing_time": 360
+}

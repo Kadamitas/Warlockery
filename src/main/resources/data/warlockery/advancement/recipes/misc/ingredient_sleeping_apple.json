@@ -42,7 +42,7 @@
       "conditions": {
         "items": [
           {
-            "items": "warlockery:ingredient_brew_sleep"
+            "items": "#warlockery:brew_reagents/sleeping_brews"
           }
         ]
       }

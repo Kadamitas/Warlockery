@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/absorption",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "absorption",
+  "altar_power": 1000
+}

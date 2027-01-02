@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "Warlockery resources",
+    "max_format": 121,
+    "min_format": [
+      97,
+      1
+    ]
+  }
+}

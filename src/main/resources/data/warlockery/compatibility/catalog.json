@@ -173,7 +173,7 @@
       "tags": [
         "c:buckets",
         "c:drink_containing/bottle",
-        "minecraft:bundles"
+        "warlockery:brew_bags"
       ]
     },
     {
@@ -271,7 +271,10 @@
       "role": "fuel",
       "registry": "item",
       "ids": [
-        "brew_combustion"
+        "brew_combustion",
+        "brew_combustion_2",
+        "brew_combustion_3",
+        "brew_combustion_4"
       ]
     },
     {
@@ -293,11 +296,16 @@
         "warlockery:ingredient_book_biomes",
         "warlockery:ingredient_book_burning",
         "warlockery:ingredient_book_circle_magic",
+        "warlockery:ingredient_book_creatures",
         "warlockery:ingredient_book_distilling",
+        "warlockery:ingredient_book_getting_started",
         "warlockery:ingredient_book_herbology",
         "warlockery:ingredient_book_infusions",
         "warlockery:ingredient_book_oven",
-        "warlockery:ingredient_book_wands"
+        "warlockery:ingredient_book_satchel",
+        "warlockery:ingredient_book_villages",
+        "warlockery:ingredient_book_wands",
+        "warlockery:ingredient_book_worlds"
       ]
     },
     {
@@ -310,11 +318,16 @@
         "warlockery:ingredient_book_biomes",
         "warlockery:ingredient_book_burning",
         "warlockery:ingredient_book_circle_magic",
+        "warlockery:ingredient_book_creatures",
         "warlockery:ingredient_book_distilling",
+        "warlockery:ingredient_book_getting_started",
         "warlockery:ingredient_book_herbology",
         "warlockery:ingredient_book_infusions",
         "warlockery:ingredient_book_oven",
-        "warlockery:ingredient_book_wands"
+        "warlockery:ingredient_book_satchel",
+        "warlockery:ingredient_book_villages",
+        "warlockery:ingredient_book_wands",
+        "warlockery:ingredient_book_worlds"
       ]
     },
     {
@@ -541,8 +554,7 @@
       "registry": "entity_type",
       "tag": "warlockery:arthana_dog_sources",
       "contains": [
-        "minecraft:wolf",
-        "warlockery:hellhound"
+        "minecraft:wolf"
       ]
     },
     {
@@ -644,6 +656,14 @@
       "contains": [
         "warlockery:icefence",
         "warlockery:stockade",
+        "warlockery:spruce_stockade",
+        "warlockery:birch_stockade",
+        "warlockery:jungle_stockade",
+        "warlockery:rowan_stockade",
+        "warlockery:alder_stockade",
+        "warlockery:hawthorn_stockade",
+        "warlockery:acacia_stockade",
+        "warlockery:dark_oak_stockade",
         "warlockery:icestockade"
       ]
     },
@@ -651,7 +671,15 @@
       "registry": "item",
       "tag": "c:fences/wooden",
       "contains": [
-        "warlockery:stockade"
+        "warlockery:stockade",
+        "warlockery:spruce_stockade",
+        "warlockery:birch_stockade",
+        "warlockery:jungle_stockade",
+        "warlockery:rowan_stockade",
+        "warlockery:alder_stockade",
+        "warlockery:hawthorn_stockade",
+        "warlockery:acacia_stockade",
+        "warlockery:dark_oak_stockade"
       ]
     },
     {
@@ -666,6 +694,22 @@
       "tag": "c:glass_blocks",
       "contains": [
         "warlockery:shadedglass",
+        "warlockery:white_shaded_glass",
+        "warlockery:orange_shaded_glass",
+        "warlockery:magenta_shaded_glass",
+        "warlockery:light_blue_shaded_glass",
+        "warlockery:yellow_shaded_glass",
+        "warlockery:lime_shaded_glass",
+        "warlockery:pink_shaded_glass",
+        "warlockery:gray_shaded_glass",
+        "warlockery:light_gray_shaded_glass",
+        "warlockery:cyan_shaded_glass",
+        "warlockery:purple_shaded_glass",
+        "warlockery:blue_shaded_glass",
+        "warlockery:brown_shaded_glass",
+        "warlockery:green_shaded_glass",
+        "warlockery:red_shaded_glass",
+        "warlockery:black_shaded_glass",
         "warlockery:shadedglass_active"
       ]
     },
@@ -703,7 +747,7 @@
     },
     {
       "registry": "item",
-      "tag": "minecraft:bundles",
+      "tag": "warlockery:brew_bags",
       "contains": [
         "warlockery:brewbag"
       ]

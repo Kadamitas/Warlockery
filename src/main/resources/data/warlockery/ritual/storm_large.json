@@ -2,10 +2,10 @@
   "title": "ritual.warlockery.storm_large.title",
   "description": "ritual.warlockery.storm_large.description",
   "action": "storm",
-  "power": 2600,
-  "radius": 6,
-  "duration": 12000,
-  "amplifier": 0,
+  "power": 2000,
+  "radius": 7,
+  "duration": 6000,
+  "amplifier": 3,
   "casting_time": 220,
   "glyphs": {
     "circleglyphritual": 16
@@ -13,13 +13,13 @@
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:ingredient_breath_of_the_goddess",
-        "count": 2,
+        "ingredient": "minecraft:stone_sword",
+        "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:lightning_rod",
-        "count": 2,
+        "ingredient": "warlockery:ingredient_ash_wood",
+        "count": 1,
         "consume": true
       }
     ],
@@ -29,5 +29,7 @@
     "thundering": false,
     "dimension": "",
     "minimum_players": 1
-  }
+  },
+  "count": 18,
+  "relocatable": true
 }

@@ -9,8 +9,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
@@ -26,7 +28,9 @@ import org.jspecify.annotations.Nullable;
 
 public final class RitualSessionData extends SavedData {
     private static final Codec<RitualSessionData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-        Session.CODEC.listOf().optionalFieldOf("sessions", List.of()).forGetter(data -> data.sessions)
+        Session.CODEC.listOf().optionalFieldOf("sessions", List.of()).forGetter(data -> data.sessions),
+        Recharge.CODEC.listOf().optionalFieldOf("recharges", List.of()).forGetter(data -> data.recharges),
+        RitualUpkeep.CODEC.listOf().optionalFieldOf("upkeep", List.of()).forGetter(data -> data.upkeep)
     ).apply(instance, RitualSessionData::new));
 
     public static final SavedDataType<RitualSessionData> TYPE = new SavedDataType<>(
@@ -36,14 +40,58 @@ public final class RitualSessionData extends SavedData {
         DataFixTypes.SAVED_DATA_COMMAND_STORAGE
     );
 
+    final RitualPulses pulses = new RitualPulses();
     private final List<Session> sessions;
+    private final List<Recharge> recharges;
+    private final List<RitualUpkeep> upkeep;
 
     public RitualSessionData() {
-        sessions = new ArrayList<>();
+        this(List.of(), List.of(), List.of());
     }
 
-    private RitualSessionData(final List<Session> sessions) {
+    private RitualSessionData(final List<Session> sessions, final List<Recharge> recharges,
+                              final List<RitualUpkeep> upkeep) {
+        this.upkeep = new ArrayList<>(upkeep);
         this.sessions = new ArrayList<>(sessions);
+        this.recharges = new ArrayList<>(recharges);
+    }
+
+    // Upkeep outlives its casting session. Save the chalk requirement and the next payment,
+    // never the caster or a pending callback, and never charge for time spent unloaded.
+    private record Recharge(long center, int radius, Map<String, Integer> glyphs, long due) {
+        private static final Codec<Recharge> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.LONG.fieldOf("center").forGetter(Recharge::center),
+            Codec.INT.fieldOf("radius").forGetter(Recharge::radius),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("glyphs").forGetter(Recharge::glyphs),
+            Codec.LONG.fieldOf("due").forGetter(Recharge::due)
+        ).apply(instance, Recharge::new));
+    }
+
+    void startRecharge(final BlockPos center, final RitualDefinition definition, final long now) {
+        recharges.removeIf(current -> current.center() == center.asLong());
+        recharges.add(new Recharge(center.asLong(), definition.radius(), Map.copyOf(definition.glyphs()), now + 20));
+        setDirty();
+    }
+
+    private void tickRecharges(final ServerLevel level) {
+        final long now = level.getGameTime();
+        for (int i = recharges.size() - 1; i >= 0; --i) {
+            final Recharge current = recharges.get(i);
+            if (now < current.due()) continue;
+            final BlockPos center = BlockPos.of(current.center());
+            if (!level.isLoaded(center)) continue;
+            final var rings = ChalkCircleLayout.rings(current.glyphs());
+            if (rings.stream().anyMatch(ring -> ring.size().offsets().stream()
+                .anyMatch(offset -> !level.isLoaded(center.offset(offset))))) continue;
+            if (!RitualManager.isCircleCenter(level, center)
+                || rings.stream().anyMatch(ring -> ChalkCircleLayout.present(level, center, ring) != ring.requiredCount())
+                || !RitualInfusions.rechargePulse(level, center, current.radius())) {
+                recharges.remove(i);
+            } else {
+                recharges.set(i, new Recharge(current.center(), current.radius(), current.glyphs(), now + 20));
+            }
+            setDirty();
+        }
     }
 
     public static RitualSessionData get(final ServerLevel level) {
@@ -73,12 +121,19 @@ public final class RitualSessionData extends SavedData {
         final BlockPos escrowAltar,
         final int escrowPower
     ) {
+        return start(center, ritual, caster, castingTime, variant, escrowAltar, escrowPower, Optional.empty());
+    }
+
+    boolean start(
+        final BlockPos center, final Identifier ritual, final UUID caster, final int castingTime, final int variant,
+        final BlockPos escrowAltar, final int escrowPower, final Optional<Long> destination
+    ) {
         if (sessions.stream().anyMatch(session -> session.center() == center.asLong())) {
             return false;
         }
         sessions.add(new Session(
             center.asLong(), ritual.toString(), caster.toString(), 0, Math.max(1, castingTime), variant,
-            escrowAltar.asLong(), Math.max(0, escrowPower)
+            escrowAltar.asLong(), Math.max(0, escrowPower), destination
         ));
         setDirty();
         return true;
@@ -127,11 +182,37 @@ public final class RitualSessionData extends SavedData {
         return owned.isPresent();
     }
 
-    public void tick(final ServerLevel level) {
-        tick(level, RitualManager.INSTANCE::complete);
+    void continueRite(final RitualUpkeep rite) {
+        upkeep.add(rite);
+        setDirty();
     }
 
-    void tick(final ServerLevel level, final TerminalEffect terminalEffect) {
+    private void tickUpkeep(final ServerLevel level) {
+        for (int i = upkeep.size() - 1; i >= 0; i--) {
+            final RitualUpkeep current = upkeep.get(i);
+            try {
+                final RitualUpkeep next = current.tick(level);
+                if (next == current) continue;
+                if (next == null) upkeep.remove(i);
+                else upkeep.set(i, next);
+            } catch (RuntimeException error) {
+                upkeep.remove(i);
+                Warlockery.LOGGER.error("Stopping a ritual after a failed stage at {}", current.center(), error);
+            }
+            setDirty();
+        }
+    }
+
+    public void tick(final ServerLevel level) {
+        tickUpkeep(level);
+        pulses.tick();
+        tickRecharges(level);
+        tick(level, (world, cast) -> RitualManager.INSTANCE.complete(
+            world, cast.center(), cast.caster(), cast.ritual(), cast.variant()
+        ));
+    }
+
+    void tick(final ServerLevel level, final BiConsumer<ServerLevel, Finished> terminalEffect) {
         if (sessions.isEmpty()) {
             return;
         }
@@ -149,7 +230,7 @@ public final class RitualSessionData extends SavedData {
                 continue;
             }
             final List<RitualManager.RequirementStatus> obstacles =
-                RitualManager.INSTANCE.castingObstacles(level, center, ritualId, session.variant(), caster);
+                RitualManager.INSTANCE.castingObstacles(level, center, ritualId, session.variant(), caster, session.destination());
             if (!obstacles.isEmpty()) {
                 releaseEscrow(level, session);
                 notifyCancelled(level, session, center, obstacles);
@@ -167,7 +248,7 @@ public final class RitualSessionData extends SavedData {
             } else {
                 next.add(new Session(
                     session.center(), session.ritual(), session.caster(), elapsed, session.castingTime(),
-                    session.variant(), session.escrowAltar(), session.escrowPower()
+                    session.variant(), session.escrowAltar(), session.escrowPower(), session.destination()
                 ));
             }
         }
@@ -185,13 +266,7 @@ public final class RitualSessionData extends SavedData {
         // ending the level tick for every other system swept alongside this one.
         for (final Finished completion : finished) {
             try {
-                terminalEffect.run(
-                    level,
-                    completion.center(),
-                    completion.caster(),
-                    completion.ritual(),
-                    completion.variant()
-                );
+                terminalEffect.accept(level, completion);
             } catch (RuntimeException failure) {
                 Warlockery.LOGGER.error(
                     "Ritual {} at {} cast by {} failed to complete",
@@ -287,22 +362,7 @@ public final class RitualSessionData extends SavedData {
         return DataParsing.uuid(caster).map(uuid -> level.getServer().getPlayerList().getPlayer(uuid));
     }
 
-    /**
-     * The world mutation a finished cast performs. Named separately from the sweep because the sweep owns the
-     * session list and the terminal effect does not, so the two must not share a failure.
-     */
-    @FunctionalInterface
-    interface TerminalEffect {
-        void run(
-            ServerLevel level,
-            BlockPos center,
-            @Nullable Player caster,
-            Identifier ritual,
-            int variant
-        );
-    }
-
-    private record Finished(
+    record Finished(
         BlockPos center,
         @Nullable Player caster,
         Identifier ritual,
@@ -319,7 +379,8 @@ public final class RitualSessionData extends SavedData {
         int castingTime,
         int variant,
         long escrowAltar,
-        int escrowPower
+        int escrowPower,
+        Optional<Long> destination
     ) {
         private static final Codec<Session> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("center").forGetter(Session::center),
@@ -331,7 +392,8 @@ public final class RitualSessionData extends SavedData {
             // Absent on sessions written before casts held their power in escrow. Those drained at activation,
             // so they owe nothing back and a zero promise is the correct reading of them.
             Codec.LONG.optionalFieldOf("escrow_altar", 0L).forGetter(Session::escrowAltar),
-            Codec.INT.optionalFieldOf("escrow_power", 0).forGetter(Session::escrowPower)
+            Codec.INT.optionalFieldOf("escrow_power", 0).forGetter(Session::escrowPower),
+            Codec.LONG.optionalFieldOf("destination").forGetter(Session::destination)
         ).apply(instance, Session::new));
     }
 }

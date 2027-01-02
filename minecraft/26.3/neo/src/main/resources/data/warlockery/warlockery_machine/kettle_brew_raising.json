@@ -1,0 +1,35 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_bat_wool"
+    },
+    {
+      "ingredient": "#warlockery:brew_reagents/verdant_catalysts"
+    },
+    {
+      "ingredient": "minecraft:redstone"
+    },
+    {
+      "ingredient": "warlockery:ingredient_oil_of_vitriol"
+    },
+    {
+      "ingredient": "minecraft:bone"
+    },
+    {
+      "ingredient": "minecraft:rotten_flesh"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:brew_raising",
+      "count": 3
+    }
+  ],
+  "processing_time": 240,
+  "altar_power": 500
+}

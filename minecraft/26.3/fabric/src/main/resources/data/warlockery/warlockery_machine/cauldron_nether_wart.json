@@ -1,0 +1,37 @@
+{
+  "machine": "cauldron",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "item_ritual": {
+    "trigger_index": 5
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_mandrake_root"
+    },
+    {
+      "ingredient": "warlockery:ingredient_tear_of_the_goddess"
+    },
+    {
+      "ingredient": "warlockery:ingredient_diamond_vapour"
+    },
+    {
+      "ingredient": "minecraft:ender_pearl"
+    },
+    {
+      "ingredient": "minecraft:wheat"
+    },
+    {
+      "ingredient": "warlockery:ingredient_verdant_catalyst"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:nether_wart"
+    }
+  ],
+  "processing_time": 360,
+  "altar_power": 1250
+}

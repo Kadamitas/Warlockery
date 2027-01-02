@@ -1,0 +1,64 @@
+{
+  "title": "ritual.warlockery.call_beasts.title",
+  "description": "ritual.warlockery.call_beasts.description",
+  "action": "call_beasts",
+  "power": 6000,
+  "radius": 128,
+  "duration": 15000,
+  "amplifier": 0,
+  "casting_time": 240,
+  "glyphs": {
+    "circleglyph_veil": 40
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:milk_bucket",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:hay_block",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:apple",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:beef",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:cod",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:red_mushroom",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:carrot",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:wheat_seeds",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 4
+  },
+  "count": 2
+}

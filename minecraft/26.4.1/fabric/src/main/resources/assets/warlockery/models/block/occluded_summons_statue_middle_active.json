@@ -1,0 +1,8 @@
+{
+  "parent": "warlockery:block/occluded_summons_statue_middle",
+  "textures": {
+    "iris": "minecraft:block/amethyst_block",
+    "lamp": "minecraft:block/amethyst_block",
+    "lens": "minecraft:block/pearlescent_froglight_side"
+  }
+}

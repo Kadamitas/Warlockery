@@ -1,4 +1,5 @@
 name: Publish to Modrinth
+run-name: Modrinth ${{ inputs.tag || github.event.release.tag_name }}
 
 on:
   release:
@@ -9,7 +10,16 @@ on:
       tag:
         description: GitHub release tag to publish
         required: true
-        default: v2.0.3-mc26.4.1
+        default: v2.1.0
+      minecraft:
+        description: Minecraft version for a 2.1 recovery. Check the missing file before retrying.
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - '26.3'
+          - '26.4.1'
       loader:
         description: Mod loader versions to publish
         required: true
@@ -44,7 +54,115 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    if: ${{ startsWith((inputs.tag || github.event.release.tag_name), 'v2.1.') && !contains((inputs.tag || github.event.release.tag_name), '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      batch_263: ${{ steps.plan.outputs.batch_263 }}
+      batch_2641: ${{ steps.plan.outputs.batch_2641 }}
+    env:
+      PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: tools/dual_release.py
+
+      - name: Read Modrinth catalog
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$MODRINTH_TOKEN" && test -n "$PROJECT_ID" || { echo "Missing publisher configuration"; exit 1; }
+          mkdir -p artifacts
+          curl --silent --show-error --fail --header "Authorization: $MODRINTH_TOKEN" --header "User-Agent: Kadamitas/Warlockery-GitHub-Actions/1.0" \
+            "https://api.modrinth.com/v2/project/${PROJECT_ID}/version" > artifacts/catalog.json
+
+      - name: Verify both game versions and all release assets before publishing
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          REQUESTED_LOADER: ${{ inputs.loader || 'all' }}
+          REQUESTED_GAME: ${{ inputs.minecraft || 'all' }}
+          REQUESTED_RELEASE_TYPE: ${{ inputs.release_type }}
+          SUPPORTER_NEOFORGE_ONLY: ${{ inputs.supporter_neoforge_only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/dual_release.py modrinth "$RELEASE_TAG" artifacts \
+            --loader "$REQUESTED_LOADER" --game "$REQUESTED_GAME"
+
+  publish-263:
+    needs: prepare
+    if: needs.prepare.outputs.batch_263 != ''
+    name: ${{ matrix.file }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.batch_263) }}
+    env:
+      FILE: ${{ matrix.file }}
+    steps: &upload
+      - name: Fetch the verified binary and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          ASSET_ID: ${{ matrix.asset_id }}
+          DIGEST: ${{ matrix.sha256 }}
+          METADATA: ${{ toJSON(matrix.metadata) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" \
+            -H "Accept: application/octet-stream" > "$FILE"
+          printf '%s  %s\n' "$DIGEST" "$FILE" | sha256sum --check --strict -
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+            | jq -er 'select(.draft == false) | .body | select(type == "string" and length > 0)' > notes.md
+          jq -ec --rawfile notes notes.md '.changelog = $notes' <<< "$METADATA" > metadata.json
+
+      - name: Publish to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail --header "Authorization: $MODRINTH_TOKEN" --header "User-Agent: Kadamitas/Warlockery-GitHub-Actions/1.0" \
+            --form-string "data=$(cat metadata.json)" \
+            --form "file=@${FILE}" "https://api.modrinth.com/v2/version" > response.json
+          id="$(jq -er .id response.json)"
+          echo "Modrinth accepted $FILE as $id" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  publish-2641:
+    needs: [prepare, publish-263]
+    if: >-
+      ${{ !cancelled() && needs.prepare.result == 'success' &&
+      needs.prepare.outputs.batch_2641 != '' &&
+      (needs.publish-263.result == 'success' ||
+       (needs.publish-263.result == 'skipped' && needs.prepare.outputs.batch_263 == '')) }}
+    name: ${{ matrix.file }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.batch_2641) }}
+    env:
+      FILE: ${{ matrix.file }}
+    steps: *upload
+
+  # Tagged single-game releases and the separate supporter branch keep their original layout.
   publish:
+    if: ${{ !(startsWith((inputs.tag || github.event.release.tag_name), 'v2.1.') && !contains((inputs.tag || github.event.release.tag_name), '-')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

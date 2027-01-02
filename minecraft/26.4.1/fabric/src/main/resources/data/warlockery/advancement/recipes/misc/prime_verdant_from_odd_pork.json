@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:prime_verdant_from_odd_pork"
+      }
+    },
+    "has_ingredient_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_verdant_catalyst_prime"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_odd_porkchop_raw": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_odd_porkchop_raw"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient_0",
+      "has_item_warlockery_ingredient_odd_porkchop_raw"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:prime_verdant_from_odd_pork"
+    ]
+  }
+}

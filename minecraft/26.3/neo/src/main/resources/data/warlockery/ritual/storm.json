@@ -1,0 +1,35 @@
+{
+  "title": "ritual.warlockery.storm.title",
+  "description": "ritual.warlockery.storm.description",
+  "action": "storm",
+  "power": 1000,
+  "radius": 6,
+  "duration": 6000,
+  "amplifier": 0,
+  "casting_time": 140,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:wooden_sword",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_ash_wood",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "count": 8,
+  "relocatable": true
+}

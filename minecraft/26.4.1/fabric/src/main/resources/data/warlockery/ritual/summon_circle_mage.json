@@ -1,0 +1,28 @@
+{
+  "title": "ritual.warlockery.summon_circle_mage.title",
+  "description": "ritual.warlockery.summon_circle_mage.description",
+  "action": "summon_entity",
+  "target": "warlockery:circle_mage",
+  "power": 1800,
+  "radius": 6,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyph_veil": 16,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "#warlockery:creature_interactions/coven_offerings",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_focused_will",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  }
+}

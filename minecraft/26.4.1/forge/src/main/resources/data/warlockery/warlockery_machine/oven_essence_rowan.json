@@ -1,0 +1,18 @@
+{
+  "machine": "alchemical_oven",
+  "inputs": [
+    {
+      "ingredient": "#warlockery:rowan_logs"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:charcoal"
+    },
+    {
+      "item": "warlockery:ingredient_foul_fume"
+    }
+  ],
+  "processing_time": 180,
+  "requires_fuel": true
+}

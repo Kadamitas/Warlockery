@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " D ",
+    "IBQ"
+  ],
+  "key": {
+    "D": "minecraft:glass_bottle",
+    "I": "#c:dyes/black",
+    "B": "#warlockery:manual_reagents/books",
+    "Q": "#c:feathers"
+  },
+  "result": {
+    "id": "warlockery:cauldronbook"
+  }
+}

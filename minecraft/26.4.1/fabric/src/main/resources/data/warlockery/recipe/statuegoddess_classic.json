@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NSN",
+    "NHN",
+    "SSS"
+  ],
+  "key": {
+    "N": "minecraft:nether_star",
+    "S": "minecraft:stone",
+    "H": "warlockery:demonheart"
+  },
+  "result": {
+    "id": "warlockery:statuegoddess"
+  }
+}

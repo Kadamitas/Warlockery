@@ -6,20 +6,24 @@
   "radius": 10,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 80,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyph_veil": 8
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:circletalisman",
+        "ingredient": "minecraft:blaze_powder",
         "count": 1,
-        "consume": false
+        "consume": true
       },
       {
-        "ingredient": "warlockery:ingredient_odour_of_purity",
+        "ingredient": "warlockery:ingredient_waystone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
         "count": 1,
         "consume": true
       }

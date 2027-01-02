@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:brew_ink",
+    "warlockery:brew_blindness",
+    "warlockery:ingredient_brew_ink"
+  ]
+}

@@ -1,0 +1,1 @@
+tellraw @s [{"translate":"block.warlockery.brazier","color":"gold"},{"text":"  "},{"translate":"discovery.warlockery.brazier","color":"white"},{"text":"  "},{"translate":"discovery.warlockery.book","color":"aqua"}]

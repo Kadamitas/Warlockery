@@ -1,0 +1,1 @@
+tellraw @s [{"translate":"block.warlockery.distilleryidle","color":"gold"},{"text":"  "},{"translate":"discovery.warlockery.distillery","color":"white"},{"text":"  "},{"translate":"discovery.warlockery.book","color":"aqua"}]

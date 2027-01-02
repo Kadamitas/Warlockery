@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_steal_buffs",
+  "ingredient": "#warlockery:custom_brew/effect/steal_buffs",
   "role": "effect",
   "capacity_cost": 6,
-  "source_brew": "steal_buffs"
+  "source_brew": "steal_buffs",
+  "altar_power": 100
 }

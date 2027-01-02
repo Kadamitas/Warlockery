@@ -1,0 +1,9 @@
+{
+  "parent": "warlockery:block/distilleryidle",
+  "textures": {
+    "particle": "warlockery:block/distilleryburning",
+    "metal": "warlockery:block/distilleryburning",
+    "glass": "warlockery:block/distilleryburning_glass",
+    "pipe": "warlockery:block/distillery_pipe"
+  }
+}

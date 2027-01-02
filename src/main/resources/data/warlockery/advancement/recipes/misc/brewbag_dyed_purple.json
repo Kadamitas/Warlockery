@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:brewbag_dyed_purple"
+      }
+    },
+    "has_brew_bag": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:brewbag"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_brew_bag"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:brewbag_dyed_purple"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "ingredient": "minecraft:slime_ball",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "frogs_tongue",
+  "altar_power": 150
+}

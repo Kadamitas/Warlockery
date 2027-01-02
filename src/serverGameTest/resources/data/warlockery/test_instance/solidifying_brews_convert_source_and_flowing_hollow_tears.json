@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:solidifying_brews_convert_source_and_flowing_hollow_tears",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "solidifying_brews_convert_source_and_flowing_hollow_tears",
+    "delegate": "minecraft:default"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

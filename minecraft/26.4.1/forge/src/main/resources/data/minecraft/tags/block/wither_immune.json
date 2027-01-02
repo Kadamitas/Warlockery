@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:force",
+    "warlockery:abyssal_stone",
+    "warlockery:abyssal_portal",
+    "warlockery:refillingchest",
+    "warlockery:mirrorwall",
+    "warlockery:mirrorblock2"
+  ]
+}

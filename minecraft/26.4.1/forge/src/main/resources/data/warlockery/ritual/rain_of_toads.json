@@ -1,0 +1,55 @@
+{
+  "title": "ritual.warlockery.rain_of_toads.title",
+  "description": "ritual.warlockery.rain_of_toads.description",
+  "action": "toad_rain",
+  "power": 0,
+  "radius": 16,
+  "duration": 6000,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphinfernal": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_redstone_soup",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_reek_of_misfortune",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_toe_of_frog",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:water_bucket",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_belladonna",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 2
+  },
+  "target": "warlockery:toad",
+  "count": 10
+}

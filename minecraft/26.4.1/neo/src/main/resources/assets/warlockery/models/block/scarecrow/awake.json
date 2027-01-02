@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "minecraft:block/jack_o_lantern",
+    "face": "minecraft:block/jack_o_lantern"
+  },
+  "elements": [
+    {"from":[5.46,8.91,5.5],"to":[10.54,13.57,5.51],"light_emission":7,"faces":{"north":{"texture":"#face","uv":[0,0,16,16]}}}
+  ]
+}

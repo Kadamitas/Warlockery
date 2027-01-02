@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:mystic_branch_drawing_and_costs",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "mystic_branch_drawing_and_costs",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty15x15x15",
+  "max_ticks": 100
+}

@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [{"texture": "warlockery:koshays_hat"}],
+    "humanoid_baby": [{"texture": "warlockery:koshays_hat"}]
+  }
+}

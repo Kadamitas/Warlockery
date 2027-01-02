@@ -14,6 +14,9 @@ public final class MagicCompatibilityTags {
     public static final TagKey<EntityType<?>> INFERNAL_EXPLOSION_POWER = entity("infernal_sacrifices/explosion");
     public static final TagKey<EntityType<?>> INFERNAL_PROJECTILE_POWER = entity("infernal_sacrifices/projectile");
     public static final TagKey<EntityType<?>> INFERNAL_WEB_POWER = entity("infernal_sacrifices/web");
+    public static final TagKey<EntityType<?>> INFERNAL_GHAST_POWER = entity("infernal_sacrifices/ghast");
+    public static final TagKey<EntityType<?>> INFERNAL_PIGMAN_POWER = entity("infernal_sacrifices/pigman");
+    public static final TagKey<EntityType<?>> INFERNAL_HEALING_POWER = entity("infernal_sacrifices/healing");
     public static final TagKey<EntityType<?>> INFERNAL_FIRE_POWER = entity("infernal_sacrifices/fire");
     public static final TagKey<EntityType<?>> INFERNAL_SPEED_POWER = entity("infernal_sacrifices/speed");
     public static final TagKey<EntityType<?>> INFERNAL_TELEPORT_POWER = entity("infernal_sacrifices/teleport");
@@ -27,6 +30,7 @@ public final class MagicCompatibilityTags {
     public static final TagKey<Item> METAL_DROPS = item("magic/metal_drops");
     public static final TagKey<Item> IMP_GIFTS = item("creature_interactions/imp_gifts");
     public static final TagKey<Block> EARTH_CONTROLLED_BLOCKS = block("magic/earth_controlled_blocks");
+    public static final TagKey<Block> THROWABLE_ROCKS = block("magic/throwable_rocks");
     public static final TagKey<Block> OVERWORLD_TRANSMUTABLE_ORES = block("magic/overworld_transmutable_ores");
     public static final TagKey<Block> OVERWORLD_LANDING_BLOCKS = block("magic/overworld_landing_blocks");
     public static final TagKey<Block> IMP_SMELTABLE_BLOCKS = block("magic/imp_smeltable_blocks");

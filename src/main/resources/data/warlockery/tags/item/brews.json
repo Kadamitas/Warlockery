@@ -161,6 +161,22 @@
     "warlockery:ingredient_brew_thorns",
     "warlockery:ingredient_brew_vines",
     "warlockery:ingredient_brew_wasting",
-    "warlockery:ingredient_brew_web"
+    "warlockery:ingredient_brew_web",
+    "warlockery:brew_grow_oak",
+    "warlockery:brew_grow_spruce",
+    "warlockery:brew_grow_birch",
+    "warlockery:brew_grow_jungle",
+    "warlockery:brew_grow_acacia",
+    "warlockery:brew_grow_dark_oak",
+    "warlockery:brew_grow_rowan",
+    "warlockery:brew_grow_alder",
+    "warlockery:brew_grow_hawthorn",
+    "warlockery:brew_flowing_spirit",
+    "warlockery:brew_hollow_tears",
+    "warlockery:brew_combustion_2",
+    "warlockery:brew_combustion_3",
+    "warlockery:brew_combustion_4",
+    "warlockery:brew.fuel",
+    "warlockery:brew.water"
   ]
 }

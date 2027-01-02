@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "#minecraft:saplings",
+  "result": {
+    "id": "warlockery:ingredient_ash_wood"
+  },
+  "experience": 0.0,
+  "cookingtime": 200
+}

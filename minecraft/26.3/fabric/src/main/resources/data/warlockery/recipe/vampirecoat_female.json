@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "C C",
+    "CLC",
+    "CCC"
+  ],
+  "key": {
+    "C": "#warlockery:utility_reagents/dark_cloths",
+    "L": "minecraft:leather"
+  },
+  "result": {
+    "id": "warlockery:vampirecoat_female"
+  }
+}

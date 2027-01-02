@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:ingredient_contract",
+    "minecraft:prismarine_shard",
+    "warlockery:ingredient_hint_of_rebirth"
+  ],
+  "result": {
+    "id": "warlockery:ingredient_contract_blaze",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/volatility",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "volatility",
+  "altar_power": 1000
+}

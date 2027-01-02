@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_drain_magic",
+  "ingredient": "#warlockery:custom_brew/effect/drain_magic",
   "role": "effect",
   "capacity_cost": 6,
-  "source_brew": "drain_magic"
+  "source_brew": "drain_magic",
+  "altar_power": 1000
 }

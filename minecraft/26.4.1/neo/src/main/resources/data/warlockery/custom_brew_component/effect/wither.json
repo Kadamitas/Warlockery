@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/wither",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "wither",
+  "altar_power": 200
+}

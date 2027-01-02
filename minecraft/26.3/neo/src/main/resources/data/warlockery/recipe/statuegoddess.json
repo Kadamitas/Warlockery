@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "STS",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:stones",
+    "T": "warlockery:ingredient_tear_of_the_goddess"
+  },
+  "result": {
+    "id": "warlockery:statuegoddess"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/blindness",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "blindness",
+  "altar_power": 1000
+}

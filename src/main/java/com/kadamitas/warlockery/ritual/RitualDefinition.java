@@ -21,10 +21,32 @@ public record RitualDefinition(
     String title,
     String description,
     boolean visible,
-    Requirements requirements
+    Requirements requirements,
+    boolean relocatable
 ) {
     public RitualDefinition {
         glyphs = Map.copyOf(glyphs);
+    }
+
+    public static boolean summonsGuard(final String action, final String target) {
+        return RitualAction.SUMMON_ENTITY.id().equals(action) && "warlockery:ironbound_sentinel".equals(target);
+    }
+
+    public static boolean spentOnTravel(final String action, final String ingredient) {
+        return action.equals("teleport_waystone")
+            && (ingredient.equals(BloodedWaystoneRitual.TARGET) || ingredient.equals("warlockery:ingredient_waystone_bound"));
+    }
+
+    public static boolean spentOnSuccess(final String action, final String ingredient) {
+        if (action.equals("divorce")) return ingredient.equals("warlockery:wedding_ring");
+        return ingredient.equals("warlockery:sympathetic_vial") && switch (action) {
+            case "teleport_entity", "hex", "cleanse", "transform_werewolf", "remove_werewolf", "remove_vampirism" -> true;
+            default -> false;
+        };
+    }
+
+    public boolean summonsGuard() {
+        return summonsGuard(action, target);
     }
 
     public static final Codec<RitualDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -42,8 +64,19 @@ public record RitualDefinition(
         Codec.STRING.optionalFieldOf("title", "").forGetter(RitualDefinition::title),
         Codec.STRING.optionalFieldOf("description", "").forGetter(RitualDefinition::description),
         Codec.BOOL.optionalFieldOf("visible", true).forGetter(RitualDefinition::visible),
-        Requirements.CODEC.optionalFieldOf("requirements", Requirements.EMPTY).forGetter(RitualDefinition::requirements)
+        Requirements.CODEC.optionalFieldOf("requirements", Requirements.EMPTY).forGetter(RitualDefinition::requirements),
+        Codec.BOOL.optionalFieldOf("relocatable", false).forGetter(RitualDefinition::relocatable)
     ).apply(instance, RitualDefinition::new));
+
+    public RitualDefinition(
+        final String action, final String effect, final int power, final int radius, final int duration,
+        final int amplifier, final Map<String, Integer> glyphs, final boolean nightOnly, final int castingTime,
+        final String target, final int count, final String title, final String description,
+        final boolean visible, final Requirements requirements
+    ) {
+        this(action, effect, power, radius, duration, amplifier, glyphs, nightOnly, castingTime, target, count,
+            title, description, visible, requirements, false);
+    }
 
     public RitualDefinition(
         final String action,

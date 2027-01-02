@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "warlockery:wild_bramble",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "warlockery:bramble",
+                "state": {
+                  "wild": "true"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "warlockery:bramble"
+            }
+          ]
+        }
+      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          }
+        ]
+      }
+    }
+  ],
+  "random_sequence": "warlockery:blocks/bramble"
+}

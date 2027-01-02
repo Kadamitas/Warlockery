@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:icy_slippers_freeze_footprint_and_activate_plate",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "icy_slippers_freeze_footprint_and_activate_plate",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

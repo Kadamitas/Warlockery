@@ -1,0 +1,8 @@
+{
+  "ingredient": "warlockery:brew_insanity",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "insanity",
+  "inverse_brew": "bottling",
+  "altar_power": 5000
+}

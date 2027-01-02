@@ -1,0 +1,16 @@
+{
+  "machine": "distillery",
+  "inputs": [
+    { "ingredient": "warlockery:ingredient_foul_fume" },
+    { "ingredient": "warlockery:ingredient_quicklime" },
+    { "ingredient": "warlockery:ingredient_clay_jar" }
+  ],
+  "outputs": [
+    { "item": "warlockery:ingredient_gypsum" },
+    { "item": "warlockery:ingredient_oil_of_vitriol" },
+    { "item": "minecraft:slime_ball" }
+  ],
+  "processing_time": 800,
+  "altar_power": 480,
+  "power_mode": "continuous"
+}

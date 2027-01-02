@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_absorb_magic",
+  "ingredient": "#warlockery:custom_brew/effect/absorb_magic",
   "role": "effect",
   "capacity_cost": 4,
-  "source_brew": "absorb_magic"
+  "source_brew": "absorb_magic",
+  "altar_power": 2000
 }

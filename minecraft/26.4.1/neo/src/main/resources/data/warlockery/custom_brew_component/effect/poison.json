@@ -1,0 +1,8 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/poison",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "poison",
+  "inverse_brew": "regeneration",
+  "altar_power": 0
+}

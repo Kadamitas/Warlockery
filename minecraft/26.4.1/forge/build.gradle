@@ -1,0 +1,167 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'eclipse'
+    id 'net.minecraftforge.gradle' version '7.0.17'
+}
+
+version = '2.1.0'
+
+tasks.withType(Jar).configureEach {
+    archiveVersion = project.version.toString() + '-mc26.4.1'
+}
+
+group = 'com.kadamitas.warlockery'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+apply from: 'gradle/server-gametests.gradle'
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+tasks.named('processResources', ProcessResources) {
+    exclude 'assets/warlockery/icon.png'
+    from('src/main/resources/assets/warlockery/icon.png') {
+        into ''
+        rename { 'warlockery-icon.png' }
+    }
+}
+
+sourceSets.main.runtimeClasspath += sourceSets.serverGameTest.output
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+
+            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            systemProperty 'forge.enabledGameTestNamespaces', 'warlockery'
+            mods {
+                warlockery {
+                    source sourceSets.main
+                    source sourceSets.serverGameTest
+                }
+            }
+        }
+
+        register('client') {
+            args '--mixin.config', 'warlockery.mixins.json'
+        }
+
+        register('server') {
+            args '--mixin.config', 'warlockery.mixins.json', '--nogui'
+        }
+
+        register('gameTestServer') {
+            args '--mixin.config', 'warlockery.mixins.json'
+        }
+
+        register('data') {
+            workingDir = layout.projectDirectory.dir('run-data')
+
+            args '--mod', 'warlockery', '--all', '--output', layout.projectDirectory.dir('src/generated/resources'), '--existing', layout.projectDirectory.dir('src/main/resources')
+        }
+    }
+}
+
+def recipeViewer = providers.gradleProperty('warlockeryRecipeViewer').orElse('none').get()
+if (!['jei', 'none'].contains(recipeViewer)) throw new GradleException('Unsupported recipe viewer profile: ' + recipeViewer)
+if (recipeViewer == 'jei') {
+    throw new GradleException('No verified Minecraft 26.4.1 Forge JEI runtime is published. The JEI integration source is retained; use -PwarlockeryRecipeViewer=none until a matching runtime is available.')
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    maven {
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
+    }
+    maven { url = 'https://maven.shedaniel.me' }
+    maven { url = 'https://maven.architectury.dev' }
+    maven { url = 'https://maven.cassian.cc' }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency('net.minecraftforge:forge:26.4.1-68.0.1')
+    compileOnly 'mezz.jei:jei-26.4.1-common-api:32.5.0.18'
+    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.5'
+    testImplementation platform('org.junit:junit-bom:6.1.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+apply from: 'gradle/asset-tools.gradle'
+apply from: 'gradle/verification.gradle'
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xlint:deprecation', '-Xlint:unchecked'])
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename { 'LICENSE-Warlockery.txt' }
+    }
+    from(rootProject.file('changelog.txt')) {
+        into 'META-INF'
+        rename { 'CHANGELOG-Warlockery.txt' }
+    }
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes(
+            'Automatic-Module-Name': 'com.kadamitas.warlockery',
+            'MixinConfigs': 'warlockery.mixins.json',
+            'Specification-Title': 'Warlockery',
+            'Specification-Vendor': 'Kadamitas',
+            'Specification-Version': project.version,
+            'Implementation-Title': 'Warlockery',
+            'Implementation-Vendor': 'Kadamitas',
+            'Implementation-Version': project.version,
+            'Implementation-URL': 'https://github.com/Kadamitas/Warlockery'
+        )
+    }
+}
+
+apply from: 'gradle/release.gradle'
+
+// Forge scans launch roots individually. Merge here so resource processing cannot replace cached classes.
+def developmentGameTestMod = tasks.register('prepareDevelopmentGameTestMod', Sync) {
+    into layout.buildDirectory.dir('development-game-test-mod')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from sourceSets.serverGameTest.output
+    from sourceSets.main.output
+}
+sourceSets.main.runtimeClasspath = sourceSets.main.runtimeClasspath
+    .minus(sourceSets.main.output).minus(sourceSets.serverGameTest.output)
+    .plus(files(developmentGameTestMod.map { it.destinationDir }))
+
+// OpenGL can crash while loading resources even with three workers on Windows.
+// The setting applies to dev clients only. Pass -Dmax.bg.threads to change it.
+if (System.getProperty('os.name').startsWith('Windows')) {
+    tasks.matching { it.name == 'runClient' || it.name == 'runClientGameTest' }.configureEach {
+        systemProperty 'max.bg.threads', providers.systemProperty('max.bg.threads').getOrElse('1')
+        // Different loaders can ship different freetype and shaderc DLLs under the same LWJGL version.
+        // Windows locks loaded files, so each dev client task needs its own extraction directory.
+        def nativePath = 'org.lwjgl.system.SharedLibraryExtractPath'
+        systemProperty nativePath, providers.systemProperty(nativePath)
+            .getOrElse(layout.buildDirectory.dir('lwjgl-natives/' + name).get().asFile.absolutePath)
+    }
+}

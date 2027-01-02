@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/revealing",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "revealing",
+  "altar_power": 100
+}

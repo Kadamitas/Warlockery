@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ATA",
+    "AGA",
+    "AGA"
+  ],
+  "key": {
+    "A": "warlockery:ingredient_ash_wood",
+    "T": "warlockery:ingredient_tear_of_the_goddess",
+    "G": "warlockery:ingredient_gypsum"
+  },
+  "result": {
+    "id": "warlockery:chalkritual",
+    "count": 2
+  }
+}

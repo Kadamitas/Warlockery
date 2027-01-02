@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_dye",
+  "category": "equipment",
+  "group": "warlockery:clothing_dye",
+  "target": "warlockery:warlockhat",
+  "dye": "#minecraft:dyes",
+  "result": {
+    "id": "warlockery:warlockhat"
+  }
+}

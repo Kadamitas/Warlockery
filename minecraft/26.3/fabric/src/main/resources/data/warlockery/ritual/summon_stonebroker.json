@@ -1,0 +1,28 @@
+{
+  "title": "ritual.warlockery.summon_stonebroker.title",
+  "description": "ritual.warlockery.summon_stonebroker.description",
+  "action": "summon_entity",
+  "target": "warlockery:stonebroker",
+  "power": 3200,
+  "radius": 7,
+  "casting_time": 180,
+  "glyphs": {
+    "circleglyph_veil": 16,
+    "circleglyphritual": 40
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "#c:ingots/goblinite",
+        "count": 2,
+        "consume": true
+      },
+      {
+        "ingredient": "#warlockery:creature_interactions/heart_offerings",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  }
+}

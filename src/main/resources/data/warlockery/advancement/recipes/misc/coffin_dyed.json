@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:coffin_dyed"
+      }
+    },
+    "has_coffin": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:coffin"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_coffin"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:coffin_dyed"
+    ]
+  }
+}

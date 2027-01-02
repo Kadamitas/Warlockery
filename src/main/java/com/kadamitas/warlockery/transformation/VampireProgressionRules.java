@@ -56,7 +56,7 @@ public final class VampireProgressionRules {
             3,
             "five_crimson_marks",
             "Five Crimson Marks",
-            "Bind the second Torn Page, then leave five different villagers alive after drinking more than half of each blood reserve.",
+            "Bind the second Torn Page. Leave 250 to 280 drops in each of five different villagers. Below 240, the tally resets.",
             1_250,
             withManual(2, requirement(
                 Metric.DISTINCT_VILLAGERS_HALF_DRAINED,
@@ -84,7 +84,7 @@ public final class VampireProgressionRules {
             5,
             "nocturnal_fire",
             "Nocturnal Fire",
-            "Bind the fourth Torn Page and endure ten of your own Sun Grenades while the sun is below the horizon.",
+            "Bind the fourth Torn Page and endure ten Sun Grenade flashes. Your own impacts also count at night.",
             1_750,
             withManual(4, requirement(
                 Metric.NIGHTTIME_SUN_GRENADE_BURNS,
@@ -155,7 +155,7 @@ public final class VampireProgressionRules {
             9,
             "five_caged_feasts",
             "Five Caged Feasts",
-            "Bind the eighth Torn Page, secure five different villagers in sound cages, and drink roughly half the blood of each captive.",
+            "Bind the eighth Torn Page. Enclose each of five villagers in two rings of iron bars beneath a solid 3 by 3 roof. Leave 250 to 280 drops in each. Below 240, the tally resets.",
             3_250,
             withManual(8, requirement(
                 Metric.DISTINCT_CAGED_VILLAGERS_HALF_DRAINED,
@@ -241,7 +241,7 @@ public final class VampireProgressionRules {
     }
 
     public static int bloodCapacityAt(final int level) {
-        return VampireBloodCapacityRules.capacity(Math.clamp(level, 0, MAX_LEVEL));
+        return VampireSustenanceRules.capacity(Math.clamp(level, 0, MAX_LEVEL));
     }
 
     public static Set<Ability> abilitiesAt(final int level) {

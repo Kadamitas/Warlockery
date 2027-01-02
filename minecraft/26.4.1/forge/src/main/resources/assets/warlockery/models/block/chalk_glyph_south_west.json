@@ -1,0 +1,95 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "ink": "warlockery:block/chalk_surface_ritual",
+    "particle": "#glyph"
+  },
+  "elements": [
+    {
+      "from": [
+        -3.313708498984761,
+        0,
+        7
+      ],
+      "rotation": {
+        "angle": 45,
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y"
+      },
+      "faces": {
+        "east": {
+          "texture": "#ink",
+          "tintindex": 0,
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        },
+        "north": {
+          "texture": "#ink",
+          "tintindex": 0,
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#ink",
+          "tintindex": 0,
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        },
+        "down": {
+          "cullface": "down",
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ],
+          "texture": "#ink",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#ink",
+          "tintindex": 0,
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#ink",
+          "tintindex": 0,
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ]
+        }
+      },
+      "to": [
+        6,
+        0.1875,
+        9
+      ]
+    }
+  ]
+}

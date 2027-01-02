@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BN"
+  ],
+  "key": {
+    "B": "minecraft:glass_bottle",
+    "N": "warlockery:ingredient_bone_needle"
+  },
+  "result": {
+    "id": "warlockery:sympathetic_vial"
+  }
+}

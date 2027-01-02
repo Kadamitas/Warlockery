@@ -13,6 +13,7 @@
     "#warlockery:brew_reagents/magma_creams"
   ],
   "result": {
-    "id": "warlockery:ingredient_nullcatalyst"
+    "id": "warlockery:ingredient_nullcatalyst",
+    "count": 2
   }
 }

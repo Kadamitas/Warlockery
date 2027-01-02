@@ -1,0 +1,28 @@
+{
+  "title": "ritual.warlockery.recharge_infusion.title",
+  "description": "ritual.warlockery.recharge_infusion.description",
+  "action": "recharge_path",
+  "power": 4000,
+  "radius": 6,
+  "duration": 2147483647,
+  "amplifier": 1,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 44
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:potion",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "I",
+    "I",
+    "S"
+  ],
+  "key": {
+    "I": "#c:ingots/silver",
+    "S": "minecraft:golden_sword"
+  },
+  "result": {
+    "id": "warlockery:silversword"
+  }
+}

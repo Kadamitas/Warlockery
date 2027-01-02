@@ -1,0 +1,238 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "type": "single"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_body"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "type": "single"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_lid"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "single"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "single"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_lid",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "single"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "single"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_lid",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "single"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "single"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_lid",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "type": "left"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_left_body"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "type": "left"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_left_lid"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "left"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_left_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "left"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_left_lid",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "left"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_left_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "left"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_left_lid",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "left"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_left_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "left"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_left_lid",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "type": "right"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_right_body"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "type": "right"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_right_lid"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "right"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_right_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "right"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_right_lid",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "right"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_right_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "right"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_right_lid",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "right"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_right_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "right"
+      },
+      "apply": {
+        "model": "warlockery:block/refillingchest_right_lid",
+        "y": 270
+      }
+    }
+  ]
+}

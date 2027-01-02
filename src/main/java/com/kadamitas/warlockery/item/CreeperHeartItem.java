@@ -5,6 +5,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -36,7 +38,8 @@ public final class CreeperHeartItem extends Item {
     public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity consumer) {
         final ItemStack result = super.finishUsingItem(stack, level, consumer);
         if (!level.isClientSide()) {
-            level.explode(consumer, consumer.getX(), consumer.getY(), consumer.getZ(), 2.5F, Level.ExplosionInteraction.NONE);
+            consumer.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20));
+            level.explode(consumer, consumer.getX(), consumer.getY(), consumer.getZ(), 3.0F, Level.ExplosionInteraction.NONE);
         }
         return result;
     }

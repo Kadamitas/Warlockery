@@ -45,4 +45,3 @@ public final class CookingFuels {
             CookingFuel::burnTime, context, 0));
     }
 }
-

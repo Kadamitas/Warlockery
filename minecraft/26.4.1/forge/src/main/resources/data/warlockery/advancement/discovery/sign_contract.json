@@ -1,0 +1,97 @@
+{
+  "criteria": {
+    "has_ingredient_contract": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_blaze": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_blaze"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_evaporate": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_evaporate"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_fiery_touch": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_fiery_touch"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_resist_fire": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_resist_fire"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_smelting": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_smelting"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ingredient_contract",
+      "has_ingredient_contract_blaze",
+      "has_ingredient_contract_evaporate",
+      "has_ingredient_contract_fiery_touch",
+      "has_ingredient_contract_resist_fire",
+      "has_ingredient_contract_smelting"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "warlockery:ingredient_contract"
+    },
+    "title": {
+      "translate": "item.warlockery.ingredient_contract"
+    },
+    "description": {
+      "translate": "discovery.warlockery.sign_contract"
+    },
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "frame": "task"
+  },
+  "parent": "warlockery:discovery/start",
+  "rewards": {
+    "recipes": [
+      "warlockery:sympathetic_vial",
+      "warlockery:ingredient_book_burning"
+    ],
+    "function": "warlockery:discovery/sign_contract"
+  }
+}

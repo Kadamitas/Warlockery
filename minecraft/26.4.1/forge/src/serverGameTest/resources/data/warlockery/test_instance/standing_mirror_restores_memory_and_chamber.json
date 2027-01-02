@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:standing_mirror_restores_memory_and_chamber",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "standing_mirror_restores_memory_and_chamber",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 160
+}

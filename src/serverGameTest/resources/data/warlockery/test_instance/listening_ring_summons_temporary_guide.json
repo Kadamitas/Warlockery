@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:listening_ring_summons_temporary_guide",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "listening_ring_summons_temporary_guide",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 160
+}

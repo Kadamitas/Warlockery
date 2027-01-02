@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/disease",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "disease",
+  "altar_power": 2000
+}

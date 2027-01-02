@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_level_land",
+  "ingredient": "#warlockery:custom_brew/effect/level_land",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "level_land"
+  "source_brew": "level_land",
+  "altar_power": 200
 }

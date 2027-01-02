@@ -1,0 +1,64 @@
+{
+  "title": "ritual.warlockery.blindness.title",
+  "description": "ritual.warlockery.blindness.description",
+  "action": "hex",
+  "power": 0,
+  "radius": 80,
+  "duration": 2400,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphinfernal": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_redstone_soup",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_reek_of_misfortune",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_ink",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:poisonous_potato",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:spider_eye",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:diamond",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "target": "blindness"
+}

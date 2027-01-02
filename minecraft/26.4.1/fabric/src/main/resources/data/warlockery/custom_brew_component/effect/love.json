@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/love",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "love",
+  "altar_power": 500
+}

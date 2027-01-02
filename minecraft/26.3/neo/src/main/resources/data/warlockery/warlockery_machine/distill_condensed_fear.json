@@ -1,0 +1,34 @@
+{
+  "machine": "distillery",
+  "inputs": [
+    {
+      "ingredient": "warlockery:brew_flowing_spirit"
+    },
+    {
+      "ingredient": "warlockery:ingredient_oil_of_vitriol"
+    },
+    {
+      "ingredient": "warlockery:ingredient_clay_jar",
+      "count": 2
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_focused_will"
+    },
+    {
+      "item": "warlockery:ingredient_condensed_fear"
+    },
+    {
+      "item": "warlockery:brew_hollow_tears",
+      "count": 4
+    },
+    {
+      "item": "warlockery:brew_hollow_tears",
+      "count": 4
+    }
+  ],
+  "processing_time": 800,
+  "altar_power": 480,
+  "power_mode": "continuous"
+}

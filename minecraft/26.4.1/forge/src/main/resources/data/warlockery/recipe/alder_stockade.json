@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "warlockery:stockades",
+  "pattern": [
+    " W ",
+    "WEW",
+    "WWW"
+  ],
+  "key": {
+    "W": "warlockery:alder_log",
+    "E": "warlockery:ingredient_exhale_of_the_horned_one"
+  },
+  "result": {
+    "id": "warlockery:alder_stockade",
+    "count": 9
+  }
+}

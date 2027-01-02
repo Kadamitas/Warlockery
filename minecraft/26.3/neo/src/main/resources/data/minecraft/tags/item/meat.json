@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:mutton",
+    "minecraft:cooked_mutton",
+    "warlockery:ingredient_odd_porkchop_raw",
+    "warlockery:ingredient_odd_porkchop_cooked"
+  ]
+}

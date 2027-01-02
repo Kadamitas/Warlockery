@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/health_boost",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "health_boost",
+  "altar_power": 1000
+}

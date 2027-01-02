@@ -1,0 +1,1 @@
+tellraw @s [{"translate":"block.warlockery.alchemical_oven","color":"gold"},{"text":"  "},{"translate":"discovery.warlockery.alchemical_oven","color":"white"},{"text":"  "},{"translate":"discovery.warlockery.book","color":"aqua"}]

@@ -1,0 +1,49 @@
+{
+  "title": "ritual.warlockery.summon_demon_expensive.title",
+  "description": "ritual.warlockery.summon_demon_expensive.description",
+  "action": "summon_entity",
+  "power": 3000,
+  "radius": 6,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 140,
+  "glyphs": {
+    "circleglyphinfernal": 40
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_refined_evil",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:blaze_rod",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:ender_pearl",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "target": "warlockery:demon"
+}

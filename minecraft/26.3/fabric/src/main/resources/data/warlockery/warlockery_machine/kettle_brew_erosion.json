@@ -1,0 +1,32 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_oil_of_vitriol",
+      "count": 2
+    },
+    {
+      "ingredient": "warlockery:ingredient_quicklime"
+    },
+    {
+      "ingredient": "warlockery:ingredient_belladonna"
+    },
+    {
+      "ingredient": "minecraft:dandelion"
+    },
+    {
+      "ingredient": "minecraft:magma_cream"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:brew_erosion",
+      "count": 3
+    }
+  ],
+  "processing_time": 240
+}

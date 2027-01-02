@@ -6,6 +6,36 @@ import com.kadamitas.warlockery.util.StringIdentified;
 
 public enum BrewBehavior implements StringIdentified {
     GROW("grow"),
+    GROW_FLOWERS("grow_flowers"),
+    GROW_SAPLING("grow_sapling"),
+    WRAP_VINES("wrap_vines"),
+    SPIKED("spiked"),
+    INFERNO("inferno"),
+    ICE_WORLD("ice_world"),
+    FORTUNE("fortune"),
+    APPLY_SWIM_BOOST("apply_swim_boost"),
+    EXTRA_JUMPS("extra_jumps"),
+    FLOATING("floating"),
+    FEATHER_FALL("feather_fall"),
+    PARALYSIS("paralysis"),
+    BREW_MASTERY("brew_mastery"),
+    FULLNESS("fullness"),
+    FLOWING_SPIRIT("flowing_spirit"),
+    HOLLOW_TEARS("hollow_tears"),
+    FUEL("fuel"),
+    BAT_SWARM("bat_swarm"),
+    RAISE_HOST("raise_host"),
+    SPLASH_INK("splash_ink"),
+    FROST_BARRIER("frost_barrier"),
+    GROW_OAK("grow_oak"),
+    GROW_SPRUCE("grow_spruce"),
+    GROW_BIRCH("grow_birch"),
+    GROW_JUNGLE("grow_jungle"),
+    GROW_ACACIA("grow_acacia"),
+    GROW_DARK_OAK("grow_dark_oak"),
+    GROW_ROWAN("grow_rowan"),
+    GROW_ALDER("grow_alder"),
+    GROW_HAWTHORN("grow_hawthorn"),
     EXTINGUISH("extinguish"),
     FREEZE("freeze"),
     PLACE_WEB("place_web"),
@@ -101,7 +131,8 @@ public enum BrewBehavior implements StringIdentified {
     SOLIDIFY_DIRT("solidify_dirt"),
     SOLIDIFY_SAND("solidify_sand"),
     SOLIDIFY_SANDSTONE("solidify_sandstone"),
-    SOLIDIFY_EROSION("solidify_erosion");
+    SOLIDIFY_EROSION("solidify_erosion"),
+    INVERTED_FROGS_LEG("inverted_frogs_leg");
 
     private static final EnumLookup<BrewBehavior> LOOKUP = EnumLookup.create("brew behavior", values());
     public static final Codec<BrewBehavior> CODEC = LOOKUP.codec();

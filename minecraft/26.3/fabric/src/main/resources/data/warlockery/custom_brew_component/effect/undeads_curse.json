@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/undeads_curse",
+  "role": "effect",
+  "capacity_cost": 6,
+  "source_brew": "undeads_curse",
+  "altar_power": 1000
+}

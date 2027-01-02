@@ -1,0 +1,35 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_infusion_base"
+    },
+    {
+      "ingredient": "warlockery:brew_flowing_spirit"
+    },
+    {
+      "ingredient": "warlockery:ingredient_hint_of_rebirth"
+    },
+    {
+      "ingredient": "warlockery:ingredient_mandrake_root"
+    },
+    {
+      "ingredient": "warlockery:ingredient_bat_wool"
+    },
+    {
+      "ingredient": "warlockery:wild_bramble"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_infusion_base",
+      "count": 2
+    }
+  ],
+  "processing_time": 20,
+  "altar_power": 3000
+}

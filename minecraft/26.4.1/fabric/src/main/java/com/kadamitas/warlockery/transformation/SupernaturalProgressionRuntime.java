@@ -1,0 +1,422 @@
+package com.kadamitas.warlockery.transformation;
+
+import com.kadamitas.warlockery.block.MagicBlockProtection;
+import com.kadamitas.warlockery.entity.ArcaneCreature;
+import com.kadamitas.warlockery.entity.behavior.CreatureBehaviorState;
+import com.kadamitas.warlockery.entity.guard.VillageGuardEntity;
+import com.kadamitas.warlockery.item.CaneSwordItem;
+import com.kadamitas.warlockery.fabric.event.BlockBreakContext;
+import com.kadamitas.warlockery.fabric.event.BreakSpeedContext;
+import com.kadamitas.warlockery.fabric.event.LivingDamageContext;
+import com.kadamitas.warlockery.fabric.event.PlayerCloneContext;
+import com.kadamitas.warlockery.network.ModNetwork;
+import com.kadamitas.warlockery.registry.WarlockeryTags;
+import com.kadamitas.warlockery.world.WerewolfVillagerInfectionRuntime;
+import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+
+public final class SupernaturalProgressionRuntime {
+    public static final String NAAMAH_TRIAL_OWNER = "WarlockeryNaamahTrialOwner";
+    private static final SupernaturalProgression.Path VAMPIRE = SupernaturalProgression.Path.VAMPIRE;
+    private static final SupernaturalProgression.Path WEREWOLF = SupernaturalProgression.Path.WEREWOLF;
+
+    private SupernaturalProgressionRuntime() {
+    }
+
+    public static void cyclePower(final ServerPlayer player) {
+        SupernaturalPowerRuntime.cyclePower(player);
+    }
+
+    public static void activateSelectedPower(final ServerPlayer player) {
+        SupernaturalPowerRuntime.activateSelectedPower(player);
+    }
+
+    public static void recordSunGrenadeBurn(final ServerPlayer player) {
+        recordSunGrenadeBurn(player, false);
+    }
+
+    /** The final flash counts for any nearby level-four vampire. Keep the original saved metric. */
+    public static boolean recordSunGrenadeBurn(final ServerPlayer player, final boolean finalFlash) {
+        if (player.isSpectator() || SupernaturalState.getForm(player) != SupernaturalForm.VAMPIRE
+            || SupernaturalProgression.level(player, VAMPIRE) != 4
+            || (!finalFlash && !player.level().isDarkOutside())) {
+            return false;
+        }
+        SupernaturalAdvancement.recordVampire(
+            player,
+            VampireProgressionRules.Metric.NIGHTTIME_SUN_GRENADE_BURNS,
+            1
+        );
+        SupernaturalProgressionDisplay.sync(player);
+        return true;
+    }
+
+    public static void recordNaamahAudience(final ServerPlayer player) {
+        if (SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE
+            && SupernaturalProgression.level(player, VAMPIRE) == 6) {
+            SupernaturalAdvancement.recordVampire(
+                player,
+                VampireProgressionRules.Metric.NAAMAH_AUDIENCE_COMPLETED,
+                1
+            );
+        }
+    }
+
+    public static void recordNaamahDefeat(final ServerPlayer player) {
+        if (SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE
+            && SupernaturalProgression.level(player, VAMPIRE) == 6) {
+            SupernaturalAdvancement.recordVampire(
+                player,
+                VampireProgressionRules.Metric.NAAMAH_DEFEATED,
+                1
+            );
+            SupernaturalProgressionDisplay.sync(player);
+        }
+    }
+
+    public static void recordPoppyOffering(final ServerPlayer player) {
+        if (SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE
+            && SupernaturalProgression.level(player, VAMPIRE) == 6
+            && SupernaturalProgression.counter(
+                player,
+                VAMPIRE,
+                VampireProgressionRules.Metric.NAAMAH_DEFEATED
+            ) > 0) {
+            SupernaturalAdvancement.recordVampire(
+                player,
+                VampireProgressionRules.Metric.POPPY_OFFERED_TO_NAAMAH,
+                1
+            );
+            SupernaturalProgressionDisplay.sync(player);
+        }
+    }
+
+    public static boolean tryCreateVampire(
+        final ServerPlayer creator,
+        final LivingEntity target,
+        final ItemStack goblet
+    ) {
+        return VampireProgressionRuntime.tryCreateVampire(creator, target, goblet);
+    }
+
+    public static boolean chargeBloodPower(final ServerPlayer player, final ItemStack ingredient) {
+        return SupernaturalPowerRuntime.chargeBloodPower(player, ingredient);
+    }
+
+    public static ModNetwork.SupernaturalSnapshot snapshot(final ServerPlayer player) {
+        return SupernaturalProgressionDisplay.snapshot(player);
+    }
+
+    public static void tick(final Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        SupernaturalState.tick(serverPlayer);
+        tickVampireSustenance(serverPlayer);
+        WerewolfPreyDriveRuntime.tick(serverPlayer);
+        SupernaturalSummons.tick(serverPlayer);
+        if (serverPlayer.tickCount % 20 == 0) {
+            VampireProgressionRuntime.tick(serverPlayer);
+        }
+        if (serverPlayer.tickCount % 5 == 0) {
+            SupernaturalProgressionDisplay.sync(serverPlayer);
+        }
+    }
+
+    public static boolean handleInteract(
+        final ServerPlayer player,
+        final net.minecraft.world.entity.Entity targetEntity,
+        final ItemStack heldItem
+    ) {
+        if (!(targetEntity instanceof LivingEntity target) || !heldItem.isEmpty()) {
+            return false;
+        }
+        if (SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE && player.isShiftKeyDown()) {
+            VampireProgressionRuntime.drinkBlood(player, target);
+            return true;
+        }
+        final int level = SupernaturalProgression.level(player, WEREWOLF);
+        if (SupernaturalState.getForm(player) == SupernaturalForm.WEREWOLF
+            && level == 7
+            && SupernaturalProgression.werewolfShape(player) == WerewolfShape.WOLF
+            && target instanceof Wolf wolf
+            && !wolf.isTame()) {
+            if (player.getRandom().nextInt(3) == 0) {
+                wolf.tame(player);
+                SupernaturalAdvancement.recordUniqueWerewolf(
+                    player,
+                    WerewolfProgressionRules.Metric.WOLVES_BEFRIENDED_IN_WOLF_FORM,
+                    wolf.getUUID().hashCode()
+                );
+            } else if (player.getRandom().nextInt(10) == 0) {
+                wolf.setPersistentAngerTarget(EntityReference.of(player.getUUID()));
+            }
+            SupernaturalProgressionDisplay.sync(player);
+            return true;
+        }
+        return false;
+    }
+
+    static void tickVampireSustenance(final ServerPlayer player) {
+        final boolean vampire = SupernaturalState.getForm(player) == SupernaturalForm.VAMPIRE;
+        if (!vampire) {
+            if (SupernaturalProgression.sanguine(player)) {
+                SupernaturalProgression.setSanguine(player, false);
+            }
+            return;
+        }
+        final boolean sanguine = SupernaturalProgression.reconcileSanguine(player);
+        if (VampireSustenanceRules.shouldRegenerate(
+            player.level().getGameRules().get(GameRules.NATURAL_HEALTH_REGENERATION),
+            sanguine,
+            player.canHealNaturally(),
+            player.tickCount
+        )) {
+            final int level = SupernaturalProgression.level(player, VAMPIRE);
+            final int maximum = SupernaturalProgression.maximumResource(VAMPIRE, level);
+            final int cost = VampireSustenanceRules.regenerationBloodCost(maximum);
+            if (SupernaturalProgression.resource(player, VAMPIRE) >= cost) {
+                final float health = player.getHealth();
+                player.heal(1.0F);
+                if (player.getHealth() > health) {
+                    SupernaturalProgression.spend(player, VAMPIRE, cost);
+                }
+            }
+        }
+        player.getFoodData().setFoodLevel(VampireSustenanceRules.NEUTRAL_FOOD_LEVEL);
+        player.getFoodData().setSaturation(0.0F);
+    }
+
+    public static void handleDamage(final LivingDamageContext event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            final SupernaturalForm form = SupernaturalState.getForm(attacker);
+            final int level = SupernaturalProgression.Path.forForm(form)
+                .map(path -> SupernaturalProgression.level(attacker, path))
+                .orElse(0);
+            final boolean directMeleeAttack = event.getSource().getDirectEntity() == attacker;
+            if (form == SupernaturalForm.VAMPIRE && directMeleeAttack) {
+                event.setAmount(event.getAmount() + (level >= 7 ? 3.0F : level >= 4 ? 2.0F : 1.0F));
+                if (SupernaturalAbilityRules.vampireKnockbackActive(
+                    level,
+                    attacker.isShiftKeyDown(),
+                    directMeleeAttack
+                )) {
+                    event.getEntity().push(attacker.getLookAngle().x * 1.2, 0.3, attacker.getLookAngle().z * 1.2);
+                }
+            }
+            if (form == SupernaturalForm.WEREWOLF
+                && SupernaturalProgression.werewolfShape(attacker) != WerewolfShape.HUMAN) {
+                final WerewolfShape shape = SupernaturalProgression.werewolfShape(attacker);
+                event.setAmount(event.getAmount() + SupernaturalAbilityRules.sprintingDamageBonus(
+                    level,
+                    shape,
+                    attacker.isSprinting(),
+                    directMeleeAttack
+                ));
+            }
+        }
+    }
+
+    public static void handleHurt(final LivingDamageContext event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)
+            || event.getSource().getDirectEntity() != attacker
+            || SupernaturalState.getForm(attacker) != SupernaturalForm.WEREWOLF) {
+            return;
+        }
+        final int level = SupernaturalProgression.level(attacker, WEREWOLF);
+        final WerewolfShape shape = SupernaturalProgression.werewolfShape(attacker);
+        if (!SupernaturalAbilityRules.armorRendingActive(level, shape)) {
+            return;
+        }
+        final LivingEntity target = event.getEntity();
+        final float intendedDamage = event.getAmount();
+        final double piercingDamage = SupernaturalAbilityRules.armorPiercingInputDamage(
+            intendedDamage,
+            input -> CombatRules.getDamageAfterAbsorb(
+                target,
+                (float) input,
+                event.getSource(),
+                target.getArmorValue(),
+                (float) target.getAttributeValue(Attributes.ARMOR_TOUGHNESS)
+            )
+        );
+        event.setAmount((float) piercingDamage);
+    }
+
+    public static void handleDeath(
+        final LivingEntity victim,
+        final net.minecraft.world.damagesource.DamageSource source
+    ) {
+        if (!(source.getEntity() instanceof ServerPlayer killer)) {
+            return;
+        }
+        if (SupernaturalState.getForm(killer) == SupernaturalForm.VAMPIRE) {
+            if (victim != killer && !victim.entityTags().contains(CreatureBehaviorState.NO_DROPS)) {
+                final int remaining = switch (victim) {
+                    case VillageGuardEntity guard -> guard.getBlood();
+                    case net.minecraft.world.entity.npc.villager.Villager villager -> VampireVillagerBlood.remaining(villager);
+                    case ServerPlayer other -> VampireProgressionRuntime.remainingHumanBlood(other);
+                    default -> 0;
+                };
+                if (remaining > 0) CaneSwordItem.storeBlood(killer, remaining);
+            }
+            final int level = SupernaturalProgression.level(killer, VAMPIRE);
+            if (level == 5 && victim instanceof Blaze) {
+                SupernaturalAdvancement.recordVampire(killer, VampireProgressionRules.Metric.BLAZES_DEFEATED, 1);
+            }
+            if (level == 6 && victim instanceof ArcaneCreature arcane
+                && arcane.creatureKind() == ArcaneCreature.CreatureKind.NAAMAH) {
+                recordNaamahDefeat(killer);
+            }
+        }
+        if (SupernaturalState.getForm(killer) != SupernaturalForm.WEREWOLF
+            || SupernaturalProgression.werewolfShape(killer) == WerewolfShape.HUMAN) {
+            return;
+        }
+        final int level = SupernaturalProgression.level(killer, WEREWOLF);
+        if (level >= 4 && !victim.typeHolder().is(EntityTypeTags.UNDEAD)) {
+            killer.getFoodData().eat(8, 0.8F);
+        }
+        if (level == 4 && victim instanceof ArcaneCreature arcane
+            && arcane.creatureKind() == ArcaneCreature.CreatureKind.THORNED_PURSUER) {
+            SupernaturalAdvancement.recordWerewolf(
+                killer,
+                WerewolfProgressionRules.Metric.HORNED_HUNTSMEN_DEFEATED,
+                1
+            );
+        } else if (level == 5 && victim instanceof Enemy && !killer.onGround()) {
+            SupernaturalAdvancement.recordWerewolf(
+                killer,
+                WerewolfProgressionRules.Metric.HOSTILES_DEFEATED_WHILE_AIRBORNE,
+                1
+            );
+        } else if (level == 8
+            && victim instanceof ZombifiedPiglin
+            && killer.level().dimension() == Level.NETHER
+            && SupernaturalProgression.werewolfShape(killer) == WerewolfShape.WOLFMAN) {
+            SupernaturalAdvancement.recordWerewolf(
+                killer,
+                WerewolfProgressionRules.Metric.ZOMBIFIED_PIGLINS_DEFEATED_IN_NETHER,
+                1
+            );
+        } else if (level == 9 && (victim instanceof Villager || victim instanceof Player)) {
+            SupernaturalAdvancement.recordWerewolf(
+                killer,
+                WerewolfProgressionRules.Metric.TRUSTED_PREY_DEFEATED_WHILE_TRANSFORMED,
+                1
+            );
+        }
+        SupernaturalProgressionDisplay.sync(killer);
+    }
+
+    public static void handleBreakSpeed(final BreakSpeedContext event) {
+        final Player player = event.getEntity();
+        if (player.level().isClientSide()
+            || SupernaturalState.getForm(player) != SupernaturalForm.WEREWOLF) {
+            return;
+        }
+        event.setNewSpeed(SupernaturalAbilityRules.wolfDiggingSpeed(
+            event.getNewSpeed(),
+            SupernaturalProgression.level(player, WEREWOLF),
+            SupernaturalProgression.werewolfShape(player),
+            player.getMainHandItem().isEmpty(),
+            isLooseEarth(event.getState()),
+            player.isShiftKeyDown(),
+            isEarth(event.getState())
+        ));
+    }
+
+    public static void handleBlockBreak(final BlockBreakContext event) {
+        if (MagicBlockProtection.checking(event.getPlayer(), event.getPos())) return;
+        final Player player = event.getPlayer();
+        if (!(player instanceof ServerPlayer serverPlayer)
+            || SupernaturalState.getForm(player) != SupernaturalForm.WEREWOLF
+            || SupernaturalProgression.level(player, WEREWOLF) < 3
+            || SupernaturalProgression.werewolfShape(player) == WerewolfShape.HUMAN
+            || !isEarth(event.getState())) {
+            return;
+        }
+        final long ready = SupernaturalProgression.value(player, WEREWOLF, "bone_finding_ready");
+        if (player.level().getGameTime() >= ready && player.getRandom().nextInt(20) == 0) {
+            final ItemStack bones = new ItemStack(Items.BONE, player.getRandom().nextIntBetweenInclusive(1, 2));
+            if (!player.getInventory().add(bones)) {
+                player.drop(bones, false, net.minecraft.util.Prediction.SERVER_ONLY);
+            }
+            SupernaturalProgression.setValue(player, WEREWOLF, "bone_finding_ready",
+                player.level().getGameTime() + 1_200L);
+        }
+    }
+
+    private static boolean isEarth(final BlockState state) {
+        return state.is(BlockTags.DIRT)
+            || state.is(BlockTags.SAND)
+            || state.is(Blocks.GRAVEL)
+            || state.is(Blocks.CLAY);
+    }
+
+    private static boolean isLooseEarth(final BlockState state) {
+        return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND);
+    }
+
+    static void spreadWerewolfCurse(final ServerPlayer attacker, final LivingEntity target) {
+        if (WerewolfCombat.silveredSuit(target)) {
+            return;
+        }
+        if (target instanceof Player player) {
+            SupernaturalAdvancement.beginWerewolf(player, SupernaturalProgression.wolfVariant(attacker));
+        } else if (target instanceof Villager villager
+            && WerewolfVillagerInfectionRuntime.markInfected(villager, SupernaturalProgression.wolfVariant(attacker))) {
+            target.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 12_000, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.SPEED, 12_000, 1));
+        }
+    }
+
+    public static boolean protectedByHunterArmor(final LivingEntity target) {
+        return List.of(
+            EquipmentSlot.HEAD,
+            EquipmentSlot.CHEST,
+            EquipmentSlot.LEGS,
+            EquipmentSlot.FEET
+        ).stream().map(target::getItemBySlot).anyMatch(stack ->
+            stack.is(WarlockeryTags.Items.WARLOCK_HUNTER_ARMOR)
+                || stack.is(WarlockeryTags.Items.SILVERED_HUNTER_ARMOR)
+                || stack.is(WarlockeryTags.Items.DAWN_HUNTER_ARMOR)
+        );
+    }
+
+    public static void copyAfterClone(final PlayerCloneContext event) {
+        SupernaturalState.copyAfterClone(event);
+        if (event.isWasDeath()
+            && SupernaturalState.getForm(event.getEntity()) == SupernaturalForm.VAMPIRE
+            && SupernaturalProgression.level(event.getEntity(), VAMPIRE) == 3) {
+            SupernaturalProgression.setCounter(
+                event.getEntity(),
+                VAMPIRE,
+                VampireProgressionRules.Metric.CONSECUTIVE_FULL_NIGHTS_SURVIVED,
+                0
+            );
+            SupernaturalProgression.setValue(event.getEntity(), VAMPIRE, "night_in_progress", -1L);
+        }
+    }
+}

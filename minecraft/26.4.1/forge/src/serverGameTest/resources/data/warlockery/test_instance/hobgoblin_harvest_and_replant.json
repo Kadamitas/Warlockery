@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:hobgoblin_harvest_and_replant",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "hobgoblin_harvest_and_replant",
+    "delegate": "warlockery:goblin_mining"
+  },
+  "structure": "forge:empty15x15x15",
+  "max_ticks": 600
+}

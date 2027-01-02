@@ -1,0 +1,20 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "warlockery:necromancer_robes",
+        "dyeable": {
+          "color_when_undyed": 16777215
+        }
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "warlockery:necromancer_robes",
+        "dyeable": {
+          "color_when_undyed": 16777215
+        }
+      }
+    ]
+  }
+}

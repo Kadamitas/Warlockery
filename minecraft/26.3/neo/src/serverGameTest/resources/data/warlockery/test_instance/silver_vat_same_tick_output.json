@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:silver_vat_same_tick_output",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "silver_vat_same_tick_output",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty15x15x15",
+  "max_ticks": 100
+}

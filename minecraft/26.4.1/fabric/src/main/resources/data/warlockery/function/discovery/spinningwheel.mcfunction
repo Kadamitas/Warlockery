@@ -1,0 +1,1 @@
+tellraw @s [{"translate":"block.warlockery.spinningwheel","color":"gold"},{"text":"  "},{"translate":"discovery.warlockery.spinningwheel","color":"white"},{"text":"  "},{"translate":"discovery.warlockery.book","color":"aqua"}]

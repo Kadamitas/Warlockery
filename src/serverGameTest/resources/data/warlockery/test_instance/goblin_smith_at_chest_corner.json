@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:goblin_smith_at_chest_corner",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "goblin_smith_at_chest_corner",
+    "delegate": "warlockery:goblin_mining"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 1400
+}

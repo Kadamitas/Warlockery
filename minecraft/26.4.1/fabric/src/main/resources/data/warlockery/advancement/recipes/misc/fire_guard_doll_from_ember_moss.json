@@ -1,0 +1,54 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:fire_guard_doll_from_ember_moss"
+      }
+    },
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:doll"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_embermoss": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:embermoss"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_bat_wool": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_bat_wool"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient",
+      "has_item_warlockery_embermoss",
+      "has_item_warlockery_ingredient_bat_wool"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:fire_guard_doll_from_ember_moss"
+    ]
+  }
+}

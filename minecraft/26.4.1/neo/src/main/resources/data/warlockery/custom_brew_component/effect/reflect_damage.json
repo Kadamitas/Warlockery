@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/reflect_damage",
+  "role": "effect",
+  "capacity_cost": 5,
+  "source_brew": "reflect_damage",
+  "altar_power": 2000
+}

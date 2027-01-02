@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:statuegoddess",
+    "warlockery:hex_guard_doll"
+  ],
+  "result": {
+    "id": "warlockery:broken_hexes_statue"
+  }
+}

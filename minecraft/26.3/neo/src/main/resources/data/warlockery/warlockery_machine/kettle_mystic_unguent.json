@@ -1,0 +1,20 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    { "ingredient": "warlockery:ingredient_redstone_soup" },
+    { "ingredient": "minecraft:potion" },
+    { "ingredient": "minecraft:diamond" },
+    { "ingredient": "#warlockery:rowan_saplings" },
+    { "ingredient": "warlockery:ingredient_creeper_heart" },
+    { "ingredient": "warlockery:ingredient_infernal_blood" }
+  ],
+  "outputs": [
+    { "item": "warlockery:ingredient_mysticunguent" }
+  ],
+  "processing_time": 20,
+  "altar_power": 3000
+}

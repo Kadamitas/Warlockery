@@ -2,14 +2,10 @@
   "replace": false,
   "values": [
     "warlockery:somniancotton",
+    "warlockery:brew_flowing_spirit",
     "warlockery:ingredient_disturbed_cotton",
     "warlockery:ingredient_icy_needle",
-    "warlockery:ingredient_verdant_catalyst",
-    "warlockery:ingredient_verdant_catalyst_prime",
     "warlockery:ingredient_subdued_spirit",
-    "warlockery:ingredient_mellifluous_hunger",
-    "minecraft:gunpowder",
-    "minecraft:magma_cream",
-    "warlockery:demonheart"
+    "warlockery:ingredient_mellifluous_hunger"
   ]
 }

@@ -2,15 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " G ",
-    "ICI",
-    " E "
+    "BCB",
+    "DSE",
+    "BTB"
   ],
   "key": {
+    "B": "minecraft:blaze_powder",
     "C": "warlockery:beast_speech_charm",
-    "E": "minecraft:emerald",
-    "G": "warlockery:ingredient_infernal_blood",
-    "I": "#c:ingots/gold"
+    "D": "warlockery:demonheart",
+    "S": "minecraft:skeleton_skull",
+    "E": "warlockery:ingredient_refined_evil",
+    "T": "warlockery:ingredient_dog_tongue"
   },
   "result": {
     "id": "warlockery:silver_tongue_charm"

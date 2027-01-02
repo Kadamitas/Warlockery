@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:goblin_hut_aborts_on_obstruction",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "goblin_hut_aborts_on_obstruction",
+    "delegate": "warlockery:goblin_mining"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 260
+}

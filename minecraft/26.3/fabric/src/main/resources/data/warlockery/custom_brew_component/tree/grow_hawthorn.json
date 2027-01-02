@@ -1,0 +1,7 @@
+{
+  "ingredient": "warlockery:hawthorn_sapling",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "grow_hawthorn",
+  "altar_power": 200
+}

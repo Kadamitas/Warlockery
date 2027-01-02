@@ -1,5 +1,16 @@
 {
-  "type":"minecraft:crafting_shaped","category":"equipment","pattern":[" S ","SAS"," S "],
-  "key":{"S":"#c:dusts/silver","A":"#minecraft:arrows"},
-  "result":{"id":"warlockery:ingredient_bolt_silver","count":8}
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " S ",
+    "BBB"
+  ],
+  "key": {
+    "S": "warlockery:ingredient_silverdust",
+    "B": "warlockery:ingredient_bolt_stake"
+  },
+  "result": {
+    "id": "warlockery:ingredient_bolt_silver",
+    "count": 3
+  }
 }

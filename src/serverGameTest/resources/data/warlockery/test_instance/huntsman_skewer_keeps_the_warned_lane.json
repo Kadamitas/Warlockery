@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:huntsman_skewer_keeps_the_warned_lane",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "huntsman_skewer_keeps_the_warned_lane",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

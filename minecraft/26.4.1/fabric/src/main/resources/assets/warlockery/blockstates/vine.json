@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {"when": {"north": "true"}, "apply": {"model": "warlockery:block/vine"}},
+    {"when": {"east": "true"}, "apply": {"model": "warlockery:block/vine", "y": 90}},
+    {"when": {"south": "true"}, "apply": {"model": "warlockery:block/vine", "y": 180}},
+    {"when": {"west": "true"}, "apply": {"model": "warlockery:block/vine", "y": 270}},
+    {"when": {"up": "true"}, "apply": {"model": "warlockery:block/vine", "x": 270}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:dominated_zombie_love",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "dominated_zombie_love",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "forge:empty15x15x15",
+  "max_ticks": 100
+}

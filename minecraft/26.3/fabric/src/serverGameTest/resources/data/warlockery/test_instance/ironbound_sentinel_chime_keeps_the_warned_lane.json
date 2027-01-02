@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:ironbound_sentinel_chime_keeps_the_warned_lane",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "ironbound_sentinel_chime_keeps_the_warned_lane",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

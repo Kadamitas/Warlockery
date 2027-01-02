@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/capacity/nether_wart",
+  "role": "capacity",
+  "value": 2,
+  "threshold": 2,
+  "altar_power": 50
+}

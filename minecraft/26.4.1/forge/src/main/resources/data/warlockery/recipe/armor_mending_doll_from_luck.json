@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BDB",
+    " C "
+  ],
+  "key": {
+    "A": "warlockery:ingredient_reek_of_misfortune",
+    "B": "warlockery:ingredient_drop_of_luck",
+    "C": "warlockery:ingredient_diamond_vapour",
+    "D": "warlockery:doll"
+  },
+  "result": {
+    "id": "warlockery:armor_mending_doll"
+  }
+}

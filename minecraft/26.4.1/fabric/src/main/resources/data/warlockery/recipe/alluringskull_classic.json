@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " N ",
+    "GSG",
+    " D "
+  ],
+  "key": {
+    "N": "warlockery:ingredient_necro_stone",
+    "G": "minecraft:glowstone_dust",
+    "S": "#warlockery:alluring_skull_bases",
+    "D": "warlockery:hexing_doll"
+  },
+  "result": {
+    "id": "warlockery:alluringskull"
+  }
+}

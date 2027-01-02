@@ -2,5 +2,6 @@
   "ingredient": "warlockery:brew_fell_tree",
   "role": "effect",
   "capacity_cost": 1,
-  "source_brew": "fell_tree"
+  "source_brew": "fell_tree",
+  "altar_power": 0
 }

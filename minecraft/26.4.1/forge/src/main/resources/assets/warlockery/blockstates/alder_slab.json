@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "warlockery:block/alder_slab"
+    },
+    "type=top": {
+      "model": "warlockery:block/alder_slab_top"
+    },
+    "type=double": {
+      "model": "warlockery:block/alder_planks"
+    }
+  }
+}

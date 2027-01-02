@@ -1,0 +1,76 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:hexing_doll_from_mandrake"
+      }
+    },
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:doll"
+          }
+        ]
+      }
+    },
+    "has_item_minecraft_fermented_spider_eye": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:fermented_spider_eye"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_belladonna": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_belladonna"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_exhale_of_the_horned_one": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_exhale_of_the_horned_one"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_mandrake_root": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_mandrake_root"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient",
+      "has_item_minecraft_fermented_spider_eye",
+      "has_item_warlockery_ingredient_belladonna",
+      "has_item_warlockery_ingredient_exhale_of_the_horned_one",
+      "has_item_warlockery_ingredient_mandrake_root"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:hexing_doll_from_mandrake"
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "wood": "warlockery:block/altar_wood",
+    "particle": "#wood"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        10,
+        1
+      ],
+      "to": [
+        4,
+        12,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            8.0,
+            2.25,
+            10.0,
+            3.25
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            8.0,
+            2.25,
+            10.0,
+            3.25
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            8.5,
+            0.25,
+            10.5,
+            1.25
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "title": "ritual.warlockery.fertility.title",
+  "description": "ritual.warlockery.fertility.description",
+  "action": "fertility",
+  "power": 3000,
+  "radius": 50,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:bone_meal",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_hint_of_rebirth",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_diamond_vapour",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_quicklime",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_gypsum",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_verdant_catalyst",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

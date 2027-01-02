@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:ingredient_verdant_catalyst",
+    "minecraft:porkchop"
+  ],
+  "result": {
+    "id": "minecraft:beef"
+  },
+  "group": "warlockery:verdant_food_beef"
+}

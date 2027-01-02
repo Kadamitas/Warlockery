@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    " B ",
+    " G "
+  ],
+  "key": {
+    "B": "minecraft:glass_bottle",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "warlockery:glassgoblet"
+  }
+}

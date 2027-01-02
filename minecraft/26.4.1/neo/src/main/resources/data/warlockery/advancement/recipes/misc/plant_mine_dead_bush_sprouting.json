@@ -1,0 +1,54 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:plant_mine_dead_bush_sprouting"
+      }
+    },
+    "has_ingredient_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#warlockery:plant_mine_payloads/sprouting"
+          }
+        ]
+      }
+    },
+    "has_item_minecraft_dead_bush": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:dead_bush"
+          }
+        ]
+      }
+    },
+    "has_item_minecraft_stone_pressure_plate": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:stone_pressure_plate"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient_0",
+      "has_item_minecraft_dead_bush",
+      "has_item_minecraft_stone_pressure_plate"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:plant_mine_dead_bush_sprouting"
+    ]
+  }
+}

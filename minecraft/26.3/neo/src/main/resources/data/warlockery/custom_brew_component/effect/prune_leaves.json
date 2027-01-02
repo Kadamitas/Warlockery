@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/prune_leaves",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "prune_leaves",
+  "altar_power": 0
+}

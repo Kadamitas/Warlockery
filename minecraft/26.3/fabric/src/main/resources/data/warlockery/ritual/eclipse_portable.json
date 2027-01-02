@@ -1,0 +1,38 @@
+{
+  "title": "ritual.warlockery.eclipse_portable.title",
+  "description": "ritual.warlockery.eclipse_portable.description",
+  "action": "eclipse",
+  "power": 0,
+  "radius": 6,
+  "duration": 0,
+  "amplifier": 0,
+  "casting_time": 260,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:iron_axe",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_quicklime",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": true,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "WBW",
+    "WWW"
+  ],
+  "key": {
+    "B": "warlockery:ingredient_infernal_blood",
+    "W": "warlockery:wickerbundle"
+  },
+  "result": {
+    "id": "warlockery:wickerbundle",
+    "count": 5,
+    "components": {
+      "minecraft:custom_data": {
+        "WarlockeryBloodiedWicker": true
+      }
+    }
+  }
+}

@@ -1,32 +1,26 @@
 package com.kadamitas.warlockery.block.entity;
 
-import com.kadamitas.warlockery.block.AltarAttachmentRules;
 import com.kadamitas.warlockery.block.AltarBlock;
 import com.kadamitas.warlockery.block.AltarNatureRules;
-import com.kadamitas.warlockery.block.AltarNatureRules.Source;
 import com.kadamitas.warlockery.crafting.AltarUpgradeResolver;
 import com.kadamitas.warlockery.crafting.AltarUpgradeResolver.Modifiers;
 import com.kadamitas.warlockery.crafting.AltarUpgradeResolver.UpgradeClass;
 import com.kadamitas.warlockery.crafting.AltarRangeIndex;
-import com.kadamitas.warlockery.item.ResourceCompatibilityTags;
 import com.kadamitas.warlockery.registry.ModBlockEntities;
-import com.kadamitas.warlockery.registry.ModBlocks;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import com.kadamitas.warlockery.ritual.RitualSessionData;
-import java.util.EnumSet;
-import java.util.EnumMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.BlockItemTags;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -37,8 +31,16 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 public final class AltarBlockEntity extends BlockEntity {
-    private static final int SCAN_INTERVAL = 40;
-    private static final int SEARCH_RADIUS = 16;
+    static final int ATTACHMENT_CAPACITY = 4;
+    private static final int RECHARGE_INTERVAL = 20;
+    private static final int SCAN_INTERVAL = 100;
+    private static final int SEARCH_RADIUS = 14;
+    private BlockPos corePosition;
+    private long lastCycle = Long.MIN_VALUE;
+    private long lastScan = Long.MIN_VALUE;
+    private AltarNatureRules.Tally nature;
+    private boolean focused;
+    private int enhancementLevel;
     private final Object rangeIndexIdentity = new Object();
     private int power;
     private int escrowed;
@@ -50,12 +52,26 @@ public final class AltarBlockEntity extends BlockEntity {
     private int rechargeMultiplier = 1;
     private int activeUpgradeCount;
     private NonNullList<ItemStack> attachments = NonNullList.withSize(
-        AltarAttachmentRules.CAPACITY,
+        ATTACHMENT_CAPACITY,
         ItemStack.EMPTY
     );
 
     public AltarBlockEntity(final BlockPos pos, final BlockState state) {
         super(ModBlockEntities.ALTAR.get(), pos, state);
+        corePosition = pos.immutable();
+    }
+
+    // The sixth tile placed by a player determines the center of the garden and the artifact order.
+    public void completePlacement() {
+        if (!(level instanceof ServerLevel server)) return;
+        final var surface = AltarSurface.connected(this);
+        if (!AltarSurface.complete(surface)) return;
+        for (final var point : surface) {
+            if (server.getBlockEntity(point) instanceof AltarBlockEntity part) {
+                part.corePosition = worldPosition;
+                part.publish();
+            }
+        }
     }
 
     public static void serverTick(
@@ -64,52 +80,104 @@ public final class AltarBlockEntity extends BlockEntity {
         final BlockState state,
         final AltarBlockEntity altar
     ) {
-        altar.registerRangeIndex();
-        if (level.getGameTime() % SCAN_INTERVAL != 0) {
-            return;
+        final long now = level.getGameTime();
+        if (now % RECHARGE_INTERVAL != 0 || altar.lastCycle == now || !(level instanceof ServerLevel server)) return;
+        final Set<BlockPos> surface = AltarSurface.connected(altar);
+        if (surface.isEmpty()) return;
+        final boolean valid = AltarSurface.complete(surface);
+        // A table straddling an unloaded chunk has not necessarily been broken.
+        if (!valid && altar.multiblockValid) {
+            for (final var tile : surface) {
+                for (final Direction side : Direction.Plane.HORIZONTAL) {
+                    if (!server.hasChunkAt(tile.relative(side))) return;
+                }
+            }
         }
-        if (state.getBlock() instanceof AltarBlock altarBlock) {
-            altarBlock.refreshConnections(level, pos, state);
+        final List<AltarBlockEntity> parts = new ArrayList<>(surface.size());
+        // Generated tables and saves predating shared cores have no agreed owner yet.
+        final BlockPos center = valid && surface.contains(altar.corePosition) && surface.stream().allMatch(point ->
+            server.getBlockEntity(point) instanceof AltarBlockEntity part && part.corePosition.equals(altar.corePosition))
+                ? altar.corePosition : surface.stream().min(BlockPos::compareTo).orElseThrow();
+        final var ordered = valid && !center.equals(pos) && server.getBlockEntity(center) instanceof AltarBlockEntity first
+            ? AltarSurface.connected(first) : surface;
+        for (final BlockPos point : ordered) {
+            if (!(server.getBlockEntity(point) instanceof AltarBlockEntity part)) return;
+            parts.add(part);
         }
-        final AltarDisplay previous = altar.getDisplay();
-        final AltarMultiblockLayout.Result layout = AltarMultiblockLayout.inspect(
-            pos,
-            candidate -> level.getBlockState(candidate).is(ModBlocks.ALTAR.get())
-        );
-        altar.connectedBlocks = layout.connectedBlocks();
-        altar.multiblockValid = layout.valid();
-        if (altar.multiblockValid) {
-            final EnvironmentScan scan = altar.scanEnvironment(level, pos);
-            final Modifiers modifiers = AltarUpgradeResolver.discoverItems(
-                level,
-                pos,
-                SEARCH_RADIUS,
-                Stream.concat(scan.upgrades().stream(), altar.attachmentUpgrades())
-            );
-            altar.environmentalPower = scan.power();
-            altar.capacityMultiplier = modifiers.capacityMultiplier();
-            altar.rechargeMultiplier = modifiers.rechargeMultiplier();
-            altar.activeUpgradeCount = modifiers.activeClasses().size();
-            final int baseCapacity = Math.max(1_000, altar.environmentalPower * 40);
-            final int baseRecharge = Math.max(1, altar.environmentalPower / 10);
-            altar.capacity = modifiers.applyCapacity(baseCapacity);
-            altar.power = Math.min(altar.capacity, altar.power + modifiers.applyRecharge(baseRecharge));
-        } else {
-            altar.environmentalPower = 0;
-            altar.capacity = 0;
-            altar.power = 0;
-            altar.escrowed = 0;
-            altar.capacityMultiplier = 1.0;
-            altar.rechargeMultiplier = 1;
-            altar.activeUpgradeCount = 0;
+        final AltarBlockEntity core = parts.getFirst();
+        final AltarDisplay previous = core.getDisplay();
+        final boolean focused = valid && parts.stream().anyMatch(AltarBlockEntity::localRangeFocus);
+        final RitualSessionData sessions = RitualSessionData.get(server);
+        final int claimed = parts.stream().mapToInt(part -> sessions.escrowedAt(part.worldPosition)).sum();
+        // Older saves charged each tile independently. Preserve the highest single balance and
+        // back any promises recorded against other tiles without multiplying the new reservoir.
+        final int stored = parts.stream().mapToInt(part -> part.power).max().orElse(0);
+        for (final AltarBlockEntity part : parts) {
+            final BlockPos owner = valid ? core.worldPosition : part.worldPosition;
+            final boolean changed = part.multiblockValid != valid || !part.corePosition.equals(owner)
+                || part.connectedBlocks != parts.size() || part.focused != focused;
+            part.lastCycle = now;
+            part.connectedBlocks = parts.size();
+            part.multiblockValid = valid;
+            part.corePosition = owner;
+            part.focused = focused;
+            if (part.getBlockState().getBlock() instanceof AltarBlock block) {
+                block.refreshConnections(server, part.worldPosition, part.getBlockState());
+            }
+            if (!valid || part != core) part.clearReservoir();
+            if (changed) {
+                part.registerRangeIndex();
+                part.publish();
+            }
         }
-        if (level instanceof ServerLevel ritualLevel && (altar.escrowed > 0 || altar.multiblockValid)) {
-            altar.reconcileEscrow(RitualSessionData.get(ritualLevel).escrowedAt(pos));
+        if (!valid) return;
+        final int previousEscrow = core.escrowed;
+        core.escrowed = claimed;
+        core.charge(server, parts, stored, now);
+        if (previousEscrow != core.escrowed || !previous.equals(core.getDisplay())) core.publish();
+    }
+
+    private void clearReservoir() {
+        nature = null;
+        environmentalPower = 0;
+        capacity = 0;
+        power = 0;
+        escrowed = 0;
+        capacityMultiplier = 1.0;
+        rechargeMultiplier = 1;
+        activeUpgradeCount = 0;
+        enhancementLevel = 0;
+    }
+
+    private void charge(final ServerLevel server, final List<AltarBlockEntity> parts, final int stored, final long now) {
+        if (nature == null || now < lastScan || now - lastScan >= SCAN_INTERVAL) {
+            nature = scanEnvironment(server, worldPosition);
+            lastScan = now;
         }
-        altar.setChanged();
-        if (!previous.equals(altar.getDisplay())) {
-            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
-        }
+        final Modifiers modifiers = AltarUpgradeResolver.resolve(parts.stream()
+            .flatMap(part -> Stream.concat(
+                AltarUpgradeResolver.classes(server.getBlockState(part.worldPosition.above())),
+                part.attachmentUpgrades()
+            )));
+        environmentalPower = nature.capacity(modifiers.activeClasses().contains(UpgradeClass.PARADOX_EGG));
+        capacityMultiplier = modifiers.capacityMultiplier();
+        rechargeMultiplier = modifiers.rechargeMultiplier();
+        activeUpgradeCount = modifiers.activeClasses().size();
+        enhancementLevel = modifiers.activeClasses().contains(UpgradeClass.BRANCH) ? 1 : 0;
+        capacity = modifiers.applyCapacity(environmentalPower);
+        // A reduced garden must not release energy already held for an active ritual.
+        power = Math.max(escrowed, (int) Math.min(capacity, (long) stored + modifiers.applyRecharge(10)));
+    }
+
+    /** Every table tile is an access point. Only the core stores or promises power. */
+    public AltarBlockEntity powerSource() {
+        if (corePosition.equals(worldPosition) || level == null || !level.hasChunkAt(corePosition)) return this;
+        return level.getBlockEntity(corePosition) instanceof AltarBlockEntity owner
+            && !owner.isRemoved() && owner.corePosition.equals(corePosition) ? owner : this;
+    }
+
+    public int getEnhancementLevel() {
+        return powerSource().enhancementLevel;
     }
 
     @Override
@@ -134,6 +202,15 @@ public final class AltarBlockEntity extends BlockEntity {
     }
 
     @Override
+    public void preRemoveSideEffects(final BlockPos pos, final BlockState state) {
+        // The block entity is already gone by the time the block notifies its neighbors.
+        if (level instanceof ServerLevel serverLevel) {
+            drainAttachments().forEach(stack -> Block.popResource(serverLevel, pos, stack));
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    @Override
     public void setRemoved() {
         if (level instanceof ServerLevel serverLevel) {
             AltarRangeIndex.remove(serverLevel, worldPosition, rangeIndexIdentity);
@@ -141,57 +218,21 @@ public final class AltarBlockEntity extends BlockEntity {
         super.setRemoved();
     }
 
-    private EnvironmentScan scanEnvironment(final Level level, final BlockPos origin) {
-        return IntStream.rangeClosed(-SEARCH_RADIUS, SEARCH_RADIUS)
-            .boxed()
-            .flatMap(x -> IntStream.rangeClosed(-4, 6).mapToObj(y -> new int[]{x, y}))
-            .flatMap(xy -> IntStream.rangeClosed(-SEARCH_RADIUS, SEARCH_RADIUS)
-                .mapToObj(z -> origin.offset(xy[0], xy[1], z)))
-            .map(level::getBlockState)
-            .collect(EnvironmentAccumulator::new, EnvironmentAccumulator::accept, EnvironmentAccumulator::combine)
-            .finish();
-    }
-
-    private static Source powerSource(final BlockState state) {
-        if (state.is(ResourceCompatibilityTags.Blocks.ALTAR_POWER_HEARTS)) {
-            return Source.HEART;
+    private static AltarNatureRules.Tally scanEnvironment(final Level level, final BlockPos origin) {
+        final AltarNatureRules.Tally tally = new AltarNatureRules.Tally();
+        for (final BlockPos position : BlockPos.betweenClosed(
+            origin.offset(-SEARCH_RADIUS, -SEARCH_RADIUS, -SEARCH_RADIUS),
+            origin.offset(SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)
+        )) {
+            if (level.hasChunkAt(position)) tally.add(level.getBlockState(position));
         }
-        if (state.is(BlockTags.LOGS)) {
-            return Source.LOG;
-        }
-        if (state.is(BlockTags.LEAVES)) {
-            return Source.LEAF;
-        }
-        if (state.is(BlockTags.FLOWERS)) {
-            return Source.FLOWER;
-        }
-        if (state.is(BlockItemTags.SAPLINGS.block())) {
-            return Source.SAPLING;
-        }
-        if (state.is(BlockTags.CROPS)) {
-            return Source.CROP;
-        }
-        if (state.is(WarlockeryTags.Blocks.ALTAR_NATURAL_GROUND)) {
-            return Source.GROUND;
-        }
-        if (state.is(WarlockeryTags.Blocks.ALTAR_NATURAL_WATER)) {
-            return Source.WATER;
-        }
-        return state.is(WarlockeryTags.Blocks.ALTAR_NATURAL_POWER) ? Source.OTHER_NATURAL : null;
-    }
-
-    private static int powerValue(final Source source) {
-        return switch (source) {
-            case HEART -> 40;
-            case FLOWER, SAPLING -> 4;
-            case LOG -> 3;
-            case LEAF, CROP, WATER -> 2;
-            case GROUND, OTHER_NATURAL -> 1;
-        };
+        return tally;
     }
 
     public boolean consumePower(final int requested) {
-        if (!multiblockValid || availablePower() < requested) {
+        final AltarBlockEntity owner = powerSource();
+        if (owner != this) return owner.consumePower(requested);
+        if (!multiblockValid || requested < 0 || availablePower() < requested) {
             return false;
         }
         power -= requested;
@@ -204,12 +245,13 @@ public final class AltarBlockEntity extends BlockEntity {
      * the altar display keeps showing it, but nothing else may spend or promise it.
      */
     public int getEscrowedPower() {
-        return escrowed;
+        return powerSource().escrowed;
     }
 
     /** Power free to be spent or promised right now. */
     public int availablePower() {
-        return Math.max(0, power - escrowed);
+        final AltarBlockEntity owner = powerSource();
+        return Math.max(0, owner.power - owner.escrowed);
     }
 
     /**
@@ -217,6 +259,8 @@ public final class AltarBlockEntity extends BlockEntity {
      * taken nothing, and a cast that does finish settles the promise then.
      */
     public boolean escrowPower(final int requested) {
+        final AltarBlockEntity owner = powerSource();
+        if (owner != this) return owner.escrowPower(requested);
         if (!multiblockValid || requested < 0 || availablePower() < requested) {
             return false;
         }
@@ -227,6 +271,11 @@ public final class AltarBlockEntity extends BlockEntity {
 
     /** Turns a promise into the real drain a finished cast has earned. */
     public void settleEscrow(final int amount) {
+        final AltarBlockEntity owner = powerSource();
+        if (owner != this) {
+            owner.settleEscrow(amount);
+            return;
+        }
         final int settled = Math.clamp(amount, 0, escrowed);
         escrowed -= settled;
         power = Math.max(0, power - settled);
@@ -235,6 +284,11 @@ public final class AltarBlockEntity extends BlockEntity {
 
     /** Hands a promise back untouched, for a cast that ended without finishing. */
     public void releaseEscrow(final int amount) {
+        final AltarBlockEntity owner = powerSource();
+        if (owner != this) {
+            owner.releaseEscrow(amount);
+            return;
+        }
         escrowed = Math.max(0, escrowed - Math.max(0, amount));
         publish();
     }
@@ -248,6 +302,11 @@ public final class AltarBlockEntity extends BlockEntity {
      * the authority on what is owed.</p>
      */
     public void reconcileEscrow(final int claimed) {
+        final AltarBlockEntity owner = powerSource();
+        if (owner != this) {
+            owner.reconcileEscrow(claimed);
+            return;
+        }
         final int corrected = Math.clamp(claimed, 0, power);
         if (corrected != escrowed) {
             escrowed = corrected;
@@ -263,6 +322,8 @@ public final class AltarBlockEntity extends BlockEntity {
     }
 
     public int receivePower(final int offered) {
+        final AltarBlockEntity owner = powerSource();
+        if (owner != this) return owner.receivePower(offered);
         if (!multiblockValid || offered <= 0 || power >= capacity) {
             return 0;
         }
@@ -276,19 +337,29 @@ public final class AltarBlockEntity extends BlockEntity {
     }
 
     public int getPower() {
-        return power;
+        return powerSource().power;
     }
 
     public int getCapacity() {
-        return capacity;
+        return powerSource().capacity;
     }
 
     public boolean isMultiblockValid() {
-        return multiblockValid;
+        final AltarBlockEntity owner = powerSource();
+        return multiblockValid && owner.worldPosition.equals(corePosition) && owner.multiblockValid;
     }
 
     public boolean hasRangeFocus() {
-        return attachments.stream().anyMatch(stack -> stack.is(WarlockeryTags.Items.ALTAR_RANGE_FOCI));
+        return focused || localRangeFocus();
+    }
+
+    private boolean localRangeFocus() {
+        for (ItemStack stack : attachments) {
+            if (stack.is(WarlockeryTags.Items.ALTAR_RANGE_FOCI)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean installRangeFocus(final ItemStack stack) {
@@ -312,37 +383,37 @@ public final class AltarBlockEntity extends BlockEntity {
     }
 
     public boolean installAttachment(final ItemStack stack) {
-        final int occupied = (int) attachments.stream().filter(item -> !item.isEmpty()).count();
-        final AltarAttachmentRules.Decision decision = AltarAttachmentRules.evaluate(
-            supportsAttachment(stack),
-            conflictsWithInstalledAttachment(stack),
-            occupied
-        );
-        if (!decision.accepted()) {
+        if (!supportsAttachment(stack) || conflictsWithInstalledAttachment(stack)) {
             return false;
         }
-        IntStream.range(0, attachments.size())
-            .filter(slot -> attachments.get(slot).isEmpty())
-            .findFirst()
-            .ifPresent(slot -> attachments.set(slot, stack.copyWithCount(1)));
-        synchronizeAttachments();
-        return true;
+        for (int slot = 0; slot < attachments.size(); slot++) {
+            if (attachments.get(slot).isEmpty()) {
+                attachments.set(slot, stack.copyWithCount(1));
+                synchronizeAttachments();
+                return true;
+            }
+        }
+        return false;
     }
 
     public ItemStack removeLastAttachment() {
-        final int slot = AltarAttachmentRules.lastOccupiedSlot(
-            attachments.stream().map(stack -> !stack.isEmpty()).toList()
-        );
-        return slot < 0 ? ItemStack.EMPTY : removeAttachment(slot);
+        for (int slot = attachments.size() - 1; slot >= 0; slot--) {
+            if (!attachments.get(slot).isEmpty()) {
+                return removeAttachment(slot);
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     public List<ItemStack> removeAllAttachments() {
-        final List<ItemStack> removed = attachments.stream()
-            .filter(stack -> !stack.isEmpty())
-            .map(ItemStack::copy)
-            .toList();
-        attachments = NonNullList.withSize(AltarAttachmentRules.CAPACITY, ItemStack.EMPTY);
+        final List<ItemStack> removed = drainAttachments();
         synchronizeAttachments();
+        return removed;
+    }
+
+    private List<ItemStack> drainAttachments() {
+        final List<ItemStack> removed = attachmentStacks();
+        attachments.clear();
         return removed;
     }
 
@@ -361,7 +432,11 @@ public final class AltarBlockEntity extends BlockEntity {
         return attachments.stream().flatMap(AltarUpgradeResolver::classes);
     }
 
-    private ItemStack removeAttachment(final int slot) {
+    ItemStack attachment(final int slot) {
+        return attachments.get(slot);
+    }
+
+    ItemStack removeAttachment(final int slot) {
         final ItemStack removed = attachments.set(slot, ItemStack.EMPTY);
         synchronizeAttachments();
         return removed;
@@ -383,12 +458,24 @@ public final class AltarBlockEntity extends BlockEntity {
     private void synchronizeAttachments() {
         setChanged();
         if (level instanceof ServerLevel serverLevel) {
-            registerRangeIndex();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            final var positions = AltarSurface.connected(this);
+            final var tiles = AltarSurface.complete(positions)
+                ? positions.stream().map(serverLevel::getBlockEntity)
+                    .filter(AltarBlockEntity.class::isInstance).map(AltarBlockEntity.class::cast).toList()
+                : List.of(this);
+            final boolean range = tiles.stream().anyMatch(AltarBlockEntity::localRangeFocus);
+            for (final AltarBlockEntity tile : tiles) {
+                if (tile != this && tile.focused == range) continue;
+                tile.focused = range;
+                tile.registerRangeIndex();
+                tile.publish();
+            }
         }
     }
 
     public AltarDisplay getDisplay() {
+        final AltarBlockEntity owner = powerSource();
+        if (owner != this) return owner.getDisplay();
         return new AltarDisplay(
             connectedBlocks,
             multiblockValid,
@@ -405,6 +492,11 @@ public final class AltarBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(final ValueInput input) {
         super.loadAdditional(input);
+        corePosition = BlockPos.of(input.getLongOr("AltarCore", worldPosition.asLong()));
+        focused = input.getBooleanOr("AltarFocused", false);
+        enhancementLevel = input.getIntOr("EnhancementLevel", 0);
+        nature = null;
+        lastCycle = Long.MIN_VALUE;
         power = input.getIntOr("Power", 0);
         escrowed = input.getIntOr("Escrowed", 0);
         capacity = input.getIntOr("Capacity", 0);
@@ -414,19 +506,27 @@ public final class AltarBlockEntity extends BlockEntity {
         capacityMultiplier = input.getDoubleOr("CapacityMultiplier", 1.0);
         rechargeMultiplier = input.getIntOr("RechargeMultiplier", 1);
         activeUpgradeCount = input.getIntOr("ActiveUpgradeCount", 0);
-        attachments = NonNullList.withSize(AltarAttachmentRules.CAPACITY, ItemStack.EMPTY);
+        attachments = NonNullList.withSize(ATTACHMENT_CAPACITY, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, attachments);
         if (attachments.stream().allMatch(ItemStack::isEmpty)) {
             input.read("RangeFocus", ItemStack.CODEC)
                 .filter(stack -> !stack.isEmpty())
                 .ifPresent(stack -> attachments.set(0, stack));
         }
-        registerRangeIndex();
+        if (level instanceof ServerLevel server && !isRemoved() && server.hasChunkAt(worldPosition)
+            && server.getBlockEntity(worldPosition) == this) {
+            synchronizeAttachments();
+        } else {
+            registerRangeIndex();
+        }
     }
 
     @Override
     protected void saveAdditional(final ValueOutput output) {
         super.saveAdditional(output);
+        output.putLong("AltarCore", corePosition.asLong());
+        output.putBoolean("AltarFocused", focused);
+        output.putInt("EnhancementLevel", enhancementLevel);
         output.putInt("Power", power);
         output.putInt("Escrowed", escrowed);
         output.putInt("Capacity", capacity);
@@ -447,35 +547,6 @@ public final class AltarBlockEntity extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
         return saveCustomOnly(registries);
-    }
-
-    private record EnvironmentScan(int power, Set<UpgradeClass> upgrades) {
-    }
-
-    private static final class EnvironmentAccumulator {
-        private int power;
-        private final EnumSet<UpgradeClass> upgrades = EnumSet.noneOf(UpgradeClass.class);
-        private final EnumMap<Source, Integer> sourceCounts = new EnumMap<>(Source.class);
-
-        private void accept(final BlockState state) {
-            final Source source = powerSource(state);
-            if (source != null) {
-                final int seen = sourceCounts.getOrDefault(source, 0);
-                power += AltarNatureRules.contribution(powerValue(source), seen);
-                sourceCounts.put(source, seen + 1);
-            }
-            AltarUpgradeResolver.classes(state).forEach(upgrades::add);
-        }
-
-        private void combine(final EnvironmentAccumulator other) {
-            power += other.power;
-            upgrades.addAll(other.upgrades);
-            other.sourceCounts.forEach((source, count) -> sourceCounts.merge(source, count, Integer::sum));
-        }
-
-        private EnvironmentScan finish() {
-            return new EnvironmentScan(power, Set.copyOf(upgrades));
-        }
     }
 
     public record AltarDisplay(

@@ -1,0 +1,55 @@
+{
+  "criteria": {
+    "has_alchemical_oven": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:alchemical_oven"
+          }
+        ]
+      }
+    },
+    "has_alchemical_oven_lit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:alchemical_oven_lit"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_alchemical_oven",
+      "has_alchemical_oven_lit"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "warlockery:alchemical_oven"
+    },
+    "title": {
+      "translate": "block.warlockery.alchemical_oven"
+    },
+    "description": {
+      "translate": "discovery.warlockery.alchemical_oven"
+    },
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "frame": "task"
+  },
+  "parent": "warlockery:discovery/start",
+  "rewards": {
+    "recipes": [
+      "warlockery:ingredient_clay_jar_soft",
+      "warlockery:ingredient_clay_jar_from_smelting",
+      "warlockery:fume_funnel",
+      "warlockery:ingredient_book_oven"
+    ],
+    "function": "warlockery:discovery/alchemical_oven"
+  }
+}

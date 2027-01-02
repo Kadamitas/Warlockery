@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:wickerbundle_bloodied"
+      }
+    },
+    "has_ingredient_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:wickerbundle"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_infernal_blood": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_infernal_blood"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient_0",
+      "has_item_warlockery_ingredient_infernal_blood"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:wickerbundle_bloodied"
+    ]
+  }
+}

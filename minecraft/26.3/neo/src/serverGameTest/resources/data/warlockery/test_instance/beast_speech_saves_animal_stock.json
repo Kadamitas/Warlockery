@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:beast_speech_saves_animal_stock",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "beast_speech_saves_animal_stock",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 400
+}

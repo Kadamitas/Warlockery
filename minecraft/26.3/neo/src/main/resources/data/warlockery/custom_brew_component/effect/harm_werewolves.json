@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/harm_werewolves",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "harm_werewolves",
+  "altar_power": 1000
+}

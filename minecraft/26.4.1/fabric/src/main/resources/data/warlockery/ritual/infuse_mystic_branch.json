@@ -1,0 +1,35 @@
+{
+  "title": "ritual.warlockery.infuse_mystic_branch.title",
+  "description": "ritual.warlockery.infuse_mystic_branch.description",
+  "action": "summon_item",
+  "power": 3000,
+  "radius": 6,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 44
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_heartwood_splinter",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "#warlockery:mystic_unguents",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "night_only": true,
+  "target": "warlockery:mysticbranch"
+}

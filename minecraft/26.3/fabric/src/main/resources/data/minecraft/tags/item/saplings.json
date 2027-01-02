@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:alder_sapling",
+    "warlockery:hawthorn_sapling",
+    "warlockery:rowan_sapling",
+    "warlockery:hex_sapling"
+  ]
+}

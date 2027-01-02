@@ -3,14 +3,13 @@
   "description": "ritual.warlockery.hell_on_earth.description",
   "action": "hell_on_earth",
   "power": 5000,
-  "radius": 9,
-  "duration": 2147483647,
+  "radius": 20,
+  "duration": 1250,
   "amplifier": 0,
-  "casting_time": 260,
+  "casting_time": 160,
   "glyphs": {
-    "circleglyphritual": 8,
-    "circleglyphinfernal": 12,
-    "circleglyph_veil": 16
+    "circleglyphinfernal": 56,
+    "circleglyph_veil": 28
   },
   "requirements": {
     "ingredients": [
@@ -49,6 +48,7 @@
     "dimension": "minecraft:overworld",
     "minimum_players": 1
   },
+  "relocatable": true,
   "night_only": true,
-  "count": 8
+  "count": 1
 }

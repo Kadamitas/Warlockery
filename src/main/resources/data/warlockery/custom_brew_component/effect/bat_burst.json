@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_bat_burst",
+  "ingredient": "#warlockery:custom_brew/effect/bat_burst",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "bat_burst"
+  "source_brew": "bat_burst",
+  "altar_power": 1000
 }

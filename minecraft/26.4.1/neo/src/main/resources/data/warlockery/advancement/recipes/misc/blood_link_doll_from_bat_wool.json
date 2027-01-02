@@ -1,0 +1,65 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:blood_link_doll_from_bat_wool"
+      }
+    },
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:doll"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_bat_wool": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_bat_wool"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_diamond_vapour": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_diamond_vapour"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_exhale_of_the_horned_one": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_exhale_of_the_horned_one"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient",
+      "has_item_warlockery_ingredient_bat_wool",
+      "has_item_warlockery_ingredient_diamond_vapour",
+      "has_item_warlockery_ingredient_exhale_of_the_horned_one"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:blood_link_doll_from_bat_wool"
+    ]
+  }
+}

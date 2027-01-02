@@ -1,0 +1,33 @@
+{
+  "title": "ritual.warlockery.imprisonment.title",
+  "description": "ritual.warlockery.imprisonment.description",
+  "action": "imprisonment_ward",
+  "power": 500,
+  "radius": 6,
+  "duration": 2147483647,
+  "amplifier": 4,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:slime_ball",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:redstone",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

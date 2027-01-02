@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:dragon_breath",
+    "minecraft:indirect_magic",
+    "minecraft:magic",
+    "minecraft:sonic_boom",
+    "minecraft:thorns",
+    "minecraft:wither",
+    "minecraft:wither_skull",
+    "warlockery:harm_werewolves",
+    "warlockery:vampire_sunlight"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:brew_sleeping",
+    "warlockery:ingredient_brew_sleep"
+  ]
+}

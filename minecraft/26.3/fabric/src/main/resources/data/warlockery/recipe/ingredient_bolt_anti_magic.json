@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "warlockery:ingredient_nullcatalyst",
+    "warlockery:ingredient_belladonna",
+    "warlockery:ingredient_belladonna",
+    "warlockery:ingredient_bolt_holy",
+    "warlockery:ingredient_bolt_holy",
+    "warlockery:ingredient_bolt_holy"
+  ],
+  "result": {
+    "id": "warlockery:ingredient_bolt_anti_magic",
+    "count": 3
+  }
+}

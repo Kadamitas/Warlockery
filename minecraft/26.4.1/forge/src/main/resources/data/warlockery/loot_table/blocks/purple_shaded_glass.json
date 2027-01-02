@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": "minecraft:tool/can_silk_touch",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:purple_shaded_glass"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "warlockery:blocks/purple_shaded_glass"
+}

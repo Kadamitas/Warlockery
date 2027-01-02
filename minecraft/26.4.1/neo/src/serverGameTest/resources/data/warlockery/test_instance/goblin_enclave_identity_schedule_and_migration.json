@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:goblin_enclave_identity_schedule_and_migration",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "goblin_enclave_identity_schedule_and_migration",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 400
+}

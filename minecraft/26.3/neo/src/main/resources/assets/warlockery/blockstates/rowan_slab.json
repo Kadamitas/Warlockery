@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "warlockery:block/rowan_slab"
+    },
+    "type=top": {
+      "model": "warlockery:block/rowan_slab_top"
+    },
+    "type=double": {
+      "model": "warlockery:block/rowan_planks"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/spread_debuffs",
+  "role": "effect",
+  "capacity_cost": 8,
+  "source_brew": "spread_debuffs",
+  "altar_power": 2000
+}

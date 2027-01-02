@@ -2,26 +2,32 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
     {
-      "ingredient": "warlockery:ingredient_infusion_base"
-    },
-    {
-      "ingredient": "#c:seeds"
-    },
-    {
-      "ingredient": "warlockery:ingredient_whiff_of_magic"
-    },
-    {
       "ingredient": "minecraft:vine"
+    },
+    {
+      "ingredient": "minecraft:red_mushroom"
+    },
+    {
+      "ingredient": "minecraft:brown_mushroom"
+    },
+    {
+      "ingredient": "warlockery:ingredient_dog_tongue"
+    },
+    {
+      "ingredient": "minecraft:wheat"
+    },
+    {
+      "ingredient": "warlockery:ingredient_reek_of_misfortune"
     }
   ],
   "outputs": [
     {
       "item": "warlockery:brew_vines",
-      "count": 1
+      "count": 3
     }
   ],
   "processing_time": 240

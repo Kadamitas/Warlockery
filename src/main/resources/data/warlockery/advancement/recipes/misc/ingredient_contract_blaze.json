@@ -22,7 +22,17 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:blaze_rod"
+            "items": "minecraft:prismarine_shard"
+          }
+        ]
+      }
+    },
+    "has_ingredient_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_hint_of_rebirth"
           }
         ]
       }
@@ -32,7 +42,8 @@
     [
       "has_the_recipe",
       "has_ingredient_0",
-      "has_ingredient_1"
+      "has_ingredient_1",
+      "has_ingredient_2"
     ]
   ],
   "rewards": {

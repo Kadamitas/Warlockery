@@ -1,0 +1,51 @@
+{
+  "title": "ritual.warlockery.blood_audience.title",
+  "description": "ritual.warlockery.blood_audience.description",
+  "action": "transform_nami",
+  "power": 5000,
+  "radius": 8,
+  "casting_time": 240,
+  "glyphs": {
+    "circleglyph_veil": 16,
+    "circleglyphgolden": 40,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_necro_stone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "#warlockery:luck_essences",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:heart_of_the_sea",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:prismarine_crystals",
+        "count": 4,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:nautilus_shell",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "entities": [
+      {
+        "entity": "warlockery:nami",
+        "count": 1,
+        "consume": false
+      }
+    ],
+    "full_moon": true,
+    "minimum_players": 1
+  }
+}

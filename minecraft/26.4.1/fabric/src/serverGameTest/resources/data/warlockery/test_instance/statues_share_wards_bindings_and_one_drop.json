@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:statues_share_wards_bindings_and_one_drop",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "statues_share_wards_bindings_and_one_drop",
+    "delegate": "minecraft:default"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 120
+}

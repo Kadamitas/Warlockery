@@ -1,0 +1,49 @@
+{
+  "title": "ritual.warlockery.copy_waystone_portable.title",
+  "description": "ritual.warlockery.copy_waystone_portable.description",
+  "action": "copy_waystone",
+  "power": 0,
+  "radius": 6,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 120,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_waystone_bound",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "warlockery:ingredient_waystone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_ender_dew",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_quicklime",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "count": 2
+}

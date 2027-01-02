@@ -1,0 +1,17 @@
+{
+  "type": "warlockery:hunter_upgrade",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "GAG",
+    " S "
+  ],
+  "key": {
+    "G": "warlockery:garlic",
+    "A": "warlockery:werewolf_hunter_coat_silvered",
+    "S": "#c:strings"
+  },
+  "result": {
+    "id": "warlockery:werewolf_hunter_coat_dawn"
+  }
+}

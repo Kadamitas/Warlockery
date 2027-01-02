@@ -1,0 +1,100 @@
+{
+  "multipart": [
+    {
+      "when": { "rune": "0" },
+      "apply": [
+        {"model": "warlockery:block/chalk_antler", "y": 0},
+        {"model": "warlockery:block/chalk_antler", "y": 90},
+        {"model": "warlockery:block/chalk_antler", "y": 180},
+        {"model": "warlockery:block/chalk_antler", "y": 270}
+      ]
+    },
+    {
+      "when": { "rune": "1" },
+      "apply": [
+        {"model": "warlockery:block/chalk_key", "y": 0},
+        {"model": "warlockery:block/chalk_key", "y": 90},
+        {"model": "warlockery:block/chalk_key", "y": 180},
+        {"model": "warlockery:block/chalk_key", "y": 270}
+      ]
+    },
+    {
+      "when": { "rune": "2" },
+      "apply": [
+        {"model": "warlockery:block/chalk_crook", "y": 0},
+        {"model": "warlockery:block/chalk_crook", "y": 90},
+        {"model": "warlockery:block/chalk_crook", "y": 180},
+        {"model": "warlockery:block/chalk_crook", "y": 270}
+      ]
+    },
+    {
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil_north"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil_east"
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil_south"
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil_west"
+      }
+    },
+    {
+      "when": {
+        "north_east": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil_north_east"
+      }
+    },
+    {
+      "when": {
+        "south_east": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil_south_east"
+      }
+    },
+    {
+      "when": {
+        "south_west": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil_south_west"
+      }
+    },
+    {
+      "when": {
+        "north_west": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/circleglyph_veil_north_west"
+      }
+    }
+  ]
+}

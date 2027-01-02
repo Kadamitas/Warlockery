@@ -1,0 +1,20 @@
+{
+  "type": "warlockery:potion_shaped",
+  "category": "misc",
+  "pattern": [
+    "LPL",
+    "GLG",
+    "LBL"
+  ],
+  "key": {
+    "L": "minecraft:lily_pad",
+    "P": "minecraft:potion",
+    "G": "#c:dusts/glowstone",
+    "B": "warlockery:ingredient_breath_of_the_goddess"
+  },
+  "result": {
+    "id": "warlockery:leapinglily",
+    "count": 5
+  },
+  "potion": "minecraft:swiftness"
+}

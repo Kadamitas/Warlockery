@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#warlockery:wolf_form_meats",
+    "minecraft:mutton",
+    "warlockery:ingredient_odd_porkchop_raw"
+  ]
+}

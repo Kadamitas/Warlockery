@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:climate_shift_uses_bound_book_target",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "climate_shift_uses_bound_book_target",
+    "delegate": "minecraft:default"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

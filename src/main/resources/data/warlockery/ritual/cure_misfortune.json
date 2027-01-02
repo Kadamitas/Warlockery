@@ -2,14 +2,13 @@
   "title": "ritual.warlockery.cure_misfortune.title",
   "description": "ritual.warlockery.cure_misfortune.description",
   "action": "cleanse",
-  "power": 1900,
+  "power": 2000,
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyph_veil": 12
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
@@ -19,7 +18,22 @@
         "consume": false
       },
       {
-        "ingredient": "warlockery:ingredient_odour_of_purity",
+        "ingredient": "warlockery:ingredient_breath_of_the_goddess",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:spider_eye",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:gunpowder",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_love",
         "count": 1,
         "consume": true
       }

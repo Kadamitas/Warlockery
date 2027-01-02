@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:ingredient_infernal_blood",
+    "minecraft:gravel"
+  ],
+  "result": {
+    "id": "minecraft:netherrack"
+  }
+}

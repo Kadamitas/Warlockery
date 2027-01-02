@@ -50,7 +50,7 @@ public final class DollWorldBoundary {
         return sameSide(source, target) && matchesOrigin(doll, SpiritWorldRuntime.isSpiritWorld(source));
     }
 
-    private static boolean matchesOrigin(final ItemStack doll, final boolean spirit) {
+    static boolean matchesOrigin(final ItemStack doll, final boolean spirit) {
         final String origin = doll.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
             .getStringOr(ORIGIN, PHYSICAL);
         return origin.equals(spirit ? SPIRIT : PHYSICAL);

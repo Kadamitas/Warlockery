@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:brew_remove_debuffs",
+    "warlockery:ingredient_purified_milk"
+  ]
+}

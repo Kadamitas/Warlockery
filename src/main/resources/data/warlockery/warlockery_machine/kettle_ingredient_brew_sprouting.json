@@ -5,15 +5,15 @@
     "amount": 250
   },
   "inputs": [
-    { "ingredient": "#warlockery:rowan_saplings" },
-    { "ingredient": "#warlockery:alder_saplings" },
-    { "ingredient": "#warlockery:hawthorn_saplings" },
-    { "ingredient": "#warlockery:brew_reagents/dog_tongues" },
-    { "ingredient": "#warlockery:brew_reagents/mandrake_roots" },
-    { "ingredient": "#minecraft:small_flowers" }
+    {
+      "ingredient": "warlockery:brew_sprouting"
+    }
   ],
   "outputs": [
-    { "item": "warlockery:ingredient_brew_sprouting", "count": 3 }
+    {
+      "item": "warlockery:ingredient_brew_sprouting",
+      "count": 1
+    }
   ],
   "processing_time": 240
 }

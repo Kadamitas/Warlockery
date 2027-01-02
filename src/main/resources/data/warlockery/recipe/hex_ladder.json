@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:ladder",
+    "warlockery:rowan_planks",
+    "warlockery:ingredient_ash_wood"
+  ],
+  "result": {
+    "id": "warlockery:hex_ladder"
+  }
+}

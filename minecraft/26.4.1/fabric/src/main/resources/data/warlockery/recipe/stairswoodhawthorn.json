@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "warlockery:wood_stairs",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": "warlockery:hawthorn_planks"
+  },
+  "result": {
+    "id": "warlockery:stairswoodhawthorn",
+    "count": 4
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "title": "ritual.warlockery.summon_thorned_pursuer.title",
+  "description": "ritual.warlockery.summon_thorned_pursuer.description",
+  "action": "summon_huntsman",
+  "target": "warlockery:thorned_pursuer",
+  "power": 4800,
+  "radius": 8,
+  "casting_time": 240,
+  "night_only": true,
+  "glyphs": {
+    "circleglyph_veil": 28,
+    "circleglyphinfernal": 16,
+    "circleglyphritual": 40
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:demonheart",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "full_moon": true,
+    "minimum_players": 1
+  }
+}

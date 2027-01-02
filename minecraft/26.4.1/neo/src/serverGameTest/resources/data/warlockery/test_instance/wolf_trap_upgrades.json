@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:wolf_trap_upgrades",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "wolf_trap_upgrades",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty15x15x15",
+  "max_ticks": 100
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "warlockery:plant_mine_webs",
+  "pattern": [
+    "BBB",
+    "PFP"
+  ],
+  "key": {
+    "B": "#warlockery:plant_mine_payloads/webs",
+    "P": "minecraft:stone_pressure_plate",
+    "F": "minecraft:poppy"
+  },
+  "result": {
+    "id": "warlockery:plant_mine_poppy_webs",
+    "count": 4
+  }
+}

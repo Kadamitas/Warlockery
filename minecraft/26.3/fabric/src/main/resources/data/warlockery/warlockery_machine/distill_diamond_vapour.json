@@ -1,0 +1,16 @@
+{
+  "machine": "distillery",
+  "inputs": [
+    { "ingredient": "#c:gems/diamond" },
+    { "ingredient": "warlockery:ingredient_oil_of_vitriol" },
+    { "ingredient": "warlockery:ingredient_clay_jar", "count": 3 }
+  ],
+  "outputs": [
+    { "item": "warlockery:ingredient_diamond_vapour" },
+    { "item": "warlockery:ingredient_diamond_vapour" },
+    { "item": "warlockery:ingredient_odour_of_purity" }
+  ],
+  "processing_time": 800,
+  "altar_power": 480,
+  "power_mode": "continuous"
+}

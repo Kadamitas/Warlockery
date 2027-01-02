@@ -1,0 +1,33 @@
+{
+  "title": "ritual.warlockery.eclipse.title",
+  "description": "ritual.warlockery.eclipse.description",
+  "action": "eclipse",
+  "power": 3000,
+  "radius": 6,
+  "duration": 0,
+  "amplifier": 0,
+  "casting_time": 240,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:stone_axe",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_quicklime",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": true,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

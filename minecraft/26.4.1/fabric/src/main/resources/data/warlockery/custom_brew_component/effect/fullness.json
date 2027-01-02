@@ -1,0 +1,8 @@
+{
+  "ingredient": "warlockery:brew_fullness",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "fullness",
+  "inverse_brew": "wasting",
+  "altar_power": 500
+}

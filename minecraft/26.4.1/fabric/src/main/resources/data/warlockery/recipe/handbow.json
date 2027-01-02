@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "IBI",
+    "SWN",
+    " I "
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "B": "minecraft:bow",
+    "S": "#c:strings",
+    "W": "#c:rods/wooden",
+    "N": "warlockery:ingredient_bone_needle"
+  },
+  "result": {
+    "id": "warlockery:handbow"
+  }
+}

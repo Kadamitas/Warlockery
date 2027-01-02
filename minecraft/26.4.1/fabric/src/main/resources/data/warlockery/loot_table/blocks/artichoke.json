@@ -1,0 +1,76 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "warlockery:ingredient_artichoke",
+              "condition": {
+                "type": "minecraft:all_of",
+                "terms": [
+                  {
+                    "type": "minecraft:match_block",
+                    "blocks": "warlockery:artichoke",
+                    "state": {
+                      "age": {
+                        "min": "4"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "warlockery:seedsartichoke"
+            }
+          ]
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "warlockery:seedsartichoke",
+          "modifier": [
+            {
+              "type": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:binomial",
+                "n": 3,
+                "p": 0.53333336
+              }
+            }
+          ]
+        }
+      ],
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:match_block",
+            "blocks": "warlockery:artichoke",
+            "state": {
+              "age": {
+                "min": "4"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "random_sequence": "warlockery:blocks/artichoke",
+  "modifier": [
+    {
+      "type": "minecraft:explosion_decay"
+    }
+  ]
+}

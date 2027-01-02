@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:ingredient_silverdust",
+    "#c:ingots/silver"
+  ]
+}

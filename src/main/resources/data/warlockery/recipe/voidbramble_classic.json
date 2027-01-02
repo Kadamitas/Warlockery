@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LPL",
+    "NBN",
+    "LPL"
+  ],
+  "key": {
+    "B": "warlockery:bramble",
+    "N": "minecraft:nether_star",
+    "P": "warlockery:ingredient_verdant_catalyst_prime",
+    "L": "warlockery:ingredient_drop_of_luck"
+  },
+  "result": {
+    "id": "warlockery:voidbramble",
+    "count": 4
+  }
+}

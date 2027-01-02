@@ -1,0 +1,304 @@
+{
+  "variants": {
+    "enabled=false,facing=north,part=base": {
+      "model": "warlockery:block/statueofworship_base"
+    },
+    "enabled=false,facing=east,part=base": {
+      "model": "warlockery:block/statueofworship_base",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=base": {
+      "model": "warlockery:block/statueofworship_base",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=base": {
+      "model": "warlockery:block/statueofworship_base",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=base": {
+      "model": "warlockery:block/statueofworship_base"
+    },
+    "enabled=true,facing=east,part=base": {
+      "model": "warlockery:block/statueofworship_base",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=base": {
+      "model": "warlockery:block/statueofworship_base",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=base": {
+      "model": "warlockery:block/statueofworship_base",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=base_left": {
+      "model": "warlockery:block/statueofworship_base_left"
+    },
+    "enabled=false,facing=east,part=base_left": {
+      "model": "warlockery:block/statueofworship_base_left",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=base_left": {
+      "model": "warlockery:block/statueofworship_base_left",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=base_left": {
+      "model": "warlockery:block/statueofworship_base_left",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=base_left": {
+      "model": "warlockery:block/statueofworship_base_left"
+    },
+    "enabled=true,facing=east,part=base_left": {
+      "model": "warlockery:block/statueofworship_base_left",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=base_left": {
+      "model": "warlockery:block/statueofworship_base_left",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=base_left": {
+      "model": "warlockery:block/statueofworship_base_left",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=base_right": {
+      "model": "warlockery:block/statueofworship_base_right"
+    },
+    "enabled=false,facing=east,part=base_right": {
+      "model": "warlockery:block/statueofworship_base_right",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=base_right": {
+      "model": "warlockery:block/statueofworship_base_right",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=base_right": {
+      "model": "warlockery:block/statueofworship_base_right",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=base_right": {
+      "model": "warlockery:block/statueofworship_base_right"
+    },
+    "enabled=true,facing=east,part=base_right": {
+      "model": "warlockery:block/statueofworship_base_right",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=base_right": {
+      "model": "warlockery:block/statueofworship_base_right",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=base_right": {
+      "model": "warlockery:block/statueofworship_base_right",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=middle": {
+      "model": "warlockery:block/statueofworship_middle"
+    },
+    "enabled=false,facing=east,part=middle": {
+      "model": "warlockery:block/statueofworship_middle",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=middle": {
+      "model": "warlockery:block/statueofworship_middle",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=middle": {
+      "model": "warlockery:block/statueofworship_middle",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=middle": {
+      "model": "warlockery:block/statueofworship_middle"
+    },
+    "enabled=true,facing=east,part=middle": {
+      "model": "warlockery:block/statueofworship_middle",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=middle": {
+      "model": "warlockery:block/statueofworship_middle",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=middle": {
+      "model": "warlockery:block/statueofworship_middle",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=middle_left": {
+      "model": "warlockery:block/statueofworship_middle_left"
+    },
+    "enabled=false,facing=east,part=middle_left": {
+      "model": "warlockery:block/statueofworship_middle_left",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=middle_left": {
+      "model": "warlockery:block/statueofworship_middle_left",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=middle_left": {
+      "model": "warlockery:block/statueofworship_middle_left",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=middle_left": {
+      "model": "warlockery:block/statueofworship_middle_left"
+    },
+    "enabled=true,facing=east,part=middle_left": {
+      "model": "warlockery:block/statueofworship_middle_left",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=middle_left": {
+      "model": "warlockery:block/statueofworship_middle_left",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=middle_left": {
+      "model": "warlockery:block/statueofworship_middle_left",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=middle_right": {
+      "model": "warlockery:block/statueofworship_middle_right"
+    },
+    "enabled=false,facing=east,part=middle_right": {
+      "model": "warlockery:block/statueofworship_middle_right",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=middle_right": {
+      "model": "warlockery:block/statueofworship_middle_right",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=middle_right": {
+      "model": "warlockery:block/statueofworship_middle_right",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=middle_right": {
+      "model": "warlockery:block/statueofworship_middle_right"
+    },
+    "enabled=true,facing=east,part=middle_right": {
+      "model": "warlockery:block/statueofworship_middle_right",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=middle_right": {
+      "model": "warlockery:block/statueofworship_middle_right",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=middle_right": {
+      "model": "warlockery:block/statueofworship_middle_right",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=top": {
+      "model": "warlockery:block/statueofworship_top"
+    },
+    "enabled=false,facing=east,part=top": {
+      "model": "warlockery:block/statueofworship_top",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=top": {
+      "model": "warlockery:block/statueofworship_top",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=top": {
+      "model": "warlockery:block/statueofworship_top",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=top": {
+      "model": "warlockery:block/statueofworship_top"
+    },
+    "enabled=true,facing=east,part=top": {
+      "model": "warlockery:block/statueofworship_top",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=top": {
+      "model": "warlockery:block/statueofworship_top",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=top": {
+      "model": "warlockery:block/statueofworship_top",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=top_left": {
+      "model": "warlockery:block/statueofworship_top_left"
+    },
+    "enabled=false,facing=east,part=top_left": {
+      "model": "warlockery:block/statueofworship_top_left",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=top_left": {
+      "model": "warlockery:block/statueofworship_top_left",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=top_left": {
+      "model": "warlockery:block/statueofworship_top_left",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=top_left": {
+      "model": "warlockery:block/statueofworship_top_left"
+    },
+    "enabled=true,facing=east,part=top_left": {
+      "model": "warlockery:block/statueofworship_top_left",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=top_left": {
+      "model": "warlockery:block/statueofworship_top_left",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=top_left": {
+      "model": "warlockery:block/statueofworship_top_left",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=top_right": {
+      "model": "warlockery:block/statueofworship_top_right"
+    },
+    "enabled=false,facing=east,part=top_right": {
+      "model": "warlockery:block/statueofworship_top_right",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=top_right": {
+      "model": "warlockery:block/statueofworship_top_right",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=top_right": {
+      "model": "warlockery:block/statueofworship_top_right",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=top_right": {
+      "model": "warlockery:block/statueofworship_top_right"
+    },
+    "enabled=true,facing=east,part=top_right": {
+      "model": "warlockery:block/statueofworship_top_right",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=top_right": {
+      "model": "warlockery:block/statueofworship_top_right",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=top_right": {
+      "model": "warlockery:block/statueofworship_top_right",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=single": {
+      "model": "warlockery:block/statueofworship"
+    },
+    "enabled=false,facing=east,part=single": {
+      "model": "warlockery:block/statueofworship",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=single": {
+      "model": "warlockery:block/statueofworship",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=single": {
+      "model": "warlockery:block/statueofworship",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=single": {
+      "model": "warlockery:block/statueofworship"
+    },
+    "enabled=true,facing=east,part=single": {
+      "model": "warlockery:block/statueofworship",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=single": {
+      "model": "warlockery:block/statueofworship",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=single": {
+      "model": "warlockery:block/statueofworship",
+      "y": 270
+    }
+  }
+}

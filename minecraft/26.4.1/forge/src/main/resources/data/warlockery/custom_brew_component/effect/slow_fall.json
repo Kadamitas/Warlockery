@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/slow_fall",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "slow_fall",
+  "altar_power": 100
+}

@@ -1,0 +1,54 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:tool_mending_doll_from_luck"
+      }
+    },
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:doll"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_drop_of_luck": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_drop_of_luck"
+          }
+        ]
+      }
+    },
+    "has_item_warlockery_ingredient_reek_of_misfortune": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_reek_of_misfortune"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient",
+      "has_item_warlockery_ingredient_drop_of_luck",
+      "has_item_warlockery_ingredient_reek_of_misfortune"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:tool_mending_doll_from_luck"
+    ]
+  }
+}

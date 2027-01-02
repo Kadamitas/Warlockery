@@ -1,0 +1,18 @@
+{
+  "machine": "alchemical_oven",
+  "inputs": [
+    {
+      "ingredient": "#warlockery:hawthorn_saplings"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_ash_wood"
+    },
+    {
+      "item": "warlockery:ingredient_odour_of_purity"
+    }
+  ],
+  "processing_time": 180,
+  "requires_fuel": true
+}

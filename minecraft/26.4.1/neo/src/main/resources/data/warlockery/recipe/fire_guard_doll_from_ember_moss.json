@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "BDB",
+    " A "
+  ],
+  "key": {
+    "A": "warlockery:embermoss",
+    "B": "warlockery:ingredient_bat_wool",
+    "D": "warlockery:doll"
+  },
+  "result": {
+    "id": "warlockery:fire_guard_doll"
+  }
+}

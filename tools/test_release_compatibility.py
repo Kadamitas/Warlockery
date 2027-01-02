@@ -1,4 +1,6 @@
 """Regression checks for release targets and read-only JAR inspection."""
+import hashlib
+import io
 import json
 import os
 import pathlib
@@ -9,35 +11,42 @@ import tempfile
 import textwrap
 import unittest
 import zipfile
+from types import SimpleNamespace
+from unittest.mock import patch
+
+if __package__:
+    from . import dual_release as dual
+else:
+    import dual_release as dual
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class ReleaseCompatibilityTest(unittest.TestCase):
-    def test_default_build_and_publication_target_the_same_release(self):
-        feed = json.loads((ROOT / "update.json").read_text())
+    def test_historical_patch_build(self):
         game = "26.4.1"
-        published = feed["promos"][f"{game}-recommended"]
-        self.assertEqual(published, feed["promos"][f"{game}-latest"])
-        self.assertIn(published, feed[game])
-        # The development build can be newer than the public download.
-        patch = ROOT / "patches" / game
-        version = (patch / "changelog.txt").read_text().splitlines()[0].removeprefix("Warlockery ")
-        self.assertIn(f'VERSION = "{version}"', (patch / "build_patch.py").read_text().splitlines())
-        self.assertGreaterEqual(tuple(map(int, version.split("."))), tuple(map(int, published.split("."))))
+        patch_dir = ROOT / "patches" / game
+        version = (patch_dir / "changelog.txt").read_text().splitlines()[0].removeprefix("Warlockery ")
+        self.assertIn(f'VERSION = "{version}"', (patch_dir / "build_patch.py").read_text().splitlines())
         release = f"{version}-mc{game}"
-        workflows = ROOT / ".github/workflows"
-        default = (workflows / "build.yml").read_text()
-        self.assertIn(f"name: Build Warlockery {version}", default.splitlines())
-        self.assertIn("uses: ./.github/workflows/build-2641.yml", default)
-        build = (workflows / "build-2641.yml").read_text()
+        build = (ROOT / ".github/workflows/build-2641.yml").read_text()
         output = f"patches/{game}/build/verified"
         self.assertIn(f"tests/verify_release.py {output}", build)
         for suffix in (".jar", ".jar.sha256"):
             self.assertIn(f"{output}/warlockery*-{release}{suffix}", build)
+
+    def test_publication_defaults_follow_the_dual_release_feed(self):
+        feed = json.loads((ROOT / "update.json").read_text(encoding="utf-8-sig"))
+        version = feed["promos"]["26.3-recommended"]
+        for game in dual.GAMES:
+            self.assertEqual(version, feed["promos"][f"{game}-recommended"])
+            self.assertEqual(version, feed["promos"][f"{game}-latest"])
+            self.assertIn(version, feed[game])
         for site in ("curseforge", "modrinth"):
-            publish = (workflows / f"publish-{site}.yml").read_text()
-            self.assertIn(f"default: v{release}", [line.strip() for line in publish.splitlines()], site)
+            publish = (ROOT / f".github/workflows/publish-{site}.yml").read_text()
+            self.assertIn(f"default: v{version}", [line.strip() for line in publish.splitlines()])
+            self.assertIn("needs: [prepare, publish-263]", publish)
+            self.assertIn("needs.publish-263.result == 'success'", publish)
 
     def run_inspection(self, metadata, supporter=False, *, site="curseforge", tag="", loader="all"):
         workflow = (ROOT / f".github/workflows/publish-{site}.yml").read_text()
@@ -207,6 +216,136 @@ class ReleaseCompatibilityTest(unittest.TestCase):
                 self.assertEqual("", output)
 
 
+
+class DualReleaseTest(unittest.TestCase):
+    tag = "v2.1.0"
+
+    def setUp(self):
+        workspace = tempfile.TemporaryDirectory()
+        self.addCleanup(workspace.cleanup)
+        self.path = pathlib.Path(workspace.name)
+        for game, loader, stem in dual.targets(self.tag):
+            self.write(stem + ".jar", self.binary(game, loader))
+            self.write(stem + "-sources.jar", {"com/kadamitas/warlockery/Warlockery.java": ""})
+
+    def write(self, filename, contents):
+        target = self.path / filename
+        with zipfile.ZipFile(target, "w") as jar:
+            for name, value in contents.items():
+                jar.writestr(name, value)
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        (self.path / (filename + ".sha256")).write_text(f"{digest}  {filename}\n")
+
+    def binary(self, game, loader):
+        files = {"com/kadamitas/warlockery/Warlockery.class": "fixture"}
+        if loader in ("Forge", "NeoForge"):
+            forge = loader == "Forge"
+            path = "META-INF/mods.toml" if forge else "META-INF/neoforge.mods.toml"
+            version = "${file.jarVersion}" if forge else "2.1.0"
+            constraint = "[26.3,26.4)" if game == "26.3" else "[26.4.1]"
+            java = "[mods.features]\njava_version" if forge else "[features.warlockery]\njavaVersion"
+            files[path] = (f'[[mods]]\nmodId="warlockery"\nversion="{version}"\n{java}="[25,)"\n'
+                           f'[[dependencies.warlockery]]\nmodId="{loader.lower()}"\nversionRange="*"\nmandatory=true\n'
+                           f'[[dependencies.warlockery]]\nmodId="minecraft"\nversionRange="{constraint}"\nmandatory=true\n')
+            files["META-INF/MANIFEST.MF"] = "Implementation-Version: 2.1.0\n"
+        else:
+            deps = {"fabricloader": ">=0.19.5", "java": ">=25",
+                    "minecraft": "~26.3" if game == "26.3" else "=26.4.1"}
+            data = {"id": "warlockery", "version": "2.1.0", "depends": deps}
+            if loader == "Quilt":
+                deps["quilt_loader"] = ">=0.30.2"
+            if loader == "Fabric" or game == "26.3":
+                deps["fabric-api"] = ">=0.1+" + game
+            else:
+                file = "META-INF/jars/fabric-api-base.jar"
+                deps["fabric-api-base"] = "*"
+                data["jars"] = [{"file": file}]
+                raw = io.BytesIO()
+                with zipfile.ZipFile(raw, "w") as nested:
+                    nested.writestr("fabric.mod.json", '{"id":"fabric-api-base"}')
+                files[file] = raw.getvalue()
+                files["META-INF/NOTICE-Quilt.txt"] = "notice"
+            files["fabric.mod.json"] = json.dumps(data)
+        return files
+
+    def test_exact_assets_and_target_recovery(self):
+        names = {f"warlockery{prefix}-2.1.0-mc{game}{suffix}.jar{checksum}"
+                 for prefix in ("", "-neoforge", "-fabric", "-quilt")
+                 for game in ("26.3", "26.4.1")
+                 for suffix in ("", "-sources") for checksum in ("", ".sha256")}
+        self.assertEqual(dual.filenames(self.tag), names)
+        rows = dual.inspect_release(self.path, self.tag)
+        self.assertEqual([r["game"] for r in rows], ["26.3"] * 4 + ["26.4.1"] * 4)
+        for row in rows:
+            selected = dual.inspect_release(self.path, self.tag, row["game"], row["loader"].lower())
+            self.assertEqual([row], selected)
+        for tag in ("v2.1.0-LlaGuiT0-26.2.0.45", "v2.0.4", "v2.0.3-mc26.4.1", "v2.1.0-mc26.3"):
+            with self.assertRaises(ValueError):
+                dual.filenames(tag)
+
+    def test_bad_or_missing_assets_fail_before_even_a_targeted_upload(self):
+        quilt = "warlockery-quilt-2.1.0-mc26.4.1.jar"
+        for game, loader in (("26.3", "Quilt"), ("26.4.1", "Fabric"), ("26.4.1", "Forge")):
+            self.write(quilt, self.binary(game, loader))
+            with self.assertRaises(ValueError):
+                dual.inspect_release(self.path, self.tag, "26.3", "forge")
+        contents = self.binary("26.4.1", "Quilt")
+        del contents["META-INF/NOTICE-Quilt.txt"]
+        self.write(quilt, contents)
+        with self.assertRaises(ValueError):
+            dual.inspect_release(self.path, self.tag)
+        self.write(quilt, self.binary("26.4.1", "Quilt"))
+        sha = self.path / "warlockery-2.1.0-mc26.3-sources.jar.sha256"
+        sha.write_text("bad")
+        with self.assertRaises(ValueError):
+            dual.inspect_release(self.path, self.tag)
+        sha.unlink()
+        with self.assertRaises(ValueError):
+            dual.inspect_release(self.path, self.tag)
+
+    def test_dependencies_and_remote_versions(self):
+        names = {v.lower(): v for v in (*dual.GAMES, *dual.LOADERS, "Java 25")}
+        for row in dual.inspect_release(self.path, self.tag):
+            game, loader = row["game"], row["loader"]
+            api = (game, loader) in {("26.3", "Fabric"), ("26.3", "Quilt"), ("26.4.1", "Fabric")}
+            cf = dual.metadata(row, "2.1.0", "release", "curseforge", "project", names)
+            mr = dual.metadata(row, "2.1.0", "release", "modrinth", "project")
+            self.assertEqual("relations" in cf, api)
+            self.assertEqual(bool(mr["dependencies"]), api)
+            self.assertEqual([game, loader, "Java 25"], cf["gameVersionNames"])
+            self.assertEqual([game], mr["game_versions"])
+            self.assertEqual([loader.lower()], mr["loaders"])
+            self.assertEqual(mr["version_number"], "2.1.0")
+            existing = [{**mr, "files": [{"hashes": {"sha512": row["sha512"]}}]}]
+            self.assertTrue(dual.modrinth_exists(existing, "2.1.0", row))
+            self.assertFalse(dual.modrinth_exists(existing, "2.0.4", row))
+            with self.assertRaises(ValueError):
+                dual.modrinth_exists(existing, "2.1.0", {**row, "sha512": "different"})
+
+    def test_phases_and_partial_curseforge_recovery(self):
+        files = {name: i for i, name in enumerate(sorted(dual.filenames(self.tag)), 1)}
+        release = {"created_at": "2027-01-01", "prerelease": False}
+        args = SimpleNamespace(tag=self.tag, platform="curseforge", directory=self.path, game="all", loader="all")
+        catalog = self.path / "catalog.json"
+        catalog.write_text(json.dumps([{"name": v} for v in (*dual.LOADERS, *dual.GAMES)]))
+        output = self.path / "output"
+        env = {"GITHUB_OUTPUT": str(output), "GITHUB_EVENT_NAME": "release", "GITHUB_RUN_ATTEMPT": "1",
+               "PROJECT_ID": "project", "SUPPORTER_NEOFORGE_ONLY": "false", "REQUESTED_RELEASE_TYPE": ""}
+        completed = set()
+        with patch.dict(os.environ, env), patch.object(dual, "download_release", return_value=(release, files)), \
+                patch.object(dual, "prior_curseforge_uploads", return_value=completed):
+            dual.prepare(args)
+            first, second = [json.loads(line.partition("=")[2])["include"] for line in output.read_text().splitlines()]
+            self.assertEqual([r["game"] for r in first], ["26.3"] * 4)
+            self.assertEqual([r["game"] for r in second], ["26.4.1"] * 4)
+            output.write_text("")
+            os.environ["GITHUB_EVENT_NAME"] = "workflow_dispatch"
+            args.game, args.loader = "26.4.1", "quilt"
+            with self.assertRaises(ValueError):
+                dual.prepare(args)
+            completed.update(r["file"] for r in first)
+            dual.prepare(args)
+            self.assertEqual([second[-1]], json.loads(output.read_text().partition("=")[2])["include"])
+
 if __name__ == "__main__":
     unittest.main()
-

@@ -1,0 +1,42 @@
+{
+  "criteria": {
+    "has_silvervat": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:silvervat"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_silvervat"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "warlockery:silvervat"
+    },
+    "title": {
+      "translate": "block.warlockery.silvervat"
+    },
+    "description": {
+      "translate": "discovery.warlockery.silvervat"
+    },
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "frame": "task"
+  },
+  "parent": "warlockery:discovery/start",
+  "rewards": {
+    "recipes": [
+      "warlockery:ingredient_book_distilling",
+      "warlockery:wolftrap"
+    ],
+    "function": "warlockery:discovery/silvervat"
+  }
+}

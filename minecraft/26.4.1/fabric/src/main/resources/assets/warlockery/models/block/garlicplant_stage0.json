@@ -1,0 +1,59 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#plant",
+    "plant": "warlockery:block/garlic_stage_0"
+  },
+  "elements": [
+    {
+      "from": [6.875, -0.7, 8], "to": [9.125, 2, 8],
+      "rotation": {"origin": [8, -0.7, 8], "axis": "y", "angle": 22.5},
+      "faces": {
+        "south": {"texture": "#plant", "uv": [3, 6, 5, 8]},
+        "north": {"texture": "#plant", "uv": [5, 6, 3, 8]}
+      }
+    },
+    {
+      "from": [8, -0.7, 7], "to": [8, 1.3, 9],
+      "rotation": {"origin": [8, -0.7, 8], "axis": "y", "angle": 22.5},
+      "faces": {
+        "east": {"texture": "#plant", "uv": [13, 6, 11, 8]},
+        "west": {"texture": "#plant", "uv": [11, 6, 13, 8]}
+      }
+    },
+    {
+      "from": [7.5302, -1, 7.5302], "to": [8.4698, -0.594, 8.4698],
+      "faces": {
+        "south": {"texture": "#plant", "uv": [6, 8, 12, 12]},
+        "north": {"texture": "#plant", "uv": [6, 8, 12, 12]},
+        "east": {"texture": "#plant", "uv": [6, 8, 12, 12]},
+        "west": {"texture": "#plant", "uv": [6, 8, 12, 12]},
+        "up": {"texture": "#plant", "uv": [12, 8, 16, 12]},
+        "down": {"texture": "#plant", "uv": [12, 8, 16, 12]}
+      }
+    },
+    {
+      "from": [7.6706, -0.594, 7.6706], "to": [8.3294, -0.42, 8.3294],
+      "faces": {
+        "south": {"texture": "#plant", "uv": [12, 8, 16, 12]},
+        "north": {"texture": "#plant", "uv": [12, 8, 16, 12]},
+        "east": {"texture": "#plant", "uv": [12, 8, 16, 12]},
+        "west": {"texture": "#plant", "uv": [12, 8, 16, 12]},
+        "up": {"texture": "#plant", "uv": [12, 8, 16, 12]},
+        "down": {"texture": "#plant", "uv": [12, 8, 16, 12]}
+      }
+    },
+    {
+      "from": [7.725, -0.64, 7.725], "to": [8.275, 1.0562, 8.275],
+      "faces": {
+        "south": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "north": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "east": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "west": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "up": {"texture": "#plant", "uv": [4.5, 8, 5.5, 9]},
+        "down": {"texture": "#plant", "uv": [4.5, 8, 5.5, 9]}
+      }
+    }
+  ]
+}

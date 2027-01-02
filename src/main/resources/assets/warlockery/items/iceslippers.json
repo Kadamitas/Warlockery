@@ -1,6 +1,12 @@
 {
-    "model":  {
-                  "type":  "minecraft:model",
-                  "model":  "warlockery:item/iceslippers"
-              }
+  "model": {
+    "type": "minecraft:model",
+    "model": "warlockery:item/iceslippers",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -1
+      }
+    ]
+  }
 }

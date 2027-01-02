@@ -1,12 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "warlockery:item/ingredient_brew_soul_anguish",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": 14702183
-      }
-    ]
+    "model": "warlockery:item/ingredient_brew_soul_anguish"
   }
 }

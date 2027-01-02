@@ -1,0 +1,44 @@
+{
+  "title": "ritual.warlockery.bind_statue_player.title",
+  "description": "ritual.warlockery.bind_statue_player.description",
+  "action": "bind_item",
+  "power": 4000,
+  "radius": 4,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 120,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:statueofworship",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_belladonna",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:poppy",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:dandelion",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "target": "warlockery:statueofworship"
+}

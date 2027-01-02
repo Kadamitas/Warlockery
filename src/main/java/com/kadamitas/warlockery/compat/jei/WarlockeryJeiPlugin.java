@@ -3,6 +3,7 @@ package com.kadamitas.warlockery.compat.jei;
 import com.kadamitas.warlockery.compat.viewer.RecipeViewerCatalog;
 
 import com.kadamitas.warlockery.Warlockery;
+import com.kadamitas.warlockery.client.ManualExplainControls;
 import com.kadamitas.warlockery.crafting.MachineProfiles;
 import com.kadamitas.warlockery.crafting.MachineRecipeManager;
 import com.kadamitas.warlockery.registry.ModBlocks;
@@ -10,16 +11,19 @@ import com.kadamitas.warlockery.registry.ModItems;
 import com.kadamitas.warlockery.ritual.RitualManager;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 @JeiPlugin
 public final class WarlockeryJeiPlugin implements IModPlugin {
@@ -53,6 +57,11 @@ public final class WarlockeryJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new RitualRecipeCategory(guiHelper));
         registration.addRecipeCategories(new CustomBrewRecipeCategory(guiHelper));
         registration.addRecipeCategories(new WorldInteractionRecipeCategory(guiHelper));
+    }
+
+    @Override
+    public void registerVanillaCategoryExtensions(final IVanillaCategoryExtensionRegistration registration) {
+        SpecialCraftExtension.register(registration);
     }
 
     @Override
@@ -105,11 +114,20 @@ public final class WarlockeryJeiPlugin implements IModPlugin {
     @Override
     public synchronized void onRuntimeAvailable(final IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
+        ManualExplainControls.setOverlayHover(slotStack -> {
+            final var list = jeiRuntime.getIngredientListOverlay();
+            if (list.hasKeyboardFocus()) return ItemStack.EMPTY;
+            return list.getIngredientUnderMouse()
+                .or(() -> jeiRuntime.getBookmarkOverlay().getIngredientUnderMouse())
+                .map(ingredient -> ingredient.getItemStack().orElse(ItemStack.EMPTY))
+                .orElse(slotStack);
+        });
         refreshRecipes();
     }
 
     @Override
     public synchronized void onRuntimeUnavailable() {
+        ManualExplainControls.setOverlayHover(UnaryOperator.identity());
         runtime = null;
         machineRecipes.clear();
         rituals.clear();

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:crystal_ball_views_without_moving",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "crystal_ball_views_without_moving",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

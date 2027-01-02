@@ -1,7 +1,10 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "warlockery:block/bramble"
-                          }
-                 }
+  "variants": {
+    "wild=false": {
+      "model": "warlockery:block/bramble"
+    },
+    "wild=true": {
+      "model": "warlockery:block/wild_bramble"
+    }
+  }
 }

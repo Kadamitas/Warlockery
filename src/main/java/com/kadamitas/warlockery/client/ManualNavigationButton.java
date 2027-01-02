@@ -8,30 +8,45 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 final class ManualNavigationButton extends Button {
-    private static final int PADDING = 4;
     private final Font font;
     private final List<FormattedCharSequence> lines;
+    private final boolean selected;
+    private final Component number;
 
-    ManualNavigationButton(final Font font, final int x, final int y, final int width,
-        final Component label, final OnPress onPress) {
+    ManualNavigationButton(Font font, int x, int y, int width, Component label, int index,
+                           boolean selected, OnPress onPress) {
         super(x, y, width, heightFor(font, label, width), label, onPress, DEFAULT_NARRATION);
         this.font = font;
-        lines = font.split(label, Math.max(1, width - PADDING * 2));
+        this.selected = selected;
+        number = ManualTypography.readable(Component.literal(Integer.toString(index + 1)));
+        lines = font.split(label, lineWidth(width));
     }
 
-    static int heightFor(final Font font, final Component label, final int width) {
-        return Math.max(18, font.split(label, Math.max(1, width - PADDING * 2)).size()
-            * ManualTypography.TITLE_LINE_HEIGHT + PADDING * 2);
+    private static int lineWidth(int width) {
+        return Math.max(1, width - (width >= 100 ? 26 : 8));
+    }
+
+    static int heightFor(Font font, Component label, int width) {
+        return Math.max(18, font.split(label, lineWidth(width)).size() * ManualTypography.TITLE_LINE_HEIGHT + 8);
     }
 
     @Override
-    protected void extractContents(final GuiGraphicsExtractor graphics, final int mouseX,
-        final int mouseY, final float partialTick) {
-        extractDefaultSprite(graphics);
-        for (int line = 0; line < lines.size(); line++) {
-            graphics.text(font, lines.get(line), getX() + PADDING,
-                getY() + PADDING + line * ManualTypography.TITLE_LINE_HEIGHT,
-                active ? 0xFFFFFFFF : 0xFFA0A0A0, true);
+    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+        boolean hot = isHoveredOrFocused();
+        if (selected || hot) {
+            g.fill(x, y, x + w, y + h, selected ? ManualBinding.WINE : 0xFFE8CFA3);
+            g.fill(x, y, x + 2, y + h, ManualBinding.GOLD);
+            if (hot) g.outline(x, y, w, h, selected ? 0xFFE6B85F : ManualBinding.GOLD);
+        } else {
+            g.fill(x, y + h - 1, x + w, y + h, 0x44AE844B);
+        }
+        if (w >= 100) {
+            g.text(font, number, x + 17 - font.width(number), y + 5, selected ? 0xFFFFD990 : 0xFF895A28, false);
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            g.text(font, lines.get(i), x + (w >= 100 ? 22 : 4), y + 5 + i * ManualTypography.TITLE_LINE_HEIGHT,
+                selected ? ManualBinding.PAPER : hot ? ManualBinding.WINE : ManualBinding.INK, false);
         }
     }
 }

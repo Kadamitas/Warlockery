@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/power/attuned",
+  "role": "power",
+  "value": 1,
+  "threshold": 3,
+  "altar_power": 150
+}

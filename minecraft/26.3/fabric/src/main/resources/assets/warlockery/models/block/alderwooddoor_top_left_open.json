@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left_open",
+  "textures": {
+    "top": "warlockery:block/alderwooddoor_top",
+    "bottom": "warlockery:block/alderwooddoor_bottom"
+  }
+}

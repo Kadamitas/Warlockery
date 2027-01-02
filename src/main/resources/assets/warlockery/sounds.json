@@ -1,165 +1,1339 @@
 {
+  "entity.mandrake.wail": {
+    "subtitle": "subtitle.warlockery.mandrake_wail",
+    "sounds": [
+      "warlockery:entity/mandrake/wail1",
+      "warlockery:entity/mandrake/wail2"
+    ]
+  },
   "random.chalk": {
     "category": "block",
     "subtitle": "subtitle.warlockery.chalk",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.65, "volume": 0.45},
-      {"name": "minecraft:block.amethyst_block.chime", "type": "event", "pitch": 1.25, "volume": 0.25}
+      "warlockery:random/chalk1",
+      "warlockery:random/chalk2",
+      "warlockery:random/chalk3"
     ]
   },
   "random.heartbeat": {
     "category": "block",
     "subtitle": "subtitle.warlockery.ritual_pulse",
     "sounds": [
-      {"name": "minecraft:block.note_block.bass", "type": "event", "pitch": 0.55, "volume": 0.65},
-      {"name": "minecraft:block.note_block.basedrum", "type": "event", "pitch": 0.72, "volume": 0.35}
+      "warlockery:random/heartbeat1"
     ]
   },
   "random.hypnosis": {
     "category": "player",
     "subtitle": "subtitle.warlockery.ritual_chime",
     "sounds": [
-      {"name": "minecraft:block.note_block.chime", "type": "event", "pitch": 0.85, "volume": 0.55},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.2, "volume": 0.35}
+      "warlockery:random/hypnosis1"
     ]
   },
   "doll.activate": {
     "category": "player",
     "subtitle": "subtitle.warlockery.doll_activate",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.45, "volume": 0.4},
-      {"name": "minecraft:block.amethyst_block.resonate", "type": "event", "pitch": 1.15, "volume": 0.25}
+      "warlockery:doll/activate1"
     ]
   },
   "machine.open": {
     "category": "block",
     "subtitle": "subtitle.warlockery.machine_open",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.95, "volume": 0.38},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.2, "volume": 0.28}
+      "warlockery:machine/alchemical_oven/open1",
+      "warlockery:machine/alchemical_oven/open2"
     ]
   },
   "machine.start": {
     "category": "block",
     "subtitle": "subtitle.warlockery.machine_start",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.72, "volume": 0.36},
-      {"name": "minecraft:block.note_block.chime", "type": "event", "pitch": 0.9, "volume": 0.22}
+      "warlockery:machine/alchemical_oven/start1",
+      "warlockery:machine/alchemical_oven/start2"
     ]
   },
   "machine.complete": {
     "category": "block",
     "subtitle": "subtitle.warlockery.machine_complete",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.0, "volume": 0.38},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.25, "volume": 0.34},
-      {"name": "minecraft:block.note_block.bell", "type": "event", "pitch": 1.45, "volume": 0.22}
+      "warlockery:machine/alchemical_oven/complete1",
+      "warlockery:machine/alchemical_oven/complete2"
     ]
   },
   "altar.attune": {
     "category": "block",
     "subtitle": "subtitle.warlockery.altar_attune",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.8, "volume": 0.42},
-      {"name": "minecraft:block.note_block.chime", "type": "event", "pitch": 1.15, "volume": 0.3}
+      "warlockery:altar/attune1"
     ]
   },
   "entity.goblin.ambient": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.goblin_voice",
+    "subtitle": "subtitle.warlockery.entity.goblin.ambient",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.55, "volume": 0.34},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.82, "volume": 0.28},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.32, "volume": 0.3}
+      "warlockery:entity/goblin/ambient1",
+      "warlockery:entity/goblin/ambient2",
+      "warlockery:entity/goblin/ambient3"
     ]
   },
   "entity.goblin.hurt": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.goblin_voice",
+    "subtitle": "subtitle.warlockery.entity.goblin.hurt",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.1, "volume": 0.48},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.24, "volume": 0.42}
+      "warlockery:entity/goblin/hurt1",
+      "warlockery:entity/goblin/hurt2"
     ]
   },
   "entity.goblin.death": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.goblin_voice",
+    "subtitle": "subtitle.warlockery.entity.goblin.death",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.68, "volume": 0.55},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.78, "volume": 0.5}
+      "warlockery:entity/goblin/death1"
     ]
   },
   "entity.goblin.trade": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.goblin_voice",
+    "subtitle": "subtitle.warlockery.entity.goblin.trade",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.45, "volume": 0.36},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.72, "volume": 0.32}
+      "warlockery:entity/goblin/trade1",
+      "warlockery:entity/goblin/trade2"
     ]
   },
   "entity.goblin.reject": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.goblin_voice",
+    "subtitle": "subtitle.warlockery.entity.goblin.reject",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.76, "volume": 0.42},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.64, "volume": 0.38}
+      "warlockery:entity/goblin/reject1",
+      "warlockery:entity/goblin/reject2"
     ]
   },
   "entity.goblin.work": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.goblin_voice",
+    "subtitle": "subtitle.warlockery.entity.goblin.work",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.22, "volume": 0.34},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.5, "volume": 0.3}
+      "warlockery:entity/goblin/work1",
+      "warlockery:entity/goblin/work2"
     ]
   },
   "entity.hobgoblin.ambient": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.hobgoblin_voice",
+    "subtitle": "subtitle.warlockery.entity.hobgoblin.ambient",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.82, "volume": 0.4},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.96, "volume": 0.36},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.72, "volume": 0.38}
+      "warlockery:entity/hobgoblin/ambient1",
+      "warlockery:entity/hobgoblin/ambient2",
+      "warlockery:entity/hobgoblin/ambient3"
     ]
   },
   "entity.hobgoblin.hurt": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.hobgoblin_voice",
+    "subtitle": "subtitle.warlockery.entity.hobgoblin.hurt",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.62, "volume": 0.52},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.7, "volume": 0.48}
+      "warlockery:entity/hobgoblin/hurt1",
+      "warlockery:entity/hobgoblin/hurt2"
     ]
   },
   "entity.hobgoblin.death": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.hobgoblin_voice",
+    "subtitle": "subtitle.warlockery.entity.hobgoblin.death",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.42, "volume": 0.6},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.5, "volume": 0.56}
+      "warlockery:entity/hobgoblin/death1"
     ]
   },
   "entity.hobgoblin.trade": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.hobgoblin_voice",
+    "subtitle": "subtitle.warlockery.entity.hobgoblin.trade",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.9, "volume": 0.42},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 1.12, "volume": 0.38}
+      "warlockery:entity/hobgoblin/trade1",
+      "warlockery:entity/hobgoblin/trade2"
     ]
   },
   "entity.hobgoblin.reject": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.hobgoblin_voice",
+    "subtitle": "subtitle.warlockery.entity.hobgoblin.reject",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.55, "volume": 0.46},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.46, "volume": 0.42}
+      "warlockery:entity/hobgoblin/reject1",
+      "warlockery:entity/hobgoblin/reject2"
     ]
   },
   "entity.hobgoblin.work": {
     "category": "neutral",
-    "subtitle": "subtitle.warlockery.hobgoblin_voice",
+    "subtitle": "subtitle.warlockery.entity.hobgoblin.work",
     "sounds": [
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.74, "volume": 0.4},
-      {"name": "minecraft:block.note_block.harp", "type": "event", "pitch": 0.98, "volume": 0.34}
+      "warlockery:entity/hobgoblin/work1",
+      "warlockery:entity/hobgoblin/work2"
+    ]
+  },
+  "mirror.splash": {
+    "subtitle": "subtitle.warlockery.mirror.splash",
+    "sounds": [
+      "warlockery:mirror/splash"
+    ]
+  },
+  "mirror.shift": {
+    "subtitle": "subtitle.warlockery.mirror.shift",
+    "sounds": [
+      "warlockery:mirror/shift"
+    ]
+  },
+  "mirror.speech": {
+    "subtitle": "subtitle.warlockery.mirror.speech",
+    "sounds": [
+      "warlockery:mirror/speech"
+    ]
+  },
+  "entity.reflection.ambient": {
+    "subtitle": "subtitle.warlockery.entity.reflection.ambient",
+    "sounds": [
+      "warlockery:entity/reflection/ambient"
+    ]
+  },
+  "entity.reflection.hurt": {
+    "subtitle": "subtitle.warlockery.entity.reflection.hurt",
+    "sounds": [
+      "warlockery:entity/reflection/hurt"
+    ]
+  },
+  "entity.reflection.death": {
+    "subtitle": "subtitle.warlockery.entity.reflection.death",
+    "sounds": [
+      "warlockery:entity/reflection/death"
+    ]
+  },
+  "entity.nightmare.ambient": {
+    "subtitle": "subtitle.warlockery.entity.nightmare.ambient",
+    "sounds": [
+      "warlockery:entity/nightmare/ambient"
+    ]
+  },
+  "entity.nightmare.hurt": {
+    "subtitle": "subtitle.warlockery.entity.nightmare.hurt",
+    "sounds": [
+      "warlockery:entity/nightmare/hurt"
+    ]
+  },
+  "entity.nightmare.death": {
+    "subtitle": "subtitle.warlockery.entity.nightmare.death",
+    "sounds": [
+      "warlockery:entity/nightmare/death"
+    ]
+  },
+  "machine.alchemical_oven.open": {
+    "subtitle": "subtitle.warlockery.machine.alchemical_oven.open",
+    "sounds": [
+      "warlockery:machine/alchemical_oven/open1",
+      "warlockery:machine/alchemical_oven/open2"
+    ]
+  },
+  "machine.alchemical_oven.start": {
+    "subtitle": "subtitle.warlockery.machine.alchemical_oven.start",
+    "sounds": [
+      "warlockery:machine/alchemical_oven/start1",
+      "warlockery:machine/alchemical_oven/start2"
+    ]
+  },
+  "machine.alchemical_oven.work": {
+    "subtitle": "subtitle.warlockery.machine.alchemical_oven.work",
+    "sounds": [
+      "warlockery:machine/alchemical_oven/work1",
+      "warlockery:machine/alchemical_oven/work2",
+      "warlockery:machine/alchemical_oven/work3"
+    ]
+  },
+  "machine.alchemical_oven.complete": {
+    "subtitle": "subtitle.warlockery.machine.alchemical_oven.complete",
+    "sounds": [
+      "warlockery:machine/alchemical_oven/complete1",
+      "warlockery:machine/alchemical_oven/complete2"
+    ]
+  },
+  "machine.distillery.open": {
+    "subtitle": "subtitle.warlockery.machine.distillery.open",
+    "sounds": [
+      "warlockery:machine/distillery/open1",
+      "warlockery:machine/distillery/open2"
+    ]
+  },
+  "machine.distillery.start": {
+    "subtitle": "subtitle.warlockery.machine.distillery.start",
+    "sounds": [
+      "warlockery:machine/distillery/start1",
+      "warlockery:machine/distillery/start2"
+    ]
+  },
+  "machine.distillery.work": {
+    "subtitle": "subtitle.warlockery.machine.distillery.work",
+    "sounds": [
+      "warlockery:machine/distillery/work1",
+      "warlockery:machine/distillery/work2",
+      "warlockery:machine/distillery/work3"
+    ]
+  },
+  "machine.distillery.complete": {
+    "subtitle": "subtitle.warlockery.machine.distillery.complete",
+    "sounds": [
+      "warlockery:machine/distillery/complete1",
+      "warlockery:machine/distillery/complete2"
+    ]
+  },
+  "machine.kettle.open": {
+    "subtitle": "subtitle.warlockery.machine.kettle.open",
+    "sounds": [
+      "warlockery:machine/kettle/open1",
+      "warlockery:machine/kettle/open2"
+    ]
+  },
+  "machine.kettle.start": {
+    "subtitle": "subtitle.warlockery.machine.kettle.start",
+    "sounds": [
+      "warlockery:machine/kettle/start1",
+      "warlockery:machine/kettle/start2"
+    ]
+  },
+  "machine.kettle.work": {
+    "subtitle": "subtitle.warlockery.machine.kettle.work",
+    "sounds": [
+      "warlockery:machine/kettle/work1",
+      "warlockery:machine/kettle/work2",
+      "warlockery:machine/kettle/work3"
+    ]
+  },
+  "machine.kettle.complete": {
+    "subtitle": "subtitle.warlockery.machine.kettle.complete",
+    "sounds": [
+      "warlockery:machine/kettle/complete1",
+      "warlockery:machine/kettle/complete2"
+    ]
+  },
+  "machine.cauldron.open": {
+    "subtitle": "subtitle.warlockery.machine.cauldron.open",
+    "sounds": [
+      "warlockery:machine/cauldron/open1",
+      "warlockery:machine/cauldron/open2"
+    ]
+  },
+  "machine.cauldron.start": {
+    "subtitle": "subtitle.warlockery.machine.cauldron.start",
+    "sounds": [
+      "warlockery:machine/cauldron/start1",
+      "warlockery:machine/cauldron/start2"
+    ]
+  },
+  "machine.cauldron.work": {
+    "subtitle": "subtitle.warlockery.machine.cauldron.work",
+    "sounds": [
+      "warlockery:machine/cauldron/work1",
+      "warlockery:machine/cauldron/work2",
+      "warlockery:machine/cauldron/work3"
+    ]
+  },
+  "machine.cauldron.complete": {
+    "subtitle": "subtitle.warlockery.machine.cauldron.complete",
+    "sounds": [
+      "warlockery:machine/cauldron/complete1",
+      "warlockery:machine/cauldron/complete2"
+    ]
+  },
+  "machine.silvervat.open": {
+    "subtitle": "subtitle.warlockery.machine.silvervat.open",
+    "sounds": [
+      "warlockery:machine/silvervat/open1",
+      "warlockery:machine/silvervat/open2"
+    ]
+  },
+  "machine.silvervat.start": {
+    "subtitle": "subtitle.warlockery.machine.silvervat.start",
+    "sounds": [
+      "warlockery:machine/silvervat/start1",
+      "warlockery:machine/silvervat/start2"
+    ]
+  },
+  "machine.silvervat.work": {
+    "subtitle": "subtitle.warlockery.machine.silvervat.work",
+    "sounds": [
+      "warlockery:machine/silvervat/work1",
+      "warlockery:machine/silvervat/work2",
+      "warlockery:machine/silvervat/work3"
+    ]
+  },
+  "machine.silvervat.complete": {
+    "subtitle": "subtitle.warlockery.machine.silvervat.complete",
+    "sounds": [
+      "warlockery:machine/silvervat/complete1",
+      "warlockery:machine/silvervat/complete2"
+    ]
+  },
+  "machine.spinningwheel.open": {
+    "subtitle": "subtitle.warlockery.machine.spinningwheel.open",
+    "sounds": [
+      "warlockery:machine/spinningwheel/open1",
+      "warlockery:machine/spinningwheel/open2"
+    ]
+  },
+  "machine.spinningwheel.start": {
+    "subtitle": "subtitle.warlockery.machine.spinningwheel.start",
+    "sounds": [
+      "warlockery:machine/spinningwheel/start1",
+      "warlockery:machine/spinningwheel/start2"
+    ]
+  },
+  "machine.spinningwheel.work": {
+    "subtitle": "subtitle.warlockery.machine.spinningwheel.work",
+    "sounds": [
+      "warlockery:machine/spinningwheel/work1",
+      "warlockery:machine/spinningwheel/work2",
+      "warlockery:machine/spinningwheel/work3"
+    ]
+  },
+  "machine.spinningwheel.complete": {
+    "subtitle": "subtitle.warlockery.machine.spinningwheel.complete",
+    "sounds": [
+      "warlockery:machine/spinningwheel/complete1",
+      "warlockery:machine/spinningwheel/complete2"
+    ]
+  },
+  "machine.brazier.open": {
+    "subtitle": "subtitle.warlockery.machine.brazier.open",
+    "sounds": [
+      "warlockery:machine/brazier/open1",
+      "warlockery:machine/brazier/open2"
+    ]
+  },
+  "machine.brazier.start": {
+    "subtitle": "subtitle.warlockery.machine.brazier.start",
+    "sounds": [
+      "warlockery:machine/brazier/start1",
+      "warlockery:machine/brazier/start2"
+    ]
+  },
+  "machine.brazier.work": {
+    "subtitle": "subtitle.warlockery.machine.brazier.work",
+    "sounds": [
+      "warlockery:machine/brazier/work1",
+      "warlockery:machine/brazier/work2",
+      "warlockery:machine/brazier/work3"
+    ]
+  },
+  "machine.brazier.complete": {
+    "subtitle": "subtitle.warlockery.machine.brazier.complete",
+    "sounds": [
+      "warlockery:machine/brazier/complete1",
+      "warlockery:machine/brazier/complete2"
+    ]
+  },
+  "entity.hex_bat.ambient": {
+    "subtitle": "subtitle.warlockery.entity.hex_bat.ambient",
+    "sounds": [
+      "warlockery:entity/hex_bat/ambient1",
+      "warlockery:entity/hex_bat/ambient2",
+      "warlockery:entity/hex_bat/ambient3"
+    ]
+  },
+  "entity.hex_bat.hurt": {
+    "subtitle": "subtitle.warlockery.entity.hex_bat.hurt",
+    "sounds": [
+      "warlockery:entity/hex_bat/hurt1",
+      "warlockery:entity/hex_bat/hurt2"
+    ]
+  },
+  "entity.hex_bat.death": {
+    "subtitle": "subtitle.warlockery.entity.hex_bat.death",
+    "sounds": [
+      "warlockery:entity/hex_bat/death1"
+    ]
+  },
+  "entity.hedge_crone.ambient": {
+    "subtitle": "subtitle.warlockery.entity.hedge_crone.ambient",
+    "sounds": [
+      "warlockery:entity/hedge_crone/ambient1",
+      "warlockery:entity/hedge_crone/ambient2",
+      "warlockery:entity/hedge_crone/ambient3"
+    ]
+  },
+  "entity.hedge_crone.hurt": {
+    "subtitle": "subtitle.warlockery.entity.hedge_crone.hurt",
+    "sounds": [
+      "warlockery:entity/hedge_crone/hurt1",
+      "warlockery:entity/hedge_crone/hurt2"
+    ]
+  },
+  "entity.hedge_crone.death": {
+    "subtitle": "subtitle.warlockery.entity.hedge_crone.death",
+    "sounds": [
+      "warlockery:entity/hedge_crone/death1"
+    ]
+  },
+  "entity.banshee.ambient": {
+    "subtitle": "subtitle.warlockery.entity.banshee.ambient",
+    "sounds": [
+      "warlockery:entity/banshee/ambient1",
+      "warlockery:entity/banshee/ambient2",
+      "warlockery:entity/banshee/ambient3"
+    ]
+  },
+  "entity.banshee.hurt": {
+    "subtitle": "subtitle.warlockery.entity.banshee.hurt",
+    "sounds": [
+      "warlockery:entity/banshee/hurt1",
+      "warlockery:entity/banshee/hurt2"
+    ]
+  },
+  "entity.banshee.death": {
+    "subtitle": "subtitle.warlockery.entity.banshee.death",
+    "sounds": [
+      "warlockery:entity/banshee/death1"
+    ]
+  },
+  "entity.familiar_cat.ambient": {
+    "subtitle": "subtitle.warlockery.entity.familiar_cat.ambient",
+    "sounds": [
+      "warlockery:entity/familiar_cat/ambient1",
+      "warlockery:entity/familiar_cat/ambient2",
+      "warlockery:entity/familiar_cat/ambient3"
+    ]
+  },
+  "entity.familiar_cat.hurt": {
+    "subtitle": "subtitle.warlockery.entity.familiar_cat.hurt",
+    "sounds": [
+      "warlockery:entity/familiar_cat/hurt1",
+      "warlockery:entity/familiar_cat/hurt2"
+    ]
+  },
+  "entity.familiar_cat.death": {
+    "subtitle": "subtitle.warlockery.entity.familiar_cat.death",
+    "sounds": [
+      "warlockery:entity/familiar_cat/death1"
+    ]
+  },
+  "entity.corpse.ambient": {
+    "subtitle": "subtitle.warlockery.entity.corpse.ambient",
+    "sounds": [
+      "warlockery:entity/corpse/ambient1",
+      "warlockery:entity/corpse/ambient2",
+      "warlockery:entity/corpse/ambient3"
+    ]
+  },
+  "entity.corpse.hurt": {
+    "subtitle": "subtitle.warlockery.entity.corpse.hurt",
+    "sounds": [
+      "warlockery:entity/corpse/hurt1",
+      "warlockery:entity/corpse/hurt2"
+    ]
+  },
+  "entity.corpse.death": {
+    "subtitle": "subtitle.warlockery.entity.corpse.death",
+    "sounds": [
+      "warlockery:entity/corpse/death1"
+    ]
+  },
+  "entity.circle_mage.ambient": {
+    "subtitle": "subtitle.warlockery.entity.circle_mage.ambient",
+    "sounds": [
+      "warlockery:entity/circle_mage/ambient1",
+      "warlockery:entity/circle_mage/ambient2",
+      "warlockery:entity/circle_mage/ambient3"
+    ]
+  },
+  "entity.circle_mage.hurt": {
+    "subtitle": "subtitle.warlockery.entity.circle_mage.hurt",
+    "sounds": [
+      "warlockery:entity/circle_mage/hurt1",
+      "warlockery:entity/circle_mage/hurt2"
+    ]
+  },
+  "entity.circle_mage.death": {
+    "subtitle": "subtitle.warlockery.entity.circle_mage.death",
+    "sounds": [
+      "warlockery:entity/circle_mage/death1"
+    ]
+  },
+  "entity.umbral_sigil.ambient": {
+    "subtitle": "subtitle.warlockery.entity.umbral_sigil.ambient",
+    "sounds": [
+      "warlockery:entity/umbral_sigil/ambient1",
+      "warlockery:entity/umbral_sigil/ambient2",
+      "warlockery:entity/umbral_sigil/ambient3"
+    ]
+  },
+  "entity.umbral_sigil.hurt": {
+    "subtitle": "subtitle.warlockery.entity.umbral_sigil.hurt",
+    "sounds": [
+      "warlockery:entity/umbral_sigil/hurt1",
+      "warlockery:entity/umbral_sigil/hurt2"
+    ]
+  },
+  "entity.umbral_sigil.death": {
+    "subtitle": "subtitle.warlockery.entity.umbral_sigil.death",
+    "sounds": [
+      "warlockery:entity/umbral_sigil/death1"
+    ]
+  },
+  "entity.death.ambient": {
+    "subtitle": "subtitle.warlockery.entity.death.ambient",
+    "sounds": [
+      "warlockery:entity/death/ambient1",
+      "warlockery:entity/death/ambient2",
+      "warlockery:entity/death/ambient3"
+    ]
+  },
+  "entity.death.hurt": {
+    "subtitle": "subtitle.warlockery.entity.death.hurt",
+    "sounds": [
+      "warlockery:entity/death/hurt1",
+      "warlockery:entity/death/hurt2"
+    ]
+  },
+  "entity.death.death": {
+    "subtitle": "subtitle.warlockery.entity.death.death",
+    "sounds": [
+      "warlockery:entity/death/death1"
+    ]
+  },
+  "entity.pale_steed.ambient": {
+    "subtitle": "subtitle.warlockery.entity.pale_steed.ambient",
+    "sounds": [
+      "warlockery:entity/pale_steed/ambient1",
+      "warlockery:entity/pale_steed/ambient2",
+      "warlockery:entity/pale_steed/ambient3"
+    ]
+  },
+  "entity.pale_steed.hurt": {
+    "subtitle": "subtitle.warlockery.entity.pale_steed.hurt",
+    "sounds": [
+      "warlockery:entity/pale_steed/hurt1",
+      "warlockery:entity/pale_steed/hurt2"
+    ]
+  },
+  "entity.pale_steed.death": {
+    "subtitle": "subtitle.warlockery.entity.pale_steed.death",
+    "sounds": [
+      "warlockery:entity/pale_steed/death1"
+    ]
+  },
+  "entity.demon.ambient": {
+    "subtitle": "subtitle.warlockery.entity.demon.ambient",
+    "sounds": [
+      "warlockery:entity/demon/ambient1",
+      "warlockery:entity/demon/ambient2",
+      "warlockery:entity/demon/ambient3"
+    ]
+  },
+  "entity.demon.hurt": {
+    "subtitle": "subtitle.warlockery.entity.demon.hurt",
+    "sounds": [
+      "warlockery:entity/demon/hurt1",
+      "warlockery:entity/demon/hurt2"
+    ]
+  },
+  "entity.demon.death": {
+    "subtitle": "subtitle.warlockery.entity.demon.death",
+    "sounds": [
+      "warlockery:entity/demon/death1"
+    ]
+  },
+  "entity.ent.ambient": {
+    "subtitle": "subtitle.warlockery.entity.ent.ambient",
+    "sounds": [
+      "warlockery:entity/ent/ambient1",
+      "warlockery:entity/ent/ambient2",
+      "warlockery:entity/ent/ambient3"
+    ]
+  },
+  "entity.ent.hurt": {
+    "subtitle": "subtitle.warlockery.entity.ent.hurt",
+    "sounds": [
+      "warlockery:entity/ent/hurt1",
+      "warlockery:entity/ent/hurt2"
+    ]
+  },
+  "entity.ent.death": {
+    "subtitle": "subtitle.warlockery.entity.ent.death",
+    "sounds": [
+      "warlockery:entity/ent/death1"
+    ]
+  },
+  "entity.eldritch_watcher.ambient": {
+    "subtitle": "subtitle.warlockery.entity.eldritch_watcher.ambient",
+    "sounds": [
+      "warlockery:entity/eldritch_watcher/ambient1",
+      "warlockery:entity/eldritch_watcher/ambient2",
+      "warlockery:entity/eldritch_watcher/ambient3"
+    ]
+  },
+  "entity.eldritch_watcher.hurt": {
+    "subtitle": "subtitle.warlockery.entity.eldritch_watcher.hurt",
+    "sounds": [
+      "warlockery:entity/eldritch_watcher/hurt1",
+      "warlockery:entity/eldritch_watcher/hurt2"
+    ]
+  },
+  "entity.eldritch_watcher.death": {
+    "subtitle": "subtitle.warlockery.entity.eldritch_watcher.death",
+    "sounds": [
+      "warlockery:entity/eldritch_watcher/death1"
+    ]
+  },
+  "entity.spectral_familiar.ambient": {
+    "subtitle": "subtitle.warlockery.entity.spectral_familiar.ambient",
+    "sounds": [
+      "warlockery:entity/spectral_familiar/ambient1",
+      "warlockery:entity/spectral_familiar/ambient2",
+      "warlockery:entity/spectral_familiar/ambient3"
+    ]
+  },
+  "entity.spectral_familiar.hurt": {
+    "subtitle": "subtitle.warlockery.entity.spectral_familiar.hurt",
+    "sounds": [
+      "warlockery:entity/spectral_familiar/hurt1",
+      "warlockery:entity/spectral_familiar/hurt2"
+    ]
+  },
+  "entity.spectral_familiar.death": {
+    "subtitle": "subtitle.warlockery.entity.spectral_familiar.death",
+    "sounds": [
+      "warlockery:entity/spectral_familiar/death1"
+    ]
+  },
+  "entity.blood_thrall.ambient": {
+    "subtitle": "subtitle.warlockery.entity.blood_thrall.ambient",
+    "sounds": [
+      "warlockery:entity/blood_thrall/ambient1",
+      "warlockery:entity/blood_thrall/ambient2",
+      "warlockery:entity/blood_thrall/ambient3"
+    ]
+  },
+  "entity.blood_thrall.hurt": {
+    "subtitle": "subtitle.warlockery.entity.blood_thrall.hurt",
+    "sounds": [
+      "warlockery:entity/blood_thrall/hurt1",
+      "warlockery:entity/blood_thrall/hurt2"
+    ]
+  },
+  "entity.blood_thrall.death": {
+    "subtitle": "subtitle.warlockery.entity.blood_thrall.death",
+    "sounds": [
+      "warlockery:entity/blood_thrall/death1"
+    ]
+  },
+  "entity.forgewarden.ambient": {
+    "subtitle": "subtitle.warlockery.entity.forgewarden.ambient",
+    "sounds": [
+      "warlockery:entity/forgewarden/ambient1",
+      "warlockery:entity/forgewarden/ambient2",
+      "warlockery:entity/forgewarden/ambient3"
+    ]
+  },
+  "entity.forgewarden.hurt": {
+    "subtitle": "subtitle.warlockery.entity.forgewarden.hurt",
+    "sounds": [
+      "warlockery:entity/forgewarden/hurt1",
+      "warlockery:entity/forgewarden/hurt2"
+    ]
+  },
+  "entity.forgewarden.death": {
+    "subtitle": "subtitle.warlockery.entity.forgewarden.death",
+    "sounds": [
+      "warlockery:entity/forgewarden/death1"
+    ]
+  },
+  "entity.hellhound.ambient": {
+    "subtitle": "subtitle.warlockery.entity.hellhound.ambient",
+    "sounds": [
+      "warlockery:entity/hellhound/ambient1",
+      "warlockery:entity/hellhound/ambient2",
+      "warlockery:entity/hellhound/ambient3"
+    ]
+  },
+  "entity.hellhound.hurt": {
+    "subtitle": "subtitle.warlockery.entity.hellhound.hurt",
+    "sounds": [
+      "warlockery:entity/hellhound/hurt1",
+      "warlockery:entity/hellhound/hurt2"
+    ]
+  },
+  "entity.hellhound.death": {
+    "subtitle": "subtitle.warlockery.entity.hellhound.death",
+    "sounds": [
+      "warlockery:entity/hellhound/death1"
+    ]
+  },
+  "entity.thorned_pursuer.ambient": {
+    "subtitle": "subtitle.warlockery.entity.thorned_pursuer.ambient",
+    "sounds": [
+      "warlockery:entity/thorned_pursuer/ambient1",
+      "warlockery:entity/thorned_pursuer/ambient2",
+      "warlockery:entity/thorned_pursuer/ambient3"
+    ]
+  },
+  "entity.thorned_pursuer.hurt": {
+    "subtitle": "subtitle.warlockery.entity.thorned_pursuer.hurt",
+    "sounds": [
+      "warlockery:entity/thorned_pursuer/hurt1",
+      "warlockery:entity/thorned_pursuer/hurt2"
+    ]
+  },
+  "entity.thorned_pursuer.death": {
+    "subtitle": "subtitle.warlockery.entity.thorned_pursuer.death",
+    "sounds": [
+      "warlockery:entity/thorned_pursuer/death1"
+    ]
+  },
+  "entity.imp.ambient": {
+    "subtitle": "subtitle.warlockery.entity.imp.ambient",
+    "sounds": [
+      "warlockery:entity/imp/ambient1",
+      "warlockery:entity/imp/ambient2",
+      "warlockery:entity/imp/ambient3"
+    ]
+  },
+  "entity.imp.hurt": {
+    "subtitle": "subtitle.warlockery.entity.imp.hurt",
+    "sounds": [
+      "warlockery:entity/imp/hurt1",
+      "warlockery:entity/imp/hurt2"
+    ]
+  },
+  "entity.imp.death": {
+    "subtitle": "subtitle.warlockery.entity.imp.death",
+    "sounds": [
+      "warlockery:entity/imp/death1"
+    ]
+  },
+  "entity.emberhorn_archfiend.ambient": {
+    "subtitle": "subtitle.warlockery.entity.emberhorn_archfiend.ambient",
+    "sounds": [
+      "warlockery:entity/emberhorn_archfiend/ambient1",
+      "warlockery:entity/emberhorn_archfiend/ambient2",
+      "warlockery:entity/emberhorn_archfiend/ambient3"
+    ]
+  },
+  "entity.emberhorn_archfiend.hurt": {
+    "subtitle": "subtitle.warlockery.entity.emberhorn_archfiend.hurt",
+    "sounds": [
+      "warlockery:entity/emberhorn_archfiend/hurt1",
+      "warlockery:entity/emberhorn_archfiend/hurt2"
+    ]
+  },
+  "entity.emberhorn_archfiend.death": {
+    "subtitle": "subtitle.warlockery.entity.emberhorn_archfiend.death",
+    "sounds": [
+      "warlockery:entity/emberhorn_archfiend/death1"
+    ]
+  },
+  "entity.naamah.ambient": {
+    "subtitle": "subtitle.warlockery.entity.naamah.ambient",
+    "sounds": [
+      "warlockery:entity/naamah/ambient1",
+      "warlockery:entity/naamah/ambient2",
+      "warlockery:entity/naamah/ambient3"
+    ]
+  },
+  "entity.naamah.hurt": {
+    "subtitle": "subtitle.warlockery.entity.naamah.hurt",
+    "sounds": [
+      "warlockery:entity/naamah/hurt1",
+      "warlockery:entity/naamah/hurt2"
+    ]
+  },
+  "entity.naamah.death": {
+    "subtitle": "subtitle.warlockery.entity.naamah.death",
+    "sounds": [
+      "warlockery:entity/naamah/death1"
+    ]
+  },
+  "entity.abyssal_regent.ambient": {
+    "subtitle": "subtitle.warlockery.entity.abyssal_regent.ambient",
+    "sounds": [
+      "warlockery:entity/abyssal_regent/ambient1",
+      "warlockery:entity/abyssal_regent/ambient2",
+      "warlockery:entity/abyssal_regent/ambient3"
+    ]
+  },
+  "entity.abyssal_regent.hurt": {
+    "subtitle": "subtitle.warlockery.entity.abyssal_regent.hurt",
+    "sounds": [
+      "warlockery:entity/abyssal_regent/hurt1",
+      "warlockery:entity/abyssal_regent/hurt2"
+    ]
+  },
+  "entity.abyssal_regent.death": {
+    "subtitle": "subtitle.warlockery.entity.abyssal_regent.death",
+    "sounds": [
+      "warlockery:entity/abyssal_regent/death1"
+    ]
+  },
+  "entity.lost_soul.ambient": {
+    "subtitle": "subtitle.warlockery.entity.lost_soul.ambient",
+    "sounds": [
+      "warlockery:entity/lost_soul/ambient1",
+      "warlockery:entity/lost_soul/ambient2",
+      "warlockery:entity/lost_soul/ambient3"
+    ]
+  },
+  "entity.lost_soul.hurt": {
+    "subtitle": "subtitle.warlockery.entity.lost_soul.hurt",
+    "sounds": [
+      "warlockery:entity/lost_soul/hurt1",
+      "warlockery:entity/lost_soul/hurt2"
+    ]
+  },
+  "entity.lost_soul.death": {
+    "subtitle": "subtitle.warlockery.entity.lost_soul.death",
+    "sounds": [
+      "warlockery:entity/lost_soul/death1"
+    ]
+  },
+  "entity.parasytic_louse.ambient": {
+    "subtitle": "subtitle.warlockery.entity.parasytic_louse.ambient",
+    "sounds": [
+      "warlockery:entity/parasytic_louse/ambient1",
+      "warlockery:entity/parasytic_louse/ambient2",
+      "warlockery:entity/parasytic_louse/ambient3"
+    ]
+  },
+  "entity.parasytic_louse.hurt": {
+    "subtitle": "subtitle.warlockery.entity.parasytic_louse.hurt",
+    "sounds": [
+      "warlockery:entity/parasytic_louse/hurt1",
+      "warlockery:entity/parasytic_louse/hurt2"
+    ]
+  },
+  "entity.parasytic_louse.death": {
+    "subtitle": "subtitle.warlockery.entity.parasytic_louse.death",
+    "sounds": [
+      "warlockery:entity/parasytic_louse/death1"
+    ]
+  },
+  "entity.mandrake.ambient": {
+    "subtitle": "subtitle.warlockery.entity.mandrake.ambient",
+    "sounds": [
+      "warlockery:entity/mandrake/ambient1",
+      "warlockery:entity/mandrake/ambient2",
+      "warlockery:entity/mandrake/ambient3"
+    ]
+  },
+  "entity.mandrake.hurt": {
+    "subtitle": "subtitle.warlockery.entity.mandrake.hurt",
+    "sounds": [
+      "warlockery:entity/mandrake/hurt1",
+      "warlockery:entity/mandrake/hurt2"
+    ]
+  },
+  "entity.mandrake.death": {
+    "subtitle": "subtitle.warlockery.entity.mandrake.death",
+    "sounds": [
+      "warlockery:entity/mandrake/death1"
+    ]
+  },
+  "entity.dreamroot.ambient": {
+    "subtitle": "subtitle.warlockery.entity.dreamroot.ambient",
+    "sounds": [
+      "warlockery:entity/dreamroot/ambient1",
+      "warlockery:entity/dreamroot/ambient2",
+      "warlockery:entity/dreamroot/ambient3"
+    ]
+  },
+  "entity.dreamroot.hurt": {
+    "subtitle": "subtitle.warlockery.entity.dreamroot.hurt",
+    "sounds": [
+      "warlockery:entity/dreamroot/hurt1",
+      "warlockery:entity/dreamroot/hurt2"
+    ]
+  },
+  "entity.dreamroot.death": {
+    "subtitle": "subtitle.warlockery.entity.dreamroot.death",
+    "sounds": [
+      "warlockery:entity/dreamroot/death1"
+    ]
+  },
+  "entity.stonebroker.ambient": {
+    "subtitle": "subtitle.warlockery.entity.stonebroker.ambient",
+    "sounds": [
+      "warlockery:entity/stonebroker/ambient1",
+      "warlockery:entity/stonebroker/ambient2",
+      "warlockery:entity/stonebroker/ambient3"
+    ]
+  },
+  "entity.stonebroker.hurt": {
+    "subtitle": "subtitle.warlockery.entity.stonebroker.hurt",
+    "sounds": [
+      "warlockery:entity/stonebroker/hurt1",
+      "warlockery:entity/stonebroker/hurt2"
+    ]
+  },
+  "entity.stonebroker.death": {
+    "subtitle": "subtitle.warlockery.entity.stonebroker.death",
+    "sounds": [
+      "warlockery:entity/stonebroker/death1"
+    ]
+  },
+  "entity.owl.ambient": {
+    "subtitle": "subtitle.warlockery.entity.owl.ambient",
+    "sounds": [
+      "warlockery:entity/owl/ambient1",
+      "warlockery:entity/owl/ambient2",
+      "warlockery:entity/owl/ambient3"
+    ]
+  },
+  "entity.owl.hurt": {
+    "subtitle": "subtitle.warlockery.entity.owl.hurt",
+    "sounds": [
+      "warlockery:entity/owl/hurt1",
+      "warlockery:entity/owl/hurt2"
+    ]
+  },
+  "entity.owl.death": {
+    "subtitle": "subtitle.warlockery.entity.owl.death",
+    "sounds": [
+      "warlockery:entity/owl/death1"
+    ]
+  },
+  "entity.poltergeist.ambient": {
+    "subtitle": "subtitle.warlockery.entity.poltergeist.ambient",
+    "sounds": [
+      "warlockery:entity/poltergeist/ambient1",
+      "warlockery:entity/poltergeist/ambient2",
+      "warlockery:entity/poltergeist/ambient3"
+    ]
+  },
+  "entity.poltergeist.hurt": {
+    "subtitle": "subtitle.warlockery.entity.poltergeist.hurt",
+    "sounds": [
+      "warlockery:entity/poltergeist/hurt1",
+      "warlockery:entity/poltergeist/hurt2"
+    ]
+  },
+  "entity.poltergeist.death": {
+    "subtitle": "subtitle.warlockery.entity.poltergeist.death",
+    "sounds": [
+      "warlockery:entity/poltergeist/death1"
+    ]
+  },
+  "entity.echo_shade.ambient": {
+    "subtitle": "subtitle.warlockery.entity.echo_shade.ambient",
+    "sounds": [
+      "warlockery:entity/echo_shade/ambient1",
+      "warlockery:entity/echo_shade/ambient2",
+      "warlockery:entity/echo_shade/ambient3"
+    ]
+  },
+  "entity.echo_shade.hurt": {
+    "subtitle": "subtitle.warlockery.entity.echo_shade.hurt",
+    "sounds": [
+      "warlockery:entity/echo_shade/hurt1",
+      "warlockery:entity/echo_shade/hurt2"
+    ]
+  },
+  "entity.echo_shade.death": {
+    "subtitle": "subtitle.warlockery.entity.echo_shade.death",
+    "sounds": [
+      "warlockery:entity/echo_shade/death1"
+    ]
+  },
+  "entity.spectre.ambient": {
+    "subtitle": "subtitle.warlockery.entity.spectre.ambient",
+    "sounds": [
+      "warlockery:entity/spectre/ambient1",
+      "warlockery:entity/spectre/ambient2",
+      "warlockery:entity/spectre/ambient3"
+    ]
+  },
+  "entity.spectre.hurt": {
+    "subtitle": "subtitle.warlockery.entity.spectre.hurt",
+    "sounds": [
+      "warlockery:entity/spectre/hurt1",
+      "warlockery:entity/spectre/hurt2"
+    ]
+  },
+  "entity.spectre.death": {
+    "subtitle": "subtitle.warlockery.entity.spectre.death",
+    "sounds": [
+      "warlockery:entity/spectre/death1"
+    ]
+  },
+  "entity.spirit.ambient": {
+    "subtitle": "subtitle.warlockery.entity.spirit.ambient",
+    "sounds": [
+      "warlockery:entity/spirit/ambient1",
+      "warlockery:entity/spirit/ambient2",
+      "warlockery:entity/spirit/ambient3"
+    ]
+  },
+  "entity.spirit.hurt": {
+    "subtitle": "subtitle.warlockery.entity.spirit.hurt",
+    "sounds": [
+      "warlockery:entity/spirit/hurt1",
+      "warlockery:entity/spirit/hurt2"
+    ]
+  },
+  "entity.spirit.death": {
+    "subtitle": "subtitle.warlockery.entity.spirit.death",
+    "sounds": [
+      "warlockery:entity/spirit/death1"
+    ]
+  },
+  "entity.toad.ambient": {
+    "subtitle": "subtitle.warlockery.entity.toad.ambient",
+    "sounds": [
+      "warlockery:entity/toad/ambient1",
+      "warlockery:entity/toad/ambient2",
+      "warlockery:entity/toad/ambient3"
+    ]
+  },
+  "entity.toad.hurt": {
+    "subtitle": "subtitle.warlockery.entity.toad.hurt",
+    "sounds": [
+      "warlockery:entity/toad/hurt1",
+      "warlockery:entity/toad/hurt2"
+    ]
+  },
+  "entity.toad.death": {
+    "subtitle": "subtitle.warlockery.entity.toad.death",
+    "sounds": [
+      "warlockery:entity/toad/death1"
+    ]
+  },
+  "entity.bramble_colossus.ambient": {
+    "subtitle": "subtitle.warlockery.entity.bramble_colossus.ambient",
+    "sounds": [
+      "warlockery:entity/bramble_colossus/ambient1",
+      "warlockery:entity/bramble_colossus/ambient2",
+      "warlockery:entity/bramble_colossus/ambient3"
+    ]
+  },
+  "entity.bramble_colossus.hurt": {
+    "subtitle": "subtitle.warlockery.entity.bramble_colossus.hurt",
+    "sounds": [
+      "warlockery:entity/bramble_colossus/hurt1",
+      "warlockery:entity/bramble_colossus/hurt2"
+    ]
+  },
+  "entity.bramble_colossus.death": {
+    "subtitle": "subtitle.warlockery.entity.bramble_colossus.death",
+    "sounds": [
+      "warlockery:entity/bramble_colossus/death1"
+    ]
+  },
+  "entity.vampire.ambient": {
+    "subtitle": "subtitle.warlockery.entity.vampire.ambient",
+    "sounds": [
+      "warlockery:entity/vampire/ambient1",
+      "warlockery:entity/vampire/ambient2",
+      "warlockery:entity/vampire/ambient3"
+    ]
+  },
+  "entity.vampire.hurt": {
+    "subtitle": "subtitle.warlockery.entity.vampire.hurt",
+    "sounds": [
+      "warlockery:entity/vampire/hurt1",
+      "warlockery:entity/vampire/hurt2"
+    ]
+  },
+  "entity.vampire.death": {
+    "subtitle": "subtitle.warlockery.entity.vampire.death",
+    "sounds": [
+      "warlockery:entity/vampire/death1"
+    ]
+  },
+  "entity.ironbound_sentinel.ambient": {
+    "subtitle": "subtitle.warlockery.entity.ironbound_sentinel.ambient",
+    "sounds": [
+      "warlockery:entity/ironbound_sentinel/ambient1",
+      "warlockery:entity/ironbound_sentinel/ambient2",
+      "warlockery:entity/ironbound_sentinel/ambient3"
+    ]
+  },
+  "entity.ironbound_sentinel.hurt": {
+    "subtitle": "subtitle.warlockery.entity.ironbound_sentinel.hurt",
+    "sounds": [
+      "warlockery:entity/ironbound_sentinel/hurt1",
+      "warlockery:entity/ironbound_sentinel/hurt2"
+    ]
+  },
+  "entity.ironbound_sentinel.death": {
+    "subtitle": "subtitle.warlockery.entity.ironbound_sentinel.death",
+    "sounds": [
+      "warlockery:entity/ironbound_sentinel/death1"
+    ]
+  },
+  "entity.lycan_villager.ambient": {
+    "subtitle": "subtitle.warlockery.entity.lycan_villager.ambient",
+    "sounds": [
+      "warlockery:entity/lycan_villager/ambient1",
+      "warlockery:entity/lycan_villager/ambient2",
+      "warlockery:entity/lycan_villager/ambient3"
+    ]
+  },
+  "entity.lycan_villager.hurt": {
+    "subtitle": "subtitle.warlockery.entity.lycan_villager.hurt",
+    "sounds": [
+      "warlockery:entity/lycan_villager/hurt1",
+      "warlockery:entity/lycan_villager/hurt2"
+    ]
+  },
+  "entity.lycan_villager.death": {
+    "subtitle": "subtitle.warlockery.entity.lycan_villager.death",
+    "sounds": [
+      "warlockery:entity/lycan_villager/death1"
+    ]
+  },
+  "entity.werewolf.ambient": {
+    "subtitle": "subtitle.warlockery.entity.werewolf.ambient",
+    "sounds": [
+      "warlockery:entity/werewolf/ambient1",
+      "warlockery:entity/werewolf/ambient2",
+      "warlockery:entity/werewolf/ambient3"
+    ]
+  },
+  "entity.werewolf.hurt": {
+    "subtitle": "subtitle.warlockery.entity.werewolf.hurt",
+    "sounds": [
+      "warlockery:entity/werewolf/hurt1",
+      "warlockery:entity/werewolf/hurt2"
+    ]
+  },
+  "entity.werewolf.death": {
+    "subtitle": "subtitle.warlockery.entity.werewolf.death",
+    "sounds": [
+      "warlockery:entity/werewolf/death1"
+    ]
+  },
+  "entity.storm_simian.ambient": {
+    "subtitle": "subtitle.warlockery.entity.storm_simian.ambient",
+    "sounds": [
+      "warlockery:entity/storm_simian/ambient1",
+      "warlockery:entity/storm_simian/ambient2",
+      "warlockery:entity/storm_simian/ambient3"
+    ]
+  },
+  "entity.storm_simian.hurt": {
+    "subtitle": "subtitle.warlockery.entity.storm_simian.hurt",
+    "sounds": [
+      "warlockery:entity/storm_simian/hurt1",
+      "warlockery:entity/storm_simian/hurt2"
+    ]
+  },
+  "entity.storm_simian.death": {
+    "subtitle": "subtitle.warlockery.entity.storm_simian.death",
+    "sounds": [
+      "warlockery:entity/storm_simian/death1"
+    ]
+  },
+  "entity.werewolf_hunter.ambient": {
+    "subtitle": "subtitle.warlockery.entity.werewolf_hunter.ambient",
+    "sounds": [
+      "warlockery:entity/werewolf_hunter/ambient1",
+      "warlockery:entity/werewolf_hunter/ambient2",
+      "warlockery:entity/werewolf_hunter/ambient3"
+    ]
+  },
+  "entity.werewolf_hunter.hurt": {
+    "subtitle": "subtitle.warlockery.entity.werewolf_hunter.hurt",
+    "sounds": [
+      "warlockery:entity/werewolf_hunter/hurt1",
+      "warlockery:entity/werewolf_hunter/hurt2"
+    ]
+  },
+  "entity.werewolf_hunter.death": {
+    "subtitle": "subtitle.warlockery.entity.werewolf_hunter.death",
+    "sounds": [
+      "warlockery:entity/werewolf_hunter/death1"
+    ]
+  },
+  "entity.nami.ambient": {
+    "subtitle": "subtitle.warlockery.entity.nami.ambient",
+    "sounds": [
+      "warlockery:entity/nami/ambient1",
+      "warlockery:entity/nami/ambient2",
+      "warlockery:entity/nami/ambient3"
+    ]
+  },
+  "entity.nami.hurt": {
+    "subtitle": "subtitle.warlockery.entity.nami.hurt",
+    "sounds": [
+      "warlockery:entity/nami/hurt1",
+      "warlockery:entity/nami/hurt2"
+    ]
+  },
+  "entity.nami.death": {
+    "subtitle": "subtitle.warlockery.entity.nami.death",
+    "sounds": [
+      "warlockery:entity/nami/death1"
+    ]
+  },
+  "entity.village_guard.ambient": {
+    "subtitle": "subtitle.warlockery.entity.village_guard.ambient",
+    "sounds": [
+      "warlockery:entity/village_guard/ambient1",
+      "warlockery:entity/village_guard/ambient2",
+      "warlockery:entity/village_guard/ambient3"
+    ]
+  },
+  "entity.village_guard.hurt": {
+    "subtitle": "subtitle.warlockery.entity.village_guard.hurt",
+    "sounds": [
+      "warlockery:entity/village_guard/hurt1",
+      "warlockery:entity/village_guard/hurt2"
+    ]
+  },
+  "entity.village_guard.death": {
+    "subtitle": "subtitle.warlockery.entity.village_guard.death",
+    "sounds": [
+      "warlockery:entity/village_guard/death1"
+    ]
+  },
+  "entity.seawolf.ambient": {
+    "subtitle": "subtitle.warlockery.entity.seawolf.ambient",
+    "sounds": [
+      "warlockery:entity/seawolf/ambient1",
+      "warlockery:entity/seawolf/ambient2",
+      "warlockery:entity/seawolf/ambient3"
+    ]
+  },
+  "entity.seawolf.hurt": {
+    "subtitle": "subtitle.warlockery.entity.seawolf.hurt",
+    "sounds": [
+      "warlockery:entity/seawolf/hurt1",
+      "warlockery:entity/seawolf/hurt2"
+    ]
+  },
+  "entity.seawolf.death": {
+    "subtitle": "subtitle.warlockery.entity.seawolf.death",
+    "sounds": [
+      "warlockery:entity/seawolf/death1"
+    ]
+  },
+  "entity.seawolf.eat": {
+    "subtitle": "subtitle.warlockery.entity.seawolf.eat",
+    "sounds": [
+      "warlockery:entity/seawolf/eat1",
+      "warlockery:entity/seawolf/eat2"
+    ]
+  },
+  "entity.seawolf.swim": {
+    "subtitle": "subtitle.warlockery.entity.seawolf.swim",
+    "sounds": [
+      "warlockery:entity/seawolf/swim1",
+      "warlockery:entity/seawolf/swim2"
+    ]
+  },
+  "entity.seawolf.splash": {
+    "subtitle": "subtitle.warlockery.entity.seawolf.splash",
+    "sounds": [
+      "warlockery:entity/seawolf/splash1",
+      "warlockery:entity/seawolf/splash2"
+    ]
+  },
+  "entity.seawolf.bark": {
+    "subtitle": "subtitle.warlockery.entity.seawolf.ambient",
+    "sounds": [
+      "warlockery:entity/seawolf/ambient1"
+    ]
+  },
+  "entity.seawolf.growl": {
+    "subtitle": "subtitle.warlockery.entity.hellhound.ambient",
+    "sounds": [
+      "warlockery:entity/hellhound/ambient1",
+      "warlockery:entity/hellhound/ambient2"
     ]
   }
 }

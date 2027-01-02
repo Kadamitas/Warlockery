@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/swim_speed",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "swim_speed",
+  "altar_power": 0
+}

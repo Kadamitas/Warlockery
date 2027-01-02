@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "warlockery:block/leechchest"
+    },
+    "facing=east": {
+      "model": "warlockery:block/leechchest",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "warlockery:block/leechchest",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "warlockery:block/leechchest",
+      "y": 270
+    }
+  }
+}

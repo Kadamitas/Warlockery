@@ -1,0 +1,34 @@
+{
+  "title": "ritual.warlockery.summon_storm_simian.title",
+  "description": "ritual.warlockery.summon_storm_simian.description",
+  "action": "summon_entity",
+  "target": "warlockery:storm_simian",
+  "power": 2600,
+  "radius": 6,
+  "casting_time": 160,
+  "glyphs": {
+    "circleglyph_veil": 28,
+    "circleglyphritual": 40
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "#warlockery:creature_interactions/companion_binders",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_waystone_bound",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "#c:feathers",
+        "count": 4,
+        "consume": true
+      }
+    ],
+    "thundering": true,
+    "minimum_players": 1
+  }
+}

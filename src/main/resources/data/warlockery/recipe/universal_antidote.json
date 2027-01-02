@@ -3,8 +3,8 @@
   "category": "misc",
   "ingredients": [
     "#warlockery:utility_reagents/null_catalysts",
-    "warlockery:ingredient_brew_infection",
-    "warlockery:ingredient_brew_wasting"
+    "#warlockery:brew_reagents/infection_brews",
+    "#warlockery:brew_reagents/wasting_brews"
   ],
   "result": {
     "id": "warlockery:universal_antidote",

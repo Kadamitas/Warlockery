@@ -72,9 +72,9 @@ record ProgressionCatalog<A extends Enum<A>, Q extends ProgressionQuest<A>>(
                 cumulative.add(value);
                 minimumLevels.putIfAbsent(value, unlockLevel);
             });
-            byLevel.add(ProgressionCollections.immutableEnumSet(type, cumulative));
+            byLevel.add(EnumSet.copyOf(cumulative));
         }
-        return new LevelUnlocks<>(List.copyOf(byLevel), ProgressionCollections.immutableEnumMap(type, minimumLevels));
+        return new LevelUnlocks<>(byLevel, minimumLevels);
     }
 
     Optional<Q> activeQuest(final int currentLevel) {

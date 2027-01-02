@@ -1,0 +1,38 @@
+{
+  "title": "ritual.warlockery.banish_demon_portable.title",
+  "description": "ritual.warlockery.banish_demon_portable.description",
+  "action": "banish",
+  "power": 0,
+  "radius": 10,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 80,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:blaze_powder",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_waystone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

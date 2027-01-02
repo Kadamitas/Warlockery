@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:nearby_weaves_stack_and_corrupt",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "nearby_weaves_stack_and_corrupt",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

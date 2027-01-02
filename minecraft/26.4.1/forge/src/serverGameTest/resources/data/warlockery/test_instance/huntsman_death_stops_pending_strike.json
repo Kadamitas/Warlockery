@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:huntsman_death_stops_pending_strike",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "huntsman_death_stops_pending_strike",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

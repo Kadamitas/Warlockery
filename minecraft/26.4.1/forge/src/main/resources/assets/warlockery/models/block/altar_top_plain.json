@@ -1,0 +1,6 @@
+{
+  "parent": "warlockery:block/altar_top",
+  "textures": {
+    "top": "warlockery:block/altar_plain"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " D ",
+    "IBF"
+  ],
+  "key": {
+    "D": "minecraft:dirt",
+    "I": "#c:dyes/black",
+    "B": "#warlockery:manual_reagents/books",
+    "F": "#c:feathers"
+  },
+  "result": {
+    "id": "warlockery:cauldronbook"
+  }
+}

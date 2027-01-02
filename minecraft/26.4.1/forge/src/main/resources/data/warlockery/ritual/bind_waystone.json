@@ -1,0 +1,38 @@
+{
+  "title": "ritual.warlockery.bind_waystone.title",
+  "description": "ritual.warlockery.bind_waystone.description",
+  "action": "bind_waystone",
+  "power": 500,
+  "radius": 6,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_waystone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_ender_dew",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:glowstone_dust",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

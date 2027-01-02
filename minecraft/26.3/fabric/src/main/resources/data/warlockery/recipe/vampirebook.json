@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WSW",
+    "WBW",
+    "WGW"
+  ],
+  "key": {
+    "W": "minecraft:kelp",
+    "S": "minecraft:prismarine_shard",
+    "B": "#warlockery:manual_reagents/books",
+    "G": "#warlockery:manual_reagents/garlic"
+  },
+  "result": {
+    "id": "warlockery:vampirebook"
+  }
+}

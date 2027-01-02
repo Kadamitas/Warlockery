@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:building_variants_and_recipes",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "building_variants_and_recipes",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 120
+}

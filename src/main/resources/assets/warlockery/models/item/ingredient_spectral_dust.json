@@ -1,6 +1,6 @@
 {
     "parent":  "minecraft:item/generated",
     "textures":  {
-                     "layer0":  "warlockery:item/ingredient_spectral_dust"
+                     "layer0":  "warlockery:item/spectral_dust"
                  }
 }

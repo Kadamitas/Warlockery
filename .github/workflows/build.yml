@@ -1,13 +1,146 @@
-name: Build Warlockery 2.0.3
+name: Build and verify Warlockery
 
 on:
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MOD_VERSION: '2.1.0'
+
 jobs:
-  build:
-    uses: ./.github/workflows/build-2641.yml
+  minecraft_263:
+    name: Minecraft ${{ matrix.game }} / ${{ matrix.loader == 'Fabric' && 'Fabric and Quilt' || matrix.loader }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ['26.3']
+        loader: [Forge, NeoForge, Fabric]
+        include:
+          - loader: Forge
+            project: .
+          - loader: NeoForge
+            project: minecraft/26.3/neo
+          - loader: Fabric
+            project: minecraft/26.3/fabric
+    steps: &verify_project
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Build, run JUnit and start the GameTest server
+        working-directory: ${{ matrix.project }}
+        shell: bash
+        env:
+          LOADER: ${{ matrix.loader }}
+        run: |
+          args=(--daemon --parallel --max-workers=24 --console=plain --stacktrace --no-build-cache)
+          tasks=(clean test --rerun build releaseBundle)
+          if [[ "$LOADER" == Fabric ]]; then
+            tasks+=(quiltReleaseBundle serverGameTestJar runGametest --rerun prepareQuiltRuntime -x runClientGameTest)
+          else
+            tasks+=(runGameTestServer --rerun)
+          fi
+          bash ./gradlew "${args[@]}" "${tasks[@]}"
+
+      - name: Run the packaged Quilt JAR on Quilt Loader
+        if: matrix.loader == 'Fabric'
+        working-directory: ${{ matrix.project }}
+        run: python tools/quilt/verify.py server
+
+      - name: Check Gradle checksums and stage game-specific binaries and sources
+        env:
+          GAME: ${{ matrix.game }}
+          LOADER: ${{ matrix.loader }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          from tools.dual_release import targets, verified_bytes
+
+          version = os.environ["MOD_VERSION"]
+          release = Path(os.environ["PROJECT"]) / "release"
+          loaders = {"Fabric", "Quilt"} if os.environ["LOADER"] == "Fabric" else {os.environ["LOADER"]}
+          output = Path(os.environ["RUNNER_TEMP"]) / "bundles"
+          output.mkdir()
+          for game, loader, stem in targets("v" + version):
+              if game != os.environ["GAME"] or loader not in loaders:
+                  continue
+              folder = release / {"NeoForge": "neoforge", "Quilt": "quilt"}.get(loader, "") / version
+              original = stem.removesuffix("-mc26.3")
+              for suffix in (".jar", "-sources.jar"):
+                  data = verified_bytes(folder / (original + suffix))
+                  target = output / (stem + suffix)
+                  target.write_bytes(data)
+                  digest = hashlib.sha256(data).hexdigest()
+                  target.with_name(target.name + ".sha256").write_text(f"{digest}  {target.name}\n", encoding="utf-8")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundles-${{ matrix.game }}-${{ matrix.loader }}
+          path: ${{ runner.temp }}/bundles/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  minecraft_2641:
+    name: Minecraft ${{ matrix.game }} / ${{ matrix.loader == 'Fabric' && 'Fabric and Quilt' || matrix.loader }}
+    needs: minecraft_263
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ['26.4.1']
+        loader: [Forge, NeoForge, Fabric]
+        include:
+          - loader: Forge
+            project: minecraft/26.4.1/forge
+          - loader: NeoForge
+            project: minecraft/26.4.1/neo
+          - loader: Fabric
+            project: minecraft/26.4.1/fabric
+    steps: *verify_project
+
+  verify:
+    name: Verify all eight distributions
+    needs: minecraft_2641
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bundles-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/distributions
+      - name: Validate all 16 JARs and checksums without publishing
+        run: python tools/dual_release.py dry-run "v$MOD_VERSION" "$RUNNER_TEMP/distributions"

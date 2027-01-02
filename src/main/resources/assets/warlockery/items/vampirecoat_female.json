@@ -1,6 +1,12 @@
 {
-    "model":  {
-                  "type":  "minecraft:model",
-                  "model":  "warlockery:item/vampirecoat_female"
-              }
+  "model": {
+    "type": "minecraft:model",
+    "model": "warlockery:item/vampirecoat_female",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -1
+      }
+    ]
+  }
 }

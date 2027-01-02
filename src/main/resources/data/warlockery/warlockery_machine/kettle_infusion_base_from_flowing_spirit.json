@@ -1,0 +1,35 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_redstone_soup"
+    },
+    {
+      "ingredient": "warlockery:brew_flowing_spirit"
+    },
+    {
+      "ingredient": "warlockery:ingredient_creeper_heart"
+    },
+    {
+      "ingredient": "warlockery:ingredient_toe_of_frog"
+    },
+    {
+      "ingredient": "warlockery:ingredient_owlets_wing"
+    },
+    {
+      "ingredient": "warlockery:ingredient_dog_tongue"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_infusion_base",
+      "count": 1
+    }
+  ],
+  "processing_time": 20,
+  "altar_power": 3000
+}

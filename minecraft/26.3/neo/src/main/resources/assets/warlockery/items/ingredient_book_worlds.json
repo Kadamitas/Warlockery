@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "warlockery:item/ingredient_book_worlds",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 13341951
+      }
+    ]
+  }
+}

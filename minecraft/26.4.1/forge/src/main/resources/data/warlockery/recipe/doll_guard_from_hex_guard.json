@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GTG",
+    "EDE",
+    "GLG"
+  ],
+  "key": {
+    "D": "warlockery:hex_guard_doll",
+    "E": "warlockery:ingredient_ender_dew",
+    "G": "minecraft:gold_nugget",
+    "T": "warlockery:ingredient_toe_of_frog",
+    "L": "warlockery:ingredient_drop_of_luck"
+  },
+  "result": {
+    "id": "warlockery:doll_guard"
+  }
+}

@@ -1,0 +1,311 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'eclipse'
+    id 'maven-publish'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+
+tasks.withType(Jar).configureEach {
+    archiveVersion = project.version.toString() + '-mc26.4.1'
+}
+
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+
+apply from: 'gradle/server-gametests.gradle'
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+loom {
+    mods {
+        warlockery { sourceSet sourceSets.main }
+        warlockery_gametests { sourceSet sourceSets.serverGameTest }
+    }
+    runs {
+        gametest {
+            server()
+            name = 'Warlockery GameTest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('gametest-results.xml').get().asFile}"
+            vmArg '-Dfabric-tag-conventions-v2.missingTagTranslationWarning=VERBOSE'
+            runDir 'build/gametest'
+        }
+    }
+}
+
+def recipeViewer = providers.gradleProperty('warlockeryRecipeViewer').orElse('jei').get()
+if (!['jei', 'rei', 'rrv', 'emi', 'none'].contains(recipeViewer)) throw new GradleException('Unsupported recipe viewer profile: ' + recipeViewer)
+if (['rei', 'emi'].contains(recipeViewer)) {
+    throw new GradleException(recipeViewer.toUpperCase() + ' has no verified Minecraft 26.4.1 runtime. Integration source is retained; use jei, rrv, or none until the viewer is updated.')
+}
+
+repositories {
+    maven {
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
+    }
+    maven { url = 'https://maven.shedaniel.me' }
+    maven { url = 'https://maven.architectury.dev' }
+    maven { url = 'https://maven.cassian.cc' }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    compileOnly 'me.shedaniel:RoughlyEnoughItems-api-fabric:26.2.820'
+    compileOnly 'me.shedaniel:RoughlyEnoughItems-fabric:26.2.820'
+    compileOnly 'dev.architectury:architectury-fabric:21.0.2'
+    compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
+    compileOnly 'maven.modrinth:5VolwT6c:9.0.4+26.4-fabric'
+    compileOnly('curse.maven:emi-unofficial-port-unstable-1544558:8616656') { transitive = false }
+    if (recipeViewer == 'rrv') runtimeOnly 'maven.modrinth:5VolwT6c:9.0.4+26.4-fabric'
+    compileOnly 'mezz.jei:jei-26.4.1-fabric-api:32.5.0.18'
+    if (recipeViewer == 'jei') runtimeOnly 'mezz.jei:jei-26.4.1-fabric:32.5.0.18'
+
+    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+    testImplementation platform('org.junit:junit-bom:6.1.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'warlockery_client_tests'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+        clearRunDirectory = true
+    }
+}
+
+dependencies {
+    gametestCompileOnly 'mezz.jei:jei-26.4.1-fabric-api:32.5.0.18'
+    if (recipeViewer == 'jei') gametestRuntimeOnly 'mezz.jei:jei-26.4.1-fabric:32.5.0.18'
+}
+
+tasks.named('runClientGameTest') {
+    // CI provides a 24-bit Xvfb display; avoid Loom starting a second display
+    // whose default depth can lack the GLX visual required by Minecraft 26.4.1.
+    useXvfb = false
+    systemProperty 'warlockery.recipeViewer', recipeViewer
+    [
+        'itemIds', 'ritualIds', 'focusCases', 'dollIds', 'brewWorldIds', 'equipmentCases',
+        'brewNatureIds', 'brewSummoningIds', 'deviceIds', 'utilityToolIds', 'brewCombatIds',
+        'brewTerrainIds', 'resourceItemIds', 'remainingToolIds', 'otherDeviceIds',
+        'brewRemainingIds', 'brewAdvancedIds', 'brewPotionEffectsIds', 'equipmentSetCases',
+        'bookIds', 'craftingIds', 'machineTypes', 'machineRepresentativeTypes', 'machineRecipeIds',
+        'placedMirrorIds', 'plantIds', 'visualIds', 'visualRemakeMotionIds'
+    ].each { key ->
+        systemProperty "warlockery.${key}", providers.gradleProperty("warlockery${key.capitalize()}").orElse('').get()
+    }
+    systemProperty 'warlockery.ritualDollGuard', providers.gradleProperty('warlockeryRitualDollGuard').orElse('false').get()
+    systemProperty 'warlockery.ritualPreserveInfusions', providers.gradleProperty('warlockeryRitualPreserveInfusions').orElse('false').get()
+    systemProperty 'warlockery.craftingKinds', providers.gradleProperty('warlockeryCraftingKinds').orElse('all').get()
+    systemProperty 'warlockery.jeiAuditMachineOnly', providers.gradleProperty('warlockeryJeiMachineOnly').orElse('false').get()
+    systemProperty 'warlockery.jeiAuditWorkshopOnly', providers.gradleProperty('warlockeryJeiWorkshopOnly').orElse('false').get()
+    systemProperty 'warlockery.clientEvidence', layout.buildDirectory.dir('client-acceptance').get().asFile.absolutePath
+}
+
+tasks.named('processResources', ProcessResources) {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand version: project.version
+    }
+}
+
+apply from: 'gradle/asset-tools.gradle'
+apply from: 'gradle/verification.gradle'
+
+tasks.named('runGametest') {
+    // SavedData survives a vanilla GameTestServer restart. Preserve the previous scratch
+    // world for diagnosis, then start fresh so finite marriage names and other state cannot leak.
+    doFirst {
+        def scratchWorld = layout.buildDirectory.dir('gametest/world').get().asFile.toPath()
+        if (java.nio.file.Files.exists(scratchWorld)) {
+            def history = layout.buildDirectory.dir('gametest-history').get().asFile.toPath()
+            java.nio.file.Files.createDirectories(history)
+            def previous = java.nio.file.Files.createTempDirectory(history, 'previous-').resolve('world')
+            java.nio.file.Files.move(scratchWorld, previous)
+            logger.lifecycle("Preserved previous GameTest scratch world at " + previous)
+        }
+    }
+    outputs.file layout.buildDirectory.file('gametest-results.xml')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xlint:deprecation', '-Xlint:unchecked'])
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename { 'LICENSE-Warlockery.txt' }
+    }
+    from(rootProject.file('changelog.txt')) {
+        into 'META-INF'
+        rename { 'CHANGELOG-Warlockery.txt' }
+    }
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes(
+            'Automatic-Module-Name': 'com.kadamitas.warlockery',
+            'Specification-Title': 'Warlockery',
+            'Specification-Vendor': 'Kadamitas',
+            'Specification-Version': project.version,
+            'Implementation-Title': 'Warlockery',
+            'Implementation-Vendor': 'Kadamitas',
+            'Implementation-Version': project.version,
+            'Implementation-URL': 'https://github.com/Kadamitas/Warlockery'
+        )
+    }
+}
+
+publishing {
+    publications {
+        create('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+}
+
+apply from: 'gradle/quilt.gradle'
+apply from: 'gradle/release.gradle'
+
+// Select bounded reruns without changing the normal acceptance descriptor.
+def clientAcceptanceSuite = providers.gradleProperty('warlockeryClientSuite').orElse('all')
+tasks.named('processGametestResources') {
+    inputs.property('clientAcceptanceSuite', clientAcceptanceSuite)
+    filesMatching('fabric.mod.json') {
+        filter { line ->
+            def selected = [
+                manual: ['ManualClientAcceptance'],
+                jei: ['JeiCatalogAcceptance'],
+                ritual: ['RitualWalkthroughAcceptance'],
+                books: ['AllBooksClientAcceptance'],
+                diagonal_chalk: ['DiagonalChalkClientAcceptance'],
+                louse: ['LouseAbilitiesClientAcceptance'],
+                placed_mirrors: ['PlacedMirrorAbilitiesClientAcceptance'],
+                grave_doors: ['GraveAndDoorAbilitiesClientAcceptance'],
+                crafting: ['CraftingCatalogAcceptance'],
+                items: ['AllItemsClientAcceptance'],
+                dolls: ['DollAbilitiesClientAcceptance'],
+                specialty: ['SpecialtyToolsClientAcceptance'],
+                brew_world: ['BrewWorldAbilitiesClientAcceptance'],
+                equipment: ['EquipmentAbilitiesClientAcceptance'],
+                ritual_tools: ['RitualToolsAbilitiesClientAcceptance'],
+                brew_nature: ['BrewNatureAbilitiesClientAcceptance'],
+                brew_summoning: ['BrewSummoningAbilitiesClientAcceptance'],
+                devices: ['DeviceAbilitiesClientAcceptance'],
+                fluids: ['FluidAbilitiesClientAcceptance'],
+                equipment_sets: ['EquipmentSetAbilitiesClientAcceptance'],
+                utility_tools: ['UtilityToolsAbilitiesClientAcceptance'],
+                brew_combat: ['BrewCombatAbilitiesClientAcceptance'],
+                brew_terrain: ['BrewTerrainAbilitiesClientAcceptance'],
+                resource_items: ['ResourceItemsAbilitiesClientAcceptance'],
+                remaining_tools: ['RemainingToolsAbilitiesClientAcceptance'],
+                other_devices: ['OtherDevicesAbilitiesClientAcceptance'],
+                crystal_ball: ['CrystalBallClientAcceptance'],
+                device_combat: ['DeviceAbilitiesClientAcceptance', 'BrewCombatAbilitiesClientAcceptance'],
+                brew_regressions: ['BrewCombatAbilitiesClientAcceptance', 'BrewSummoningAbilitiesClientAcceptance', 'BrewTerrainAbilitiesClientAcceptance'],
+                utility_resources: ['UtilityToolsAbilitiesClientAcceptance', 'ResourceItemsAbilitiesClientAcceptance'],
+                remaining_devices: ['RemainingToolsAbilitiesClientAcceptance', 'OtherDevicesAbilitiesClientAcceptance'],
+                new_acquisition: ['CraftingCatalogAcceptance', 'RecipeBookAcceptance'],
+                brew_remaining: ['BrewRemainingAbilitiesClientAcceptance'],
+                brew_advanced: ['BrewAdvancedAbilitiesClientAcceptance'],
+                brew_potion_effects: ['BrewPotionEffectsAbilitiesClientAcceptance'],
+                viewers: ['RecipeViewerAcceptance'],
+                recipebook: ['RecipeBookAcceptance'],
+                operational: ['JeiCatalogAcceptance', 'MachineWalkthroughAcceptance', 'RitualWalkthroughAcceptance'],
+                walkthroughs: ['RitualWalkthroughAcceptance', 'MachineWalkthroughAcceptance'],
+                rituals: ['RitualWalkthroughAcceptance'],
+                machine_models: ['MachineModelClientAcceptance'],
+                imp_texture: ['ImpTextureClientAcceptance'],
+                mob_roster: ['MobVisualRosterAcceptance'],
+                promo: ['PromoScreenshotAcceptance'],
+                block_roster: ['BlockVisualRosterAcceptance'],
+                archfiend_urn: ['ArchfiendUrnAbilitiesClientAcceptance'],
+                trading_charms: ['TradingCharmAbilitiesClientAcceptance'],
+                moon_charm: ['MoonCharmAbilitiesClientAcceptance'],
+                blood_goblet: ['BloodGobletAbilitiesClientAcceptance'],
+                cane_sword_projectiles: ['CaneSwordAndProjectilesClientAcceptance'],
+                equipment_secondary: ['EquipmentSecondaryAbilitiesClientAcceptance'],
+                focus_follow_up: ['FocusFollowUpClientAcceptance'],
+                verdant_catalysts: ['VerdantCatalystAndBrewBucketClientAcceptance'],
+                dream_devices: ['DreamAndBoundDevicesClientAcceptance'],
+                visual_update: ['VisualUpdateClientAcceptance'],
+        visual_rig_motion: ['VisualRigMotionClientAcceptance'],
+        visual_remake_motion: ['VisualRemakeMotionClientAcceptance'],
+                plants: ['PlantGrowthClientAcceptance'],
+                brazier_death: ['BrazierAndDeathProtectionAcceptance'],
+                mystic_branch: ['MysticBranchAbilitiesClientAcceptance'],
+                focus_abilities: ['ArcaneFocusAbilitiesClientAcceptance'],
+                infusion_passives: ['InfusionPassiveClientAcceptance'],
+                spirit_travel: ['SpiritTravelClientAcceptance'],
+                spirit_landscape: ['SpiritLandscapeClientAcceptance'],
+                spirit_boundary: ['SpiritBoundaryClientAcceptance'],
+                ritual_book: ['RitualBookClientAcceptance'],
+                cheat_commands: ['CheatCommandsClientAcceptance'],
+                demonic_spells: ['DemonicSpellAbilitiesClientAcceptance'],
+                guard_dolls: ['GuardDollAbilitiesClientAcceptance'],
+                chalk_and_models: ['DiagonalChalkClientAcceptance', 'MachineModelClientAcceptance'],
+                machines: ['MachineWalkthroughAcceptance'],
+                catalogue: ['JeiCatalogAcceptance']
+            ][clientAcceptanceSuite.get()]
+            if (selected == null && clientAcceptanceSuite.get() != 'all') {
+                throw new GradleException("Unknown client acceptance suite: " + clientAcceptanceSuite.get())
+            }
+            if (selected != null && line.contains('"fabric-client-gametest"')) {
+                return '    "fabric-client-gametest": [' + selected.collect { '"com.kadamitas.warlockery.client.' + it + '"' }.join(', ') + '],'
+            }
+            return line
+        }
+    }
+}
+
+// OpenGL can crash while loading resources even with three workers on Windows.
+// The setting applies to dev clients only. Pass -Dmax.bg.threads to change it.
+if (System.getProperty('os.name').startsWith('Windows')) {
+    tasks.matching { it.name == 'runClient' || it.name == 'runClientGameTest' }.configureEach {
+        systemProperty 'max.bg.threads', providers.systemProperty('max.bg.threads').getOrElse('1')
+        // Different loaders can ship different freetype and shaderc DLLs under the same LWJGL version.
+        // Windows locks loaded files, so each dev client task needs its own extraction directory.
+        def nativePath = 'org.lwjgl.system.SharedLibraryExtractPath'
+        systemProperty nativePath, providers.systemProperty(nativePath)
+            .getOrElse(layout.buildDirectory.dir('lwjgl-natives/' + name).get().asFile.absolutePath)
+        if (name == 'runClientGameTest') {
+            // Bound the other test JVM pools too, including native buffer allocation.
+            jvmArgs '-XX:ActiveProcessorCount=4'
+            systemProperty 'org.lwjgl.system.allocator', 'system'
+        }
+    }
+}

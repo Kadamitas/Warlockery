@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:replication_charge_binding_reload",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "replication_charge_binding_reload",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "forge:empty15x15x15",
+  "max_ticks": 280
+}

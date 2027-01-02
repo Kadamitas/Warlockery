@@ -6,10 +6,8 @@
   "radius": 6,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
-  "glyphs": {
-    "circleglyphritual": 8
-  },
+  "casting_time": 80,
+  "glyphs": {},
   "requirements": {
     "ingredients": [
       {
@@ -18,12 +16,12 @@
         "consume": false
       },
       {
-        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "ingredient": "minecraft:glowstone_dust",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "#c:dusts/glowstone",
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
         "count": 1,
         "consume": true
       }

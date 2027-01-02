@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "warlockery:block/doll_shelf" },
+    "facing=east":  { "model": "warlockery:block/doll_shelf", "y": 90 },
+    "facing=south": { "model": "warlockery:block/doll_shelf", "y": 180 },
+    "facing=west":  { "model": "warlockery:block/doll_shelf", "y": 270 }
+  }
+}

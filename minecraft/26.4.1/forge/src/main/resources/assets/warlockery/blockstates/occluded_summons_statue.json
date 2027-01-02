@@ -1,0 +1,304 @@
+{
+  "variants": {
+    "enabled=false,facing=north,part=base": {
+      "model": "warlockery:block/occluded_summons_statue_base"
+    },
+    "enabled=false,facing=east,part=base": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=base": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=base": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=base": {
+      "model": "warlockery:block/occluded_summons_statue_base_active"
+    },
+    "enabled=true,facing=east,part=base": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=base": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=base": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=base_left": {
+      "model": "warlockery:block/occluded_summons_statue_base"
+    },
+    "enabled=false,facing=east,part=base_left": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=base_left": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=base_left": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=base_left": {
+      "model": "warlockery:block/occluded_summons_statue_base_active"
+    },
+    "enabled=true,facing=east,part=base_left": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=base_left": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=base_left": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=base_right": {
+      "model": "warlockery:block/occluded_summons_statue_base"
+    },
+    "enabled=false,facing=east,part=base_right": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=base_right": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=base_right": {
+      "model": "warlockery:block/occluded_summons_statue_base",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=base_right": {
+      "model": "warlockery:block/occluded_summons_statue_base_active"
+    },
+    "enabled=true,facing=east,part=base_right": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=base_right": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=base_right": {
+      "model": "warlockery:block/occluded_summons_statue_base_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=middle": {
+      "model": "warlockery:block/occluded_summons_statue_middle"
+    },
+    "enabled=false,facing=east,part=middle": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=middle": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=middle": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=middle": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active"
+    },
+    "enabled=true,facing=east,part=middle": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=middle": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=middle": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=middle_left": {
+      "model": "warlockery:block/occluded_summons_statue_middle"
+    },
+    "enabled=false,facing=east,part=middle_left": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=middle_left": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=middle_left": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=middle_left": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active"
+    },
+    "enabled=true,facing=east,part=middle_left": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=middle_left": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=middle_left": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=middle_right": {
+      "model": "warlockery:block/occluded_summons_statue_middle"
+    },
+    "enabled=false,facing=east,part=middle_right": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=middle_right": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=middle_right": {
+      "model": "warlockery:block/occluded_summons_statue_middle",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=middle_right": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active"
+    },
+    "enabled=true,facing=east,part=middle_right": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=middle_right": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=middle_right": {
+      "model": "warlockery:block/occluded_summons_statue_middle_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=top": {
+      "model": "warlockery:block/occluded_summons_statue_top"
+    },
+    "enabled=false,facing=east,part=top": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=top": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=top": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=top": {
+      "model": "warlockery:block/occluded_summons_statue_top_active"
+    },
+    "enabled=true,facing=east,part=top": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=top": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=top": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=top_left": {
+      "model": "warlockery:block/occluded_summons_statue_top"
+    },
+    "enabled=false,facing=east,part=top_left": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=top_left": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=top_left": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=top_left": {
+      "model": "warlockery:block/occluded_summons_statue_top_active"
+    },
+    "enabled=true,facing=east,part=top_left": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=top_left": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=top_left": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=top_right": {
+      "model": "warlockery:block/occluded_summons_statue_top"
+    },
+    "enabled=false,facing=east,part=top_right": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=top_right": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=top_right": {
+      "model": "warlockery:block/occluded_summons_statue_top",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=top_right": {
+      "model": "warlockery:block/occluded_summons_statue_top_active"
+    },
+    "enabled=true,facing=east,part=top_right": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=top_right": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=top_right": {
+      "model": "warlockery:block/occluded_summons_statue_top_active",
+      "y": 270
+    },
+    "enabled=false,facing=north,part=single": {
+      "model": "warlockery:block/occluded_summons_statue"
+    },
+    "enabled=false,facing=east,part=single": {
+      "model": "warlockery:block/occluded_summons_statue",
+      "y": 90
+    },
+    "enabled=false,facing=south,part=single": {
+      "model": "warlockery:block/occluded_summons_statue",
+      "y": 180
+    },
+    "enabled=false,facing=west,part=single": {
+      "model": "warlockery:block/occluded_summons_statue",
+      "y": 270
+    },
+    "enabled=true,facing=north,part=single": {
+      "model": "warlockery:block/occluded_summons_statue_active"
+    },
+    "enabled=true,facing=east,part=single": {
+      "model": "warlockery:block/occluded_summons_statue_active",
+      "y": 90
+    },
+    "enabled=true,facing=south,part=single": {
+      "model": "warlockery:block/occluded_summons_statue_active",
+      "y": 180
+    },
+    "enabled=true,facing=west,part=single": {
+      "model": "warlockery:block/occluded_summons_statue_active",
+      "y": 270
+    }
+  }
+}

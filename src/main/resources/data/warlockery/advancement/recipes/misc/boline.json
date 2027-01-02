@@ -22,7 +22,17 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:rods/wooden"
+            "items": "minecraft:bone"
+          }
+        ]
+      }
+    },
+    "has_ingredient_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:gems/emerald"
           }
         ]
       }
@@ -32,7 +42,8 @@
     [
       "has_the_recipe",
       "has_ingredient_0",
-      "has_ingredient_1"
+      "has_ingredient_1",
+      "has_ingredient_2"
     ]
   ],
   "rewards": {

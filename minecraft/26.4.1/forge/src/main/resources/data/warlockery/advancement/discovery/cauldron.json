@@ -1,0 +1,53 @@
+{
+  "criteria": {
+    "has_cauldron": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:cauldron"
+          }
+        ]
+      }
+    },
+    "has_ingredient_annointing_paste": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_annointing_paste"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_cauldron",
+      "has_ingredient_annointing_paste"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "warlockery:cauldron"
+    },
+    "title": {
+      "translate": "block.warlockery.cauldron"
+    },
+    "description": {
+      "translate": "discovery.warlockery.cauldron"
+    },
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "frame": "task"
+  },
+  "parent": "warlockery:discovery/start",
+  "rewards": {
+    "recipes": [
+      "warlockery:cauldronbook",
+      "warlockery:ingredient_book_herbology"
+    ],
+    "function": "warlockery:discovery/cauldron"
+  }
+}

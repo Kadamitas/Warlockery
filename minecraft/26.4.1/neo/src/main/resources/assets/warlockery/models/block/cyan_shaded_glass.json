@@ -1,0 +1,9 @@
+{
+  "parent": "warlockery:block/template_shaded_glass",
+  "textures": {
+    "pane": {
+      "sprite": "minecraft:block/cyan_stained_glass",
+      "force_translucent": true
+    }
+  }
+}

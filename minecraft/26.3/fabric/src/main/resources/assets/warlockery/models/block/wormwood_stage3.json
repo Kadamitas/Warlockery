@@ -1,0 +1,53 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#plant",
+    "plant": "warlockery:block/wormwood_stage_3"
+  },
+  "elements": [
+    {
+      "from": [2.945, -0.65, 8], "to": [12.2125, 7, 8],
+      "rotation": {"origin": [8, -0.65, 8], "axis": "y", "angle": -22.5},
+      "faces": {
+        "south": {"texture": "#plant", "uv": [1, 4, 6.5, 8]},
+        "north": {"texture": "#plant", "uv": [6.5, 4, 1, 8]}
+      }
+    },
+    {
+      "from": [8, -0.65, 3.9625], "to": [8, 6.32, 12.845],
+      "rotation": {"origin": [8, -0.65, 8], "axis": "y", "angle": -22.5},
+      "faces": {
+        "east": {"texture": "#plant", "uv": [15, 4, 9.5, 8]},
+        "west": {"texture": "#plant", "uv": [9.5, 4, 15, 8]}
+      }
+    },
+    {
+      "from": [7.772, -1, 7.772], "to": [8.228, 3.85, 8.228],
+      "faces": {
+        "south": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "north": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "east": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "west": {"texture": "#plant", "uv": [4, 8, 6, 16]},
+        "up": {"texture": "#plant", "uv": [4.5, 8, 5.5, 9]},
+        "down": {"texture": "#plant", "uv": [4.5, 8, 5.5, 9]}
+      }
+    },
+    {
+      "from": [5.9, 1.26, 8], "to": [10.1, 1.26, 12.69],
+      "rotation": {"origin": [8, 1.26, 8], "axis": "x", "angle": -22.5},
+      "faces": {
+        "up": {"texture": "#plant", "uv": [0, 8, 4, 12]},
+        "down": {"texture": "#plant", "uv": [0, 12, 4, 8]}
+      }
+    },
+    {
+      "from": [5.9, 1.26, 3.31], "to": [10.1, 1.26, 8],
+      "rotation": {"origin": [8, 1.26, 8], "axis": "x", "angle": 22.5},
+      "faces": {
+        "up": {"texture": "#plant", "uv": [0, 12, 4, 8]},
+        "down": {"texture": "#plant", "uv": [0, 8, 4, 12]}
+      }
+    }
+  ]
+}

@@ -2,24 +2,33 @@
   "title": "ritual.warlockery.bind_statue_player.title",
   "description": "ritual.warlockery.bind_statue_player.description",
   "action": "bind_item",
-  "power": 1800,
-  "radius": 6,
+  "power": 4000,
+  "radius": 4,
   "duration": 1200,
   "amplifier": 0,
-  "casting_time": 100,
+  "casting_time": 120,
   "glyphs": {
-    "circleglyphritual": 12,
-    "circleglyph_veil": 12
+    "circleglyphritual": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:sympathetic_vial",
+        "ingredient": "warlockery:statueofworship",
         "count": 1,
-        "consume": false
+        "consume": true
       },
       {
-        "ingredient": "warlockery:statueofworship",
+        "ingredient": "warlockery:ingredient_belladonna",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:poppy",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:dandelion",
         "count": 1,
         "consume": true
       }

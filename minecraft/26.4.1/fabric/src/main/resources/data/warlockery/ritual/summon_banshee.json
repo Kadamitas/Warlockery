@@ -1,0 +1,29 @@
+{
+  "title": "ritual.warlockery.summon_banshee.title",
+  "description": "ritual.warlockery.summon_banshee.description",
+  "action": "summon_entity",
+  "power": 2200,
+  "radius": 6,
+  "casting_time": 120,
+  "glyphs": {
+    "circleglyph_veil": 40,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_subdued_spirit",
+        "count": 2,
+        "consume": true
+      },
+      {
+        "ingredient": "#warlockery:disturbed_fibers",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  },
+  "night_only": true,
+  "target": "warlockery:banshee"
+}

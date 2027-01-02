@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "warlockery:item/splash_brew_liquid",
+    "layer1": "warlockery:item/abyssal_regent_brew_glass"
+  }
+}

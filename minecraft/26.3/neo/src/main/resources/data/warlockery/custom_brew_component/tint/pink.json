@@ -1,0 +1,8 @@
+{
+  "ingredient": "minecraft:pink_dye",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "tint_skin",
+  "color": 15961002,
+  "altar_power": 0
+}

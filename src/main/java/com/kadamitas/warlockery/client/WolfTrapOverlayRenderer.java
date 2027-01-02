@@ -5,18 +5,24 @@ import com.kadamitas.warlockery.diagnostic.DiagnosticChecklist;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 public final class WolfTrapOverlayRenderer
     implements BlockEntityRenderer<WolfTrapBlockEntity, WolfTrapOverlayRenderer.State> {
+
+    private final WolfTrapJaws jaws = new WolfTrapJaws();
 
     public WolfTrapOverlayRenderer(final BlockEntityRendererProvider.Context context) {
     }
@@ -35,7 +41,12 @@ public final class WolfTrapOverlayRenderer
         final ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
     ) {
         BlockEntityRenderer.super.extractRenderState(trap, state, partialTicks, cameraPosition, breakProgress);
-        state.lines = createLines(trap.getDisplay());
+        state.angle = jaws.sample(trap, partialTicks);
+        final double distance = cameraPosition.distanceTo(Vec3.atCenterOf(trap.getBlockPos()));
+        state.lines = distance < 20 && !Minecraft.getInstance().gui.hud.isHidden() && hasFencePost(trap)
+            ? createLines(trap.getDisplay()) : List.of();
+        // At bite range a full-size name tag can be wider than the viewport.
+        state.scale = (float) Math.min(1.0, distance * 0.13);
     }
 
     @Override
@@ -45,23 +56,37 @@ public final class WolfTrapOverlayRenderer
         final SubmitNodeCollector submitNodeCollector,
         final CameraRenderState camera
     ) {
-        final Vec3 attachment = new Vec3(0.5, 0.65, 0.5);
+        jaws.submit(state.angle, poseStack, submitNodeCollector, state.lightCoords);
+        if (state.lines.isEmpty()) return;
+        poseStack.pushPose();
+        poseStack.translate(0.5, 0.36 + state.angle / 200, 0.5);
+        poseStack.scale(state.scale, state.scale, state.scale);
         for (int index = 0; index < state.lines.size(); index++) {
             submitNodeCollector.submitNameTag(
                 poseStack,
-                attachment,
+                Vec3.ZERO,
                 (index - state.lines.size() + 1) * 10,
                 state.lines.get(index),
                 true,
-                state.lightCoords,
+                LightCoordsUtil.FULL_BRIGHT,
                 camera
             );
         }
+        poseStack.popPose();
     }
 
     @Override
     public int getViewDistance() {
-        return 20;
+        return 64;
+    }
+
+    private static boolean hasFencePost(final WolfTrapBlockEntity trap) {
+        final var level = trap.getLevel();
+        if (level == null) return false;
+        for (final Direction side : Direction.Plane.HORIZONTAL) {
+            if (level.getBlockState(trap.getBlockPos().relative(side)).is(BlockTags.FENCES)) return true;
+        }
+        return false;
     }
 
     private static List<Component> createLines(final WolfTrapBlockEntity.TrapDisplay display) {
@@ -72,6 +97,9 @@ public final class WolfTrapOverlayRenderer
                 "overlay.warlockery.wolftrap.captured",
                 capturedName(display.capturedName())
             ).withColor(0x55FF55));
+            if (display.lured()) {
+                lines.add(Component.translatable("overlay.warlockery.wolftrap.bite").withColor(0xFFCC66));
+            }
             lines.add(Component.translatable("overlay.warlockery.wolftrap.release").withColor(0xAAAAAA));
             return List.copyOf(lines);
         }
@@ -107,6 +135,8 @@ public final class WolfTrapOverlayRenderer
     }
 
     public static final class State extends BlockEntityRenderState {
+        private float angle;
+        private float scale;
         private List<Component> lines = List.of();
     }
 }

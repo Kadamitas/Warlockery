@@ -1,0 +1,17 @@
+{
+  "machine": "cauldron",
+  "item_ritual": {"trigger_index": 1},
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "altar_power": 50,
+  "inputs": [
+    { "ingredient": "minecraft:nether_wart" },
+    { "ingredient": "warlockery:ingredient_verdant_catalyst" }
+  ],
+  "outputs": [
+    { "item": "warlockery:ingredient_verdant_catalyst_prime" }
+  ],
+  "processing_time": 360
+}

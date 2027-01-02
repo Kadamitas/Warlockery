@@ -1,0 +1,57 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "warlockery:block/crittersnare"
+      }
+    },
+    {
+      "when": {
+        "payload": "empty"
+      },
+      "apply": {
+        "model": "warlockery:block/crittersnare_open"
+      }
+    },
+    {
+      "when": {
+        "payload": "bat|silverfish|slime|magma_cube"
+      },
+      "apply": {
+        "model": "warlockery:block/crittersnare_shut"
+      }
+    },
+    {
+      "when": {
+        "payload": "bat"
+      },
+      "apply": {
+        "model": "warlockery:block/crittersnare_bat"
+      }
+    },
+    {
+      "when": {
+        "payload": "silverfish"
+      },
+      "apply": {
+        "model": "warlockery:block/crittersnare_silverfish"
+      }
+    },
+    {
+      "when": {
+        "payload": "slime"
+      },
+      "apply": {
+        "model": "warlockery:block/crittersnare_slime"
+      }
+    },
+    {
+      "when": {
+        "payload": "magma_cube"
+      },
+      "apply": {
+        "model": "warlockery:block/crittersnare_magma_cube"
+      }
+    }
+  ]
+}

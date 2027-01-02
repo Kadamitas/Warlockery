@@ -1,0 +1,12 @@
+{
+  "machine": "brazier",
+  "inputs": [
+    { "ingredient": "#warlockery:brazier/tears" },
+    { "ingredient": "#warlockery:brazier/rotten_flesh" },
+    { "ingredient": "#warlockery:brazier/blaze_powder" }
+  ],
+  "outputs": [{ "item": "warlockery:ingredient_ash_wood" }],
+  "processing_time": 6000,
+  "altar_power": 6000,
+  "power_mode": "continuous"
+}

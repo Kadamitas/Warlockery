@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "warlockery:item/seawolf_skin",
+      "sprite": "warlockery:block/seawolf_skin"
+    }
+  ]
+}

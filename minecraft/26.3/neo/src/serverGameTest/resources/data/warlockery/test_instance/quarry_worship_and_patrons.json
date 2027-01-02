@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:quarry_worship_and_patrons",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "quarry_worship_and_patrons",
+    "delegate": "warlockery:goblin_mining"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

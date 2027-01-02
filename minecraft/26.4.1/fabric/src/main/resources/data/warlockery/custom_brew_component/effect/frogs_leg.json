@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/frogs_leg",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "frogs_leg",
+  "altar_power": 500
+}

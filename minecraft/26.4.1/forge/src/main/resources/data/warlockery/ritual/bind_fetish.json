@@ -1,0 +1,44 @@
+{
+  "title": "ritual.warlockery.bind_fetish.title",
+  "description": "ritual.warlockery.bind_fetish.description",
+  "action": "bind_fetish",
+  "power": 6000,
+  "radius": 6,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 120,
+  "glyphs": {
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:scarecrow",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_necro_stone",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "warlockery:boline",
+        "count": 1,
+        "consume": false
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "target": "warlockery:scarecrow"
+}

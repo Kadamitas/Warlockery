@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:grass_drops_herbs_and_keeps_vanilla_seeds",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "grass_drops_herbs_and_keeps_vanilla_seeds",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

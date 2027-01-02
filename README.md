@@ -32,39 +32,70 @@ Open the book and try growing **Belladonna**. Break tall or short grass by hand 
 
 Click a blue book title in *Getting Started* to read it. If you don't own that book yet, you'll see its crafting recipe.
 
+## What’s new in 2.1.0
+
+- **Follow a spell one step at a time.** The 16 books have revised introductions and clearer first lessons. Pause and enlarge animated demonstrations to see where the chalk goes or when to add a brew ingredient.
+- **Meet the two tribes in *Hobs and Goblins*.** Follow a village raid and a caravan, then learn how to set up a Goblin quarry or a Hobgoblin tree farm.
+- **Explore a shipwreck with a Nymph’s help.** Ask her for Water Breathing, swim faster with Undertow or see in the dark underwater with Deep Sight.
+- **Sleep until dusk.** Dye your coffin lining and move the lid from either end. Vampires can rest together through the day.
+- **Look up a special recipe.** Hover over a related item in your inventory, press **H** and choose **Special recipes**. Try a Blood Link Doll to see which vial protects you.
+
+[Full release notes](https://github.com/Kadamitas/Warlockery/releases/tag/v2.1.0) · [Changelog](changelog.txt)
+
 ## Installation
 
-If you're new to mods, the [Modrinth App](https://modrinth.com/app) can install everything you need.
+Use **Java 25**. Install one Warlockery file for your Minecraft version and loader. In multiplayer, use the same build and dependencies on the server and every client.
 
-1. Create an instance (a separate game profile) for **Minecraft 26.4.1**. Choose **Fabric** as the mod loader.
-2. Search for **Warlockery** in that profile's mod browser and install [Warlockery 2.0.3](https://modrinth.com/mod/warlockery/version/EtkDDgxB). Check that [Fabric API](https://modrinth.com/mod/fabric-api/version/PBs6hru1) is installed too.
+### With the Modrinth App
+
+1. Create a profile in the [Modrinth App](https://modrinth.com/app) for **Minecraft 26.3** or **26.4.1**. Choose **Fabric** as the mod loader.
+2. Open the profile’s mod browser and select **Warlockery 2.1.0** from [Warlockery’s versions](https://modrinth.com/mod/warlockery/versions). Check that the matching [Fabric API](https://modrinth.com/mod/fabric-api) is installed too.
 3. Launch the profile and start a Survival world.
 
 <details>
 <summary><strong>Manual downloads for Forge, NeoForge, Fabric and Quilt</strong></summary>
 
-These files are for **Warlockery 2.0.3** on **Minecraft 26.4.1** with **Java 25**. Choose the one that matches your profile's loader. Put the downloaded `.jar` in that profile's `mods` folder and remove any older Warlockery JAR. For multiplayer, install the same loader, mod version and dependencies on the server and each player's game.
+Click your loader in the row for your Minecraft version. Put the downloaded `.jar` in your profile’s `mods` folder and remove any older Warlockery JAR.
 
-| Download | Requirements |
-| --- | --- |
-| [Forge](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-2.0.3-mc26.4.1.jar) | Forge 68.0.1 or newer |
-| [NeoForge](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-neoforge-2.0.3-mc26.4.1.jar) | NeoForge 26.4.1.5-beta or newer |
-| [Fabric](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-fabric-2.0.3-mc26.4.1.jar) | Fabric Loader 0.20.1 or newer and [Fabric API 0.170.1+26.4.1](https://modrinth.com/mod/fabric-api/version/PBs6hru1) |
-| [Quilt](https://github.com/Kadamitas/Warlockery/releases/download/v2.0.3-mc26.4.1/warlockery-quilt-2.0.3-mc26.4.1.jar) | Quilt Loader 0.30.2. The required modules are bundled. Leave out the separate Fabric API JAR. |
+| Minecraft | Forge | NeoForge | Fabric | Quilt |
+| --- | --- | --- | --- | --- |
+| **26.3** | [Forge 66.0.2](https://github.com/Kadamitas/Warlockery/releases/download/v2.1.0/warlockery-2.1.0-mc26.3.jar) | [NeoForge 26.3.0.7-beta](https://github.com/Kadamitas/Warlockery/releases/download/v2.1.0/warlockery-neoforge-2.1.0-mc26.3.jar) | [Fabric 0.19.5](https://github.com/Kadamitas/Warlockery/releases/download/v2.1.0/warlockery-fabric-2.1.0-mc26.3.jar) | [Quilt 0.30.2](https://github.com/Kadamitas/Warlockery/releases/download/v2.1.0/warlockery-quilt-2.1.0-mc26.3.jar) |
+| **26.4.1** | [Forge 68.0.1](https://github.com/Kadamitas/Warlockery/releases/download/v2.1.0/warlockery-2.1.0-mc26.4.1.jar) | [NeoForge 26.4.1.5-beta](https://github.com/Kadamitas/Warlockery/releases/download/v2.1.0/warlockery-neoforge-2.1.0-mc26.4.1.jar) | [Fabric 0.20.1](https://github.com/Kadamitas/Warlockery/releases/download/v2.1.0/warlockery-fabric-2.1.0-mc26.4.1.jar) | [Quilt 0.30.2](https://github.com/Kadamitas/Warlockery/releases/download/v2.1.0/warlockery-quilt-2.1.0-mc26.4.1.jar) |
+
+- **Fabric on 26.3** and **Quilt on 26.3** need [Fabric API 0.161.0+26.3](https://modrinth.com/mod/fabric-api/versions?g=26.3).
+- **Fabric on 26.4.1** needs [Fabric API 0.170.1+26.4.1](https://modrinth.com/mod/fabric-api/version/PBs6hru1).
+- **Quilt on 26.4.1** includes the required API modules. Leave the full Fabric API package out.
+
+The in-game guide works on all four loaders. Optional JEI displays the special recipes on Fabric and NeoForge for both versions and on Quilt for 26.3.
 
 </details>
 
-[CurseForge](https://www.curseforge.com/minecraft/mc-mods/warlockery) · [Modrinth](https://modrinth.com/mod/warlockery) · [Release notes](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.3-mc26.4.1) · [Report a bug](https://github.com/Kadamitas/Warlockery/issues)
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/warlockery) · [Modrinth](https://modrinth.com/mod/warlockery) · [Release notes](https://github.com/Kadamitas/Warlockery/releases/tag/v2.1.0) · [Report a bug](https://github.com/Kadamitas/Warlockery/issues)
 
 <details>
 <summary><strong>Source code, documentation and license</strong></summary>
 
 ## Repository structure
 
-- [Minecraft 26.4.1 source and build instructions](patches/26.4.1/) cover all four loaders.
+Warlockery 2.1.0 builds from six projects. Each Fabric project also builds the Quilt edition.
+
+| Minecraft | Forge | NeoForge | Fabric and Quilt |
+| --- | --- | --- | --- |
+| 26.3 | [Repository root](./) | [NeoForge](minecraft/26.3/neo/) | [Fabric and Quilt](minecraft/26.3/fabric/) |
+| 26.4.1 | [Forge](minecraft/26.4.1/forge/) | [NeoForge](minecraft/26.4.1/neo/) | [Fabric and Quilt](minecraft/26.4.1/fabric/) |
+
+- [Previous source and build instructions](patches/26.4.1/) apply only to Warlockery 2.0.3 on Minecraft 26.4.1.
 - [Player manual](docs/WARLOCKERY_MANUAL.md), [creature guide](docs/CREATURES_AND_WORLD.md) and [feature reference](FEATURES.md) cover gameplay in more detail.
 - [Developer guide](DEV.md) covers testing, configuration and [resource packs](DEV.md#custom-resource-packs). See also [mod compatibility](docs/CROSS_MOD_COMPATIBILITY.md).
 
 You can include Warlockery in modpacks under the [MIT license](LICENSE).
+
+</details>
+
+<details>
+<summary><strong>Previous releases</strong></summary>
+
+- Minecraft 26.3 · [Warlockery 2.0.4](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.4)
+- Minecraft 26.4.1 · [Warlockery 2.0.3](https://github.com/Kadamitas/Warlockery/releases/tag/v2.0.3-mc26.4.1) · [Fabric on Modrinth](https://modrinth.com/mod/warlockery/version/EtkDDgxB)
 
 </details>

@@ -1,0 +1,15 @@
+Warlockery 2.1.0 for Minecraft 26.3 and 26.4.1
+==============================================
+
+Java 25 | Forge, NeoForge, Fabric and Quilt
+
+* Pause, replay or enlarge demonstrations in the in-game books. Follow a chalk circle, brew a potion or see where to plant a tree farm. All 16 guides have revised introductions.
+* Meet both tribes and learn how gifts change a merchant’s trade. The guide walks through worship, worker assignments, mining, hauling, smelting and replanting.
+* Ask a bound Nymph for Water Breathing by combining a Nymphic Contract with a Pufferfish and signing it for the swimmer. Other spells include Frostbite, Undertow, Deep Sight and Guardian’s Call. The Nymph path lets you freeze an enemy, push it back with a wave or make a temporary ice crossing.
+* Demonic Contract, Demonic Blood and Demon Heart are now called Nymphic Contract, Nymphic Blood and Nymph Heart.
+* Crouch and use either end to move the lid. Dye the lining, mix colors while crafting or wash the dye away in a water cauldron. Players can sleep in coffins alongside friends in beds. Vampires can rest together until dusk.
+* Hover over a related item in your inventory, press H and choose Special recipes. Browse 95 examples across 11 recipe types. The guide shows vial order for Blood Link Dolls, stored doses for Biting Belts, linked door counts and Torn Page progress.
+
+The in-game guide works on all four loaders. Optional JEI displays the special recipes on Fabric and NeoForge for both versions and on Quilt for 26.3.
+
+Use Java 25 with one matching Warlockery file on the client and server. Fabric needs the matching Fabric API on both versions. Quilt needs Fabric API on 26.3 only. Quilt on 26.4.1 bundles the required modules, so leave the full API package out.

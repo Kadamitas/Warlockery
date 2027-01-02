@@ -1,0 +1,8 @@
+{
+  "ingredient": "minecraft:light_blue_dye",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "tint_skin",
+  "color": 3847130,
+  "altar_power": 0
+}

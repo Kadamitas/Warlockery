@@ -15,5 +15,6 @@
   "outputs": [
     { "item": "warlockery:ingredient_infusion_base" }
   ],
-  "processing_time": 600
+  "processing_time": 600,
+  "altar_power": 3000
 }

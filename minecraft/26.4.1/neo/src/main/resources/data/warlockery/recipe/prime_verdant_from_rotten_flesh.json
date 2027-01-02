@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:ingredient_verdant_catalyst_prime",
+    "minecraft:rotten_flesh"
+  ],
+  "result": {
+    "id": "warlockery:ingredient_odd_porkchop_cooked"
+  },
+  "group": "warlockery:verdant_food_odd_porkchop_cooked"
+}

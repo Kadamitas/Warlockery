@@ -1,0 +1,1 @@
+tellraw @s [{"translate":"block.warlockery.silvervat","color":"gold"},{"text":"  "},{"translate":"discovery.warlockery.silvervat","color":"white"},{"text":"  "},{"translate":"discovery.warlockery.book","color":"aqua"}]

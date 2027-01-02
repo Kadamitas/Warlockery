@@ -1,0 +1,21 @@
+{
+  "type": "warlockery:potion_shaped",
+  "category": "building",
+  "pattern": [
+    "BWE",
+    "SRS",
+    "SRS"
+  ],
+  "key": {
+    "B": "warlockery:ingredient_breath_of_the_goddess",
+    "W": "minecraft:potion",
+    "E": "warlockery:ingredient_exhale_of_the_horned_one",
+    "S": "minecraft:stone_bricks",
+    "R": "warlockery:rowan_log"
+  },
+  "result": {
+    "id": "warlockery:altar",
+    "count": 3
+  },
+  "potion": "minecraft:water"
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:goblin_professions_and_pick_offers",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "goblin_professions_and_pick_offers",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 40
+}

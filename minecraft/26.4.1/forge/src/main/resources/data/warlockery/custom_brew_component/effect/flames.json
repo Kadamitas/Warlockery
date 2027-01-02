@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/flames",
+  "role": "effect",
+  "capacity_cost": 3,
+  "source_brew": "flames",
+  "altar_power": 750
+}

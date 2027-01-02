@@ -7,14 +7,29 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.redstone.Orientation;
 
 public final class ShadedGlassBlock extends TransparentBlock {
-    private final boolean active;
+    private final boolean paired;
+
+    public ShadedGlassBlock(final BlockBehaviour.Properties properties) {
+        super(properties);
+        paired = false;
+        registerDefaultState(defaultBlockState().setValue(BlockStateProperties.POWERED, false));
+    }
 
     public ShadedGlassBlock(final BlockBehaviour.Properties properties, final boolean active) {
         super(properties);
-        this.active = active;
+        paired = true;
+        registerDefaultState(defaultBlockState().setValue(BlockStateProperties.POWERED, active));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(BlockStateProperties.POWERED);
     }
 
     @Override
@@ -25,7 +40,7 @@ public final class ShadedGlassBlock extends TransparentBlock {
         final BlockState oldState,
         final boolean movedByPiston
     ) {
-        syncPower(level, pos);
+        syncPower(state, level, pos);
     }
 
     @Override
@@ -37,28 +52,29 @@ public final class ShadedGlassBlock extends TransparentBlock {
         final Orientation orientation,
         final boolean movedByPiston
     ) {
-        syncPower(level, pos);
+        syncPower(state, level, pos);
     }
 
     @Override
     protected boolean propagatesSkylightDown(final BlockState state) {
-        return !active;
+        return !state.getValue(BlockStateProperties.POWERED);
     }
 
     @Override
     protected int getLightDampening(final BlockState state) {
-        return active ? 15 : 0;
+        return state.getValue(BlockStateProperties.POWERED) ? 15 : 0;
     }
 
-    private void syncPower(final Level level, final BlockPos pos) {
+    private void syncPower(final BlockState state, final Level level, final BlockPos pos) {
         if (level.isClientSide()) {
             return;
         }
         final boolean powered = level.hasNeighborSignal(pos);
-        if (powered != active) {
-            level.setBlockAndUpdate(pos, ModBlocks.ALL.get(
-                powered ? "shadedglass_active" : "shadedglass"
-            ).get().defaultBlockState());
+        if (powered != state.getValue(BlockStateProperties.POWERED)) {
+            final BlockState next = paired
+                ? ModBlocks.ALL.get(powered ? "shadedglass_active" : "shadedglass").get().defaultBlockState()
+                : state.setValue(BlockStateProperties.POWERED, powered);
+            level.setBlockAndUpdate(pos, next);
         }
     }
 }

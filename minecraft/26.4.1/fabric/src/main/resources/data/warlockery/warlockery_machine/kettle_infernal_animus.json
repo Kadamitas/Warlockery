@@ -1,0 +1,35 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_redstone_soup"
+    },
+    {
+      "ingredient": "minecraft:potion"
+    },
+    {
+      "ingredient": "warlockery:hexing_doll"
+    },
+    {
+      "ingredient": "warlockery:demonheart"
+    },
+    {
+      "ingredient": "warlockery:ingredient_refined_evil"
+    },
+    {
+      "ingredient": "minecraft:blaze_rod"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_infernal_animus",
+      "count": 2
+    }
+  ],
+  "processing_time": 240,
+  "altar_power": 4000
+}

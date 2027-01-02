@@ -1,0 +1,28 @@
+{
+  "title": "ritual.warlockery.summon_forgewarden.title",
+  "description": "ritual.warlockery.summon_forgewarden.description",
+  "action": "summon_entity",
+  "target": "warlockery:forgewarden",
+  "power": 3600,
+  "radius": 7,
+  "casting_time": 200,
+  "glyphs": {
+    "circleglyphinfernal": 28,
+    "circleglyphritual": 40
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "#c:ingots/goblinite",
+        "count": 4,
+        "consume": true
+      },
+      {
+        "ingredient": "#warlockery:creature_interactions/heart_offerings",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  }
+}

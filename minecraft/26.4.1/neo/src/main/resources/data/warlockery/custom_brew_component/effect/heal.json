@@ -1,0 +1,8 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/heal",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "heal",
+  "inverse_brew": "harm",
+  "altar_power": 200
+}

@@ -1,0 +1,53 @@
+{
+  "title": "ritual.warlockery.manifestation.title",
+  "description": "ritual.warlockery.manifestation.description",
+  "action": "manifest",
+  "power": 5000,
+  "radius": 6,
+  "duration": 3000,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyph_veil": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_spectral_dust",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_mellifluous_hunger",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_necro_stone",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "minecraft:golden_pickaxe",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ritual_knife",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "minecraft:gunpowder",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

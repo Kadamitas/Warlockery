@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LLL",
+    "L L",
+    "W W"
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "warlockery:earmuffs"
+  }
+}

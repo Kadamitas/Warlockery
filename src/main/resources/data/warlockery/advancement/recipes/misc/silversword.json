@@ -22,7 +22,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#c:rods/wooden"
+            "items": "minecraft:golden_sword"
           }
         ]
       }

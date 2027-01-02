@@ -1,8 +1,159 @@
 {
   "multipart": [
     {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
       "apply": {
         "model": "warlockery:block/altar_top"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_corner"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_heart"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "true",
+        "west": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "true",
+        "west": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_heart",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "west": "true",
+        "north": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "west": "true",
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_heart",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "true",
+        "east": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_corner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "true",
+        "east": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_heart",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "true",
+            "east": "true",
+            "south": "true",
+            "west": "true"
+          },
+          {
+            "north": "true",
+            "east": "false",
+            "south": "true",
+            "west": "false"
+          },
+          {
+            "north": "false",
+            "east": "true",
+            "south": "false",
+            "west": "true"
+          },
+          {
+            "north": "true",
+            "east": "false",
+            "south": "false",
+            "west": "false"
+          },
+          {
+            "east": "true",
+            "south": "false",
+            "west": "false",
+            "north": "false"
+          },
+          {
+            "south": "true",
+            "west": "false",
+            "north": "false",
+            "east": "false"
+          },
+          {
+            "west": "true",
+            "north": "false",
+            "east": "false",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "warlockery:block/altar_top_plain"
       }
     },
     {
@@ -10,8 +161,34 @@
         "north": "false"
       },
       "apply": {
-        "model": "warlockery:block/altar_apron",
-        "y": 0
+        "model": "warlockery:block/altar_apron"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_leg"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_brace_left"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_brace_right"
       }
     },
     {
@@ -20,6 +197,36 @@
       },
       "apply": {
         "model": "warlockery:block/altar_apron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_leg",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_brace_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_brace_right",
         "y": 90
       }
     },
@@ -34,35 +241,6 @@
     },
     {
       "when": {
-        "west": "false"
-      },
-      "apply": {
-        "model": "warlockery:block/altar_apron",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "north": "false",
-        "west": "false"
-      },
-      "apply": {
-        "model": "warlockery:block/altar_leg",
-        "y": 0
-      }
-    },
-    {
-      "when": {
-        "north": "false",
-        "east": "false"
-      },
-      "apply": {
-        "model": "warlockery:block/altar_leg",
-        "y": 90
-      }
-    },
-    {
-      "when": {
         "south": "false",
         "east": "false"
       },
@@ -74,10 +252,59 @@
     {
       "when": {
         "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_brace_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_brace_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "west": "false"
       },
       "apply": {
+        "model": "warlockery:block/altar_apron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false"
+      },
+      "apply": {
         "model": "warlockery:block/altar_leg",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_brace_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/altar_brace_right",
         "y": 270
       }
     }

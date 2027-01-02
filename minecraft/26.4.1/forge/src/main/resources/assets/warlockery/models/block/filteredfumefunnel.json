@@ -1,0 +1,230 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "warlockery:block/filteredfumefunnel",
+    "alchemical_oven_metal": "warlockery:block/alchemical_oven_metal",
+    "fumefunnel": "warlockery:block/fumefunnel",
+    "filteredfumefunnel": "warlockery:block/filteredfumefunnel",
+    "fumefunnel_filter": "warlockery:block/fumefunnel_filter"
+  },
+  "elements": [
+    {
+      "from": [4.5, 0, 4.5],
+      "to": [11.5, 1, 11.5],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [3.5, 2.5, 12.5, 4] }
+      }
+    },
+    {
+      "from": [5, 1, 5],
+      "to": [11, 1.6, 11],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [1.5, 4, 11.5, 6.5] }
+      }
+    },
+    {
+      "from": [5.75, 1.6, 5.75],
+      "to": [10.25, 5, 10.25],
+      "faces": {
+        "north": { "texture": "#fumefunnel", "uv": [0, 0, 16, 12] },
+        "east": { "texture": "#fumefunnel", "uv": [0, 0, 16, 12] },
+        "south": { "texture": "#fumefunnel", "uv": [0, 0, 16, 12] },
+        "west": { "texture": "#fumefunnel", "uv": [0, 0, 16, 12] }
+      }
+    },
+    {
+      "from": [5, 4.5, 5],
+      "to": [11, 5.5, 11],
+      "faces": {
+        "north": { "texture": "#fumefunnel", "uv": [0, 12, 16, 16] },
+        "east": { "texture": "#fumefunnel", "uv": [0, 12, 16, 16] },
+        "south": { "texture": "#fumefunnel", "uv": [0, 12, 16, 16] },
+        "west": { "texture": "#fumefunnel", "uv": [0, 12, 16, 16] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [3.5, 2.5, 12.5, 4] }
+      }
+    },
+    {
+      "from": [3, 5.5, 3],
+      "to": [13, 6.5, 13],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [3, 6.5, 3],
+      "to": [13, 10.5, 13],
+      "faces": {
+        "north": { "texture": "#filteredfumefunnel", "uv": [0, 0, 16, 8] },
+        "east": { "texture": "#filteredfumefunnel", "uv": [0, 0, 16, 8] },
+        "south": { "texture": "#filteredfumefunnel", "uv": [0, 0, 16, 8] },
+        "west": { "texture": "#filteredfumefunnel", "uv": [0, 0, 16, 8] }
+      }
+    },
+    {
+      "from": [2.75, 10.5, 2.75],
+      "to": [13.25, 11, 13.25],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 4, 16, 8] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [2, 11, 2],
+      "to": [14, 12.5, 3.5],
+      "faces": {
+        "north": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "east": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "west": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "up": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [2, 11, 12.5],
+      "to": [14, 12.5, 14],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "east": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "south": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "west": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "up": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [2, 11, 3.5],
+      "to": [3.5, 12.5, 12.5],
+      "faces": {
+        "east": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "west": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "up": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [12.5, 11, 3.5],
+      "to": [14, 12.5, 12.5],
+      "faces": {
+        "east": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "up": { "texture": "#filteredfumefunnel", "uv": [0, 8, 16, 16] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [1, 12.5, 1],
+      "to": [15, 13.5, 2.75],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [0, 12, 16, 16] },
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 12, 16, 16] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 12, 16, 16] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [1.5, 4, 11.5, 6.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [1, 12.5, 13.25],
+      "to": [15, 13.5, 15],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 12, 16, 16] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [0, 12, 16, 16] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 12, 16, 16] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [1.5, 4, 11.5, 6.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [1, 12.5, 2.75],
+      "to": [2.75, 13.5, 13.25],
+      "faces": {
+        "east": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 12, 16, 16] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [1.5, 4, 11.5, 6.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [13.25, 12.5, 2.75],
+      "to": [15, 13.5, 13.25],
+      "faces": {
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 12, 16, 16] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [1.5, 4, 11.5, 6.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [4, 5, 11.5, 7.5] }
+      }
+    },
+    {
+      "from": [0.5, 13.5, 0.5],
+      "to": [15.5, 14.5, 2],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [3.5, 2.5, 12.5, 4] }
+      }
+    },
+    {
+      "from": [0.5, 13.5, 14],
+      "to": [15.5, 14.5, 15.5],
+      "faces": {
+        "north": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "south": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [3.5, 2.5, 12.5, 4] }
+      }
+    },
+    {
+      "from": [0.5, 13.5, 2],
+      "to": [2, 14.5, 14],
+      "faces": {
+        "east": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [3.5, 2.5, 12.5, 4] }
+      }
+    },
+    {
+      "from": [14, 13.5, 2],
+      "to": [15.5, 14.5, 14],
+      "faces": {
+        "east": { "texture": "#alchemical_oven_metal", "uv": [0, 0, 16, 4] },
+        "west": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "up": { "texture": "#alchemical_oven_metal", "uv": [2.5, 0.5, 12.5, 2.5] },
+        "down": { "texture": "#alchemical_oven_metal", "uv": [3.5, 2.5, 12.5, 4] }
+      }
+    },
+    {
+      "from": [3.5, 10.99, 3.5],
+      "to": [12.5, 11.01, 12.5],
+      "faces": {
+        "up": { "texture": "#fumefunnel_filter", "uv": [0, 0, 16, 16] }
+      }
+    }
+  ]
+}

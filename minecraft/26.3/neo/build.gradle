@@ -1,0 +1,183 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'eclipse'
+    id 'net.neoforged.moddev' version '2.0.147'
+}
+
+version = '2.1.0'
+group = 'com.kadamitas.warlockery'
+
+base {
+    archivesName = 'warlockery-neoforge'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+apply from: 'gradle/server-gametests.gradle'
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+}
+
+tasks.named('processServerGameTestResources', ProcessResources) {
+    inputs.property 'modVersion', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand mod_version: project.version }
+}
+
+tasks.named('processResources', ProcessResources) {
+    inputs.property 'modVersion', project.version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand mod_version: project.version
+    }
+    exclude 'assets/warlockery/icon.png'
+    from('src/main/resources/assets/warlockery/icon.png') {
+        into ''
+        rename { 'warlockery-icon.png' }
+    }
+}
+
+sourceSets.test.compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+
+neoForge {
+    version = '26.3.0.7-beta'
+
+    runs {
+        configureEach {
+            gameDirectory = layout.projectDirectory.dir('run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'warlockery'
+        }
+
+        client {
+            client()
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        gameTestServer {
+            type = 'gameTestServer'
+        }
+
+        data {
+            clientData()
+            gameDirectory = layout.projectDirectory.dir('run-data')
+            programArguments.addAll '--mod', 'warlockery', '--all', '--output', layout.projectDirectory.dir('src/generated/resources').asFile.absolutePath, '--existing', layout.projectDirectory.dir('src/main/resources').asFile.absolutePath
+        }
+    }
+
+    mods {
+        warlockery {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.serverGameTest
+        }
+    }
+
+    unitTest {
+        enable()
+        testedMod = mods.warlockery
+    }
+}
+
+def recipeViewer = providers.gradleProperty('warlockeryRecipeViewer').orElse('jei').get()
+if (!['jei', 'rei', 'rrv', 'emi', 'none'].contains(recipeViewer)) throw new GradleException('Unsupported recipe viewer profile: ' + recipeViewer)
+if (['rei', 'emi'].contains(recipeViewer)) {
+    throw new GradleException(recipeViewer.toUpperCase() + ' has no verified Minecraft 26.3 runtime. Integration source is retained; use jei, rrv, or none until the viewer is updated.')
+}
+
+repositories {
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }
+    }
+    maven { url = 'https://maven.shedaniel.me' }
+    maven { url = 'https://maven.architectury.dev' }
+    maven { url = 'https://maven.cassian.cc' }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    mavenCentral()
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    compileOnly 'me.shedaniel:RoughlyEnoughItems-api-neoforge:26.2.820'
+    compileOnly 'me.shedaniel:RoughlyEnoughItems-neoforge:26.2.820'
+    compileOnly 'maven.modrinth:5VolwT6c:8.10.5+26.3-neoforge'
+    compileOnly('curse.maven:emi-unofficial-port-unstable-1544558:8616659') { transitive = false }
+    if (recipeViewer == 'rrv') localRuntime 'maven.modrinth:5VolwT6c:8.10.5+26.3-neoforge'
+    compileOnly 'mezz.jei:jei-26.3-common-api:31.3.0.17'
+    compileOnly 'mezz.jei:jei-26.3-neoforge-api:31.3.0.17'
+    if (recipeViewer == 'jei') localRuntime 'mezz.jei:jei-26.3-neoforge:31.3.0.17'
+    testImplementation platform('org.junit:junit-bom:6.1.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+apply from: 'gradle/asset-tools.gradle'
+apply from: 'gradle/verification.gradle'
+
+afterEvaluate {
+    tasks.named('test', Test) {
+        workingDir = rootProject.projectDir
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xlint:deprecation', '-Xlint:unchecked'])
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename { 'LICENSE-Warlockery.txt' }
+    }
+    from(rootProject.file('changelog.txt')) {
+        into 'META-INF'
+        rename { 'CHANGELOG-Warlockery.txt' }
+    }
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes(
+            'Automatic-Module-Name': 'com.kadamitas.warlockery',
+            'Specification-Title': 'Warlockery',
+            'Specification-Vendor': 'Kadamitas',
+            'Specification-Version': project.version,
+            'Implementation-Title': 'Warlockery',
+            'Implementation-Vendor': 'Kadamitas',
+            'Implementation-Version': project.version,
+            'Implementation-URL': 'https://github.com/Kadamitas/Warlockery'
+        )
+    }
+}
+
+apply from: 'gradle/release.gradle'
+
+// OpenGL can crash while loading resources even with three workers on Windows.
+// The setting applies to dev clients only. Pass -Dmax.bg.threads to change it.
+if (System.getProperty('os.name').startsWith('Windows')) {
+    tasks.matching { it.name == 'runClient' || it.name == 'runClientGameTest' }.configureEach {
+        systemProperty 'max.bg.threads', providers.systemProperty('max.bg.threads').getOrElse('1')
+        // Different loaders can ship different freetype and shaderc DLLs under the same LWJGL version.
+        // Windows locks loaded files, so each dev client task needs its own extraction directory.
+        def nativePath = 'org.lwjgl.system.SharedLibraryExtractPath'
+        systemProperty nativePath, providers.systemProperty(nativePath)
+            .getOrElse(layout.buildDirectory.dir('lwjgl-natives/' + name).get().asFile.absolutePath)
+    }
+}

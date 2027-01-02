@@ -1,0 +1,48 @@
+{
+  "title": "ritual.warlockery.prior_incarnation.title",
+  "description": "ritual.warlockery.prior_incarnation.description",
+  "action": "prior_incarnation",
+  "power": 0,
+  "radius": 6,
+  "duration": 2400,
+  "amplifier": 2,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphinfernal": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_necro_stone",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "warlockery:ingredient_dog_tongue",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:bone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_spectral_dust",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  }
+}

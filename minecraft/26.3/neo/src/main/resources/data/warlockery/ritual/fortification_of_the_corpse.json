@@ -1,0 +1,30 @@
+{
+  "title": "ritual.warlockery.fortification_of_the_corpse.title",
+  "description": "ritual.warlockery.fortification_of_the_corpse.description",
+  "action": "fortify_undead",
+  "power": 1500,
+  "radius": 8,
+  "duration": 2400,
+  "amplifier": 1,
+  "casting_time": 120,
+  "glyphs": {
+    "circleglyphinfernal": 16,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_necro_stone",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "#c:bones",
+        "count": 4,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  },
+  "night_only": true
+}

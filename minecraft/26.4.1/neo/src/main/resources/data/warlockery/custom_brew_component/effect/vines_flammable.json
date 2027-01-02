@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/vines_flammable",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "vines_flammable",
+  "altar_power": 150
+}

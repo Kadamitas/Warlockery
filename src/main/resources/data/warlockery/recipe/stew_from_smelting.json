@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "warlockery:stewraw",
+  "result": {
+    "id": "warlockery:stew"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

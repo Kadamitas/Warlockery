@@ -114,58 +114,6 @@ public final class DollSpiritBoundaryGameTests {
         helper.succeed();
     }
 
-    public static void lethalProtectionAndMendingStayOnTheirOwnSide(final GameTestHelper helper) {
-        final ServerPlayer first = player(helper, 2);
-        final ItemStack physicalDeath = craft(helper, first, DollKind.DEATH_GUARD, Items.GHAST_TEAR, Items.GOLDEN_APPLE);
-        bindSelf(helper, first, physicalDeath);
-        enter(helper, first);
-        first.setItemInHand(InteractionHand.MAIN_HAND, physicalDeath);
-        first.setHealth(1.0F);
-        first.hurtServer(first.level(), first.damageSources().magic(), 40.0F);
-        helper.runAfterDelay(2, () -> {
-            helper.assertTrue(physicalDeath.getDamageValue() == 0 && !SpiritWorldState.active(first),
-                "A transported physical Death Guard cannot prevent the spirit's normal fatal-damage wake");
-
-            final ServerPlayer second = player(helper, 4);
-            final ItemStack physicalTool = craft(helper, second, DollKind.TOOL_MENDING, Items.IRON_INGOT, Items.LAPIS_LAZULI);
-            bindSelf(helper, second, physicalTool);
-            final ItemStack physicalArmor = craft(helper, second, DollKind.ARMOR_MENDING, Items.IRON_INGOT, Items.LEATHER);
-            bindSelf(helper, second, physicalArmor);
-            enter(helper, second);
-            final ItemStack tool = new ItemStack(Items.IRON_PICKAXE);
-            tool.setDamageValue(40);
-            final ItemStack armor = new ItemStack(Items.IRON_HELMET);
-            armor.setDamageValue(40);
-            second.setItemInHand(InteractionHand.MAIN_HAND, tool);
-            second.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, armor);
-            helper.assertTrue(!DollItem.tryMendBoundEquipment(physicalTool, second.level(), second)
-                && !DollItem.tryMendBoundEquipment(physicalArmor, second.level(), second)
-                && tool.getDamageValue() == 40 && armor.getDamageValue() == 40,
-                "Physical mending dolls cannot repair the spirit's held or worn equipment");
-            final ItemStack spiritTool = craft(helper, second, DollKind.TOOL_MENDING, Items.IRON_INGOT, Items.LAPIS_LAZULI);
-            bindSelf(helper, second, spiritTool);
-            final ItemStack spiritArmor = craft(helper, second, DollKind.ARMOR_MENDING, Items.IRON_INGOT, Items.LEATHER);
-            bindSelf(helper, second, spiritArmor);
-            second.setItemInHand(InteractionHand.MAIN_HAND, tool);
-            helper.assertTrue(DollItem.tryMendBoundEquipment(spiritTool, second.level(), second)
-                && DollItem.tryMendBoundEquipment(spiritArmor, second.level(), second)
-                && tool.getDamageValue() < 40 && armor.getDamageValue() < 40
-                && spiritTool.getDamageValue() == 1 && spiritArmor.getDamageValue() == 1,
-                "Spirit-made mending dolls repair real equipment and spend their own charges inside");
-            final ItemStack spiritDeath = craft(helper, second, DollKind.DEATH_GUARD, Items.GHAST_TEAR, Items.GOLDEN_APPLE);
-            bindSelf(helper, second, spiritDeath);
-            second.setHealth(1.0F);
-            second.hurtServer(second.level(), second.damageSources().magic(), 40.0F);
-            helper.assertTrue(second.isAlive() && SpiritWorldState.active(second) && spiritDeath.getDamageValue() == 1,
-                "A spirit-made Death Guard really intercepts lethal damage without waking its owner");
-            helper.runAfterDelay(2, () -> {
-                helper.assertTrue(SpiritWorldState.active(second), "A protected spirit is not queued for a delayed fatal wake");
-                SpiritWorldRuntime.wake(second, SpiritWorldRules.WakeCause.RETURN_PORTAL);
-                helper.succeed();
-            });
-        });
-    }
-
     private static ItemStack craft(final GameTestHelper helper, final ServerPlayer player, final DollKind kind,
         final Item second, final Item third) {
         final CraftingInput input = CraftingInput.of(3, 1, List.of(

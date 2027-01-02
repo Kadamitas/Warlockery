@@ -1,7 +1,6 @@
 package com.kadamitas.warlockery.block;
 
-import com.kadamitas.warlockery.block.AlluringSkullRules.Diagnostic;
-import com.kadamitas.warlockery.entity.EldritchWatcherEntity;
+import com.kadamitas.warlockery.entity.guardian.EldritchWatcherEntity;
 import com.kadamitas.warlockery.registry.WarlockeryTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -30,13 +29,22 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class AlluringSkullBlock extends Block {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
-    private static final int LURE_INTERVAL = 20;
-    private static final int LURE_RADIUS = 16;
+    private static final int LURE_INTERVAL = 100;
+    private static final int LURE_RADIUS = 64;
     private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 12.0, 13.0);
 
     public AlluringSkullBlock(final BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(ACTIVE, false));
+    }
+
+    @Override
+    public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
+        if (state.getValue(ACTIVE) && random.nextInt(3) == 0) {
+            final double eye = random.nextBoolean() ? 5.86 : 10.14;
+            level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + eye / 16.0,
+                pos.getY() + 7.28 / 16.0, pos.getZ() + 0.20, 0.0, 0.012, -0.01);
+        }
     }
 
     @Override
@@ -65,21 +73,26 @@ public final class AlluringSkullBlock extends Block {
         final BlockHitResult hitResult
     ) {
         final boolean activator = itemStack.is(WarlockeryTags.Items.ALLURING_SKULL_ACTIVATORS);
-        final Diagnostic diagnostic = AlluringSkullRules.diagnostic(state.getValue(ACTIVE), activator, false);
         if (level.isClientSide()) {
             return activator ? InteractionResult.SUCCESS : InteractionResult.FAIL;
         }
         if (!activator) {
-            show(player, diagnostic);
+            player.sendOverlayMessage(Component.translatable("message.warlockery.alluring_skull.wrong_focus")
+                .withStyle(ChatFormatting.RED));
             return InteractionResult.FAIL;
         }
         final boolean active = !state.getValue(ACTIVE);
+        if (!active && !player.isSecondaryUseActive()) {
+            if (!level.mayInteract(player, pos)) return InteractionResult.FAIL;
+            if (level.removeBlock(pos, false)) Block.popResource(level, pos, new ItemStack(this));
+            return InteractionResult.SUCCESS;
+        }
         level.setBlockAndUpdate(pos, state.setValue(ACTIVE, active));
         if (active) {
             level.scheduleTick(pos, this, LURE_INTERVAL);
         }
         level.playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.8F, active ? 1.2F : 0.7F);
-        show(player, diagnostic);
+        show(player, active, true);
         return InteractionResult.SUCCESS;
     }
 
@@ -92,7 +105,7 @@ public final class AlluringSkullBlock extends Block {
         final BlockHitResult hitResult
     ) {
         if (!level.isClientSide()) {
-            show(player, AlluringSkullRules.diagnostic(state.getValue(ACTIVE), false, true));
+            show(player, state.getValue(ACTIVE), false);
         }
         return InteractionResult.SUCCESS;
     }
@@ -107,12 +120,9 @@ public final class AlluringSkullBlock extends Block {
         if (!state.getValue(ACTIVE)) {
             return;
         }
-        final var targets = level.getEntitiesOfClass(Mob.class, new AABB(pos).inflate(LURE_RADIUS), mob ->
-            AlluringSkullRules.canLure(
-                true,
-                mob.typeHolder().is(WarlockeryTags.EntityTypes.ALLURING_SKULL_TARGETS),
-                mob.isAlive()
-            )
+        final var targets = level.getEntitiesOfClass(Mob.class, lureBounds(pos, (int) ((level.getGameTime() / LURE_INTERVAL) & 7L)), mob ->
+            mob.isAlive() && (mob.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                || mob.typeHolder().is(WarlockeryTags.EntityTypes.ALLURING_SKULL_TARGETS))
         );
         targets.forEach(mob -> {
             if (mob instanceof EldritchWatcherEntity watcher) {
@@ -142,19 +152,24 @@ public final class AlluringSkullBlock extends Block {
         level.scheduleTick(pos, this, LURE_INTERVAL);
     }
 
-    private static void show(final Player player, final Diagnostic diagnostic) {
-        final String key = switch (diagnostic) {
-            case INACTIVE -> "message.warlockery.alluring_skull.inactive";
-            case ACTIVE -> "message.warlockery.alluring_skull.active";
-            case WRONG_FOCUS -> "message.warlockery.alluring_skull.wrong_focus";
-            case WILL_ENABLE -> "message.warlockery.alluring_skull.enabled";
-            case WILL_DISABLE -> "message.warlockery.alluring_skull.disabled";
+    static AABB lureBounds(final BlockPos pos, final int sector) {
+        final int dx = switch (sector) {
+            case 0, 2, 5, 7 -> LURE_RADIUS;
+            default -> -LURE_RADIUS;
         };
-        final ChatFormatting color = switch (diagnostic) {
-            case ACTIVE, WILL_ENABLE -> ChatFormatting.GREEN;
-            case INACTIVE, WILL_DISABLE -> ChatFormatting.YELLOW;
-            case WRONG_FOCUS -> ChatFormatting.RED;
+        final int dz = switch (sector) {
+            case 0, 1, 4, 7 -> -LURE_RADIUS;
+            default -> LURE_RADIUS;
         };
-        player.sendOverlayMessage(Component.translatable(key).withStyle(color));
+        return new AABB(pos.getX(), pos.getY() + (sector < 4 ? -10 : 1), pos.getZ(),
+            pos.getX() + dx, pos.getY() + (sector < 4 ? 0 : 10), pos.getZ() + dz);
+    }
+
+    private static void show(final Player player, final boolean active, final boolean changed) {
+        final String key = changed
+            ? active ? "message.warlockery.alluring_skull.enabled" : "message.warlockery.alluring_skull.disabled"
+            : active ? "message.warlockery.alluring_skull.active" : "message.warlockery.alluring_skull.inactive";
+        player.sendOverlayMessage(Component.translatable(key)
+            .withStyle(active ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
     }
 }

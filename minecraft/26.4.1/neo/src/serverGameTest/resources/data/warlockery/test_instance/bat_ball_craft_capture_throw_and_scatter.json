@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:bat_ball_craft_capture_throw_and_scatter",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "bat_ball_craft_capture_throw_and_scatter",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

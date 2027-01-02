@@ -1,0 +1,6 @@
+{
+  "type": "warlockery:mirror_conversion",
+  "category": "misc",
+  "ingredients": ["warlockery:mirrorblock"],
+  "result": {"id": "warlockery:mirrorwall", "count": 4}
+}

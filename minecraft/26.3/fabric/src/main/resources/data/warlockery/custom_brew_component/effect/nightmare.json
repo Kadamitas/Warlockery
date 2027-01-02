@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/nightmare",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "nightmare",
+  "altar_power": 10000
+}

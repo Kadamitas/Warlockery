@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ITI",
+    "IHI",
+    "DOD"
+  ],
+  "key": {
+    "D": "warlockery:ingredient_diamond_vapour",
+    "I": "warlockery:ingredient_impregnated_leather",
+    "H": "warlockery:ingredient_frozen_heart",
+    "T": "#warlockery:utility_reagents/golden_threads",
+    "O": "#warlockery:brew_reagents/odours_of_purity"
+  },
+  "result": {
+    "id": "warlockery:iceslippers"
+  }
+}

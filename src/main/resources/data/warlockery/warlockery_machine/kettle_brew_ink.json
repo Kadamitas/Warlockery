@@ -2,26 +2,32 @@
   "machine": "kettle",
   "fluid": {
     "ingredient": "#minecraft:water",
-    "amount": 250
+    "amount": 1000
   },
   "inputs": [
     {
-      "ingredient": "warlockery:ingredient_infusion_base"
-    },
-    {
-      "ingredient": "#c:dyes/black"
-    },
-    {
-      "ingredient": "warlockery:ingredient_whiff_of_magic"
-    },
-    {
       "ingredient": "minecraft:ink_sac"
+    },
+    {
+      "ingredient": "warlockery:ingredient_quicklime"
+    },
+    {
+      "ingredient": "warlockery:ingredient_oil_of_vitriol"
+    },
+    {
+      "ingredient": "minecraft:slime_ball"
+    },
+    {
+      "ingredient": "warlockery:ingredient_belladonna"
+    },
+    {
+      "ingredient": "warlockery:ingredient_berries_rowan"
     }
   ],
   "outputs": [
     {
       "item": "warlockery:brew_ink",
-      "count": 1
+      "count": 3
     }
   ],
   "processing_time": 240

@@ -1,0 +1,12 @@
+{
+  "machine": "spinningwheel",
+  "inputs": [
+    { "ingredient": "#c:strings", "count": 8 }
+  ],
+  "outputs": [
+    { "item": "minecraft:cobweb" }
+  ],
+  "processing_time": 300,
+  "altar_power": 180,
+  "power_mode": "continuous"
+}

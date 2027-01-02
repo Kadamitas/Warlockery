@@ -1,4 +1,3 @@
-
 plugins {
     id 'java'
     id 'idea'
@@ -6,59 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '7.0.17'
 }
 
-abstract class ReleaseBundleTask extends DefaultTask {
-    @InputFiles
-    @PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract ConfigurableFileCollection getArtifacts()
-
-    @InputFile
-    abstract RegularFileProperty getLicenseFile()
-
-    @InputFile
-    abstract RegularFileProperty getChangelogFile()
-
-    @OutputDirectory
-    abstract DirectoryProperty getDestinationDirectory()
-
-    @TaskAction
-    void createBundle() {
-        def destination = destinationDirectory.get().asFile.toPath()
-        java.nio.file.Files.createDirectories(destination)
-
-        [licenseFile.get().asFile, changelogFile.get().asFile].each { source ->
-            java.nio.file.Files.copy(
-                source.toPath(),
-                destination.resolve(source.name),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING
-            )
-        }
-
-        artifacts.files.each { artifact ->
-            java.nio.file.Files.copy(
-                artifact.toPath(),
-                destination.resolve(artifact.name),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING
-            )
-
-            def digest = java.security.MessageDigest.getInstance('SHA-256')
-            artifact.withInputStream { input ->
-                def buffer = new byte[8192]
-                int bytesRead
-                while ((bytesRead = input.read(buffer)) != -1) {
-                    digest.update(buffer, 0, bytesRead)
-                }
-            }
-            def checksum = java.util.HexFormat.of().withUpperCase().formatHex(digest.digest())
-            java.nio.file.Files.writeString(
-                destination.resolve("${artifact.name}.sha256"),
-                "${checksum}  ${artifact.name}${System.lineSeparator()}",
-                java.nio.charset.StandardCharsets.UTF_8
-            )
-        }
-    }
-}
-
-version = '1.5.6'
+version = '2.1.0'
 group = 'com.kadamitas.warlockery'
 
 java {
@@ -66,33 +13,7 @@ java {
     withSourcesJar()
 }
 
-// Native server fixtures form a separate development mod, never part of jar or sourcesJar.
-sourceSets {
-    serverGameTest {
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
-    }
-}
-configurations {
-    serverGameTestImplementation.extendsFrom implementation
-    serverGameTestRuntimeOnly.extendsFrom runtimeOnly
-    serverGameTestCompileOnly.extendsFrom compileOnly
-    serverGameTestAnnotationProcessor.extendsFrom annotationProcessor
-}
-sourceSets.test.compileClasspath += sourceSets.serverGameTest.output
-sourceSets.test.runtimeClasspath += sourceSets.serverGameTest.output
-
-tasks.register('serverGameTestJar', Jar) {
-    group = 'verification'
-    description = 'Builds the optional GameTest development artifact.'
-    archiveClassifier.set('gametests')
-    manifest { attributes('Implementation-Version': project.version) }
-    destinationDirectory.set(layout.buildDirectory.dir('gametest-libs'))
-    // FML modules cannot split package-private fixtures from production classes.
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from sourceSets.serverGameTest.output
-    from sourceSets.main.output
-}
+apply from: 'gradle/server-gametests.gradle'
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
@@ -104,13 +25,6 @@ tasks.named('processResources', ProcessResources) {
     }
 }
 
-sourceSets.test.compileClasspath += sourceSets.main.output
-sourceSets.test.runtimeClasspath += sourceSets.main.output
-def forgeMainClasses = layout.buildDirectory.dir('sourceSets/main')
-sourceSets.test.compileClasspath += files(forgeMainClasses)
-sourceSets.test.runtimeClasspath += files(forgeMainClasses)
-sourceSets.serverGameTest.compileClasspath += files(forgeMainClasses)
-sourceSets.serverGameTest.runtimeClasspath += files(forgeMainClasses)
 sourceSets.main.runtimeClasspath += sourceSets.serverGameTest.output
 
 minecraft {
@@ -128,13 +42,17 @@ minecraft {
             }
         }
 
-        register('client')
-
-        register('server') {
-            args '--nogui'
+        register('client') {
+            args '--mixin.config', 'warlockery.mixins.json'
         }
 
-        register('gameTestServer')
+        register('server') {
+            args '--mixin.config', 'warlockery.mixins.json', '--nogui'
+        }
+
+        register('gameTestServer') {
+            args '--mixin.config', 'warlockery.mixins.json'
+        }
 
         register('data') {
             workingDir = layout.projectDirectory.dir('run-data')
@@ -177,32 +95,8 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('test', Test) {
-    useJUnitPlatform()
-    testLogging {
-        events 'passed', 'skipped', 'failed'
-    }
-}
-
-tasks.register('bakeCreatureTextures', JavaExec) {
-    group = 'warlockery assets'
-    description = 'Projects approved creature concept views onto the dedicated models real UV faces.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.kadamitas.warlockery.client.texture.ConceptTextureBatchTool'
-    if (project.hasProperty('creature')) {
-        args '--entity', project.property('creature')
-    }
-    if (project.hasProperty('creatureTextureOutput')) {
-        args '--output-root', project.property('creatureTextureOutput')
-    }
-    if (project.hasProperty('installCreatureTextures')) {
-        args '--install'
-    }
-    if (project.hasProperty('checkCreatureTextures')) {
-        args '--check'
-    }
-}
+apply from: 'gradle/asset-tools.gradle'
+apply from: 'gradle/verification.gradle'
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -229,6 +123,7 @@ tasks.named('jar', Jar) {
     manifest {
         attributes(
             'Automatic-Module-Name': 'com.kadamitas.warlockery',
+            'MixinConfigs': 'warlockery.mixins.json',
             'Specification-Title': 'Warlockery',
             'Specification-Vendor': 'Kadamitas',
             'Specification-Version': project.version,
@@ -240,53 +135,9 @@ tasks.named('jar', Jar) {
     }
 }
 
-def releaseDirectory = layout.projectDirectory.dir("release/${project.version}")
+apply from: 'gradle/release.gradle'
 
-tasks.register('releaseBundle', ReleaseBundleTask) {
-    group = 'build'
-    description = 'Collects release artifacts and SHA-256 checksums.'
-    dependsOn tasks.named('build')
-    artifacts.from(tasks.named('jar').flatMap { it.archiveFile })
-    artifacts.from(tasks.named('sourcesJar').flatMap { it.archiveFile })
-    licenseFile.set(layout.projectDirectory.file('LICENSE'))
-    changelogFile.set(layout.projectDirectory.file('changelog.txt'))
-    destinationDirectory.set(releaseDirectory)
-}
-
-abstract class VerifyProductionArtifact extends DefaultTask {
-    @InputFiles
-    @PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract ConfigurableFileCollection getArtifacts()
-
-    @TaskAction
-    void verify() {
-        artifacts.files.each { artifact ->
-            new java.util.zip.ZipFile(artifact).withCloseable { archive ->
-                def leaked = archive.entries().findAll { entry ->
-                    def name = entry.name
-                    !entry.directory && ((name.endsWith('.class') || name.endsWith('.java')) &&
-                        (name.contains('GameTest') || name.contains('/gametest/')) ||
-                    name.contains('/test_instance/') || name.contains('/test_environment/') ||
-                    name == 'warlockery-gametests.mixins.json' ||
-                    name == 'data/minecraft/worldgen/world_preset/flat.json' ||
-                    (name.contains('/structure/empty') && name.endsWith('.nbt')))
-                }.collect { it.name }
-                if (!leaked.empty) throw new GradleException("Development fixtures leaked into ${artifact.name}: ${leaked}")
-            }
-        }
-    }
-}
-
-tasks.register('verifyProductionArtifact', VerifyProductionArtifact) {
-    group = 'verification'
-    description = 'Rejects development GameTest classes and fixtures in release jars and sources.'
-    artifacts.from(tasks.named('jar').flatMap { it.archiveFile })
-    artifacts.from(tasks.named('sourcesJar').flatMap { it.archiveFile })
-}
-tasks.named('check') { dependsOn tasks.named('verifyProductionArtifact') }
-
-// Forge 7 scans classpath directories individually; combine only the development launch roots.
-// Production jar/sourcesJar still consume the untouched main output above.
+// Forge scans launch roots individually. Merge here so resource processing cannot replace cached classes.
 def developmentGameTestMod = tasks.register('prepareDevelopmentGameTestMod', Sync) {
     into layout.buildDirectory.dir('development-game-test-mod')
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
@@ -296,3 +147,16 @@ def developmentGameTestMod = tasks.register('prepareDevelopmentGameTestMod', Syn
 sourceSets.main.runtimeClasspath = sourceSets.main.runtimeClasspath
     .minus(sourceSets.main.output).minus(sourceSets.serverGameTest.output)
     .plus(files(developmentGameTestMod.map { it.destinationDir }))
+
+// OpenGL can crash while loading resources even with three workers on Windows.
+// The setting applies to dev clients only. Pass -Dmax.bg.threads to change it.
+if (System.getProperty('os.name').startsWith('Windows')) {
+    tasks.matching { it.name == 'runClient' || it.name == 'runClientGameTest' }.configureEach {
+        systemProperty 'max.bg.threads', providers.systemProperty('max.bg.threads').getOrElse('1')
+        // Different loaders can ship different freetype and shaderc DLLs under the same LWJGL version.
+        // Windows locks loaded files, so each dev client task needs its own extraction directory.
+        def nativePath = 'org.lwjgl.system.SharedLibraryExtractPath'
+        systemProperty nativePath, providers.systemProperty(nativePath)
+            .getOrElse(layout.buildDirectory.dir('lwjgl-natives/' + name).get().asFile.absolutePath)
+    }
+}

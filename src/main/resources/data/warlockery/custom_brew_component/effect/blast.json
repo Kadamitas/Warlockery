@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_blast",
+  "ingredient": "#warlockery:custom_brew/effect/blast",
   "role": "effect",
   "capacity_cost": 5,
-  "source_brew": "blast"
+  "source_brew": "blast",
+  "altar_power": 500
 }

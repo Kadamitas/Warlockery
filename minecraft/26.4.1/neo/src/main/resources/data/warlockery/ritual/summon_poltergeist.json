@@ -1,0 +1,29 @@
+{
+  "title": "ritual.warlockery.summon_poltergeist.title",
+  "description": "ritual.warlockery.summon_poltergeist.description",
+  "action": "summon_entity",
+  "target": "warlockery:poltergeist",
+  "power": 1900,
+  "radius": 6,
+  "casting_time": 100,
+  "night_only": true,
+  "glyphs": {
+    "circleglyph_veil": 16,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_spectral_dust",
+        "count": 2,
+        "consume": true
+      },
+      {
+        "ingredient": "#c:chests/wooden",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  }
+}

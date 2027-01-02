@@ -32,7 +32,14 @@ public record SympatheticBinding(UUID targetId, String targetName, String target
     }
 
     public static Optional<SympatheticBinding> read(final ItemStack stack) {
-        final var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        final CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        if (data.isEmpty()) {
+            return Optional.empty();
+        }
+        return read(data.copyTag());
+    }
+
+    static Optional<SympatheticBinding> read(final net.minecraft.nbt.CompoundTag tag) {
         final String id = tag.getStringOr(TARGET_UUID, "");
         if (id.isBlank()) {
             return Optional.empty();
@@ -49,13 +56,17 @@ public record SympatheticBinding(UUID targetId, String targetName, String target
     }
 
     public void write(final ItemStack stack) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
-            data.putString(TARGET_UUID, targetId.toString());
-            data.putString(TARGET_NAME, targetName);
-            if (!targetType.isBlank()) {
-                data.putString(TARGET_TYPE, targetType);
-            }
-        });
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, this::writeBinding);
+    }
+
+    void writeBinding(final net.minecraft.nbt.CompoundTag data) {
+        data.putString(TARGET_UUID, targetId.toString());
+        data.putString(TARGET_NAME, targetName);
+        if (!targetType.isBlank()) {
+            data.putString(TARGET_TYPE, targetType);
+        } else {
+            data.remove(TARGET_TYPE);
+        }
     }
 
     public boolean targets(final LivingEntity entity) {

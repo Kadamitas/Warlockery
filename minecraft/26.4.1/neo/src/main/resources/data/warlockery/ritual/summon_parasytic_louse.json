@@ -1,0 +1,33 @@
+{
+  "title": "ritual.warlockery.summon_parasytic_louse.title",
+  "description": "ritual.warlockery.summon_parasytic_louse.description",
+  "action": "summon_entity",
+  "target": "warlockery:parasytic_louse",
+  "power": 1400,
+  "radius": 6,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyph_veil": 16,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:fermented_spider_eye",
+        "count": 2,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:potion",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_focused_will",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  }
+}

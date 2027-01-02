@@ -1,0 +1,29 @@
+{
+  "title": "ritual.warlockery.infusion_earth.title",
+  "description": "ritual.warlockery.infusion_earth.description",
+  "action": "infuse_path",
+  "power": 4000,
+  "radius": 6,
+  "duration": 7200,
+  "amplifier": 1,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 44
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "#warlockery:world_souls",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "target": "overworld"
+}

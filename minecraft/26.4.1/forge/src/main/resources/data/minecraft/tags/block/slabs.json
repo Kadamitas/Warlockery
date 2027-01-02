@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:iceslab",
+    "warlockery:icedoubleslab",
+    "warlockery:snowslab",
+    "warlockery:snowdoubleslab",
+    "warlockery:hexwoodslab",
+    "warlockery:rowan_slab",
+    "warlockery:alder_slab",
+    "warlockery:hawthorn_slab",
+    "warlockery:hexwooddoubleslab"
+  ]
+}

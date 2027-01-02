@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_dye",
+  "category": "equipment",
+  "group": "warlockery:hunter_dye",
+  "target": "warlockery:werewolf_hunter_leggings_dawn",
+  "dye": "#minecraft:dyes",
+  "result": {
+    "id": "warlockery:werewolf_hunter_leggings_dawn"
+  }
+}

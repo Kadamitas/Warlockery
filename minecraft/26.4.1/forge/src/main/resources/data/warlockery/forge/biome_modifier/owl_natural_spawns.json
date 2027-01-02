@@ -1,0 +1,11 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#warlockery:owl_natural_spawns",
+  "spawners": [
+    {
+      "type": "warlockery:owl",
+      "weight": 1,
+      "count":1
+    }
+  ]
+}

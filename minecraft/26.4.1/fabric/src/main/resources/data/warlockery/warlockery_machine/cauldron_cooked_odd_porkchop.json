@@ -1,0 +1,21 @@
+{
+  "machine": "cauldron",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "item_ritual": {
+    "trigger_index": 0
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_odd_porkchop_raw"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_odd_porkchop_cooked"
+    }
+  ],
+  "processing_time": 360
+}

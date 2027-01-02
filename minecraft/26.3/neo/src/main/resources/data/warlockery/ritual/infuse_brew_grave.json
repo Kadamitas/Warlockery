@@ -1,0 +1,51 @@
+{
+  "title": "ritual.warlockery.infuse_brew_grave.title",
+  "description": "ritual.warlockery.infuse_brew_grave.description",
+  "action": "summon_item",
+  "power": 3000,
+  "radius": 6,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 44
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_infusion_base",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:bone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_web",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_necro_stone",
+        "count": 1,
+        "consume": false
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1,
+    "entities": [
+      {
+        "entity": "minecraft:zombie",
+        "count": 1,
+        "consume": true
+      }
+    ]
+  },
+  "target": "warlockery:ingredient_brew_grave"
+}

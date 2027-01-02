@@ -1,0 +1,222 @@
+{
+  "criteria": {
+    "has_alchemical_oven": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:alchemical_oven"
+          }
+        ]
+      }
+    },
+    "has_alchemical_oven_lit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:alchemical_oven_lit"
+          }
+        ]
+      }
+    },
+    "has_distilleryidle": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:distilleryidle"
+          }
+        ]
+      }
+    },
+    "has_distilleryburning": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:distilleryburning"
+          }
+        ]
+      }
+    },
+    "has_kettle": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:kettle"
+          }
+        ]
+      }
+    },
+    "has_cauldron": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:cauldron"
+          }
+        ]
+      }
+    },
+    "has_ingredient_annointing_paste": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_annointing_paste"
+          }
+        ]
+      }
+    },
+    "has_spinningwheel": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:spinningwheel"
+          }
+        ]
+      }
+    },
+    "has_silvervat": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:silvervat"
+          }
+        ]
+      }
+    },
+    "has_brazier": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:brazier"
+          }
+        ]
+      }
+    },
+    "has_playercompass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:playercompass"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_blaze": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_blaze"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_evaporate": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_evaporate"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_fiery_touch": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_fiery_touch"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_resist_fire": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_resist_fire"
+          }
+        ]
+      }
+    },
+    "has_ingredient_contract_smelting": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:ingredient_contract_smelting"
+          }
+        ]
+      }
+    },
+    "has_archfiends_urn": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:archfiends_urn"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_alchemical_oven",
+      "has_alchemical_oven_lit",
+      "has_distilleryidle",
+      "has_distilleryburning",
+      "has_kettle",
+      "has_cauldron",
+      "has_ingredient_annointing_paste",
+      "has_spinningwheel",
+      "has_silvervat",
+      "has_brazier",
+      "has_playercompass",
+      "has_ingredient_contract",
+      "has_ingredient_contract_blaze",
+      "has_ingredient_contract_evaporate",
+      "has_ingredient_contract_fiery_touch",
+      "has_ingredient_contract_resist_fire",
+      "has_ingredient_contract_smelting",
+      "has_archfiends_urn"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "minecraft:book"
+    },
+    "title": {
+      "text": "Warlockery"
+    },
+    "description": {
+      "translate": "discovery.warlockery.intro"
+    },
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "frame": "task",
+    "background": "minecraft:gui/advancements/backgrounds/stone"
+  }
+}

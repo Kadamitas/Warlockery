@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:goblin_quarry_stock_and_seal",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "goblin_quarry_stock_and_seal",
+    "delegate": "warlockery:goblin_mining"
+  },
+  "structure": "forge:empty15x15x15",
+  "max_ticks": 250
+}

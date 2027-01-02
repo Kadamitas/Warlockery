@@ -1,0 +1,8 @@
+﻿{
+    "parent":  "minecraft:block/cube_bottom_top",
+    "textures":  {
+                     "bottom":  "warlockery:block/pitdirt",
+                     "side":  "warlockery:block/pitgrass_side",
+                     "top":  "warlockery:block/pitgrass_top"
+                 }
+}

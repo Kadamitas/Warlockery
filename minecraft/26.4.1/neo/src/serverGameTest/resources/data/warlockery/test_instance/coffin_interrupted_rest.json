@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:coffin_interrupted_rest",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "coffin_interrupted_rest",
+    "delegate": "warlockery:coffin_day_vote"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 150
+}

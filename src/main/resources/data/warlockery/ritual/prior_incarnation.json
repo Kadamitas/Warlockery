@@ -2,30 +2,39 @@
   "title": "ritual.warlockery.prior_incarnation.title",
   "description": "ritual.warlockery.prior_incarnation.description",
   "action": "prior_incarnation",
-  "power": 2800,
+  "power": 0,
   "radius": 6,
   "duration": 2400,
   "amplifier": 2,
   "casting_time": 100,
   "glyphs": {
-    "circleglyphritual": 16,
-    "circleglyph_veil": 16
+    "circleglyphinfernal": 16
   },
   "requirements": {
     "ingredients": [
       {
-        "ingredient": "warlockery:sympathetic_vial",
+        "ingredient": "warlockery:ingredient_necro_stone",
         "count": 1,
         "consume": false
       },
       {
-        "ingredient": "warlockery:ingredient_hint_of_rebirth",
+        "ingredient": "warlockery:ingredient_dog_tongue",
         "count": 1,
         "consume": true
       },
       {
-        "ingredient": "minecraft:experience_bottle",
-        "count": 4,
+        "ingredient": "minecraft:bone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_spectral_dust",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
         "consume": true
       }
     ],

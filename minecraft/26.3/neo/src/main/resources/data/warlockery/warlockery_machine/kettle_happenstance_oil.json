@@ -1,0 +1,36 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_redstone_soup"
+    },
+    {
+      "ingredient": "minecraft:potion",
+      "potion": "minecraft:long_night_vision"
+    },
+    {
+      "ingredient": "minecraft:ender_eye"
+    },
+    {
+      "ingredient": "minecraft:golden_carrot"
+    },
+    {
+      "ingredient": "minecraft:spider_eye"
+    },
+    {
+      "ingredient": "warlockery:ingredient_mandrake_root"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_happenstance_oil",
+      "count": 1
+    }
+  ],
+  "processing_time": 20,
+  "altar_power": 2000
+}

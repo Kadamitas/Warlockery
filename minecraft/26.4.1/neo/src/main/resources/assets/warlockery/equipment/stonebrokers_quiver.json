@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [{"texture": "warlockery:stonebrokers_quiver"}],
+    "humanoid_baby": [{"texture": "warlockery:stonebrokers_quiver"}]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "III",
+    "SPS",
+    "III"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "S": "minecraft:shears",
+    "P": "minecraft:heavy_weighted_pressure_plate"
+  },
+  "result": {
+    "id": "warlockery:beartrap"
+  }
+}

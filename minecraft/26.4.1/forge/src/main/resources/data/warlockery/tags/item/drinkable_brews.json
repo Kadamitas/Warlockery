@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:ingredient_brew_grave",
+    "warlockery:ingredient_brew_congealed_spirit",
+    "warlockery:ingredient_brew_soaring",
+    "warlockery:ingredient_brew_depths",
+    "warlockery:ingredient_brew_grotesque",
+    "warlockery:ingredient_brew_sleep",
+    "warlockery:ingredient_brew_soul_anguish",
+    "warlockery:ingredient_brew_soul_fear",
+    "warlockery:ingredient_brew_soul_hunger",
+    "warlockery:ingredient_brew_soul_torment",
+    "warlockery:brew_sleeping",
+    "warlockery:brew_depths",
+    "warlockery:brew_grotesque"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:infernal_save_reload_truncates_and_migrates_state",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "infernal_save_reload_truncates_and_migrates_state",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 400
+}

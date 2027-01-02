@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:grave_feeds_only_direct_kills",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "grave_feeds_only_direct_kills",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

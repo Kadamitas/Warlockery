@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "warlockery:block/trent"
+    },
+    "facing=east": {
+      "model": "warlockery:block/trent",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "warlockery:block/trent",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "warlockery:block/trent",
+      "y": 270
+    }
+  }
+}

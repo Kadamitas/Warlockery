@@ -1,0 +1,37 @@
+{
+  "title": "ritual.warlockery.bind_circle_portable.title",
+  "description": "ritual.warlockery.bind_circle_portable.description",
+  "action": "bind_circle",
+  "power": 0,
+  "radius": 6,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 80,
+  "glyphs": {},
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:circletalisman",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "minecraft:glowstone_dust",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "target": "warlockery:circletalisman"
+}

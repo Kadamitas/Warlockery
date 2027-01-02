@@ -1,0 +1,14 @@
+{
+  "type": "warlockery:potion_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#warlockery:utility_reagents/null_catalysts",
+    "minecraft:potion",
+    "minecraft:potion"
+  ],
+  "result": {
+    "id": "warlockery:universal_antidote",
+    "count": 2
+  },
+  "potion": "minecraft:poison"
+}

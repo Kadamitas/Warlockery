@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:handbow_cycles_bolts_and_captures_its_shot",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "handbow_cycles_bolts_and_captures_its_shot",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

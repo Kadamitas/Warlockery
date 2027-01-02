@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:icefence",
+    "warlockery:stockade",
+    "warlockery:spruce_stockade",
+    "warlockery:birch_stockade",
+    "warlockery:jungle_stockade",
+    "warlockery:rowan_stockade",
+    "warlockery:alder_stockade",
+    "warlockery:hawthorn_stockade",
+    "warlockery:acacia_stockade",
+    "warlockery:dark_oak_stockade",
+    "warlockery:icestockade"
+  ]
+}

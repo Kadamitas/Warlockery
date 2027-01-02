@@ -1,0 +1,36 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_redstone_soup"
+    },
+    {
+      "ingredient": "minecraft:potion",
+      "potion": "minecraft:long_regeneration"
+    },
+    {
+      "ingredient": "minecraft:enchanted_golden_apple"
+    },
+    {
+      "ingredient": "warlockery:ingredient_attuned_stone"
+    },
+    {
+      "ingredient": "warlockery:ingredient_mandrake_root"
+    },
+    {
+      "ingredient": "#warlockery:rowan_saplings"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_soul_of_the_world",
+      "count": 2
+    }
+  ],
+  "processing_time": 20,
+  "altar_power": 4000
+}

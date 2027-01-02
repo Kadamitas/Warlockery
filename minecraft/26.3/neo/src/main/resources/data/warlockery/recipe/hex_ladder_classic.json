@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FSF",
+    "FTF",
+    "FSF"
+  ],
+  "key": {
+    "F": "minecraft:feather",
+    "S": "#c:strings",
+    "T": "warlockery:ingredient_fanciful_thread"
+  },
+  "result": {
+    "id": "warlockery:hex_ladder"
+  }
+}

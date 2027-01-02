@@ -1,6 +1,7 @@
 {
-  "ingredient": "warlockery:brew_keep_inventory",
+  "ingredient": "#warlockery:custom_brew/effect/keep_inventory",
   "role": "effect",
   "capacity_cost": 8,
-  "source_brew": "keep_inventory"
+  "source_brew": "keep_inventory",
+  "altar_power": 10000
 }

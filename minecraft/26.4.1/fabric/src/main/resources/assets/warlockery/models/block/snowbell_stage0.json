@@ -1,0 +1,50 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#plant",
+    "plant": "warlockery:block/snowbell_stage_0"
+  },
+  "elements": [
+    {
+      "from": [7.62, -1, 7.62],
+      "to": [8.38, 0.37, 8.38],
+      "faces": {
+        "north": { "uv": [0, 0, 2, 12], "texture": "#plant" },
+        "east": { "uv": [0, 0, 2, 12], "texture": "#plant" },
+        "south": { "uv": [0, 0, 2, 12], "texture": "#plant" },
+        "west": { "uv": [0, 0, 2, 12], "texture": "#plant" },
+        "up": { "uv": [12, 0, 14, 2], "texture": "#plant" },
+        "down": { "uv": [14, 0, 15, 1], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [8, 0.14, 7.31],
+      "to": [10.63, 0.14, 8.69],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 0.14, 8],
+        "angle": 45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [2, 0, 7, 2], "texture": "#plant" },
+        "down": { "uv": [2, 2, 7, 0], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [5.92, 0.26, 7.385],
+      "to": [8, 0.26, 8.615],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 0.26, 8],
+        "angle": -45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [7, 0, 12, 2], "texture": "#plant" },
+        "down": { "uv": [7, 2, 12, 0], "texture": "#plant" }
+      }
+    }
+  ]
+}

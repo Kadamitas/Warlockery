@@ -1,0 +1,8 @@
+{
+  "ingredient": "minecraft:gray_dye",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "tint_skin",
+  "color": 4673362,
+  "altar_power": 0
+}

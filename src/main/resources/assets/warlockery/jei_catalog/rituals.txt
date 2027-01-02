@@ -14,8 +14,9 @@ bind_statue_player
 bind_trent
 bind_waystone
 bind_waystone_player
+bind_waystone_player_portable
 bind_waystone_portable
-bind_witch_ladder
+bind_warlock_ladder
 blight
 blindness
 blood_audience
@@ -24,6 +25,7 @@ call_familiar
 charge_attuned_stone
 climate_change
 cook_food
+cook_food_portable
 copy_waystone
 copy_waystone_portable
 corrupt_doll
@@ -43,11 +45,18 @@ eclipse_portable
 fertility
 fertility_portable
 forestation
+forestation_alder
+forestation_birch
+forestation_hawthorn
+forestation_jungle
+forestation_rowan
+forestation_spruce
 fortification_of_the_corpse
 glyph_to_infernal
 glyph_to_ritual
 glyph_to_the_veil
 graveyard_mist
+guarding
 hell_on_earth
 hex_heat_metal
 hex_insanity
@@ -90,6 +99,7 @@ summon_banshee
 summon_cat_familiar
 summon_circle_mage
 summon_demon
+summon_demon_expensive
 summon_familiar
 summon_forgewarden
 summon_imp
@@ -103,7 +113,10 @@ summon_storm_simian
 summon_thorned_pursuer
 summon_witch
 summon_wither
+summon_wither_expensive
+teleport_blooded_waystone
 teleport_entity
 teleport_waystone
 transpose_ore
 volcano
+volcano_cobblestone

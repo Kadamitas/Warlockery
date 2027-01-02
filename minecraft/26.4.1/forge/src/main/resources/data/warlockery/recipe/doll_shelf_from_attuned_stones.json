@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ANA",
+    "NWN",
+    "ANA"
+  ],
+  "key": {
+    "A": "warlockery:ingredient_attuned_stone",
+    "N": "minecraft:nether_bricks",
+    "W": "minecraft:green_wool"
+  },
+  "result": {
+    "id": "warlockery:doll_shelf"
+  }
+}

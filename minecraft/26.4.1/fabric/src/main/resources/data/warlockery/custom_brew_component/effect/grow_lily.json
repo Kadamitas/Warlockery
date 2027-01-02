@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/grow_lily",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "grow_lily",
+  "altar_power": 200
+}

@@ -1,0 +1,210 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "robe": "black"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_black"
+      }
+    },
+    {
+      "when": {
+        "robe": "blue"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_blue"
+      }
+    },
+    {
+      "when": {
+        "robe": "brown"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow"
+      }
+    },
+    {
+      "when": {
+        "robe": "cyan"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_cyan"
+      }
+    },
+    {
+      "when": {
+        "robe": "gray"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_gray"
+      }
+    },
+    {
+      "when": {
+        "robe": "green"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_green"
+      }
+    },
+    {
+      "when": {
+        "robe": "light_blue"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_light_blue"
+      }
+    },
+    {
+      "when": {
+        "robe": "light_gray"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_light_gray"
+      }
+    },
+    {
+      "when": {
+        "robe": "lime"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_lime"
+      }
+    },
+    {
+      "when": {
+        "robe": "magenta"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_magenta"
+      }
+    },
+    {
+      "when": {
+        "robe": "orange"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_orange"
+      }
+    },
+    {
+      "when": {
+        "robe": "pink"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_pink"
+      }
+    },
+    {
+      "when": {
+        "robe": "purple"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_purple"
+      }
+    },
+    {
+      "when": {
+        "robe": "red"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_red"
+      }
+    },
+    {
+      "when": {
+        "robe": "white"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_white"
+      }
+    },
+    {
+      "when": {
+        "robe": "yellow"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/robe_yellow"
+      }
+    },
+    {
+      "when": {
+        "bound": "true",
+        "enabled": "true",
+        "mode": "disorientation"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/disorientation"
+      }
+    },
+    {
+      "when": {
+        "bound": "true",
+        "enabled": "true",
+        "mode": "ghost_walking"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/ghost_walking"
+      }
+    },
+    {
+      "when": {
+        "bound": "true",
+        "enabled": "true",
+        "mode": "sentinel|iron_sentinel"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/sentinel"
+      }
+    },
+    {
+      "when": {
+        "bound": "true",
+        "enabled": "true",
+        "mode": "shrieking"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/shrieking"
+      }
+    },
+    {
+      "when": {
+        "bound": "true",
+        "enabled": "true",
+        "mode": "voodoo_protection"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/voodoo_protection"
+      }
+    },
+    {
+      "when": {
+        "bound": "true",
+        "enabled": "false"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/dormant"
+      }
+    },
+    {
+      "when": {
+        "bound": "true",
+        "enabled": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/awake"
+      }
+    },
+    {
+      "when": {
+        "bound": "true",
+        "enabled": "true",
+        "alarm": "true"
+      },
+      "apply": {
+        "model": "warlockery:block/scarecrow/alarm"
+      }
+    }
+  ]
+}

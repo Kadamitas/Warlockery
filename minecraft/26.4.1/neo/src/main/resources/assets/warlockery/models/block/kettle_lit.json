@@ -1,0 +1,6 @@
+{
+  "parent": "warlockery:block/kettle",
+  "textures": {
+    "rune": "warlockery:block/kettle_rune_lit"
+  }
+}

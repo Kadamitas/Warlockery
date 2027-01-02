@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/remove_debuffs",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "remove_debuffs",
+  "altar_power": 200
+}

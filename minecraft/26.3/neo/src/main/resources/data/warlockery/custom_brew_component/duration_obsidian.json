@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/duration/obsidian",
+  "role": "duration",
+  "multiplier": 2.0,
+  "threshold": 2,
+  "altar_power": 100
+}

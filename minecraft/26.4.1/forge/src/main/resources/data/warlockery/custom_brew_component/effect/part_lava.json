@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/part_lava",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "part_lava",
+  "altar_power": 100
+}

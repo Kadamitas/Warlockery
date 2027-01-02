@@ -1,0 +1,28 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "warlockery:item/plant_mine_poppy_thorns"
+            },
+            {
+              "type": "minecraft:model",
+              "model": "warlockery:item/plant_mine_charge_thorns"
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "warlockery:item/plant_mine_poppy_thorns"
+    }
+  }
+}

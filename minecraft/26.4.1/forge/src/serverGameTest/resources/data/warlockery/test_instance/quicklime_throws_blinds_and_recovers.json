@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:quicklime_throws_blinds_and_recovers",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "quicklime_throws_blinds_and_recovers",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

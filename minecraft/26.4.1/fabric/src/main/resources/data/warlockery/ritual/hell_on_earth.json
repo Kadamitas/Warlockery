@@ -1,0 +1,54 @@
+{
+  "title": "ritual.warlockery.hell_on_earth.title",
+  "description": "ritual.warlockery.hell_on_earth.description",
+  "action": "hell_on_earth",
+  "power": 5000,
+  "radius": 20,
+  "duration": 1250,
+  "amplifier": 0,
+  "casting_time": 160,
+  "glyphs": {
+    "circleglyphinfernal": 56,
+    "circleglyph_veil": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_redstone_soup",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:demonheart",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_waystone",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:nether_star",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "entities": [
+      {
+        "entity": "minecraft:villager",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "minecraft:overworld",
+    "minimum_players": 1
+  },
+  "relocatable": true,
+  "night_only": true,
+  "count": 1
+}

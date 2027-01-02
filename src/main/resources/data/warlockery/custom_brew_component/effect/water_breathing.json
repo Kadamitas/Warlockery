@@ -1,6 +1,8 @@
 {
-  "ingredient": "warlockery:brew_water_breathing",
+  "ingredient": "#warlockery:custom_brew/effect/water_breathing",
   "role": "effect",
   "capacity_cost": 2,
-  "source_brew": "water_breathing"
+  "source_brew": "water_breathing",
+  "altar_power": 100,
+  "priority": 1
 }

@@ -1,7 +1,8 @@
 {
-  "ingredient": "warlockery:brew_night_vision",
+  "ingredient": "#warlockery:custom_brew/effect/night_vision",
   "role": "effect",
   "capacity_cost": 2,
   "source_brew": "night_vision",
-  "inverse_brew": "blindness"
+  "inverse_brew": "invisible",
+  "altar_power": 200
 }

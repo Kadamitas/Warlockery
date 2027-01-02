@@ -1,0 +1,32 @@
+{
+  "multipart": [
+    {"when": {"facing": "north", "part": "single"}, "apply": {"model": "warlockery:block/coffinblock_single"}},
+    {"when": {"facing": "north", "part": "single"}, "apply": {"model": "warlockery:block/coffinblock_single_lid"}},
+    {"when": {"facing": "east", "part": "single"}, "apply": {"model": "warlockery:block/coffinblock_single", "y": 90}},
+    {"when": {"facing": "east", "part": "single"}, "apply": {"model": "warlockery:block/coffinblock_single_lid", "y": 90}},
+    {"when": {"facing": "south", "part": "single"}, "apply": {"model": "warlockery:block/coffinblock_single", "y": 180}},
+    {"when": {"facing": "south", "part": "single"}, "apply": {"model": "warlockery:block/coffinblock_single_lid", "y": 180}},
+    {"when": {"facing": "west", "part": "single"}, "apply": {"model": "warlockery:block/coffinblock_single", "y": 270}},
+    {"when": {"facing": "west", "part": "single"}, "apply": {"model": "warlockery:block/coffinblock_single_lid", "y": 270}},
+    {"when": {"facing": "north", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_head"}},
+    {"when": {"facing": "north", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_bolster"}},
+    {"when": {"facing": "north", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_head_lid"}},
+    {"when": {"facing": "east", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_head", "y": 90}},
+    {"when": {"facing": "east", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_bolster", "y": 90}},
+    {"when": {"facing": "east", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_head_lid", "y": 90}},
+    {"when": {"facing": "south", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_head", "y": 180}},
+    {"when": {"facing": "south", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_bolster", "y": 180}},
+    {"when": {"facing": "south", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_head_lid", "y": 180}},
+    {"when": {"facing": "west", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_head", "y": 270}},
+    {"when": {"facing": "west", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_bolster", "y": 270}},
+    {"when": {"facing": "west", "part": "head"}, "apply": {"model": "warlockery:block/coffinblock_head_lid", "y": 270}},
+    {"when": {"facing": "north", "part": "foot"}, "apply": {"model": "warlockery:block/coffinblock_foot"}},
+    {"when": {"facing": "north", "part": "foot"}, "apply": {"model": "warlockery:block/coffinblock_foot_lid"}},
+    {"when": {"facing": "east", "part": "foot"}, "apply": {"model": "warlockery:block/coffinblock_foot", "y": 90}},
+    {"when": {"facing": "east", "part": "foot"}, "apply": {"model": "warlockery:block/coffinblock_foot_lid", "y": 90}},
+    {"when": {"facing": "south", "part": "foot"}, "apply": {"model": "warlockery:block/coffinblock_foot", "y": 180}},
+    {"when": {"facing": "south", "part": "foot"}, "apply": {"model": "warlockery:block/coffinblock_foot_lid", "y": 180}},
+    {"when": {"facing": "west", "part": "foot"}, "apply": {"model": "warlockery:block/coffinblock_foot", "y": 270}},
+    {"when": {"facing": "west", "part": "foot"}, "apply": {"model": "warlockery:block/coffinblock_foot_lid", "y": 270}}
+  ]
+}

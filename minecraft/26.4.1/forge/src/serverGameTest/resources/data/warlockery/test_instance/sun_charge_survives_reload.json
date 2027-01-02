@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:sun_charge_survives_reload",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "sun_charge_survives_reload",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "forge:empty15x15x15",
+  "max_ticks": 300
+}

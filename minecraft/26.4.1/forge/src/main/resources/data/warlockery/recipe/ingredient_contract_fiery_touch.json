@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:ingredient_contract",
+    "minecraft:snowball",
+    "minecraft:packed_ice"
+  ],
+  "result": {
+    "id": "warlockery:ingredient_contract_fiery_touch",
+    "count": 1
+  }
+}

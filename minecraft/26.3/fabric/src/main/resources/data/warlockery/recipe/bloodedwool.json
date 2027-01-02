@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#minecraft:wool",
+    "warlockery:ingredient_warm_blood"
+  ],
+  "result": {
+    "id": "warlockery:bloodedwool"
+  }
+}

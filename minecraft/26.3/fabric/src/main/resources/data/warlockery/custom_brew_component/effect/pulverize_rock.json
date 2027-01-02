@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/pulverize_rock",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "pulverize_rock",
+  "altar_power": 250
+}

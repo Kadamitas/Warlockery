@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:fatal_dream_damage_wakes_before_death",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "fatal_dream_damage_wakes_before_death",
+    "delegate": "minecraft:default"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 200
+}

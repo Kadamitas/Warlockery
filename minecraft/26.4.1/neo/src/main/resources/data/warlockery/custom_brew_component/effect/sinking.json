@@ -1,0 +1,8 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/sinking",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "sinking",
+  "altar_power": 3000,
+  "priority": 1
+}

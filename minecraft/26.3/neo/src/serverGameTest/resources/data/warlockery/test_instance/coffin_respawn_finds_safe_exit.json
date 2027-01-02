@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:coffin_respawn_finds_safe_exit",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "coffin_respawn_finds_safe_exit",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 60
+}

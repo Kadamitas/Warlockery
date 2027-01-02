@@ -2,17 +2,19 @@ package com.kadamitas.warlockery.crafting;
 
 import com.kadamitas.warlockery.Warlockery;
 import com.kadamitas.warlockery.brew.custom.CustomBrewDefinitionManager;
+import com.kadamitas.warlockery.crafting.MachineRecipeCatalog.PreparedRecipe;
+import com.kadamitas.warlockery.dream.SpiritWorldRuntime;
 import com.kadamitas.warlockery.util.FluidIngredient;
+import com.kadamitas.warlockery.util.IngredientAllocator.Allocation;
 import com.kadamitas.warlockery.util.ItemIngredient;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
@@ -29,13 +31,20 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
 public final class MachineRecipeManager extends SimpleJsonResourceReloadListener<MachineRecipeDefinition> {
+    private static final Identifier FLOWING_SPIRIT = Identifier.fromNamespaceAndPath(
+        Warlockery.MOD_ID, "cauldron_flowing_spirit"
+    );
+    private static final Identifier FLOWING_SPIRIT_BREW = Identifier.fromNamespaceAndPath(
+        Warlockery.MOD_ID, "kettle_brew_flowing_spirit"
+    );
     public static final MachineRecipeManager INSTANCE = new MachineRecipeManager();
-    private static final Comparator<Candidate> DIAGNOSTIC_ORDER = Comparator
-        .comparingInt(Candidate::score)
-        .reversed()
-        .thenComparing(Candidate::id);
     private volatile MachineRecipeCatalog catalog = MachineRecipeCatalog.EMPTY;
     private volatile long revision;
+
+    public static boolean allowsDimension(final Identifier recipe, final Identifier dimension) {
+        return (!FLOWING_SPIRIT.equals(recipe) && !FLOWING_SPIRIT_BREW.equals(recipe))
+            || SpiritWorldRuntime.SPIRIT_WORLD.identifier().equals(dimension);
+    }
 
     private MachineRecipeManager() {
         super(MachineRecipeDefinition.CODEC, FileToIdConverter.json("warlockery_machine"));
@@ -77,11 +86,7 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
         final FluidStack fluid,
         final int altarPower
     ) {
-        return catalog.forMachine(profile.recipeType()).stream()
-            .map(recipe -> inspect(recipe, profile, inventory, fluid, altarPower))
-            .filter(candidate -> candidate.inputsReady(profile))
-            .findFirst()
-            .map(candidate -> new Match(candidate.id(), candidate.recipe()));
+        return find(catalog.forMachine(profile.recipeType()), profile, inventory, fluid, altarPower);
     }
 
     public static java.util.function.Function<NonNullList<ItemStack>, Optional<Match>> inputMatcher(
@@ -89,10 +94,54 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
     ) {
         final MachineRecipeCatalog supplied = MachineRecipeCatalog.create(recipes.stream()
             .collect(Collectors.toUnmodifiableMap(Match::id, Match::recipe)));
-        return inventory -> supplied.forMachine(profile.recipeType()).stream()
-            .map(recipe -> inspect(recipe, profile, inventory, FluidStack.EMPTY, Integer.MAX_VALUE))
-            .filter(candidate -> candidate.inputsReady(profile))
-            .findFirst().map(candidate -> new Match(candidate.id(), candidate.recipe()));
+        final List<PreparedRecipe> prepared = supplied.forMachine(profile.recipeType());
+        return inventory -> find(prepared, profile, inventory, FluidStack.EMPTY, Integer.MAX_VALUE);
+    }
+
+    private static Optional<Match> find(
+        final List<PreparedRecipe> recipes,
+        final MachineProfile profile,
+        final NonNullList<ItemStack> inventory,
+        final FluidStack fluid,
+        final int altarPower
+    ) {
+        final int slots = Math.min(profile.inputSlots(), inventory.size());
+        final int count = itemCount(inventory, slots);
+        if (count == 0) {
+            return Optional.empty();
+        }
+        final List<ItemStack> inputs = machineInputs(profile, inventory.subList(0, slots));
+        for (final PreparedRecipe prepared : recipes) {
+            final MachineRecipeDefinition recipe = prepared.definition();
+            if (count < prepared.requiredItemCount()
+                || profile.rejectsUnexpectedInputs() && count != prepared.requiredItemCount()
+                || mixedConversion(prepared, inputs)
+                || altarPower < recipe.powerMode().requiredAvailablePower(recipe.altarPower())) {
+                continue;
+            }
+            if (recipe.fluid().isPresent()) {
+                if (fluid.getAmount() < recipe.fluid().get().amount() || !matchesFluid(prepared, fluid)) {
+                    continue;
+                }
+            } else if (profile.rejectsUnexpectedInputs() && !fluid.isEmpty()) {
+                continue;
+            }
+            // Every recipe requires at least one item. Reject unrelated inventories before allocating.
+            final List<ItemStack> eligible = recipeInputs(profile, prepared, inputs);
+            if (canUseAny(prepared, eligible)
+                && prepared.allocationPlan().allocate(eligible, ItemStack::getCount).complete()) {
+                return Optional.of(new Match(prepared.id(), recipe));
+            }
+        }
+        return Optional.empty();
+    }
+
+    // A partially assembled batch may already contain its prerequisite (for example
+    // Sprouting for Cursed Leaping). Only re-bottle that ingredient when it is alone.
+    private static boolean mixedConversion(final PreparedRecipe recipe, final List<ItemStack> inputs) {
+        return recipe.requiredItemCount() == 1 && recipe.primaryOutput().startsWith("warlockery:ingredient_brew_")
+            && "kettle".equals(recipe.definition().machine())
+            && inputs.stream().anyMatch(stack -> !stack.isEmpty() && !recipe.ingredients().getFirst().matches(stack));
     }
 
     static int specificity(final MachineRecipeDefinition recipe) {
@@ -112,25 +161,28 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
         if (stack.isEmpty()) {
             return false;
         }
-        final boolean recipeIngredient = catalog.inputsFor(profile.recipeType()).stream()
-            .anyMatch(ingredient -> ingredient.matches(stack));
-        final boolean accepted = recipeIngredient || "cauldron".equals(profile.recipeType())
-            && CustomBrewDefinitionManager.INSTANCE.acceptsInput(stack);
-        if (!accepted || !profile.hasDedicatedInputSlot() || slot < 0) {
-            if (!accepted || !profile.hasPrimaryInputSlot() || slot < 0) {
-                return accepted;
+        final MachineRecipeCatalog current = catalog;
+        if (slot >= 0 && profile.hasPrimaryInputSlot() && !profile.hasDedicatedInputSlot()) {
+            for (final PreparedRecipe prepared : current.forMachine(profile.recipeType())) {
+                if (prepared.matchesRole(slot, stack)) {
+                    return true;
+                }
             }
-            return catalog.forMachine(profile.recipeType()).stream().anyMatch(prepared -> {
-                final Stream<MachineRecipeDefinition.Input> roleInputs = slot == 0
-                    ? prepared.definition().inputs().stream().limit(1)
-                    : prepared.definition().inputs().stream().skip(1);
-                return roleInputs.anyMatch(input -> ItemIngredient.parse(input.ingredient())
-                    .filter(ingredient -> ingredient.matches(stack))
-                    .isPresent());
-            });
+            return false;
         }
-        final boolean dedicatedIngredient = matchesDedicatedIngredient(profile, stack);
-        return profile.isDedicatedInputSlot(slot) == dedicatedIngredient;
+        if (slot >= 0 && profile.hasDedicatedInputSlot()
+            && profile.isDedicatedInputSlot(slot) != matchesDedicatedIngredient(profile, stack)) {
+            return false;
+        }
+        if (profile.isDedicatedInputSlot(slot) && "alchemical_oven".equals(profile.recipeType())) {
+            return matchesDedicatedIngredient(profile, stack);
+        }
+        for (final ItemIngredient ingredient : current.inputsFor(profile.recipeType())) {
+            if (ingredient.matches(stack)) {
+                return true;
+            }
+        }
+        return "cauldron".equals(profile.recipeType()) && CustomBrewDefinitionManager.INSTANCE.acceptsInput(stack);
     }
 
     public Diagnostic diagnose(final MachineProfile profile, final NonNullList<ItemStack> inventory) {
@@ -151,28 +203,77 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
         final FluidStack fluid,
         final int altarPower
     ) {
-        final int inputSlots = profile.inputSlots();
-        final List<WrongInput> allInputs = IntStream.range(0, inputSlots)
-            .mapToObj(inventory::get)
-            .filter(stack -> !stack.isEmpty())
-            .map(stack -> new WrongInput(itemId(stack), stack.getCount()))
-            .toList();
-        if (allInputs.isEmpty() && fluid.isEmpty()) {
+        final int slots = profile.inputSlots();
+        final int count = itemCount(inventory, slots);
+        if (count == 0 && fluid.isEmpty()) {
             return Diagnostic.EMPTY;
         }
+        final List<ItemStack> inputs = inventory.subList(0, slots);
+        final List<ItemStack> available = machineInputs(profile, inputs);
+        PreparedRecipe best = null;
+        Allocation bestAllocation = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (final PreparedRecipe prepared : catalog.forMachine(profile.recipeType())) {
+            final MachineRecipeDefinition recipe = prepared.definition();
+            if (mixedConversion(prepared, available)) continue;
+            final int power = recipe.powerMode().requiredAvailablePower(recipe.altarPower());
+            final boolean fluidMatches = matchesFluid(prepared, fluid);
+            final int requiredFluid = recipe.fluid().isPresent() ? recipe.fluid().get().amount() : 0;
+            final int availableFluid = fluidMatches ? fluid.getAmount() : 0;
+            final int bonus = (requiredFluid > 0 && availableFluid >= requiredFluid ? 1 : 0)
+                + (power > 0 && altarPower >= power ? 1 : 0);
+            final List<ItemStack> eligible = recipeInputs(profile, prepared, available);
+            if (bonus == 0 && !canUseAny(prepared, eligible)) {
+                continue;
+            }
+            final Allocation allocation = prepared.allocationPlan().allocate(eligible, ItemStack::getCount);
+            final int matched = allocation.matchedCount();
+            // Rank by totals. Build per-slot diagnostics only for the winner.
+            final int missing = prepared.requiredItemCount() - matched
+                + Math.max(0, requiredFluid - availableFluid) + Math.max(0, power - Math.max(0, altarPower));
+            final int wrong = count - matched + (fluidMatches || fluid.isEmpty() ? 0 : fluid.getAmount());
+            final int score = (matched + bonus) * 100 - missing * 12 - wrong * 20;
+            if (best == null || score > bestScore || score == bestScore && prepared.id().compareTo(best.id()) < 0) {
+                best = prepared;
+                bestAllocation = allocation;
+                bestScore = score;
+            }
+        }
 
-        return catalog.forMachine(profile.recipeType()).stream()
-            .map(recipe -> inspect(recipe, profile, inventory, fluid, altarPower))
-            .filter(candidate -> candidate.matched() > 0)
-            .min(DIAGNOSTIC_ORDER)
-            .map(candidate -> new Diagnostic(
-                candidate.id().toString(),
-                candidate.output(),
-                candidate.recipe().processingTime(),
-                candidate.missing(),
-                candidate.wrong()
-            ))
-            .orElseGet(() -> new Diagnostic("", "", 0, List.of(), allInputs));
+        final List<WrongInput> wrong = new ArrayList<>();
+        for (int slot = 0; slot < slots; slot++) {
+            final ItemStack stack = inputs.get(slot);
+            final int reserved = bestAllocation == null ? 0 : bestAllocation.reservedBySlot().get(slot);
+            if (stack.getCount() > reserved) {
+                wrong.add(new WrongInput(itemId(stack), stack.getCount() - reserved));
+            }
+        }
+        if (best == null) {
+            return new Diagnostic("", "", 0, List.of(), wrong);
+        }
+        final List<MissingInput> missing = new ArrayList<>();
+        for (final var requirement : bestAllocation.requirements()) {
+            if (!requirement.complete()) {
+                missing.add(new MissingInput(requirement.requirement().ingredient(), requirement.missing()));
+            }
+        }
+        final MachineRecipeDefinition recipe = best.definition();
+        final boolean fluidMatches = matchesFluid(best, fluid);
+        if (recipe.fluid().isPresent()) {
+            final var expected = recipe.fluid().get();
+            final int amount = expected.amount() - (fluidMatches ? fluid.getAmount() : 0);
+            if (amount > 0) {
+                missing.add(new MissingInput(expected.ingredient(), amount));
+            }
+        }
+        if (!fluidMatches && !fluid.isEmpty()) {
+            wrong.add(new WrongInput(fluidId(fluid), fluid.getAmount()));
+        }
+        final int power = recipe.powerMode().requiredAvailablePower(recipe.altarPower());
+        if (power > altarPower) {
+            missing.add(new MissingInput("warlockery:altar_power", power - Math.max(0, altarPower)));
+        }
+        return new Diagnostic(best.id().toString(), best.primaryOutput(), recipe.processingTime(), missing, wrong);
     }
 
     public void consumeInputs(
@@ -180,7 +281,7 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
         final NonNullList<ItemStack> inventory,
         final int inputSlots
     ) {
-        final List<ItemStack> inputs = inventory.stream().limit(inputSlots).toList();
+        final List<ItemStack> inputs = inventory.subList(0, Math.min(inputSlots, inventory.size()));
         catalog.allocationPlan(recipe)
             .allocate(inputs, ItemStack::getCount)
             .consumeFrom(inputs);
@@ -190,6 +291,18 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
         recipe.fluid().ifPresent(input -> handler.drain(input.amount(), IFluidHandler.FluidAction.EXECUTE));
     }
 
+    /** A loose item is paid into the boiling liquid one at a time. Never count a stack as several offerings. */
+    public Optional<Match> itemRitual(final List<ItemStack> drops, final boolean completeOnly) {
+        if (drops.isEmpty() || drops.size() > 6) return Optional.empty();
+        for (var stack : drops) if (stack.isEmpty() || stack.getCount() != 1) return Optional.empty();
+        for (var recipe : catalog.forMachine("cauldron")) {
+            if (recipe.matchesItemRitual(drops, completeOnly)) {
+                return Optional.of(new Match(recipe.id(), recipe.definition()));
+            }
+        }
+        return Optional.empty();
+    }
+
     public List<ItemStack> createOutputs(final MachineRecipeDefinition recipe) {
         return recipe.outputs().stream().map(output -> {
             final Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(output.item()));
@@ -197,96 +310,58 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
         }).toList();
     }
 
-    private static Candidate inspect(
-        final MachineRecipeCatalog.PreparedRecipe prepared,
-        final MachineProfile profile,
-        final NonNullList<ItemStack> inventory,
-        final FluidStack fluid,
-        final int altarPower
-    ) {
-        final int inputSlots = profile.inputSlots();
-        final List<ItemStack> inputs = inventory.stream().limit(inputSlots).toList();
-        final List<ItemStack> roleEligibleInputs = IntStream.range(0, inputs.size())
-            .mapToObj(slot -> roleAllows(prepared, profile, slot, inputs.get(slot))
-                ? inputs.get(slot)
-                : ItemStack.EMPTY)
-            .toList();
-        final var allocation = prepared.allocationPlan().allocate(roleEligibleInputs, ItemStack::getCount);
-        final List<MissingInput> missingItems = allocation.requirements().stream()
-            .filter(requirement -> !requirement.complete())
-            .map(requirement -> new MissingInput(
-                requirement.requirement().ingredient(),
-                requirement.missing()
-            ))
-            .toList();
-        final List<WrongInput> wrongItems = IntStream.range(0, inputs.size())
-            .filter(slot -> !inputs.get(slot).isEmpty())
-            .filter(slot -> !roleAllows(prepared, profile, slot, inputs.get(slot))
-                || allocation.unreservedBySlot().get(slot) > 0)
-            .mapToObj(slot -> new WrongInput(
-                itemId(inputs.get(slot)),
-                roleAllows(prepared, profile, slot, inputs.get(slot))
-                    ? allocation.unreservedBySlot().get(slot)
-                    : inputs.get(slot).getCount()
-            ))
-            .toList();
-        final Optional<MachineRecipeDefinition.FluidInput> fluidInput = prepared.definition().fluid();
-        final var expectedFluid = prepared.fluid();
-        final boolean fluidMatches = expectedFluid.filter(ingredient -> ingredient.matches(fluid)).isPresent();
-        final int availableFluid = fluidMatches ? fluid.getAmount() : 0;
-        final int requiredPower = prepared.definition().powerMode()
-            .requiredAvailablePower(prepared.definition().altarPower());
-        final List<MissingInput> missing = Stream.concat(
-            Stream.concat(
-                missingItems.stream(),
-                fluidInput.stream()
-                    .filter(input -> availableFluid < input.amount())
-                    .map(input -> new MissingInput(input.ingredient(), input.amount() - availableFluid))
-            ),
-            requiredPower > altarPower
-                ? Stream.of(new MissingInput("warlockery:altar_power", requiredPower - Math.max(0, altarPower)))
-                : Stream.empty()
-        ).toList();
-        final List<WrongInput> wrong = Stream.concat(
-            wrongItems.stream(),
-            Stream.ofNullable(
-                fluid.isEmpty() || fluidMatches
-                    ? null
-                    : new WrongInput(fluidId(fluid), fluid.getAmount())
-            )
-        ).toList();
-        return new Candidate(
-            prepared.id(), prepared.definition(), prepared.primaryOutput(),
-            allocation.matchedCount()
-                + (fluidInput.isPresent() && availableFluid >= fluidInput.orElseThrow().amount() ? 1 : 0)
-                + (requiredPower > 0 && altarPower >= requiredPower ? 1 : 0),
-            missing,
-            wrong
-        );
+    private static int itemCount(final List<ItemStack> inventory, final int slots) {
+        int total = 0;
+        for (int slot = 0; slot < slots; slot++) {
+            total += inventory.get(slot).getCount();
+        }
+        return total;
     }
 
-    private static boolean roleAllows(
-        final MachineRecipeCatalog.PreparedRecipe prepared,
-        final MachineProfile profile,
-        final int slot,
-        final ItemStack stack
+    private static boolean matchesFluid(final PreparedRecipe recipe, final FluidStack fluid) {
+        return recipe.fluid().isPresent() && recipe.fluid().get().matches(fluid);
+    }
+
+    private static boolean canUseAny(final PreparedRecipe recipe, final List<ItemStack> inputs) {
+        for (final ItemIngredient ingredient : recipe.ingredients()) {
+            for (final ItemStack stack : inputs) {
+                if (ingredient.matches(stack)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static List<ItemStack> machineInputs(final MachineProfile profile, final List<ItemStack> inputs) {
+        if (!profile.hasDedicatedInputSlot()) {
+            return inputs;
+        }
+        final ItemIngredient dedicated = profile.dedicatedInputIngredient().flatMap(ItemIngredient::parse).orElse(null);
+        return filterSlots(inputs, (slot, stack) ->
+            profile.isDedicatedInputSlot(slot) == (dedicated != null && dedicated.matches(stack)));
+    }
+
+    private static List<ItemStack> recipeInputs(
+        final MachineProfile profile, final PreparedRecipe recipe, final List<ItemStack> inputs
     ) {
-        if (stack.isEmpty()) {
-            return true;
+        return profile.hasPrimaryInputSlot() ? filterSlots(inputs, recipe::matchesRole) : inputs;
+    }
+
+    private static List<ItemStack> filterSlots(
+        final List<ItemStack> inputs, final BiPredicate<Integer, ItemStack> allowed
+    ) {
+        List<ItemStack> filtered = inputs;
+        for (int slot = 0; slot < inputs.size(); slot++) {
+            final ItemStack stack = inputs.get(slot);
+            if (!stack.isEmpty() && !allowed.test(slot, stack)) {
+                if (filtered == inputs) {
+                    filtered = new ArrayList<>(inputs);
+                }
+                filtered.set(slot, ItemStack.EMPTY);
+            }
         }
-        if (profile.hasDedicatedInputSlot()
-            && profile.isDedicatedInputSlot(slot) != matchesDedicatedIngredient(profile, stack)) {
-            return false;
-        }
-        if (!profile.hasPrimaryInputSlot()) {
-            return true;
-        }
-        final Stream<MachineRecipeDefinition.Input> roleInputs = slot == 0
-            ? prepared.definition().inputs().stream().limit(1)
-            : prepared.definition().inputs().stream().skip(1);
-        return roleInputs.anyMatch(input -> ItemIngredient.parse(input.ingredient())
-            .filter(ingredient -> ingredient.matches(stack))
-            .isPresent());
+        return filtered;
     }
 
     public static boolean matchesDedicatedIngredient(final MachineProfile profile, final ItemStack stack) {
@@ -347,17 +422,6 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
         return id == null ? "minecraft:empty" : id.toString();
     }
 
-    private static boolean inputsReady(
-        final MachineProfile profile,
-        final String recipe,
-        final List<MissingInput> missing,
-        final List<WrongInput> wrong
-    ) {
-        return !recipe.isEmpty()
-            && missing.isEmpty()
-            && (!profile.rejectsUnexpectedInputs() || wrong.isEmpty());
-    }
-
     private static boolean validate(final Identifier id, final MachineRecipeDefinition recipe) {
         final Optional<MachineProfile> profile = MachineProfiles.forRecipeType(recipe.machine());
         final boolean machineValid = profile
@@ -369,8 +433,8 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
             && recipe.inputs().stream().allMatch(input -> input.count() > 0)
             && recipe.outputs().stream().allMatch(output -> output.count() > 0);
         final boolean inputsValid = recipe.inputs().stream()
-            .map(input -> ItemIngredient.parse(input.ingredient()))
-            .allMatch(parsed -> parsed.filter(ItemIngredient::isResolvable).isPresent());
+            .allMatch(input -> input.validPotion()
+                && ItemIngredient.parse(input.ingredient()).filter(ItemIngredient::isResolvable).isPresent());
         final boolean fluidValid = recipe.fluid()
             .map(input -> profile.filter(MachineProfile::supportsFluids).isPresent()
                 && FluidIngredient.parse(input.ingredient()).filter(FluidIngredient::isResolvable).isPresent())
@@ -446,27 +510,12 @@ public final class MachineRecipeManager extends SimpleJsonResourceReloadListener
             return recipe.isEmpty() && missing.isEmpty() && wrong.isEmpty();
         }
 
+        public boolean showGreenCheck(final MachineProfile profile, final MachineStatus status) {
+            return inputsReady(profile) && status.canRun();
+        }
+
         public boolean inputsReady(final MachineProfile profile) {
-            return MachineRecipeManager.inputsReady(profile, recipe, missing, wrong);
-        }
-    }
-
-    private record Candidate(
-        Identifier id,
-        MachineRecipeDefinition recipe,
-        String output,
-        int matched,
-        List<MissingInput> missing,
-        List<WrongInput> wrong
-    ) {
-        private int score() {
-            final int missingCount = missing.stream().mapToInt(MissingInput::count).sum();
-            final int wrongCount = wrong.stream().mapToInt(WrongInput::count).sum();
-            return matched * 100 - missingCount * 12 - wrongCount * 20;
-        }
-
-        private boolean inputsReady(final MachineProfile profile) {
-            return MachineRecipeManager.inputsReady(profile, id.toString(), missing, wrong);
+            return !recipe.isEmpty() && missing.isEmpty() && (!profile.rejectsUnexpectedInputs() || wrong.isEmpty());
         }
     }
 }

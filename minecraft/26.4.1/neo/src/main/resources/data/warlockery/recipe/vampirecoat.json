@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "C C",
+    "CCC",
+    "CCC"
+  ],
+  "key": {
+    "C": "#warlockery:utility_reagents/dark_cloths"
+  },
+  "result": {
+    "id": "warlockery:vampirecoat"
+  }
+}

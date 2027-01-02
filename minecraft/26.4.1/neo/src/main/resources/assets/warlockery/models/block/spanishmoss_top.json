@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "warlockery:block/spanish_moss",
+    "art0": "warlockery:block/spanish_moss"
+  },
+  "elements": [
+    {"from":[0,15.78,0],"to":[16,15.78,4],"faces":{"up":{"texture":"#art0","uv":[0,0,16,4]},"down":{"texture":"#art0","uv":[0,4,16,0]}},"shade":false},
+    {"from":[0,15.78,4],"to":[16,15.78,8],"faces":{"up":{"texture":"#art0","uv":[0,0,16,4]},"down":{"texture":"#art0","uv":[0,4,16,0]}},"shade":false},
+    {"from":[0,15.78,8],"to":[16,15.78,12],"faces":{"up":{"texture":"#art0","uv":[0,0,16,4]},"down":{"texture":"#art0","uv":[0,4,16,0]}},"shade":false},
+    {"from":[0,15.78,12],"to":[16,15.78,16],"faces":{"up":{"texture":"#art0","uv":[0,0,16,4]},"down":{"texture":"#art0","uv":[0,4,16,0]}},"shade":false}
+  ]
+}

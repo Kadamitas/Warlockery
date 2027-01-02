@@ -1,0 +1,6 @@
+{
+  "parent": "warlockery:block/spinningwheel_frame",
+  "textures": {
+    "thread": "warlockery:block/spinningwheel_thread_active"
+  }
+}

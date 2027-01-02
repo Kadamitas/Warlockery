@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:huntsman_cleave_exposes_recovery",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "huntsman_cleave_exposes_recovery",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 240
+}

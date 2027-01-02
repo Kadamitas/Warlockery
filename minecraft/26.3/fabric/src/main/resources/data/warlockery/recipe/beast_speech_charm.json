@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "NIN",
+    "PFP",
+    "NWN"
+  ],
+  "key": {
+    "N": "minecraft:nether_wart",
+    "I": "minecraft:iron_ingot",
+    "P": "warlockery:ingredient_odour_of_purity",
+    "F": "minecraft:cod",
+    "W": "warlockery:ingredient_whiff_of_magic"
+  },
+  "result": {
+    "id": "warlockery:beast_speech_charm"
+  }
+}

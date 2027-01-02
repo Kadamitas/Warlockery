@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "warlockery",
+  "version": "${version}",
+  "name": "Warlockery",
+  "description": "Grow Belladonna, bottle magical fumes and draw chalk circles to cast spells. Fly a broom over fortified villages, hunt with a werewolf pack or rest in a coffin until dusk as a vampire.",
+  "authors": [
+    "Kadamitas"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Kadamitas/Warlockery",
+    "sources": "https://github.com/Kadamitas/Warlockery",
+    "issues": "https://github.com/Kadamitas/Warlockery/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/warlockery/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.kadamitas.warlockery.Warlockery"
+    ],
+    "client": [
+      "com.kadamitas.warlockery.client.WarlockeryClient"
+    ],
+    "jei_mod_plugin": [
+      "com.kadamitas.warlockery.compat.jei.WarlockeryJeiPlugin"
+    ],
+    "rei_client": [
+      "com.kadamitas.warlockery.compat.rei.WarlockeryReiPlugin"
+    ],
+    "rrv_client": [
+      "com.kadamitas.warlockery.compat.rrv.WarlockeryRrvPlugin"
+    ],
+    "emi": [
+      "com.kadamitas.warlockery.compat.emi.WarlockeryEmiPlugin"
+    ]
+  },
+  "mixins": [
+    "warlockery.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "fabric-api": ">=0.161.0+26.3",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  },
+  "suggests": {
+    "jei": "*",
+    "roughlyenoughitems": "*",
+    "rrv": "*",
+    "emi": "*"
+  }
+}

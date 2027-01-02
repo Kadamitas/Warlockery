@@ -1,0 +1,28 @@
+{
+  "machine": "cauldron",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 250
+  },
+  "item_ritual": {
+    "trigger_index": 2
+  },
+  "inputs": [
+    {
+      "ingredient": "minecraft:nether_wart"
+    },
+    {
+      "ingredient": "minecraft:blaze_powder"
+    },
+    {
+      "ingredient": "warlockery:chalkritual"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:chalkinfernal"
+    }
+  ],
+  "processing_time": 360,
+  "altar_power": 2250
+}

@@ -1,0 +1,46 @@
+{
+  "title": "ritual.warlockery.summon_wither.title",
+  "description": "ritual.warlockery.summon_wither.description",
+  "action": "summon_entity",
+  "power": 4000,
+  "radius": 6,
+  "duration": 1200,
+  "amplifier": 0,
+  "casting_time": 120,
+  "glyphs": {
+    "circleglyphinfernal": 68
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:wither_skeleton_skull",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_diamond_vapour",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:ender_pearl",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1,
+    "entities": [
+      {
+        "entity": "minecraft:villager",
+        "count": 1,
+        "consume": true
+      }
+    ]
+  },
+  "target": "minecraft:wither"
+}

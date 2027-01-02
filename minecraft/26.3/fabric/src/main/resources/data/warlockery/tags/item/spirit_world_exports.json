@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:somniancotton",
+    "warlockery:brew_flowing_spirit",
+    "warlockery:ingredient_disturbed_cotton",
+    "warlockery:ingredient_icy_needle",
+    "warlockery:ingredient_subdued_spirit",
+    "warlockery:ingredient_mellifluous_hunger"
+  ]
+}

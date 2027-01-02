@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/till_land",
+  "role": "effect",
+  "capacity_cost": 1,
+  "source_brew": "till_land",
+  "altar_power": 0
+}

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:silversword",
+    "warlockery:silveraxe",
+    "warlockery:silverpickaxe",
+    "warlockery:silvershovel",
+    "warlockery:silverhoe"
+  ]
+}

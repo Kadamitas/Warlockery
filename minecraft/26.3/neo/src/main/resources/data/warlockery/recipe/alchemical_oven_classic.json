@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "III",
+    "IBI"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "B": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "warlockery:alchemical_oven"
+  }
+}

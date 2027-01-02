@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "warlockery:item/brew_splash",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 9213727
+      }
+    ]
+  }
+}

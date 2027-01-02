@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/demonbane",
+  "role": "effect",
+  "capacity_cost": 5,
+  "source_brew": "demonbane",
+  "altar_power": 500
+}

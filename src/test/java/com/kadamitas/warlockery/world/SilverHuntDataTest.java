@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.kadamitas.warlockery.entity.WerewolfHunterRules;
-import com.kadamitas.warlockery.entity.WerewolfHunterRules.HuntFailure;
-import com.kadamitas.warlockery.entity.WerewolfHunterRules.HuntStage;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterRules;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterRules.HuntFailure;
+import com.kadamitas.warlockery.entity.lycan.WerewolfHunterRules.HuntStage;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;

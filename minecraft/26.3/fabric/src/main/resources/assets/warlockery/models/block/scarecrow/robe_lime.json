@@ -1,0 +1,7 @@
+{
+  "parent": "warlockery:block/scarecrow",
+  "textures": {
+    "coat": "minecraft:block/lime_wool",
+    "particle": "minecraft:block/lime_wool"
+  }
+}

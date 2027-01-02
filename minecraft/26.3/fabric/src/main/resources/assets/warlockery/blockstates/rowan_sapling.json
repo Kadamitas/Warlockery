@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "stage=0": {"model": "warlockery:block/rowan_sapling"},
+    "stage=1": {"model": "warlockery:block/rowan_sapling_stage1"}
+  }
+}

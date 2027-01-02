@@ -1,0 +1,39 @@
+{
+  "title": "ritual.warlockery.storm_portable.title",
+  "description": "ritual.warlockery.storm_portable.description",
+  "action": "storm",
+  "power": 0,
+  "radius": 7,
+  "duration": 6000,
+  "amplifier": 3,
+  "casting_time": 160,
+  "glyphs": {
+    "circleglyphritual": 16
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:iron_sword",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_ash_wood",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_attuned_stone_charged",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "count": 18
+}

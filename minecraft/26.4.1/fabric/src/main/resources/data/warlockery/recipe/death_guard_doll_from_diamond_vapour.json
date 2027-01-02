@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AGB",
+    "GDG",
+    " G "
+  ],
+  "key": {
+    "A": "warlockery:ingredient_drop_of_luck",
+    "B": "warlockery:ingredient_diamond_vapour",
+    "G": "minecraft:gold_nugget",
+    "D": "warlockery:doll"
+  },
+  "result": {
+    "id": "warlockery:death_guard_doll"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "warlockery:seepingshoes_repair"
+      }
+    },
+    "has_garment": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "warlockery:seepingshoes"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_garment"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "warlockery:seepingshoes_repair"
+    ]
+  }
+}

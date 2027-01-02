@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "category": "equipment",
+  "group": "warlockery:brewbag_dye",
+  "input": "warlockery:brewbag",
+  "material": "minecraft:purple_dye",
+  "result": {
+    "id": "warlockery:brewbag",
+    "components": {
+      "minecraft:dyed_color": 8532146
+    }
+  }
+}

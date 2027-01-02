@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:ingredient_contract",
+    "minecraft:kelp",
+    "minecraft:prismarine_crystals"
+  ],
+  "result": {
+    "id": "warlockery:ingredient_contract_evaporate",
+    "count": 1
+  }
+}

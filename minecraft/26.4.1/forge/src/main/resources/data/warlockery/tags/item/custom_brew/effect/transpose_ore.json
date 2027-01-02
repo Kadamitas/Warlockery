@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "warlockery:brew_transpose_ore",
+    "minecraft:iron_ingot"
+  ]
+}

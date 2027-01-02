@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "warlockery:block/critter_snare",
+    "art0": "warlockery:block/critter_snare",
+    "art1": "warlockery:block/critter_snare_twine"
+  },
+  "elements": [
+    {"from":[3.34,1.44,2.94],"to":[12.66,9.43,2.94],"faces":{"north":{"texture":"#art1","uv":[16,0,0,12]},"south":{"texture":"#art1","uv":[0,0,16,12]}},"shade":false},
+    {"from":[7.25,1.45,2.3000000000000003],"to":[8.75,2.81,3.18],"faces":{"up":{"texture":"#art0","uv":[5,12,6,13]},"down":{"texture":"#art0","uv":[4,12,5,13]},"north":{"texture":"#art0","uv":[4,12,5,13]},"south":{"texture":"#art0","uv":[4,12,5,13]},"east":{"texture":"#art0","uv":[4,12,5,13]},"west":{"texture":"#art0","uv":[4,12,5,13]}}}
+  ]
+}

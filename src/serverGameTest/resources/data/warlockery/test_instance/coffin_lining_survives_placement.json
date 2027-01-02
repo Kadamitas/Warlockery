@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:coffin_lining_survives_placement",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "coffin_lining_survives_placement",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "forge:empty15x15x15",
+  "max_ticks": 100
+}

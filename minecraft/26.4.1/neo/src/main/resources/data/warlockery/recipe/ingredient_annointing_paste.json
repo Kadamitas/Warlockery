@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:seedsartichoke",
+    "warlockery:seedsmandrake",
+    "warlockery:seedsbelladonna",
+    "warlockery:seedssnowbell"
+  ],
+  "result": {
+    "id": "warlockery:ingredient_annointing_paste"
+  }
+}

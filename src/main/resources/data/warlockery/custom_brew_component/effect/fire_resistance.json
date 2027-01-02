@@ -1,7 +1,7 @@
 {
-  "ingredient": "warlockery:brew_fire_resistance",
+  "ingredient": "#warlockery:custom_brew/effect/fire_resistance",
   "role": "effect",
   "capacity_cost": 2,
   "source_brew": "fire_resistance",
-  "inverse_brew": "overheating"
+  "altar_power": 100
 }

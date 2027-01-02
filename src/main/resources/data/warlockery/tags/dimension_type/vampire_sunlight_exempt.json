@@ -3,6 +3,7 @@
   "values": [
     "minecraft:the_nether",
     "minecraft:the_end",
-    "warlockery:abyss"
+    "warlockery:abyss",
+    "warlockery:mirror"
   ]
 }

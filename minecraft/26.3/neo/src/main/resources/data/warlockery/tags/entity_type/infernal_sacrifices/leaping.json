@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:frog",
+    "minecraft:magma_cube",
+    "minecraft:slime",
+    "warlockery:toad"
+  ]
+}

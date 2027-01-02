@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NIN",
+    "IDI",
+    "NIN"
+  ],
+  "key": {
+    "N": "#c:nuggets/goblinite",
+    "I": "#c:ingots/goblinite",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "warlockery:ingredient_pentacle"
+  }
+}

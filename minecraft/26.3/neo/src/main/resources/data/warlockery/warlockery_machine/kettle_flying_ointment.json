@@ -1,0 +1,36 @@
+{
+  "machine": "kettle",
+  "fluid": {
+    "ingredient": "#minecraft:water",
+    "amount": 1000
+  },
+  "inputs": [
+    {
+      "ingredient": "warlockery:ingredient_redstone_soup"
+    },
+    {
+      "ingredient": "minecraft:potion",
+      "potion": "minecraft:long_swiftness"
+    },
+    {
+      "ingredient": "minecraft:diamond"
+    },
+    {
+      "ingredient": "minecraft:feather"
+    },
+    {
+      "ingredient": "warlockery:ingredient_bat_wool"
+    },
+    {
+      "ingredient": "warlockery:ingredient_belladonna"
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_flying_ointment",
+      "count": 1
+    }
+  ],
+  "processing_time": 20,
+  "altar_power": 3000
+}

@@ -1,0 +1,35 @@
+{
+  "title": "ritual.warlockery.barrier_large.title",
+  "description": "ritual.warlockery.barrier_large.description",
+  "action": "protection_ward",
+  "power": 1000,
+  "radius": 12,
+  "duration": 2147483647,
+  "amplifier": 3,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "minecraft:obsidian",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:glowstone_dust",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": false,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "count": 6,
+  "relocatable": true
+}

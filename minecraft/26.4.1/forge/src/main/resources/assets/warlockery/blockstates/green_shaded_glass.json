@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "warlockery:block/green_shaded_glass"
+    },
+    "powered=true": {
+      "model": "warlockery:block/green_shaded_glass_powered"
+    }
+  }
+}

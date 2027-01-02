@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "night=false": {
+      "model": "warlockery:block/somniancotton"
+    },
+    "night=true": {
+      "model": "warlockery:block/somniancotton_night"
+    }
+  }
+}

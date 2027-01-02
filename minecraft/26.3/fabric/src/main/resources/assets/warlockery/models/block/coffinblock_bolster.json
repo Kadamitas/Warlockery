@@ -1,0 +1,8 @@
+{
+  "parent": "warlockery:block/coffinblock",
+  "elements": [
+    {"name":"Piped pillow","from":[3.15,4,0.89],"to":[12.85,4.9918,8.32],"faces":{"west":{"texture":"#velvet","uv":[2,2,14,10]},"east":{"texture":"#velvet","uv":[2,2,14,10]},"north":{"texture":"#velvet","uv":[2,2,14,10]},"south":{"texture":"#velvet","uv":[2,2,14,10]},"up":{"texture":"#velvet","uv":[2,2,14,10]},"down":{"texture":"#velvet","uv":[2,2,14,10]}}},
+    {"name":"Turned seam","from":[3.02,4.3828,0.78],"to":[12.98,4.6438,8.43],"faces":{"west":{"texture":"#velvet","uv":[0,8,15,12],"tintindex":0},"east":{"texture":"#velvet","uv":[0,8,15,12],"tintindex":0},"north":{"texture":"#velvet","uv":[0,8,15,12],"tintindex":0},"south":{"texture":"#velvet","uv":[0,8,15,12],"tintindex":0},"up":{"texture":"#velvet","uv":[0,8,15,12],"tintindex":0},"down":{"texture":"#velvet","uv":[0,8,15,12],"tintindex":0}}},
+    {"name":"Pillow crown","from":[3.47,4.9918,1.2],"to":[12.53,5.3485,8.01],"faces":{"west":{"texture":"#velvet","uv":[2,2,14,10]},"east":{"texture":"#velvet","uv":[2,2,14,10]},"north":{"texture":"#velvet","uv":[2,2,14,10]},"south":{"texture":"#velvet","uv":[2,2,14,10]},"up":{"texture":"#velvet","uv":[2,2,14,10]},"down":{"texture":"#velvet","uv":[2,2,14,10]}}}
+  ]
+}

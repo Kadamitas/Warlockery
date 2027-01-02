@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/raise_land",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "raise_land",
+  "altar_power": 2000
+}

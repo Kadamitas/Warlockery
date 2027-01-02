@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/grues_prey",
+  "role": "effect",
+  "capacity_cost": 4,
+  "source_brew": "grues_prey",
+  "altar_power": 4000
+}

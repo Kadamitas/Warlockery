@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " V ",
+    "WDW",
+    " H "
+  ],
+  "key": {
+    "V": "warlockery:ingredient_diamond_vapour",
+    "W": "warlockery:ingredient_bat_wool",
+    "D": "warlockery:doll",
+    "H": "warlockery:ingredient_exhale_of_the_horned_one"
+  },
+  "result": {
+    "id": "warlockery:blood_link_doll"
+  }
+}

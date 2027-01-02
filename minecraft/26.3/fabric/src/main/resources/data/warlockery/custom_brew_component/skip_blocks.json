@@ -1,0 +1,6 @@
+{
+  "ingredient": "#warlockery:custom_brew/modifier/skip_blocks",
+  "role": "modifier",
+  "modifier": "skip_blocks",
+  "altar_power": 50
+}

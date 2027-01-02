@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WPW",
+    "STS",
+    "WSW"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "P": "minecraft:jack_o_lantern",
+    "S": "#c:rods/wooden",
+    "T": "warlockery:ingredient_tormented_twine"
+  },
+  "result": {
+    "id": "warlockery:scarecrow"
+  }
+}

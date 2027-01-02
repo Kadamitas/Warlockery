@@ -12,7 +12,7 @@
       "ingredient": "#c:feathers"
     },
     {
-      "ingredient": "warlockery:ingredient_brew_hitchcock"
+      "ingredient": "#warlockery:brew_reagents/bodega_brews"
     }
   ],
   "outputs": [

@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "warlockery:block/alchemical_oven_metal",
+    "kettle_rune_lit": "warlockery:block/kettle_rune_lit"
+  },
+  "elements": [
+    {"name":"Stored light","from":[5.235,2.26,1.66],"to":[6.635,3.26,1.74],"light_emission":10,"faces":{"west":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"east":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"down":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"up":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"north":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"south":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]}}},
+    {"name":"Stored light","from":[5.235,2.26,14.26],"to":[6.635,3.26,14.34],"light_emission":10,"faces":{"west":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"east":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"down":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"up":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"north":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]},"south":{"texture":"#kettle_rune_lit","uv":[11,0,16,6]}}}
+  ]
+}

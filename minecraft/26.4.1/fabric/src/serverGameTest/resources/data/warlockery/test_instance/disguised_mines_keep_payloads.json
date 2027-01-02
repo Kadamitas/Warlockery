@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:disguised_mines_keep_payloads",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "disguised_mines_keep_payloads",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty32x32x32",
+  "max_ticks": 100
+}

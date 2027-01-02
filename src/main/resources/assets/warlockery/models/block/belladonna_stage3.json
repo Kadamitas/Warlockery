@@ -1,6 +1,134 @@
 {
-    "parent":  "warlockery:block/template/plant_tall_cross",
-    "textures":  {
-                     "plant":  "warlockery:block/belladonna_stage_3"
-                 }
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#plant",
+    "plant": "warlockery:block/belladonna_stage_3"
+  },
+  "elements": [
+    {
+      "from": [7.45, -1, 7.45],
+      "to": [8.55, 5.82, 8.55],
+      "faces": {
+        "north": { "uv": [6, 3.5, 7, 9.5], "texture": "#plant" },
+        "east": { "uv": [6, 3.5, 7, 9.5], "texture": "#plant" },
+        "south": { "uv": [6, 3.5, 7, 9.5], "texture": "#plant" },
+        "west": { "uv": [6, 3.5, 7, 9.5], "texture": "#plant" },
+        "up": { "uv": [7, 3.5, 8, 4.5], "texture": "#plant" },
+        "down": { "uv": [8, 3.5, 8.5, 4], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [8, 0.52, 5.8],
+      "to": [14.7, 0.52, 10.2],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 0.52, 8],
+        "angle": 22.5
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [0, 0, 4.5, 3.5], "texture": "#plant" },
+        "down": { "uv": [0, 3.5, 4.5, 0], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [0.79, 0.93, 5.62],
+      "to": [8, 0.93, 10.38],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 0.93, 8],
+        "angle": -22.5
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [4.5, 0, 9, 3.5], "texture": "#plant" },
+        "down": { "uv": [4.5, 3.5, 9, 0], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [5.74, 1.79, 1.1],
+      "to": [10.26, 1.79, 8],
+      "rotation": {
+        "axis": "x",
+        "origin": [8, 1.79, 8],
+        "angle": 22.5
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [9, 0, 12.5, 4.5], "texture": "#plant" },
+        "down": { "uv": [9, 4.5, 12.5, 0], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [5.535, 2.45, 8],
+      "to": [10.465, 2.45, 15.13],
+      "rotation": {
+        "axis": "x",
+        "origin": [8, 2.45, 8],
+        "angle": -22.5
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [12.5, 0, 16, 4.5], "texture": "#plant" },
+        "down": { "uv": [12.5, 4.5, 16, 0], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [8, 5.6, 6.81],
+      "to": [11.34, 5.6, 9.19],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 5.6, 8],
+        "angle": 45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [7, 4.5, 9.5, 6], "texture": "#plant" },
+        "down": { "uv": [7, 6, 9.5, 4.5], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [4.87, 5.78, 6.6],
+      "to": [8, 5.78, 9.4],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 5.78, 8],
+        "angle": -45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [0, 3.5, 3, 6], "texture": "#plant" },
+        "down": { "uv": [0, 6, 3, 3.5], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [8, 3.21, 6.245],
+      "to": [13.3, 3.21, 9.755],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 3.21, 8],
+        "angle": 45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [3, 3.5, 6, 6], "texture": "#plant" },
+        "down": { "uv": [3, 6, 6, 3.5], "texture": "#plant" }
+      }
+    },
+    {
+      "from": [3.25, 3.66, 6.265],
+      "to": [8, 3.66, 9.735],
+      "rotation": {
+        "axis": "z",
+        "origin": [8, 3.66, 8],
+        "angle": -45
+      },
+      "shade": false,
+      "faces": {
+        "up": { "uv": [0, 3.5, 3, 6], "texture": "#plant" },
+        "down": { "uv": [0, 6, 3, 3.5], "texture": "#plant" }
+      }
+    }
+  ]
 }

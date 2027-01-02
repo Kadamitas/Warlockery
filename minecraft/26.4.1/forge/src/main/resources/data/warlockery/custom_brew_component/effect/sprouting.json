@@ -1,0 +1,7 @@
+{
+  "ingredient": "#warlockery:custom_brew/effect/sprouting",
+  "role": "effect",
+  "capacity_cost": 2,
+  "source_brew": "sprouting",
+  "altar_power": 350
+}

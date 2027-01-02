@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "JIJ",
+    "III",
+    "GAG"
+  ],
+  "key": {
+    "J": "warlockery:ingredient_clay_jar",
+    "I": "#c:ingots/iron",
+    "G": "#c:ingots/gold",
+    "A": "warlockery:ingredient_attuned_stone"
+  },
+  "result": {
+    "id": "warlockery:distilleryidle"
+  }
+}

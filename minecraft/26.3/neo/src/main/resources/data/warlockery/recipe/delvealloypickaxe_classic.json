@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LAL",
+    "GGG",
+    " S "
+  ],
+  "key": {
+    "L": "minecraft:lava_bucket",
+    "A": "warlockery:ingredient_attuned_stone_charged",
+    "G": "#c:ingots/goblinite",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "warlockery:delvealloypickaxe"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:function",
+  "function": "warlockery:sprig_critter_snares",
+  "environment": {
+    "type": "warlockery:isolated",
+    "id": "sprig_critter_snares",
+    "delegate": "warlockery:empty"
+  },
+  "structure": "warlockery:empty15x15x15",
+  "max_ticks": 100
+}

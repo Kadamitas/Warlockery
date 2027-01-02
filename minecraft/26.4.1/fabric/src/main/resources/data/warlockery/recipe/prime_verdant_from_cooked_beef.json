@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "warlockery:ingredient_verdant_catalyst_prime",
+    "minecraft:cooked_beef"
+  ],
+  "result": {
+    "id": "minecraft:cooked_chicken"
+  },
+  "group": "warlockery:verdant_food_cooked_chicken"
+}

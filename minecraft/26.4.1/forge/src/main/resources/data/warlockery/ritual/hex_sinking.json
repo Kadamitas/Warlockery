@@ -1,0 +1,49 @@
+{
+  "title": "ritual.warlockery.hex_sinking.title",
+  "description": "ritual.warlockery.hex_sinking.description",
+  "action": "hex",
+  "power": 2000,
+  "radius": 6,
+  "duration": 2147483647,
+  "amplifier": 0,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyphinfernal": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:sympathetic_vial",
+        "count": 1,
+        "consume": false
+      },
+      {
+        "ingredient": "warlockery:ingredient_exhale_of_the_horned_one",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:ink_sac",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "minecraft:nether_wart",
+        "count": 1,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:brew_grotesque",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "day_only": false,
+    "full_moon": false,
+    "raining": false,
+    "thundering": true,
+    "dimension": "",
+    "minimum_players": 1
+  },
+  "target": "sinking"
+}

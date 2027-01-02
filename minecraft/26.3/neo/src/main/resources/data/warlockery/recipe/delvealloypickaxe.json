@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BAB",
+    "GGG",
+    " S "
+  ],
+  "key": {
+    "A": "warlockery:ingredient_attuned_stone_charged",
+    "B": "minecraft:blaze_rod",
+    "G": "#c:ingots/goblinite",
+    "S": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "warlockery:delvealloypickaxe"
+  }
+}

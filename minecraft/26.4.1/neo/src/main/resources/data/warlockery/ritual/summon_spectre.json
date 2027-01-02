@@ -1,0 +1,29 @@
+{
+  "title": "ritual.warlockery.summon_spectre.title",
+  "description": "ritual.warlockery.summon_spectre.description",
+  "action": "summon_entity",
+  "power": 1900,
+  "radius": 6,
+  "casting_time": 100,
+  "glyphs": {
+    "circleglyph_veil": 16,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "warlockery:ingredient_spectral_dust",
+        "count": 2,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_waystone",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  },
+  "night_only": true,
+  "target": "warlockery:spectre"
+}

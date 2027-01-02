@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:the_nether",
+    "minecraft:the_end",
+    "warlockery:abyss",
+    "warlockery:mirror"
+  ]
+}

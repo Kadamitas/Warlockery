@@ -45,14 +45,22 @@ final class RitualRecipeCategory extends AbstractRecipeCategory<RitualManager.En
         for (int index = 0; index < ingredients.size(); index++) {
             final RitualDefinition.Ingredient ingredient = ingredients.get(index);
             final var slot = builder.addInputSlot(4 + index * 20, 80).setStandardSlotBackground();
-            JeiIngredients.addItem(slot, ingredient.ingredient(), ingredient.count());
+            if ("recharge_path".equals(definition.action()) && "minecraft:potion".equals(ingredient.ingredient())) {
+                slot.add(net.minecraft.world.item.alchemy.PotionContents.createItemStack(
+                    net.minecraft.world.item.Items.POTION, net.minecraft.world.item.alchemy.Potions.REGENERATION));
+            } else {
+                JeiIngredients.addItem(slot, ingredient.ingredient(), ingredient.count());
+            }
             if ("glyph_transform".equals(definition.action())) {
                 slot.addRichTooltipCallback((_, tooltip) ->
                     tooltip.add(Component.translatable("jei.warlockery.ritual.glyph_transform_sizes")));
             }
             if (!ingredient.consume()) {
-                slot.addRichTooltipCallback((_, tooltip) ->
-                    tooltip.add(Component.translatable("jei.warlockery.ritual.not_consumed")));
+                final String key = RitualDefinition.spentOnTravel(definition.action(), ingredient.ingredient())
+                    ? "jei.warlockery.ritual.used_on_travel"
+                    : RitualDefinition.spentOnSuccess(definition.action(), ingredient.ingredient())
+                        ? "jei.warlockery.ritual.spent_on_success" : "jei.warlockery.ritual.not_consumed";
+                slot.addRichTooltipCallback((_, tooltip) -> tooltip.add(Component.translatable(key)));
             }
         }
         builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 4, 104)

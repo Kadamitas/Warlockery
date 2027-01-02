@@ -1,0 +1,124 @@
+// On 26.3 Quilt Loader provides the Fabric entrypoints. Keep one implementation
+// of the registries, mixins and reader, with separate, reproducible artifacts.
+def quiltVersion = providers.gradleProperty('quilt_loader_version').get()
+def quiltDir = layout.buildDirectory.dir('quilt/libs')
+def pair = [:]
+['jar': 'quiltJar', 'sourcesJar': 'quiltSourcesJar'].each { source, target ->
+    def input = tasks.named(source, Jar).flatMap { it.archiveFile }
+    def output = tasks.register(target, Zip) {
+        group = 'build'
+        description = "Build the Quilt distribution from $source."
+        dependsOn tasks.named(source)
+        archiveBaseName.set('warlockery-quilt')
+        archiveClassifier.set(source == 'jar' ? '' : 'sources')
+        archiveVersion.set(project.version.toString())
+        archiveExtension.set('jar')
+        destinationDirectory.set(quiltDir)
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+        inputs.property('quiltLoader', quiltVersion)
+        from(input.map { zipTree(it) }) {
+            filteringCharset = 'UTF-8'
+            filesMatching('fabric.mod.json') {
+                filter { line ->
+                    line.contains('"fabricloader":') ? "    \"quilt_loader\": \">=$quiltVersion\",\n" + line : line
+                }
+            }
+        }
+    }
+    pair[input] = output.flatMap { it.archiveFile }
+}
+
+tasks.register('checkQuilt') {
+    group = 'verification'
+    description = 'Check Quilt loader metadata and identical shared files in both distributions.'
+    dependsOn 'quiltJar', 'quiltSourcesJar'
+    inputs.files(pair.keySet(), pair.values())
+    doLast {
+        pair.each { original, derived ->
+            new java.util.zip.ZipFile(original.get().asFile).withCloseable { shared ->
+                new java.util.zip.ZipFile(derived.get().asFile).withCloseable { quilt ->
+                    def entries = { zip -> zip.entries().findAll { !it.directory }.collect { it.name }.toSet() }
+                    def names = entries(quilt)
+                    if (names != entries(shared)) throw new GradleException('Quilt has a different file list')
+                    names.each { path ->
+                        def left = shared.getEntry(path)
+                        def right = quilt.getEntry(path)
+                        if (path == 'fabric.mod.json') {
+                            def read = { zip, e -> zip.getInputStream(e).withCloseable { stream ->
+                                new groovy.json.JsonSlurper().parse(stream, 'UTF-8')
+                            }}
+                            def expected = read(shared, left)
+                            expected.depends.quilt_loader = '>=' + quiltVersion
+                            if (read(quilt, right) != expected) throw new GradleException('Quilt dependency mismatch')
+                        } else if (left.size != right.size || left.crc != right.crc) {
+                            throw new GradleException("Shared Quilt entry differs: $path")
+                        }
+                    }
+                    if (!names.contains('fabric.mod.json')) throw new GradleException('Missing Quilt entrypoints')
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check') { dependsOn 'checkQuilt' }
+
+// Test-only dependencies, isolated from Fabric's runtime and both release JARs.
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://maven.quiltmc.org/repository/release/' }
+        }
+        filter { includeGroup 'org.quiltmc' }
+    }
+}
+
+configurations {
+    quiltBootstrap {
+        canBeConsumed = false
+        transitive = false
+    }
+    quiltTestMods {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    quiltBootstrap "org.quiltmc:quilt-loader:$quiltVersion"
+    quiltBootstrap 'org.quiltmc:quilt-config:1.3.3'
+    quiltBootstrap 'org.quiltmc:quilt-json5:1.0.4+final'
+    quiltBootstrap 'org.jetbrains:annotations:26.1.0'
+    quiltBootstrap 'net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7'
+    ['asm', 'asm-analysis', 'asm-commons', 'asm-tree', 'asm-util'].each { module ->
+        quiltBootstrap "org.ow2.asm:$module:9.10.1"
+    }
+    quiltTestMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    quiltTestMods 'net.fabricmc.fabric-api:fabric-gametest-api-v1:4.0.32+3434d6d95d@jar'
+}
+
+def loomGame = new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${project.minecraft_version}")
+tasks.register('prepareQuiltRuntime', Sync) {
+    group = 'verification'
+    description = 'Prepare both packaged mods and Quilt dependencies for tools/quilt/verify.py server.'
+    dependsOn 'quiltJar', 'serverGameTestJar'
+    into layout.buildDirectory.dir('quilt/runtime')
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from(configurations.quiltBootstrap) { into 'loader' }
+    from(configurations.quiltTestMods) { into 'mods' }
+    // Use Mojang's bundled server libraries, including the platform-specific Netty JARs.
+    from(zipTree(new File(loomGame, 'minecraft-server.jar'))) {
+        include 'META-INF/libraries/**/*.jar'
+    }
+}
+
+tasks.register('prepareQuiltClient', Sync) {
+    group = 'verification'
+    description = 'Additionally resolve client libraries and assets for tools/quilt/verify.py client.'
+    dependsOn 'prepareQuiltRuntime', 'downloadAssets'
+    into layout.buildDirectory.dir('quilt/client-libraries')
+    from files(configurations.minecraftClientLibraries, configurations.minecraftClientRuntimeLibraries,
+               configurations.minecraftNatives)
+}

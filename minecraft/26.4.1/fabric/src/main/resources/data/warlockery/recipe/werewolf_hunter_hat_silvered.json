@@ -1,0 +1,18 @@
+{
+  "type": "warlockery:hunter_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "DWD",
+    "WAW",
+    "DSD"
+  ],
+  "key": {
+    "D": "#warlockery:hunter_silver",
+    "W": "warlockery:ingredient_wolfsbane",
+    "A": "warlockery:werewolf_hunter_hat",
+    "S": "#c:strings"
+  },
+  "result": {
+    "id": "warlockery:werewolf_hunter_hat_silvered"
+  }
+}

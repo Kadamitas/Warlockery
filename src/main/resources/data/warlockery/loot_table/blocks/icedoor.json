@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "warlockery:icedoor"
+          "name": "warlockery:ingredient_door_ice"
         }
       ],
       "rolls": 1.0,

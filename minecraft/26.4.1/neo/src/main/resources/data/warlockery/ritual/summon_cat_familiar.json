@@ -1,0 +1,29 @@
+{
+  "title": "ritual.warlockery.summon_cat_familiar.title",
+  "description": "ritual.warlockery.summon_cat_familiar.description",
+  "action": "summon_entity",
+  "target": "warlockery:familiar_cat",
+  "power": 1500,
+  "radius": 6,
+  "casting_time": 100,
+  "night_only": true,
+  "glyphs": {
+    "circleglyph_veil": 16,
+    "circleglyphritual": 28
+  },
+  "requirements": {
+    "ingredients": [
+      {
+        "ingredient": "#c:foods/raw_fish",
+        "count": 2,
+        "consume": true
+      },
+      {
+        "ingredient": "warlockery:ingredient_focused_will",
+        "count": 1,
+        "consume": true
+      }
+    ],
+    "minimum_players": 1
+  }
+}

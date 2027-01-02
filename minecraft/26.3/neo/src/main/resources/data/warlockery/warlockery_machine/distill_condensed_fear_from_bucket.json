@@ -1,0 +1,32 @@
+{
+  "machine": "distillery",
+  "inputs": [
+    {
+      "ingredient": "warlockery:bucketspirit"
+    },
+    {
+      "ingredient": "warlockery:ingredient_oil_of_vitriol"
+    },
+    {
+      "ingredient": "warlockery:ingredient_clay_jar",
+      "count": 2
+    }
+  ],
+  "outputs": [
+    {
+      "item": "warlockery:ingredient_focused_will"
+    },
+    {
+      "item": "warlockery:ingredient_condensed_fear"
+    },
+    {
+      "item": "warlockery:buckethollowtears"
+    },
+    {
+      "item": "minecraft:bucket"
+    }
+  ],
+  "processing_time": 800,
+  "altar_power": 480,
+  "power_mode": "continuous"
+}

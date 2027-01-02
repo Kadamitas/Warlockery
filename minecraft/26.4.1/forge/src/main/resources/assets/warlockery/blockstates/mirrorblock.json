@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,part=single": {
+      "model": "warlockery:block/mirrorblock"
+    },
+    "facing=north,part=upper": {
+      "model": "warlockery:block/mirrorblock"
+    },
+    "facing=north,part=lower": {
+      "model": "warlockery:block/mirrorblock_support"
+    },
+    "facing=east,part=single": {
+      "model": "warlockery:block/mirrorblock",
+      "y": 90
+    },
+    "facing=east,part=upper": {
+      "model": "warlockery:block/mirrorblock",
+      "y": 90
+    },
+    "facing=east,part=lower": {
+      "model": "warlockery:block/mirrorblock_support",
+      "y": 90
+    },
+    "facing=south,part=single": {
+      "model": "warlockery:block/mirrorblock",
+      "y": 180
+    },
+    "facing=south,part=upper": {
+      "model": "warlockery:block/mirrorblock",
+      "y": 180
+    },
+    "facing=south,part=lower": {
+      "model": "warlockery:block/mirrorblock_support",
+      "y": 180
+    },
+    "facing=west,part=single": {
+      "model": "warlockery:block/mirrorblock",
+      "y": 270
+    },
+    "facing=west,part=upper": {
+      "model": "warlockery:block/mirrorblock",
+      "y": 270
+    },
+    "facing=west,part=lower": {
+      "model": "warlockery:block/mirrorblock_support",
+      "y": 270
+    }
+  }
+}

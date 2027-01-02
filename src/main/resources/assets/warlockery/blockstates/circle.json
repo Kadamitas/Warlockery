@@ -1,5 +1,6 @@
 {
   "multipart": [
+    { "apply": { "model": "warlockery:block/chalk_heart" } },
     {
       "apply": {
         "model": "warlockery:block/circle"

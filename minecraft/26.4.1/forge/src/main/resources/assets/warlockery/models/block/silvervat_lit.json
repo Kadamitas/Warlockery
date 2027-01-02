@@ -1,0 +1,6 @@
+{
+  "parent": "warlockery:block/silvervat",
+  "textures": {
+    "rune": "warlockery:block/silvervat_rune_lit"
+  }
+}

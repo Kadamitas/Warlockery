@@ -13,15 +13,18 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 public class MagicalPlantBlock extends BushBlock {
+    private static final int MAX_NEARBY_SPREADERS = 5;
     static final int TELEPORT_ATTEMPTS = 32;
     static final int TELEPORT_RADIUS = 500;
     private final Behavior behavior;
@@ -38,7 +41,7 @@ public class MagicalPlantBlock extends BushBlock {
     @Override
     protected boolean mayPlaceOn(final BlockState state, final BlockGetter level, final BlockPos pos) {
         return switch (behavior) {
-            case EMBER_MOSS -> state.is(WarlockeryTags.Blocks.EMBER_MOSS_SPREADABLE_GROUND);
+            case EMBER_MOSS -> state.is(Blocks.FARMLAND) || state.isFaceSturdy(level, pos, Direction.UP);
             case GLINT_WEED -> state.is(WarlockeryTags.Blocks.GLINT_WEED_SPREADABLE_GROUND);
             case ENDER_BRAMBLE -> state.is(WarlockeryTags.Blocks.ENDER_BRAMBLE_TELEPORT_GROUND);
             default -> super.mayPlaceOn(state, level, pos);
@@ -64,7 +67,7 @@ public class MagicalPlantBlock extends BushBlock {
         if (!behavior.spreads()) {
             return false;
         }
-        final int nearbyPlants = nearbyGlintWeed(level, pos);
+        final int nearbyPlants = nearbySpreaders(level, pos);
         return BlockPos.betweenClosedStream(pos.offset(-2, -1, -2), pos.offset(2, 1, 2))
             .anyMatch(target -> canSpreadAt(level, target, nearbyPlants));
     }
@@ -96,55 +99,36 @@ public class MagicalPlantBlock extends BushBlock {
     }
 
     private boolean trySpread(final ServerLevel level, final BlockPos pos, final RandomSource random) {
-        final int nearbyPlants = nearbyGlintWeed(level, pos);
-        final BlockPos target = pos.offset(random.nextInt(5) - 2, random.nextInt(3) - 1,
-            random.nextInt(5) - 2);
-        if (!canSpreadAt(level, target, nearbyPlants)) {
-            return false;
+        if (!level.hasChunksAt(pos.offset(-5, -1, -5), pos.offset(5, 1, 5))) return false;
+        final int nearbyPlants = nearbySpreaders(level, pos);
+        if (nearbyPlants >= MAX_NEARBY_SPREADERS) return false;
+        BlockPos cursor = pos;
+        for (int attempt = 0; attempt < 4; attempt++) {
+            final BlockPos candidate = step(cursor, random);
+            if (canSpreadAt(level, candidate, nearbyPlants)) cursor = candidate;
         }
-        level.setBlockAndUpdate(target, defaultBlockState());
-        return true;
+        final BlockPos target = step(cursor, random);
+        return canSpreadAt(level, target, nearbyPlants)
+            && MagicBlockProtection.mayReplace(level, target, null)
+            && level.setBlockAndUpdate(target, defaultBlockState());
+    }
+
+    private static BlockPos step(final BlockPos origin, final RandomSource random) {
+        return origin.offset(random.nextInt(3) - 1, random.nextInt(2) - random.nextInt(2), random.nextInt(3) - 1);
     }
 
     private boolean canSpreadAt(final LevelReader level, final BlockPos target, final int nearbyPlants) {
-        final BlockPos groundPos = target.below();
-        final BlockState targetState = level.getBlockState(target);
-        final BlockState groundState = level.getBlockState(groundPos);
-        final boolean targetAir = targetState.isAir();
-        final boolean stableGround = groundState.isFaceSturdy(level, groundPos, Direction.UP);
-        final boolean dry = level.getFluidState(target).isEmpty();
-        if (behavior == Behavior.GLINT_WEED) {
-            return MagicalPlantRules.canSpreadGlintWeed(
-                targetAir,
-                groundState.is(WarlockeryTags.Blocks.GLINT_WEED_SPREADABLE_GROUND),
-                stableGround,
-                dry,
-                level.getMaxLocalRawBrightness(target),
-                nearbyPlants
-            );
-        }
-        if (behavior == Behavior.ENDER_BRAMBLE) {
-            return MagicalPlantRules.canSpreadBramble(
-                targetAir,
-                groundState.is(WarlockeryTags.Blocks.ENDER_BRAMBLE_TELEPORT_GROUND),
-                stableGround,
-                dry,
-                nearbyPlants
-            );
-        }
-        return MagicalPlantRules.canSpreadEmberMoss(
-                targetAir,
-                groundState.is(WarlockeryTags.Blocks.EMBER_MOSS_SPREADABLE_GROUND),
-                stableGround,
-                dry,
-                nearbyPlants
-            );
+        if (nearbyPlants >= MAX_NEARBY_SPREADERS || !level.isEmptyBlock(target)) return false;
+        final BlockState ground = level.getBlockState(target.below());
+        return ground.is(behavior == Behavior.GLINT_WEED ? WarlockeryTags.Blocks.GLINT_WEED_SPREADABLE_GROUND
+            : WarlockeryTags.Blocks.EMBER_MOSS_SPREADABLE_GROUND)
+            && defaultBlockState().canSurvive(level, target);
     }
 
-    private int nearbyGlintWeed(final LevelReader level, final BlockPos pos) {
+    private int nearbySpreaders(final LevelReader level, final BlockPos pos) {
         return (int) BlockPos.betweenClosedStream(pos.offset(-4, -1, -4), pos.offset(4, 1, 4))
             .filter(candidate -> level.getBlockState(candidate).getBlock() == this)
-            .limit(MagicalPlantRules.MAX_NEARBY_SPREADERS)
+            .limit(MAX_NEARBY_SPREADERS)
             .count();
     }
 
@@ -163,36 +147,31 @@ public class MagicalPlantBlock extends BushBlock {
         switch (behavior) {
             case EMBER_MOSS -> ignite(entity);
             case LEAPING_LILY -> boost(entity);
-            case ENDER_BRAMBLE -> thornAndTeleport(serverLevel, pos, entity);
+            case ENDER_BRAMBLE -> {
+                if (state.getValue(BrambleBlock.WILD)) {
+                    entity.hurtServer(serverLevel, entity.damageSources().cactus(), 1.0F);
+                } else if (entity instanceof LivingEntity) {
+                    teleport(serverLevel, pos, entity);
+                }
+            }
             case GLINT_WEED, BLOOD_POPPY, CRITTER_SNARE, GRASSPER, SPANISH_MOSS -> {
             }
         }
     }
 
-    private static void thornAndTeleport(final ServerLevel level, final BlockPos pos, final Entity entity) {
-        if (entity instanceof LivingEntity living
-            && !entity.typeHolder().is(WarlockeryTags.EntityTypes.ENDER_BRAMBLE_IMMUNE)) {
-            living.hurtServer(level, living.damageSources().cactus(), 2.0F);
-            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1));
-        }
-        teleport(level, pos, entity);
-    }
-
     private static void ignite(final Entity entity) {
-        if (MagicalPlantRules.shouldIgnite(
-            entity instanceof LivingEntity,
-            entity.isShiftKeyDown(),
-            entity.typeHolder().is(WarlockeryTags.EntityTypes.EMBER_MOSS_IMMUNE),
-            entity.fireImmune()
-        )) {
-            entity.igniteForSeconds(4.0F);
+        if (entity instanceof LivingEntity && !entity.isOnFire() && !entity.isInWaterOrRain() && !entity.fireImmune()
+            && !(entity instanceof Player player && player.hasInfiniteMaterials())
+            && !entity.typeHolder().is(WarlockeryTags.EntityTypes.EMBER_MOSS_IMMUNE)) {
+            entity.igniteForSeconds(3.0F);
         }
     }
 
-    private static void boost(final Entity entity) {
-        if (entity instanceof LivingEntity living && MagicalPlantRules.shouldBoost(true, living.tickCount)) {
-            living.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 0, true, true));
-            living.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 60, 1, true, true));
+    static void boost(final Entity entity) {
+        if (!(entity instanceof LivingEntity living)) return;
+        if (!living.hasEffect(MobEffects.SPEED)) living.addEffect(new MobEffectInstance(MobEffects.SPEED, 10));
+        if (!living.hasEffect(MobEffects.JUMP_BOOST)) {
+            living.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 10, 4));
         }
     }
 
@@ -204,8 +183,8 @@ public class MagicalPlantBlock extends BushBlock {
         }
         final RandomSource random = level.getRandom();
         for (int attempt = 0; attempt < TELEPORT_ATTEMPTS; attempt++) {
-            final int x = source.getX() + random.nextInt(TELEPORT_RADIUS * 2 + 1) - TELEPORT_RADIUS;
-            final int z = source.getZ() + random.nextInt(TELEPORT_RADIUS * 2 + 1) - TELEPORT_RADIUS;
+            final int x = source.getX() + random.nextInt(TELEPORT_RADIUS * 2) - TELEPORT_RADIUS;
+            final int z = source.getZ() + random.nextInt(TELEPORT_RADIUS * 2) - TELEPORT_RADIUS;
             final BlockPos column = new BlockPos(x, source.getY(), z);
             if (!level.isLoaded(column)) {
                 continue;
@@ -233,20 +212,16 @@ public class MagicalPlantBlock extends BushBlock {
         final BlockState ground = level.getBlockState(groundPos);
         final BlockState feet = level.getBlockState(target);
         final BlockState head = level.getBlockState(headPos);
-        final boolean safe = MagicalPlantRules.canTeleport(
-            false,
-            false,
-            ground.is(WarlockeryTags.Blocks.ENDER_BRAMBLE_TELEPORT_GROUND),
-            ground.isFaceSturdy(level, groundPos, Direction.UP),
-            feet.getCollisionShape(level, target).isEmpty(),
-            head.getCollisionShape(level, headPos).isEmpty(),
-            level.noCollision(entity, entity.getBoundingBox().move(
+        final boolean safe = ground.is(WarlockeryTags.Blocks.ENDER_BRAMBLE_TELEPORT_GROUND)
+            && ground.isFaceSturdy(level, groundPos, Direction.UP)
+            && feet.getCollisionShape(level, target).isEmpty()
+            && head.getCollisionShape(level, headPos).isEmpty()
+            && level.noCollision(entity, entity.getBoundingBox().move(
                 target.getX() + 0.5 - entity.getX(),
                 target.getY() - entity.getY(),
                 target.getZ() + 0.5 - entity.getZ()
-            )),
-            level.getFluidState(target).isEmpty() && level.getFluidState(headPos).isEmpty()
-        );
+            ))
+            && level.getFluidState(target).isEmpty() && level.getFluidState(headPos).isEmpty();
         if (!safe) {
             return false;
         }
